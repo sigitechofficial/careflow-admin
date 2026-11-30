@@ -4,6 +4,7 @@ import {
   BarChart3,
   Calendar,
   ClipboardCheck,
+  ClipboardList,
   FileText,
   GraduationCap,
   HeartHandshake,
@@ -62,6 +63,20 @@ export const NAV_MODULES: Record<string, NavModuleMeta> = {
     railLabel: 'My tasks',
     description: 'Tasks assigned to your roles',
     Icon: ClipboardCheck,
+    tone: 'bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-200',
+  },
+  'My surveys': {
+    slug: 'my-surveys',
+    railLabel: 'My surveys',
+    description: 'Surveys sent to you as a member of staff',
+    Icon: ClipboardList,
+    tone: 'bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-200',
+  },
+  'My CQC actions': {
+    slug: 'my-cqc-actions',
+    railLabel: 'CQC actions',
+    description: 'Mock CQC inspection actions given to you',
+    Icon: ListChecks,
     tone: 'bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-200',
   },
   'Service Users': {

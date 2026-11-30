@@ -10,6 +10,8 @@
 export const MODULE_ILLUSTRATION: Record<string, string> = {
   Home: 'house-with-garden',
   'My tasks': 'clipboard',
+  'My surveys': 'ballot-box-with-ballot',
+  'My CQC actions': 'check-box-with-check',
   'Service Users': 'older-person',
   'Care Operations': 'spiral-calendar',
   Medication: 'pill',
