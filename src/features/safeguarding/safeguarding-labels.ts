@@ -131,3 +131,18 @@ export const AGENCIES = [
 
 export const fmtDate = (iso: string | null | undefined) => (iso ? formatOrganisationDate(iso) : '—')
 export const fmtDateTime = (iso: string | null | undefined) => (iso ? formatOrganisationDateTime(iso) : '—')
+
+/** Ring-style badges for the list page tables (dot colour for risk). */
+export const RISK_BADGE: Record<SafeguardingRisk, { badge: string; dot: string }> = {
+  LOW: { badge: 'bg-emerald-50 text-emerald-700 ring-emerald-200 dark:bg-emerald-950/30 dark:text-emerald-400 dark:ring-emerald-900', dot: 'bg-emerald-500' },
+  MEDIUM: { badge: 'bg-amber-50 text-amber-700 ring-amber-200 dark:bg-amber-950/30 dark:text-amber-400 dark:ring-amber-900', dot: 'bg-amber-500' },
+  HIGH: { badge: 'bg-red-50 text-red-700 ring-red-200 dark:bg-red-950/30 dark:text-red-400 dark:ring-red-900', dot: 'bg-red-500' },
+}
+
+export const STATUS_BADGE: Record<SafeguardingStatus, string> = {
+  RAISED: 'bg-sky-50 text-sky-700 ring-sky-200 dark:bg-sky-950/30 dark:text-sky-400 dark:ring-sky-900',
+  SCREENING: 'bg-indigo-50 text-indigo-700 ring-indigo-200 dark:bg-indigo-950/30 dark:text-indigo-400 dark:ring-indigo-900',
+  INVESTIGATING: 'bg-amber-50 text-amber-700 ring-amber-200 dark:bg-amber-950/30 dark:text-amber-400 dark:ring-amber-900',
+  REFERRED: 'bg-violet-50 text-violet-700 ring-violet-200 dark:bg-violet-950/30 dark:text-violet-400 dark:ring-violet-900',
+  CLOSED: 'bg-muted text-muted-foreground ring-border',
+}

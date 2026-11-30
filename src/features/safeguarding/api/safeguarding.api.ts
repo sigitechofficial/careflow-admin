@@ -2,6 +2,8 @@ import { apiJson, type ApiEnvelope } from '@/shared/api/api-client'
 import type {
   CreateSafeguardingInput,
   ListSafeguardingParams,
+  MissedVisitDecisionInput,
+  MissedVisitForReview,
   SafeguardingCase,
   SafeguardingInvestigation,
   SafeguardingLead,
@@ -99,4 +101,15 @@ export async function addSafeguardingNote(id: string, note: string): Promise<Saf
     method: 'POST',
     body: JSON.stringify({ note }),
   })
+}
+
+export async function listMissedVisitsForReview(locationId?: string): Promise<MissedVisitForReview[]> {
+  return data<MissedVisitForReview[]>(`/safeguarding/missed-visits${buildQuery({ locationId })}`, { method: 'GET' })
+}
+
+export async function decideMissedVisit(
+  jobId: string,
+  body: MissedVisitDecisionInput,
+): Promise<{ scheduledJobId: string; decision: MissedVisitDecisionInput['decision']; caseId: string | null }> {
+  return data(`/safeguarding/missed-visits/${jobId}/decision`, { method: 'POST', body: JSON.stringify(body) })
 }

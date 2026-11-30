@@ -110,7 +110,17 @@ export type SafeguardingSummary = {
   noLead: number
   newThisMonth: number
   auditPct: number | null
-  alerts: Array<SafeguardingAlert & { caseId: string; referenceNumber: string }>
+  alerts: SafeguardingSummaryAlert[]
+}
+
+/** One attention item on the list page, with enough of its case to show in a table. */
+export type SafeguardingSummaryAlert = SafeguardingAlert & {
+  caseId: string
+  referenceNumber: string
+  personName: string | null
+  status: SafeguardingStatus
+  riskLevel: SafeguardingRisk
+  raisedAt: string
 }
 
 export type SafeguardingLead = { id: string; name: string }
@@ -182,3 +192,32 @@ export type UpsertSafeguardingInvestigationInput = Omit<
   UpsertIncidentInvestigationInput,
   'investigationScope' | 'externalType'
 >
+
+/** A missed visit waiting for a decision: raise a safeguarding concern or not. */
+export type MissedVisitForReview = {
+  scheduledJobId: string
+  serviceUserId: string
+  serviceUserName: string | null
+  serviceUserNumber: string | null
+  branchName: string | null
+  /** Visit name from the rota, e.g. "Morning call". */
+  visitName: string | null
+  priority: 'LOW' | 'NORMAL' | 'HIGH' | 'URGENT'
+  scheduledStart: string
+  scheduledEnd: string | null
+  durationMinutes: number | null
+  address: string | null
+  carers: Array<{ name: string; isLead: boolean }>
+  /**
+   * MARKED_MISSED = office/carer marked it missed; ECM_CONFIRMED = confirmed missed in ECM triage;
+   * NOT_CHECKED_IN = the visit time passed with no check-in and nobody has closed it (not confirmed).
+   */
+  source: 'MARKED_MISSED' | 'ECM_CONFIRMED' | 'NOT_CHECKED_IN'
+  reason: string | null
+  reasonNotes: string | null
+}
+
+export type MissedVisitDecisionInput = {
+  decision: 'RAISE' | 'NOT_REQUIRED'
+  note?: string
+}

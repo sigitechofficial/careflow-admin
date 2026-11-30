@@ -1,18 +1,19 @@
 import * as React from 'react'
-import { Link, useNavigate } from '@tanstack/react-router'
+import { useNavigate } from '@tanstack/react-router'
 import { Plus, Search } from 'lucide-react'
-import { illustrationSrc } from '@/components/layout/nav-illustrations'
 import { Button } from '@/shared/ui/button'
 import { Card, CardContent } from '@/shared/ui/card'
 import { Input } from '@/shared/ui/input'
 import { Combobox } from '@/shared/ui/combobox'
 import { useGlobalLocationScope } from '@/features/locations/hooks/useGlobalLocationScope'
-import { scoreClass } from '@/features/safeguarding/components/SafeguardingSections'
-import { EmptyState, LoadingSpinner } from '@/shared/ui/page-elements'
 import { useAuthStore } from '@/features/auth/store'
 import { useServiceUsers } from '@/features/service-users/hooks/useServiceUsers'
 import { toastApiError, toastSuccess } from '@/shared/lib/toast'
 import { SafeguardingSectionLayout } from '@/features/safeguarding/components/SafeguardingSectionLayout'
+import { MissedVisitsReviewCard } from '@/features/safeguarding/components/MissedVisitsReviewCard'
+import { NeedsAttentionCard } from '@/features/safeguarding/components/NeedsAttentionCard'
+import { SafeguardingKpiCards } from '@/features/safeguarding/components/SafeguardingKpiCards'
+import { AllCasesSection } from '@/features/safeguarding/components/AllCasesSection'
 import {
   useCreateSafeguarding,
   useSafeguardingLeads,
@@ -22,17 +23,12 @@ import {
 import {
   CATEGORY_LABELS,
   CATEGORY_OPTIONS,
-  RISK_CLASS,
   RISK_LABELS,
   RISK_OPTIONS,
-  STATUS_CLASS,
-  STATUS_LABELS,
-  fmtDate,
 } from '@/features/safeguarding/safeguarding-labels'
 import type {
   SafeguardingCategory,
   SafeguardingRisk,
-  SafeguardingStatus,
 } from '@/features/safeguarding/types/safeguarding.types'
 
 import { DateInput } from '@/shared/ui/date-time-input'
@@ -208,19 +204,14 @@ function RaiseForm({ onClose }: { onClose: () => void }) {
 export default function SafeguardingListPage() {
   const canManage = useAuthStore(s => s.can)('safeguarding.manage')
   const [adding, setAdding] = React.useState(false)
-  const [status, setStatus] = React.useState<SafeguardingStatus | ''>('')
   const [risk, setRisk] = React.useState<SafeguardingRisk | ''>('')
-  const [showAllAlerts, setShowAllAlerts] = React.useState(false)
   const { locationId } = useGlobalLocationScope()
   const branch = locationId ?? undefined
-  const { data: cases, isLoading } = useSafeguardingList({
-    status: status || undefined,
+  const { data: cases = [], isLoading } = useSafeguardingList({
     riskLevel: risk || undefined,
     locationId: branch,
   })
   const { data: summary } = useSafeguardingSummary(branch)
-  const alerts = summary?.alerts ?? []
-  const shownAlerts = showAllAlerts ? alerts : alerts.slice(0, 6)
 
   return (
     <SafeguardingSectionLayout
@@ -239,202 +230,16 @@ export default function SafeguardingListPage() {
           : undefined
       }
     >
-      <div className="flex flex-col gap-4">
-        {summary && (
-          <div className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-6">
-            {[
-              { label: 'Open cases', illustration: 'file-folder', value: summary.open, tone: '' },
-              {
-                label: 'High risk (open)',
-                illustration: 'red-exclamation-mark',
-                value: summary.highRisk,
-                tone: summary.highRisk ? 'text-red-600' : '',
-              },
-              {
-                label: 'LA referral pending',
-                illustration: 'outbox-tray',
-                value: summary.laPending,
-                tone: summary.laPending ? 'text-red-600' : '',
-              },
-              {
-                label: 'CQC decision pending',
-                illustration: 'classical-building',
-                value: summary.cqcPending,
-                tone: summary.cqcPending ? 'text-red-600' : '',
-              },
-              {
-                label: 'Reviews overdue',
-                illustration: 'alarm-clock',
-                value: summary.reviewsOverdue,
-                tone: summary.reviewsOverdue ? 'text-amber-600' : '',
-              },
-              {
-                label: 'Records audit',
-                illustration: 'check-mark-button',
-                value: summary.auditPct === null ? '—' : `${summary.auditPct}%`,
-                tone:
-                  summary.auditPct === null
-                    ? ''
-                    : summary.auditPct >= 90
-                      ? 'text-emerald-600'
-                      : summary.auditPct >= 70
-                        ? 'text-amber-600'
-                        : 'text-red-600',
-              },
-            ].map(k => (
-              <Card key={k.label}>
-                <CardContent className="flex items-start justify-between gap-2 py-4">
-                  <div className="min-w-0">
-                    <p className="text-xs uppercase text-muted-foreground">{k.label}</p>
-                    <p className={`text-2xl font-semibold ${k.tone}`}>{k.value}</p>
-                  </div>
-                  <img
-                    src={illustrationSrc(k.illustration)}
-                    alt=""
-                    aria-hidden="true"
-                    draggable={false}
-                    className="h-6 w-6 shrink-0 select-none object-contain"
-                  />
-                </CardContent>
-              </Card>
-            ))}
-          </div>
-        )}
-
-        {alerts.length > 0 && (
-          <Card data-testid="safeguarding-attention">
-            <CardContent className="flex flex-col gap-2 py-4">
-              <p className="flex items-center gap-2 text-sm font-semibold">
-                <img
-                  src={illustrationSrc('warning')}
-                  alt=""
-                  aria-hidden="true"
-                  draggable={false}
-                  className="h-5 w-5 shrink-0 select-none object-contain"
-                />
-                Needs attention ({alerts.length})
-              </p>
-              <ul className="flex flex-col divide-y divide-border text-sm">
-                {shownAlerts.map((a, i) => (
-                  <li key={`${a.caseId}-${i}`} className="flex items-center gap-2 py-1.5">
-                    <span
-                      className={`h-2 w-2 shrink-0 rounded-full ${a.tone === 'bad' ? 'bg-red-500' : 'bg-amber-500'}`}
-                      aria-hidden
-                    />
-                    <Link
-                      to="/safeguarding/$caseId"
-                      params={{ caseId: a.caseId }}
-                      className="font-medium text-primary hover:underline"
-                    >
-                      {a.referenceNumber}
-                    </Link>
-                    <span className="text-muted-foreground">{a.text}</span>
-                  </li>
-                ))}
-              </ul>
-              {alerts.length > 6 && (
-                <Button variant="ghost" size="sm" className="self-start" onClick={() => setShowAllAlerts(v => !v)}>
-                  {showAllAlerts ? 'Show less' : `Show all ${alerts.length}`}
-                </Button>
-              )}
-            </CardContent>
-          </Card>
-        )}
-
+      <div className="flex flex-col gap-6">
         {adding && <RaiseForm onClose={() => setAdding(false)} />}
 
-        <div className="flex flex-wrap gap-2">
-          <select
-            className="h-9 rounded-md border border-input bg-background px-3 text-sm"
-            value={status}
-            onChange={e => setStatus(e.target.value as SafeguardingStatus | '')}
-          >
-            <option value="">All statuses</option>
-            {Object.entries(STATUS_LABELS).map(([k, v]) => (
-              <option key={k} value={k}>
-                {v}
-              </option>
-            ))}
-          </select>
-          <select
-            className="h-9 rounded-md border border-input bg-background px-3 text-sm"
-            value={risk}
-            onChange={e => setRisk(e.target.value as SafeguardingRisk | '')}
-          >
-            <option value="">All risk levels</option>
-            {RISK_OPTIONS.map(r => (
-              <option key={r} value={r}>
-                {RISK_LABELS[r]}
-              </option>
-            ))}
-          </select>
-        </div>
+        {summary && <SafeguardingKpiCards summary={summary} branchSelected={!!branch} />}
 
-        {isLoading ? (
-          <LoadingSpinner />
-        ) : !cases || cases.length === 0 ? (
-          <EmptyState title="No safeguarding cases" description="Raise a concern to open a case." />
-        ) : (
-          <Card>
-            <CardContent className="p-0">
-              <table className="w-full text-sm">
-                <thead>
-                  <tr className="border-b border-border text-left text-xs uppercase text-muted-foreground">
-                    <th className="px-4 py-3 font-medium">Ref</th>
-                    <th className="px-4 py-3 font-medium">Person</th>
-                    <th className="px-4 py-3 font-medium">Category</th>
-                    <th className="px-4 py-3 font-medium">Risk</th>
-                    <th className="px-4 py-3 font-medium">Status</th>
-                    <th className="px-4 py-3 font-medium">Lead</th>
-                    <th className="px-4 py-3 font-medium">Review</th>
-                    <th className="px-4 py-3 font-medium">Records</th>
-                    <th className="px-4 py-3 font-medium">Raised</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {cases.map(c => (
-                    <tr key={c.id} className="border-b border-border last:border-0 hover:bg-muted/40">
-                      <td className="px-4 py-3">
-                        <Link
-                          to="/safeguarding/$caseId"
-                          params={{ caseId: c.id }}
-                          className="font-medium text-primary hover:underline"
-                        >
-                          {c.referenceNumber}
-                        </Link>
-                      </td>
-                      <td className="px-4 py-3">{c.serviceUserName || c.personDescription || '—'}</td>
-                      <td className="px-4 py-3 text-muted-foreground">{CATEGORY_LABELS[c.category]}</td>
-                      <td className="px-4 py-3">
-                        <span className={`rounded-full px-2 py-0.5 text-xs font-medium ${RISK_CLASS[c.riskLevel]}`}>
-                          {RISK_LABELS[c.riskLevel]}
-                        </span>
-                      </td>
-                      <td className="px-4 py-3">
-                        <span className={`rounded-full px-2 py-0.5 text-xs font-medium ${STATUS_CLASS[c.status]}`}>
-                          {STATUS_LABELS[c.status]}
-                        </span>
-                      </td>
-                      <td className="px-4 py-3">
-                        {c.leadName ?? <span className="text-amber-700">—</span>}
-                      </td>
-                      <td className={`px-4 py-3 ${c.reviewOverdue ? 'font-semibold text-red-600' : 'text-muted-foreground'}`}>
-                        {c.status === 'CLOSED' ? '—' : fmtDate(c.reviewDate)}
-                        {c.reviewOverdue && ' · Overdue'}
-                      </td>
-                      <td className="px-4 py-3">
-                        <span className={`rounded-full px-2 py-0.5 text-xs font-semibold ${scoreClass(c.checkScore.pct)}`}>
-                          {c.checkScore.pct === null ? '—' : `${c.checkScore.pct}%`}
-                        </span>
-                      </td>
-                      <td className="px-4 py-3 text-muted-foreground">{fmtDate(c.raisedAt)}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </CardContent>
-          </Card>
-        )}
+        <NeedsAttentionCard alerts={summary?.alerts ?? []} />
+
+        <MissedVisitsReviewCard locationId={branch} canManage={canManage} />
+
+        <AllCasesSection cases={cases} isLoading={isLoading} risk={risk} onRiskChange={setRisk} />
       </div>
     </SafeguardingSectionLayout>
   )

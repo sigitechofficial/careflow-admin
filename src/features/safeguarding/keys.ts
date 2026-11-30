@@ -10,4 +10,5 @@ export const safeguardingKeys = {
   detail: (id: string) => [...safeguardingKeys.details(), id] as const,
   investigation: (id: string) => [...safeguardingKeys.all, 'investigation', id] as const,
   investigators: () => [...safeguardingKeys.all, 'investigators'] as const,
+  missedVisits: (locationId?: string) => [...safeguardingKeys.all, 'missed-visits', locationId ?? 'all'] as const,
 }
