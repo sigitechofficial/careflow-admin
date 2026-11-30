@@ -1,5 +1,5 @@
 import { apiJson, type ApiEnvelope } from '@/shared/api/api-client'
-import type { CqcRating, KeyQuestionChange, StatementChange } from '@/features/cqc-mock-inspection/types'
+import type { KeyQuestionChange, StatementChange } from '@/features/cqc-mock-inspection/types'
 
 /** Governance → CQC dashboard and reports (careflow-api src/cqc-dashboard). */
 

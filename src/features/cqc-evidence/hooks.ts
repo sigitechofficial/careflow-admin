@@ -74,6 +74,32 @@ export function useRemoveEvidenceFile(id: string) {
   return useMutation({ mutationFn: (attachmentId: string) => removeEvidenceFile(id, attachmentId), onSuccess: onWrite })
 }
 
+/** Files a browser can show itself (PDF and images); Word and Excel are downloaded instead. */
+export function canViewInBrowser(file: { mimeType: string; fileName: string }) {
+  return (
+    /^(application\/pdf|image\/(png|jpeg))$/.test(file.mimeType) ||
+    /\.(pdf|png|jpe?g)$/i.test(file.fileName)
+  )
+}
+
+/**
+ * Opens an attached file in a new browser tab. Call it straight from the click: the tab opens before
+ * anything is awaited (so pop-up blockers allow it), and the file is loaded into it when it arrives.
+ */
+export async function viewEvidenceFile(id: string, attachmentId: string, mimeType: string) {
+  const tab = window.open('', '_blank')
+  try {
+    const blob = await downloadEvidenceFile(id, attachmentId)
+    const url = URL.createObjectURL(new Blob([blob], { type: mimeType || blob.type }))
+    if (tab) tab.location.href = url
+    else window.open(url, '_blank', 'noopener,noreferrer')
+    setTimeout(() => URL.revokeObjectURL(url), 60_000)
+  } catch (err) {
+    tab?.close()
+    throw err
+  }
+}
+
 /** Downloads an attached file under its own name. */
 export function useDownloadEvidenceFile(id: string) {
   return useMutation({

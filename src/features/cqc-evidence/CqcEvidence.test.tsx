@@ -3,9 +3,10 @@ import { fireEvent, render, screen, waitFor, within } from '@testing-library/rea
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 
 const apiJson = vi.fn()
+const apiBlob = vi.fn()
 vi.mock('@/shared/api/api-client', () => ({
   apiJson: (...a: unknown[]) => apiJson(...a),
-  apiBlob: vi.fn(),
+  apiBlob: (...a: unknown[]) => apiBlob(...a),
   ApiError: class ApiError extends Error {},
 }))
 vi.mock('@/shared/lib/toast', () => ({ toastSuccess: vi.fn(), toastApiError: vi.fn() }))
@@ -28,6 +29,7 @@ vi.mock('@tanstack/react-router', () => ({
 }))
 
 import CqcEvidencePage from './pages/CqcEvidencePage'
+import { canViewInBrowser } from './hooks'
 
 const statement = (id: string, title: string, evidenceCount: number, reviewOverdue = 0) => ({
   id,
@@ -295,6 +297,31 @@ describe('CQC evidence page', () => {
     fireEvent.click(within(dialog).getByTestId('evidence-archive'))
     fireEvent.click(await screen.findByTestId('evidence-status-confirm'))
     await waitFor(() => expect(bodyOf('PATCH', '/cqc-evidence/e1')).toEqual({ status: 'ARCHIVED' }))
+  })
+
+  it('opens a PDF or image in a new tab with View; Word and Excel files are only downloaded', async () => {
+    const tab = { location: { href: '' }, close: vi.fn() }
+    const open = vi.spyOn(window, 'open').mockReturnValue(tab as unknown as Window)
+    const createUrl = vi.fn(() => 'blob:evidence-file')
+    Object.assign(URL, { createObjectURL: createUrl, revokeObjectURL: vi.fn() })
+    apiBlob.mockResolvedValue(new Blob(['%PDF-1.4'], { type: 'application/pdf' }))
+    wrap()
+    fireEvent.click((await screen.findAllByTestId('cqc-evidence-open'))[0])
+    const dialog = await screen.findByTestId('evidence-detail-dialog')
+    fireEvent.click(await within(dialog).findByTestId('evidence-view-file'))
+    // The tab opens in the click, then gets the file.
+    expect(open).toHaveBeenCalledWith('', '_blank')
+    await waitFor(() => expect(tab.location.href).toBe('blob:evidence-file'))
+    expect(apiBlob.mock.calls[0][0]).toBe('/cqc-evidence/e1/attachments/f1')
+    open.mockRestore()
+
+    expect(canViewInBrowser({ mimeType: 'image/jpeg', fileName: 'photo.jpg' })).toBe(true)
+    expect(
+      canViewInBrowser({
+        mimeType: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+        fileName: 'minutes.docx',
+      }),
+    ).toBe(false)
   })
 
   it('refuses a file over 25 MB before sending it', async () => {

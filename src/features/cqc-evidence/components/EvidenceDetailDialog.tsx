@@ -1,6 +1,6 @@
 import * as React from 'react'
 import { Link } from '@tanstack/react-router'
-import { Archive, Download, FileText, Loader2, Pencil, RotateCcw, Trash2, Upload } from 'lucide-react'
+import { Archive, Download, Eye, FileText, Loader2, Pencil, RotateCcw, Trash2, Upload } from 'lucide-react'
 import { ApiError } from '@/shared/api/api-client'
 import { toastApiError, toastSuccess } from '@/shared/lib/toast'
 import { cn } from '@/shared/lib/utils'
@@ -29,11 +29,13 @@ import { CATEGORY_LABEL, SOURCE_LABEL } from '@/features/cqc-mock-inspection/lab
 import { EVIDENCE_FILE_ACCEPT, EVIDENCE_FILE_MAX_BYTES } from '../constants'
 import type { CqcEvidenceStatus, EvidenceDetail } from '../types'
 import {
+  canViewInBrowser,
   useDownloadEvidenceFile,
   useEvidence,
   useRemoveEvidenceFile,
   useUpdateEvidence,
   useUploadEvidenceFile,
+  viewEvidenceFile,
 } from '../hooks'
 import { HELP } from '../help'
 
@@ -133,7 +135,24 @@ function Files({ e, canManage }: { e: EvidenceDetail; canManage: boolean }) {
                   </span>
                 </span>
               </span>
-              <span className="flex shrink-0 gap-1">
+              <span className="flex shrink-0 items-center gap-1">
+                {canViewInBrowser(a) ? (
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    aria-label={`View ${a.fileName}`}
+                    title="Open the document in a new tab"
+                    onClick={() =>
+                      void viewEvidenceFile(e.id, a.id, a.mimeType).catch(err =>
+                        toastApiError(err, 'Could not open the file'),
+                      )
+                    }
+                    data-testid="evidence-view-file"
+                  >
+                    <Eye className="mr-1 h-4 w-4" aria-hidden />
+                    View
+                  </Button>
+                ) : null}
                 <Button
                   variant="ghost"
                   size="sm"
