@@ -218,6 +218,8 @@ const navItems: NavItem[] = [
   { label: 'My tasks', icon: <ClipboardCheck className="h-5 w-5" />, href: '/my-tasks' },
   // Surveys sent to the user as a member of staff (answered here or in the carer app).
   { label: 'My surveys', icon: <ClipboardList className="h-5 w-5" />, href: '/my-surveys' },
+  // Mock CQC inspection actions given to the user as a member of staff ("Assign to").
+  { label: 'My CQC actions', icon: <ListChecks className="h-5 w-5" />, href: '/my-cqc-actions' },
   {
     label: 'Service Users',
     icon: <Users className="h-5 w-5" />,

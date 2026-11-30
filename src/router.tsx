@@ -232,6 +232,7 @@ import ScriptsPage from '@/features/scripts/pages/ScriptsPage'
 import VisitCreationPage from '@/features/scripts/pages/VisitCreationPage'
 import VisitCompletionPage from '@/features/scripts/pages/VisitCompletionPage'
 import MySurveysPage, { MySurveyAnswerPage } from '@/features/surveys/my-surveys/MySurveysPage'
+import MyCqcActionsPage from '@/features/cqc-mock-inspection/my-actions/MyCqcActionsPage'
 import CarerReportsPage from '@/features/employees/pages/CarerReportsPage'
 import TimebankPage from '@/features/timebank/pages/TimebankPage'
 import TimebankServiceUserPage from '@/features/timebank/pages/TimebankServiceUserPage'
@@ -499,6 +500,7 @@ const pageTitles: Record<string, string> = {
   '/scripts/visit-creation': 'Visit Creation',
   '/scripts/visit-completion': 'Visit Completion',
   '/my-surveys': 'My surveys',
+  '/my-cqc-actions': 'My CQC actions',
   '/reports/carers': 'Carer reports',
   '/reports/timebank': 'Timebank',
   '/reports/timebank/$serviceUserId': 'Timebank',
@@ -2923,6 +2925,13 @@ const mySurveysRoute = createRoute({
   component: MySurveysPage,
 })
 
+// Any office user who is also a member of staff: mock CQC inspection actions given to them.
+const myCqcActionsRoute = createRoute({
+  getParentRoute: () => appShellRoute,
+  path: '/my-cqc-actions',
+  component: MyCqcActionsPage,
+})
+
 const mySurveyAnswerRoute = createRoute({
   getParentRoute: () => appShellRoute,
   path: '/my-surveys/$surveyId',
@@ -3525,6 +3534,7 @@ const routeTree = rootRoute.addChildren([
     visitCompletionRoute,
     mySurveysRoute,
     mySurveyAnswerRoute,
+    myCqcActionsRoute,
     carerReportsRoute,
     timebankRoute,
     timebankServiceUserRoute,

@@ -663,6 +663,11 @@ export const CATALOG_PAGES: CatalogPage[] = [
     ]
   },
   {
+    "path": "/my-cqc-actions",
+    "title": "My CQC actions",
+    "permissions": []
+  },
+  {
     "path": "/my-surveys",
     "title": "My surveys",
     "permissions": []
