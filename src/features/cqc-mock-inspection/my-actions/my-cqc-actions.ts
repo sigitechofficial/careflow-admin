@@ -1,4 +1,4 @@
-import { useQuery } from '@tanstack/react-query'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { apiJson, type ApiEnvelope } from '@/shared/api/api-client'
 
 /**
@@ -14,8 +14,14 @@ export type MyCqcAction = {
   dueAt: string | null
   status: 'OPEN' | 'DONE'
   completedAt: string | null
-  statement: { code: string; title: string } | null
+  /** What was done (written by the staff member who marked it done here). */
+  completionNote: string | null
+  /** True when I marked it done here; false when the office did. */
+  completedByMe: boolean
+  statement: { code: string; title: string; keyQuestion: string } | null
   inspection: { id: string; title: string }
+  /** Who gave the action (its owner, else who added it): the person to tell when it is done. */
+  givenBy: string | null
 }
 
 export type MyCqcActionsPayload = {
@@ -25,9 +31,21 @@ export type MyCqcActionsPayload = {
   items: MyCqcAction[]
 }
 
+const MY_ACTIONS_KEY = ['cqc-mock-inspections', 'my-actions'] as const
+
 export function useMyCqcActions() {
   return useQuery({
-    queryKey: ['cqc-mock-inspections', 'my-actions'] as const,
+    queryKey: MY_ACTIONS_KEY,
     queryFn: async () => (await apiJson<ApiEnvelope<MyCqcActionsPayload>>('/my-cqc-actions', { method: 'GET' })).data,
+  })
+}
+
+/** Mark one of my actions done, saying what I did. */
+export function useCompleteMyCqcAction() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: async ({ actionId, note }: { actionId: string; note: string }) =>
+      apiJson(`/my-cqc-actions/${actionId}/done`, { method: 'POST', body: JSON.stringify({ note }) }),
+    onSuccess: () => qc.invalidateQueries({ queryKey: MY_ACTIONS_KEY }),
   })
 }

@@ -347,6 +347,12 @@ export function ActionsSection({
                     {a.assignedEmployees.length ? ` · For ${staffNames(a.assignedEmployees)}` : ''}
                     {a.detail ? ` · ${a.detail}` : ''}
                   </span>
+                  {a.status === 'DONE' && a.completionNote ? (
+                    <span className="mt-1 block rounded-md bg-success/10 px-2 py-1 text-xs text-foreground" data-testid="mock-action-completion">
+                      <span className="font-medium">Done by {a.completedBy?.name ?? 'the assigned staff member'}:</span>{' '}
+                      {a.completionNote}
+                    </span>
+                  ) : null}
                 </span>
               </label>
               <div className="flex shrink-0 items-start gap-2 text-right text-xs">

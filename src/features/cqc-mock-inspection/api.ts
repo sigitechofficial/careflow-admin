@@ -109,6 +109,10 @@ export type MockAction = {
   dueAt: string | null
   status: MockActionStatus
   completedAt: string | null
+  /** The assigned staff member who marked it done on My CQC actions (null when the office did). */
+  completedBy?: Ref | null
+  /** What they did, written when marking it done. */
+  completionNote?: string | null
   createdAt: string
 }
 
