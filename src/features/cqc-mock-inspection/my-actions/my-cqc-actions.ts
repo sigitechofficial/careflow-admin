@@ -12,12 +12,14 @@ export type MyCqcAction = {
   /** The check (question) the action came from. */
   checkText: string | null
   dueAt: string | null
+  /** The action as a whole: DONE once everyone assigned has marked it done (or the office did). */
   status: 'OPEN' | 'DONE'
   completedAt: string | null
-  /** What was done (written by the staff member who marked it done here). */
-  completionNote: string | null
-  /** True when I marked it done here; false when the office did. */
-  completedByMe: boolean
+  /** My own "done", with what I wrote; null until I mark my part done. */
+  myCompletion: { note: string; completedAt: string } | null
+  /** How many of the staff assigned to it have marked it done, out of how many. */
+  doneCount: number
+  assignedCount: number
   statement: { code: string; title: string; keyQuestion: string } | null
   inspection: { id: string; title: string }
   /** Who gave the action (its owner, else who added it): the person to tell when it is done. */
@@ -45,7 +47,12 @@ export function useCompleteMyCqcAction() {
   const qc = useQueryClient()
   return useMutation({
     mutationFn: async ({ actionId, note }: { actionId: string; note: string }) =>
-      apiJson(`/my-cqc-actions/${actionId}/done`, { method: 'POST', body: JSON.stringify({ note }) }),
+      (
+        await apiJson<ApiEnvelope<{ actionDone: boolean; doneCount: number; assignedCount: number }>>(
+          `/my-cqc-actions/${actionId}/done`,
+          { method: 'POST', body: JSON.stringify({ note }) },
+        )
+      ).data,
     onSuccess: () => qc.invalidateQueries({ queryKey: MY_ACTIONS_KEY }),
   })
 }

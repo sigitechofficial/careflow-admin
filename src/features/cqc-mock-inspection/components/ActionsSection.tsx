@@ -15,7 +15,7 @@ import { useEmployees } from '@/features/employees/hooks/useEmployees'
 import type { CheckAnswer, MockAction, MockInspectionDetail } from '../types'
 import { useCreateMockAction, useDeleteMockAction, useUpdateMockAction } from '../hooks'
 import { HELP } from '../help'
-import { staffNames } from '../labels'
+import { staffNames, staffProgress } from '../labels'
 import { FieldWithInfo, InfoTip } from './InfoTip'
 
 /** The check of a statement an action is created from. */
@@ -347,12 +347,18 @@ export function ActionsSection({
                     {a.assignedEmployees.length ? ` · For ${staffNames(a.assignedEmployees)}` : ''}
                     {a.detail ? ` · ${a.detail}` : ''}
                   </span>
-                  {a.status === 'DONE' && a.completionNote ? (
-                    <span className="mt-1 block rounded-md bg-success/10 px-2 py-1 text-xs text-foreground" data-testid="mock-action-completion">
-                      <span className="font-medium">Done by {a.completedBy?.name ?? 'the assigned staff member'}:</span>{' '}
-                      {a.completionNote}
+                  {(a.completions ?? []).map(c => (
+                    <span
+                      key={c.employee.id}
+                      className="mt-1 block rounded-md bg-success/10 px-2 py-1 text-xs text-foreground"
+                      data-testid="mock-action-completion"
+                    >
+                      <span className="font-medium">
+                        Done by {c.employee.name ?? 'a staff member'} ({formatOrganisationDate(c.completedAt)}):
+                      </span>{' '}
+                      {c.note}
                     </span>
-                  ) : null}
+                  ))}
                 </span>
               </label>
               <div className="flex shrink-0 items-start gap-2 text-right text-xs">
@@ -360,9 +366,18 @@ export function ActionsSection({
                   <Badge size="sm" variant="success">
                     Done {a.completedAt ? formatOrganisationDate(a.completedAt) : ''}
                   </Badge>
-                ) : a.dueAt ? (
-                  <span className="pt-1 text-muted-foreground">Due {formatOrganisationDate(a.dueAt)}</span>
-                ) : null}
+                ) : (
+                  <span className="flex flex-col items-end gap-1 pt-1">
+                    {staffProgress(a) ? (
+                      <Badge size="sm" variant="warning" data-testid="mock-action-progress">
+                        {staffProgress(a)}
+                      </Badge>
+                    ) : null}
+                    {a.dueAt ? (
+                      <span className="text-muted-foreground">Due {formatOrganisationDate(a.dueAt)}</span>
+                    ) : null}
+                  </span>
+                )}
                 {canEdit ? <ActionControls inspection={inspection} action={a} /> : null}
               </div>
             </li>

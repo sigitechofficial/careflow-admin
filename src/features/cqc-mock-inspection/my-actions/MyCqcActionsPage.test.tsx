@@ -43,8 +43,9 @@ describe('My CQC actions (web)', () => {
           dueAt: '2020-01-10T00:00:00Z',
           status: 'OPEN',
           completedAt: null,
-          completionNote: null,
-          completedByMe: false,
+          myCompletion: null,
+          doneCount: 0,
+          assignedCount: 1,
           statement: { code: 'S8', title: 'Medicines optimisation', keyQuestion: 'Safe' },
           inspection: { id: 'm-1', title: 'November mock inspection' },
           givenBy: 'Sam Manager',
@@ -57,8 +58,9 @@ describe('My CQC actions (web)', () => {
           dueAt: null,
           status: 'OPEN',
           completedAt: null,
-          completionNote: null,
-          completedByMe: false,
+          myCompletion: null,
+          doneCount: 0,
+          assignedCount: 1,
           statement: null,
           inspection: { id: 'm-1', title: 'November mock inspection' },
           givenBy: null,
@@ -71,8 +73,9 @@ describe('My CQC actions (web)', () => {
           dueAt: null,
           status: 'DONE',
           completedAt: '2026-11-02T10:00:00Z',
-          completionNote: 'Read and signed it in the policy library.',
-          completedByMe: true,
+          myCompletion: { note: 'Read and signed it in the policy library.', completedAt: '2026-11-02T10:00:00Z' },
+          doneCount: 1,
+          assignedCount: 1,
           statement: null,
           inspection: { id: 'm-1', title: 'November mock inspection' },
           givenBy: null,
@@ -113,6 +116,42 @@ describe('My CQC actions (web)', () => {
     expect(done.queryByRole('button', { name: /Mark as done/ })).not.toBeInTheDocument()
   })
 
+  it('after I do my part of an action given to two staff, it waits for the other and is not done yet', async () => {
+    state.data = {
+      linked: true,
+      openCount: 0,
+      items: [
+        {
+          id: 'a-7',
+          title: 'Fix: Learning culture (not met)',
+          detail: null,
+          checkText: null,
+          dueAt: null,
+          status: 'OPEN',
+          completedAt: null,
+          myCompletion: { note: 'Shared the incident themes at handover.', completedAt: '2026-11-30T10:00:00Z' },
+          doneCount: 1,
+          assignedCount: 2,
+          statement: null,
+          inspection: { id: 'm-1', title: 'November mock inspection' },
+          givenBy: 'Sam Manager',
+        },
+      ],
+    }
+    const user = userEvent.setup()
+    render(<MyCqcActionsPage />)
+
+    // Nothing left for me to do; it sits under Done, marked as waiting for the others.
+    expect(within(screen.getByTestId('my-cqc-actions-todo')).getByText('0')).toBeInTheDocument()
+    await user.click(screen.getByRole('tab', { name: 'Done (1)' }))
+    const card = within(screen.getByTestId('my-cqc-action-a-7'))
+    expect(card.getByText('Waiting for others')).toBeInTheDocument()
+    expect(card.queryByText('Done')).not.toBeInTheDocument()
+    expect(card.getByText('You marked it done on 30/11/2026 · 1 of 2 done')).toBeInTheDocument()
+    expect(card.getByText('Shared the incident themes at handover.')).toBeInTheDocument()
+    expect(card.queryByRole('button', { name: /Mark as done/ })).not.toBeInTheDocument()
+  })
+
   it('marks an action done only once I say what I did', async () => {
     state.data = {
       linked: true,
@@ -126,8 +165,9 @@ describe('My CQC actions (web)', () => {
           dueAt: null,
           status: 'OPEN',
           completedAt: null,
-          completionNote: null,
-          completedByMe: false,
+          myCompletion: null,
+          doneCount: 0,
+          assignedCount: 1,
           statement: null,
           inspection: { id: 'm-1', title: 'November mock inspection' },
           givenBy: 'Sam Manager',

@@ -27,10 +27,17 @@ function daysUntil(iso: string): number {
   return Math.round((due.getTime() - today.getTime()) / DAY_MS)
 }
 
-type State = 'overdue' | 'soon' | 'open' | 'done'
+type State = 'overdue' | 'soon' | 'open' | 'waiting' | 'done'
+
+/** My part is still to do: the action is open and I have not marked it done. */
+function isToDo(a: MyCqcAction): boolean {
+  return a.status === 'OPEN' && !a.myCompletion
+}
 
 function stateOf(a: MyCqcAction): State {
   if (a.status === 'DONE') return 'done'
+  // I have done my part; others assigned to it have not yet.
+  if (a.myCompletion) return 'waiting'
   if (!a.dueAt) return 'open'
   const d = daysUntil(a.dueAt)
   if (d < 0) return 'overdue'
@@ -41,11 +48,14 @@ const STATE_STYLE: Record<State, { bar: string; badge: React.ComponentProps<type
   overdue: { bar: 'border-l-destructive', badge: 'destructive', label: 'Overdue' },
   soon: { bar: 'border-l-warning', badge: 'warning', label: 'Due soon' },
   open: { bar: 'border-l-primary', badge: 'info', label: 'Open' },
+  waiting: { bar: 'border-l-success', badge: 'info', label: 'Waiting for others' },
   done: { bar: 'border-l-success', badge: 'success', label: 'Done' },
 }
 
 function dueText(a: MyCqcAction, state: State): string {
   if (state === 'done') return a.completedAt ? `Done on ${day(a.completedAt)}` : 'Done'
+  if (state === 'waiting')
+    return `You marked it done on ${day(a.myCompletion!.completedAt)} · ${a.doneCount} of ${a.assignedCount} done`
   if (!a.dueAt) return 'No due date'
   const d = daysUntil(a.dueAt)
   if (d < 0) return `Due ${day(a.dueAt)} · ${-d} ${-d === 1 ? 'day' : 'days'} overdue`
@@ -107,14 +117,19 @@ function ActionCard({ a, onMarkDone }: { a: MyCqcAction; onMarkDone: () => void 
         </div>
       </dl>
 
-      {state === 'done' ? (
+      {state === 'done' || state === 'waiting' ? (
         <div className="mt-3 flex gap-2 rounded-lg bg-success/10 px-3 py-2.5" data-testid={`my-cqc-action-outcome-${a.id}`}>
           <NotebookPen className="mt-0.5 h-4 w-4 shrink-0 text-success" aria-hidden />
           <div className="min-w-0">
             <p className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
-              {a.completedByMe ? 'What you did' : 'Marked done by the office'}
+              {a.myCompletion ? 'What you did' : 'Marked done by the office'}
             </p>
-            {a.completionNote ? <p className="whitespace-pre-line text-sm text-foreground">{a.completionNote}</p> : null}
+            {a.myCompletion ? <p className="whitespace-pre-line text-sm text-foreground">{a.myCompletion.note}</p> : null}
+            {state === 'waiting' ? (
+              <p className="mt-1 text-xs text-muted-foreground">
+                The action is done when everyone it was given to has marked it done.
+              </p>
+            ) : null}
           </div>
         </div>
       ) : (
@@ -143,8 +158,15 @@ function MarkDoneDialog({ action, onClose }: { action: MyCqcAction | null; onClo
   const submit = async () => {
     if (!action || trimmed.length < 3) return
     try {
-      await complete.mutateAsync({ actionId: action.id, note: trimmed })
-      toastSuccess('Action marked done', action.givenBy ? `${action.givenBy} can see what you did.` : undefined)
+      const res = await complete.mutateAsync({ actionId: action.id, note: trimmed })
+      if (res && !res.actionDone) {
+        toastSuccess(
+          'Your part is marked done',
+          `${res.doneCount} of ${res.assignedCount} staff have finished. The action is done when everyone has.`,
+        )
+      } else {
+        toastSuccess('Action marked done', action.givenBy ? `${action.givenBy} can see what you did.` : undefined)
+      }
       onClose()
     } catch (e) {
       toastApiError(e, 'Could not mark the action done')
@@ -199,8 +221,9 @@ export default function MyCqcActionsPage() {
   const [tab, setTab] = React.useState<'todo' | 'done'>('todo')
   const [marking, setMarking] = React.useState<MyCqcAction | null>(null)
   const items = React.useMemo(() => data?.items ?? [], [data])
-  const todo = items.filter(a => a.status === 'OPEN')
-  const done = items.filter(a => a.status === 'DONE')
+  // To do: my part is still open. Done: I have done my part (even if others have not yet), or it is done.
+  const todo = items.filter(isToDo)
+  const done = items.filter(a => !isToDo(a))
   const overdue = todo.filter(a => stateOf(a) === 'overdue').length
   const shown = tab === 'todo' ? todo : done
 

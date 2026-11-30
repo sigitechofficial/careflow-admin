@@ -252,7 +252,11 @@ describe('mock inspection workspace', () => {
     ]) {
       expect(screen.getByRole('button', { name })).toBeInTheDocument()
     }
+    // Focus that does not come from the keyboard (e.g. a dialog focusing its first button) does not
+    // pop the tip open; hovering does.
     fireEvent.focus(screen.getByRole('button', { name: 'About score' }))
+    expect(screen.queryAllByText(/big problems/)).toHaveLength(0)
+    fireEvent.pointerMove(screen.getByRole('button', { name: 'About score' }), { pointerType: 'mouse' })
     expect((await screen.findAllByText(/big problems/)).length).toBeGreaterThan(0)
   })
 

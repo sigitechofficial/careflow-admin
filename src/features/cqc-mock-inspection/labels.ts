@@ -76,3 +76,19 @@ export function levelsSummary(s: { score4Percent: number; score3Percent: number;
 export function staffNames(staff: { name: string | null }[]): string {
   return staff.map(s => s.name ?? 'a staff member').join(', ')
 }
+
+/**
+ * For an open action given to more than one staff member: how many of them have marked it done on My
+ * CQC actions ("1 of 2 done"). Null when it is done, has fewer than two staff, or nobody has finished yet.
+ */
+export function staffProgress(a: {
+  status: 'OPEN' | 'DONE'
+  assignedEmployees: { id: string }[]
+  completions?: { employee: { id: string } }[]
+}): string | null {
+  const total = a.assignedEmployees.length
+  if (a.status !== 'OPEN' || total < 2) return null
+  const assigned = new Set(a.assignedEmployees.map(e => e.id))
+  const done = (a.completions ?? []).filter(c => assigned.has(c.employee.id)).length
+  return done ? `${done} of ${total} done` : null
+}

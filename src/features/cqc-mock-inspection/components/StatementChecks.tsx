@@ -5,7 +5,7 @@ import { formatOrganisationDate } from '@/shared/lib/organisation-display-format
 import { Button } from '@/shared/ui/button'
 import type { CheckAnswer, CheckPart, MockAction, StatementCheck, TemplateGuidance } from '../types'
 import type { ActionCheck } from './ActionsSection'
-import { staffNames } from '../labels'
+import { staffNames, staffProgress } from '../labels'
 
 export const CHECK_PARTS: { key: CheckPart; label: string }[] = [
   { key: 'lookAt', label: 'Look at' },
@@ -279,9 +279,18 @@ export function StatementChecks({
                           ) : null}
                           {a.status === 'DONE' ? (
                             <span className="text-success">Done</span>
-                          ) : a.dueAt ? (
-                            <span className="text-muted-foreground">· due {formatOrganisationDate(a.dueAt)}</span>
-                          ) : null}
+                          ) : (
+                            <>
+                              {staffProgress(a) ? (
+                                <span className="font-medium text-warning" data-testid="mock-check-action-progress">
+                                  · {staffProgress(a)}
+                                </span>
+                              ) : null}
+                              {a.dueAt ? (
+                                <span className="text-muted-foreground">· due {formatOrganisationDate(a.dueAt)}</span>
+                              ) : null}
+                            </>
+                          )}
                           {actionControls?.(a)}
                         </li>
                       ))}
