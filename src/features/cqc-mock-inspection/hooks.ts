@@ -22,6 +22,8 @@ import {
   refreshMockEvidence,
   scoreMockStatement,
   updateMockAction,
+  completeMockActionForStaff,
+  undoMockActionCompletion,
   deleteMockAction,
   type CreateMockActionInput,
   type CreateMockInspectionInput,
@@ -258,6 +260,23 @@ export function useUpdateMockAction(id: string) {
   const onWrite = useOnWrite()
   return useMutation({
     mutationFn: (v: { actionId: string; body: UpdateMockActionInput }) => updateMockAction(id, v.actionId, v.body),
+    onSuccess: onWrite,
+  })
+}
+
+export function useCompleteMockActionForStaff(id: string) {
+  const onWrite = useOnWrite()
+  return useMutation({
+    mutationFn: (v: { actionId: string; employeeIds: string[]; note: string }) =>
+      completeMockActionForStaff(id, v.actionId, { employeeIds: v.employeeIds, note: v.note }),
+    onSuccess: onWrite,
+  })
+}
+
+export function useUndoMockActionCompletion(id: string) {
+  const onWrite = useOnWrite()
+  return useMutation({
+    mutationFn: (v: { actionId: string; employeeId: string }) => undoMockActionCompletion(id, v.actionId, v.employeeId),
     onSuccess: onWrite,
   })
 }

@@ -13,7 +13,13 @@ import { Combobox, type ComboboxOption } from '@/shared/ui/combobox'
 import { InlineConfirm } from '@/shared/ui/inline-confirm'
 import { useEmployees } from '@/features/employees/hooks/useEmployees'
 import type { CheckAnswer, MockAction, MockInspectionDetail } from '../types'
-import { useCreateMockAction, useDeleteMockAction, useUpdateMockAction } from '../hooks'
+import {
+  useCompleteMockActionForStaff,
+  useCreateMockAction,
+  useDeleteMockAction,
+  useUndoMockActionCompletion,
+  useUpdateMockAction,
+} from '../hooks'
 import { HELP } from '../help'
 import { staffNames, staffProgress } from '../labels'
 import { FieldWithInfo, InfoTip } from './InfoTip'
@@ -288,6 +294,143 @@ export function ActionControls({ inspection, action }: { inspection: MockInspect
   )
 }
 
+/**
+ * The office marking an action done. With staff assigned, it is marked done for the staff chosen (those
+ * who have not done it themselves), with what was done and how the office knows; each tick says who
+ * recorded it. With no staff assigned, it needs a reason.
+ */
+export function MarkDoneDialog({
+  inspectionId,
+  action,
+  open,
+  onOpenChange,
+}: {
+  inspectionId: string
+  action: MockAction
+  open: boolean
+  onOpenChange: (open: boolean) => void
+}) {
+  const forStaff = useCompleteMockActionForStaff(inspectionId)
+  const update = useUpdateMockAction(inspectionId)
+  const pending = forStaff.isPending || update.isPending
+  const doneIds = new Set((action.completions ?? []).map(c => c.employee.id))
+  const notDone = action.assignedEmployees.filter(e => !doneIds.has(e.id))
+  const hasStaff = action.assignedEmployees.length > 0
+  const [chosen, setChosen] = React.useState<Set<string>>(new Set())
+  const [note, setNote] = React.useState('')
+  const [error, setError] = React.useState<string | null>(null)
+
+  React.useEffect(() => {
+    if (!open) return
+    // One staff member left: they are the obvious choice. With more, the office picks.
+    setChosen(new Set(notDone.length === 1 ? notDone.map(e => e.id) : []))
+    setNote('')
+    setError(null)
+  }, [open, action.id])
+
+  const toggle = (id: string) =>
+    setChosen(prev => {
+      const next = new Set(prev)
+      if (next.has(id)) next.delete(id)
+      else next.add(id)
+      return next
+    })
+
+  const left = notDone.length - chosen.size
+  const onSave = async () => {
+    setError(null)
+    const text = note.trim()
+    if (hasStaff && !chosen.size) return setError('Choose who you are marking it done for.')
+    if (text.length < 3)
+      return setError(hasStaff ? 'Say what was done and how you know.' : 'Say why it is done.')
+    try {
+      if (hasStaff) await forStaff.mutateAsync({ actionId: action.id, employeeIds: [...chosen], note: text })
+      else await update.mutateAsync({ actionId: action.id, body: { status: 'DONE', doneNote: text } })
+      toastSuccess(hasStaff && left > 0 ? 'Marked done for them' : 'Action marked done', action.title)
+      onOpenChange(false)
+    } catch (e) {
+      setError(e instanceof ApiError ? e.message : 'Could not mark it done.')
+    }
+  }
+
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent size="md" data-testid="mock-mark-done-dialog">
+        <DialogHeader>
+          <DialogTitle>Mark done</DialogTitle>
+        </DialogHeader>
+        <DialogBody className="space-y-4">
+          <p className="text-sm font-medium text-foreground">{action.title}</p>
+          {hasStaff ? (
+            <fieldset className="space-y-2">
+              <legend className="mb-1 text-sm font-medium text-foreground">Mark it done for</legend>
+              <ul className="divide-y divide-border rounded-md border border-border">
+                {action.assignedEmployees.map(e => {
+                  const done = doneIds.has(e.id)
+                  return (
+                    <li key={e.id} className="flex items-center justify-between gap-2 px-3 py-2 text-sm">
+                      <label className="flex items-center gap-2">
+                        <input
+                          type="checkbox"
+                          checked={done || chosen.has(e.id)}
+                          disabled={done}
+                          onChange={() => toggle(e.id)}
+                          aria-label={`Mark done for ${e.name ?? 'staff member'}`}
+                        />
+                        {e.name ?? 'Staff member'}
+                      </label>
+                      {done ? (
+                        <Badge size="sm" variant="success">
+                          Done
+                        </Badge>
+                      ) : (
+                        <span className="text-xs text-muted-foreground">Not done yet</span>
+                      )}
+                    </li>
+                  )
+                })}
+              </ul>
+              {chosen.size && left > 0 ? (
+                <p className="text-xs text-warning" data-testid="mock-mark-done-left">
+                  {left} {left === 1 ? 'staff member has' : 'staff have'} still not marked it done, so the action stays
+                  open until they have.
+                </p>
+              ) : null}
+            </fieldset>
+          ) : null}
+          <div className="space-y-1.5">
+            <label htmlFor="mock-mark-done-note" className="text-sm font-medium text-foreground">
+              {hasStaff ? 'What was done, and how you know' : 'Why it is done'}
+            </label>
+            <textarea
+              id="mock-mark-done-note"
+              className={feedbackTextareaClass}
+              rows={3}
+              value={note}
+              onChange={e => setNote(e.target.value)}
+              placeholder={hasStaff ? 'e.g. Seen the signed risk plan in the care record' : 'e.g. Policy updated and shared at the team meeting'}
+            />
+            <p className="text-xs text-muted-foreground">
+              {hasStaff
+                ? 'Shown as marked done by you for them, on the inspection, in the PDF and on their My CQC actions.'
+                : 'Shown with the action on the inspection and in the PDF.'}
+            </p>
+          </div>
+          {error ? <p className="text-sm text-destructive">{error}</p> : null}
+        </DialogBody>
+        <DialogFooter>
+          <Button variant="outline" onClick={() => onOpenChange(false)}>
+            Cancel
+          </Button>
+          <Button onClick={() => void onSave()} disabled={pending} data-testid="mock-mark-done-save">
+            {pending ? 'Saving…' : 'Mark done'}
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  )
+}
+
 /** Improvement actions from the inspection; they can be added and ticked off after it is completed. */
 export function ActionsSection({
   inspection,
@@ -299,12 +442,24 @@ export function ActionsSection({
   onAdd: () => void
 }) {
   const mutation = useUpdateMockAction(inspection.id)
+  const undo = useUndoMockActionCompletion(inspection.id)
+  const [markingDone, setMarkingDone] = React.useState<MockAction | null>(null)
   const titles = new Map(inspection.keyQuestions.flatMap(k => k.statements.map(s => [s.id, s.title] as const)))
-  const toggle = async (actionId: string, done: boolean) => {
+  const toggle = async (action: MockAction, done: boolean) => {
+    // Marking done needs who it is for and how the office knows; reopening is one click.
+    if (done) return setMarkingDone(action)
     try {
-      await mutation.mutateAsync({ actionId, body: { status: done ? 'DONE' : 'OPEN' } })
+      await mutation.mutateAsync({ actionId: action.id, body: { status: 'OPEN' } })
     } catch (e) {
       toastApiError(e, 'Could not update the action')
+    }
+  }
+  const onUndo = async (actionId: string, employeeId: string) => {
+    try {
+      await undo.mutateAsync({ actionId, employeeId })
+      toastSuccess('Undone')
+    } catch (e) {
+      toastApiError(e, 'Could not undo it')
     }
   }
 
@@ -335,7 +490,7 @@ export function ActionsSection({
                   className="mt-1"
                   checked={a.status === 'DONE'}
                   disabled={!canEdit || mutation.isPending}
-                  onChange={e => void toggle(a.id, e.target.checked)}
+                  onChange={e => void toggle(a, e.target.checked)}
                   aria-label={`Done: ${a.title}`}
                 />
                 <span className="min-w-0">
@@ -354,11 +509,41 @@ export function ActionsSection({
                       data-testid="mock-action-completion"
                     >
                       <span className="font-medium">
-                        Done by {c.employee.name ?? 'a staff member'} ({formatOrganisationDate(c.completedAt)}):
+                        {c.recordedBy
+                          ? `Marked done by ${c.recordedBy.name ?? 'the office'} for ${c.employee.name ?? 'a staff member'}`
+                          : `Done by ${c.employee.name ?? 'a staff member'}`}{' '}
+                        ({formatOrganisationDate(c.completedAt)}):
                       </span>{' '}
                       {c.note}
+                      {canEdit && c.recordedBy ? (
+                        <button
+                          type="button"
+                          className="ml-2 font-medium text-primary hover:underline disabled:opacity-50"
+                          disabled={undo.isPending}
+                          onClick={e => {
+                            // Inside the row's label: keep the click off the Done tick.
+                            e.preventDefault()
+                            void onUndo(a.id, c.employee.id)
+                          }}
+                          data-testid="mock-action-completion-undo"
+                        >
+                          Undo
+                        </button>
+                      ) : null}
                     </span>
                   ))}
+                  {a.status === 'DONE' && a.doneNote ? (
+                    <span
+                      className="mt-1 block rounded-md bg-success/10 px-2 py-1 text-xs text-foreground"
+                      data-testid="mock-action-done-note"
+                    >
+                      <span className="font-medium">
+                        Marked done{a.doneBy?.name ? ` by ${a.doneBy.name}` : ''}
+                        {a.completedAt ? ` (${formatOrganisationDate(a.completedAt)})` : ''}:
+                      </span>{' '}
+                      {a.doneNote}
+                    </span>
+                  ) : null}
                 </span>
               </label>
               <div className="flex shrink-0 items-start gap-2 text-right text-xs">
@@ -384,6 +569,16 @@ export function ActionsSection({
           ))}
         </ul>
       )}
+      {markingDone ? (
+        <MarkDoneDialog
+          inspectionId={inspection.id}
+          action={markingDone}
+          open
+          onOpenChange={o => {
+            if (!o) setMarkingDone(null)
+          }}
+        />
+      ) : null}
     </div>
   )
 }

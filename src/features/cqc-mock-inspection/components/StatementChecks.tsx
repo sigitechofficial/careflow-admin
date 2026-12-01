@@ -98,6 +98,7 @@ export function StatementChecks({
   actions = [],
   onCreateAction,
   actionControls,
+  removed,
 }: {
   guidance: TemplateGuidance
   focus: string | null
@@ -113,8 +114,11 @@ export function StatementChecks({
   onCreateAction?: (check: ActionCheck) => void
   /** Edit and Delete beside each action (only for people who may change actions). */
   actionControls?: (action: MockAction) => React.ReactNode
+  /** Answered questions no longer in the ready-made inspection: shown with a note, still scored. */
+  removed?: { part: string; text: string }[]
 }) {
   const t = tally(guidance, answers)
+  const removedKeys = new Set((removed ?? []).map(r => checkKey(r.part as CheckPart, r.text)))
   let n = 0
   const set = (part: CheckPart, text: string, answer: CheckAnswer) =>
     onChange(prev => {
@@ -184,7 +188,14 @@ export function StatementChecks({
                   <span className="flex h-7 min-w-7 shrink-0 items-center justify-center rounded-md bg-primary px-1.5 text-xs font-bold text-primary-foreground">
                     {n}.
                   </span>
-                  <p className="pt-1 text-sm font-medium leading-snug text-foreground">{text}</p>
+                  <div className="min-w-0 pt-1">
+                    <p className="text-sm font-medium leading-snug text-foreground">{text}</p>
+                    {removedKeys.has(checkKey(p.key, text)) ? (
+                      <p className="mt-0.5 text-xs text-warning" data-testid="mock-check-removed">
+                        No longer in the ready-made inspection. Kept here because it was already answered and it counts in the score.
+                      </p>
+                    ) : null}
+                  </div>
                 </div>
                 <div className="flex shrink-0 items-center gap-1.5 sm:pl-10 lg:pl-0">
                 <div

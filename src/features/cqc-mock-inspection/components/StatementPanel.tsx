@@ -180,6 +180,7 @@ export function StatementPanel({
           actions={actions}
           onCreateAction={onCheckAction}
           actionControls={actionControls}
+          removed={statement.removedQuestions}
           heading={
             <div>
               <div className="flex items-center gap-1.5">
