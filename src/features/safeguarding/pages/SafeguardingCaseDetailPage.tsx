@@ -9,6 +9,7 @@ import { useAuthStore } from '@/features/auth/store'
 import { toastApiError, toastSuccess } from '@/shared/lib/toast'
 import { SafeguardingSectionLayout } from '@/features/safeguarding/components/SafeguardingSectionLayout'
 import { SafeguardingInvestigationCard } from '@/features/safeguarding/components/SafeguardingInvestigationCard'
+import { SourceVisitCard } from '@/features/safeguarding/components/SourceVisitCard'
 import { CqcNotificationsPanel } from '@/features/cqc-notifications/components/CqcNotificationsPanel'
 import {
   AlertList,
@@ -574,6 +575,7 @@ export default function SafeguardingCaseDetailPage() {
   const investigationShown = ['INVESTIGATING', 'REFERRED', 'CLOSED'].includes(caseData.status)
   const sections = [
     { id: 'concern', label: 'Concern' },
+    ...(caseData.sourceVisit ? [{ id: 'source-visit', label: 'Missed visit' }] : []),
     { id: 'safeguarding-safety-card', label: 'Immediate safety' },
     ...(investigationShown ? [{ id: 'investigation', label: 'Investigation' }] : []),
     { id: 'referrals', label: 'Risk & referrals' },
@@ -700,6 +702,8 @@ export default function SafeguardingCaseDetailPage() {
               <p className="mt-1.5 whitespace-pre-wrap text-sm leading-relaxed text-foreground">{caseData.description}</p>
             </div>
           </SectionCard>
+
+          {caseData.sourceVisit && <SourceVisitCard visit={caseData.sourceVisit} />}
 
           <ImmediateSafetyCard caseData={caseData} />
           <SafeguardingInvestigationCard caseData={caseData} />

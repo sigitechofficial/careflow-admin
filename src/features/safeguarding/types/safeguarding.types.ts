@@ -96,6 +96,8 @@ export type SafeguardingCase = {
   createdAt: string
   updatedAt: string
   events: SafeguardingEvent[]
+  /** The missed visit this case was raised from (only on the case detail). */
+  sourceVisit?: MissedVisitForReview | null
 }
 
 export type SafeguardingSummary = {
@@ -220,4 +222,15 @@ export type MissedVisitForReview = {
 export type MissedVisitDecisionInput = {
   decision: 'RAISE' | 'NOT_REQUIRED'
   note?: string
+}
+
+/** The safeguarding decision recorded on a visit (shown on the visit page). */
+export type MissedVisitDecisionRecord = {
+  decision: 'RAISED' | 'NOT_REQUIRED'
+  caseId: string | null
+  referenceNumber: string | null
+  caseStatus: SafeguardingStatus | null
+  note: string | null
+  decidedAt: string | null
+  decidedByName: string | null
 }
