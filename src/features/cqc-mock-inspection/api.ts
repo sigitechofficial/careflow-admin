@@ -74,7 +74,8 @@ export type MockStatement = {
   removedQuestions?: { part: string; text: string }[]
 }
 
-export type CheckPart = 'lookAt' | 'askPeople' | 'askStaff'
+/** questions: assessment questions; lookAt / askPeople / askStaff: inspections started before them. */
+export type CheckPart = 'questions' | 'lookAt' | 'askPeople' | 'askStaff'
 export type CheckAnswer = 'MET' | 'PARTIALLY_MET' | 'NOT_MET'
 /** One answered check; a note is required when it is not met or partially met. */
 export type StatementCheck = { part: CheckPart; text: string; answer: CheckAnswer; note: string | null }
@@ -184,7 +185,20 @@ export type MockInspectionListParams = {
 
 export type CreateMockInspectionInput = { title: string; locationId?: string; notes?: string; templateCode?: string }
 
-export type TemplateGuidance = { lookAt: string[]; askPeople: string[]; askStaff: string[]; inCareFlow: string[] }
+/**
+ * A statement's questions. Ready-made inspections ask assessment `questions`, with evidence examples
+ * (optional guidance, not answered) and source ids; inspections started before that have Look at /
+ * Ask people / Ask staff questions instead.
+ */
+export type TemplateGuidance = {
+  questions?: string[]
+  evidence?: string[]
+  sources?: string[]
+  lookAt?: string[]
+  askPeople?: string[]
+  askStaff?: string[]
+  inCareFlow: string[]
+}
 
 export type MockInspectionTemplate = {
   code: string

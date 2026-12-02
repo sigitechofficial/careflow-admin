@@ -1,5 +1,5 @@
 import * as React from 'react'
-import { ChevronDown, ListTodo, MonitorSmartphone, PlusCircle } from 'lucide-react'
+import { ChevronDown, FileSearch, ListTodo, MonitorSmartphone, PlusCircle } from 'lucide-react'
 import { cn } from '@/shared/lib/utils'
 import { formatOrganisationDate } from '@/shared/lib/organisation-display-format.store'
 import { Button } from '@/shared/ui/button'
@@ -8,6 +8,7 @@ import type { ActionCheck } from './ActionsSection'
 import { staffNames, staffProgress } from '../labels'
 
 export const CHECK_PARTS: { key: CheckPart; label: string }[] = [
+  { key: 'questions', label: 'Assessment questions' },
   { key: 'lookAt', label: 'Look at' },
   { key: 'askPeople', label: 'Ask people we support' },
   { key: 'askStaff', label: 'Ask staff' },
@@ -74,7 +75,7 @@ function tally(guidance: TemplateGuidance, answers: CheckAnswers) {
   let total = 0
   const count: Record<CheckAnswer, number> = { MET: 0, PARTIALLY_MET: 0, NOT_MET: 0 }
   for (const p of CHECK_PARTS) {
-    for (const text of guidance[p.key]) {
+    for (const text of guidance[p.key] ?? []) {
       total += 1
       const a = answers.get(checkKey(p.key, text))
       if (a) count[a.answer] += 1
@@ -164,10 +165,10 @@ export function StatementChecks({
           {focus}
         </p>
       ) : null}
-      {CHECK_PARTS.filter(p => guidance[p.key].length).map(p => (
+      {CHECK_PARTS.filter(p => guidance[p.key]?.length).map(p => (
         <div key={p.key} className="space-y-1.5">
           <p className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">{p.label}</p>
-          {guidance[p.key].map(text => {
+          {(guidance[p.key] ?? []).map(text => {
             n += 1
             const saved = answers.get(checkKey(p.key, text))
             const chosen = saved?.answer ?? null
@@ -314,6 +315,16 @@ export function StatementChecks({
           })}
         </div>
       ))}
+      {guidance.evidence?.length ? (
+        <div className="flex items-start gap-2 px-1 text-xs text-muted-foreground" data-testid="mock-evidence-examples">
+          <FileSearch className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden />
+          <p>
+            <span className="font-semibold text-foreground">Evidence examples: </span>
+            {guidance.evidence.join(' · ')}
+            <span className="block">Suggestions only, not extra questions.</span>
+          </p>
+        </div>
+      ) : null}
       {guidance.inCareFlow.length ? (
         <div className="flex items-start gap-2 rounded-md border border-border px-3 py-2 text-xs text-muted-foreground">
           <MonitorSmartphone className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden />

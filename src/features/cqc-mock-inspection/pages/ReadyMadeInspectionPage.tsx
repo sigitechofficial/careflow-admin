@@ -5,6 +5,7 @@ import {
   ArrowLeft,
   BookCopy,
   CalendarClock,
+  ClipboardCheck,
   ClipboardList,
   ExternalLink,
   FileText,
@@ -67,7 +68,9 @@ function SectionCard({
   )
 }
 
-const GUIDANCE: { key: keyof TemplateGuidance; label: string; icon: React.ReactNode }[] = [
+const GUIDANCE: { key: Exclude<keyof TemplateGuidance, 'sources'>; label: string; icon: React.ReactNode }[] = [
+  { key: 'questions', label: 'Assessment questions', icon: <ClipboardCheck className="h-3.5 w-3.5" aria-hidden /> },
+  { key: 'evidence', label: 'Evidence examples', icon: <FileSearch className="h-3.5 w-3.5" aria-hidden /> },
   { key: 'lookAt', label: 'Look at', icon: <FileSearch className="h-3.5 w-3.5" aria-hidden /> },
   { key: 'askPeople', label: 'Ask people we support', icon: <Users className="h-3.5 w-3.5" aria-hidden /> },
   { key: 'askStaff', label: 'Ask staff', icon: <MessageCircle className="h-3.5 w-3.5" aria-hidden /> },
@@ -78,14 +81,14 @@ const GUIDANCE: { key: keyof TemplateGuidance; label: string; icon: React.ReactN
 function GuidanceCards({ guidance }: { guidance: TemplateGuidance }) {
   return (
     <div className="grid gap-2.5 sm:grid-cols-2">
-      {GUIDANCE.filter(g => guidance[g.key].length).map(g => (
+      {GUIDANCE.filter(g => guidance[g.key]?.length).map(g => (
         <div key={g.key} className="rounded-lg border border-border bg-muted/20 p-3" data-testid={`mock-guidance-${g.key}`}>
           <p className="flex items-center gap-1.5 text-xs font-semibold text-foreground">
             <span className="text-primary">{g.icon}</span>
             {g.label}
           </p>
           <ul className="mt-1.5 space-y-1 text-[13px] leading-snug text-muted-foreground">
-            {guidance[g.key].map(item => (
+            {(guidance[g.key] ?? []).map(item => (
               <li key={item} className="flex gap-1.5">
                 <span className="mt-[7px] h-1 w-1 shrink-0 rounded-full bg-muted-foreground/60" aria-hidden />
                 <span>{item}</span>
