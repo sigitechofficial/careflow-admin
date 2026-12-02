@@ -41,6 +41,8 @@ vi.mock('@tanstack/react-router', () => ({
 
 import ReadyMadeInspectionsPage from './pages/ReadyMadeInspectionsPage'
 import ReadyMadeInspectionPage from './pages/ReadyMadeInspectionPage'
+import { monthsBefore } from './components/StartInspectionDialog'
+import { operationalTodayIso } from '@/shared/lib/operational-day.util'
 import type { MockInspectionTemplate } from './types'
 
 const guidance = {
@@ -188,24 +190,35 @@ describe('ready-made inspections page', () => {
     expect(body).toMatchObject({ templateCode: 'MI-006', locationId: 'loc-a' })
   })
 
-  it('starts on an earlier day chosen, with the title following its month, but not in the future', async () => {
+  it('looks at the last 3 months by default, or the months or days chosen, never ending in the future', async () => {
     wrap()
     const items = await screen.findAllByTestId('ready-made-inspection')
     fireEvent.click(within(items[1]).getByTestId('mock-template-start'))
     const dialog = await screen.findByTestId('mock-inspection-start-dialog')
-    const day = within(dialog).getByTestId('mock-inspection-started-on')
-    const title = within(dialog).getByTestId('mock-inspection-title') as HTMLInputElement
+    const choice = within(dialog).getByTestId('mock-inspection-period') as HTMLSelectElement
+    const from = within(dialog).getByTestId('mock-inspection-period-from')
+    const to = within(dialog).getByTestId('mock-inspection-period-to')
+    const today = operationalTodayIso()
+    expect(choice.value).toBe('3')
 
-    fireEvent.change(day, { target: { value: '01/01/2099' } })
+    fireEvent.change(choice, { target: { value: '6' } })
+    fireEvent.change(to, { target: { value: '01/01/2099' } })
+    expect(choice.value).toBe('custom')
     fireEvent.click(within(dialog).getByTestId('mock-inspection-start'))
-    expect(await within(dialog).findByText('The start date cannot be in the future.')).toBeInTheDocument()
+    expect(await within(dialog).findByText('The review period cannot end in the future.')).toBeInTheDocument()
 
-    fireEvent.change(day, { target: { value: '03/11/2025' } })
-    expect(title.value).toBe('Medicines management, November 2025')
+    fireEvent.change(choice, { target: { value: '6' } })
     fireEvent.click(within(dialog).getByTestId('mock-inspection-start'))
     await waitFor(() => expect(navigate).toHaveBeenCalled())
     const body = JSON.parse(apiJson.mock.calls.find(c => c[1]?.method === 'POST')![1].body)
-    expect(body).toMatchObject({ templateCode: 'MI-006', startedOn: '2025-11-03', title: 'Medicines management, November 2025' })
+    expect(body).toMatchObject({ templateCode: 'MI-006', periodFrom: monthsBefore(today, 6), periodTo: today })
+    expect(body.startedOn).toBeUndefined()
+  })
+
+  it('goes back whole months, to the last day of a shorter month', () => {
+    expect(monthsBefore('2026-12-02', 3)).toBe('2026-09-02')
+    expect(monthsBefore('2026-05-31', 3)).toBe('2026-02-28')
+    expect(monthsBefore('2026-02-15', 12)).toBe('2025-02-15')
   })
 
   it('lets read-only users read but not start', async () => {

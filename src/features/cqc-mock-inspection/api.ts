@@ -27,6 +27,8 @@ export type MockInspectionRow = {
   template: { code: string; title: string } | null
   leadReviewer: Ref | null
   startedAt: string
+  /** The period it looks at (YYYY-MM-DD days); null = all current evidence. */
+  period: ReviewPeriod | null
   completedAt: string | null
   statementCount: number
   scoredCount: number
@@ -146,6 +148,8 @@ export type MockInspectionDetail = {
   leadReviewer: Ref | null
   createdBy: Ref | null
   startedAt: string
+  /** The period it looks at (YYYY-MM-DD days); null = all current evidence. */
+  period: ReviewPeriod | null
   completedAt: string | null
   cancelledAt: string | null
   result: InspectionResult | null
@@ -188,9 +192,13 @@ export type CreateMockInspectionInput = {
   locationId?: string
   notes?: string
   templateCode?: string
-  /** YYYY-MM-DD, today or earlier; today (or left out) starts it now. */
-  startedOn?: string
+  /** The period it looks at (YYYY-MM-DD, ending today or earlier); only evidence for it is taken. */
+  periodFrom?: string
+  periodTo?: string
 }
+
+/** The days a mock inspection looks at, YYYY-MM-DD. */
+export type ReviewPeriod = { from: string; to: string }
 
 /**
  * A statement's questions. Ready-made inspections ask assessment `questions`, with evidence examples

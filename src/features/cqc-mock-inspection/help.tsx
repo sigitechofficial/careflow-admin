@@ -168,10 +168,11 @@ export const HELP = {
   actionDue: <>The date it should be finished by. Leave it empty if there is no deadline.</>,
   actionDetail: <>Any extra detail, for example the steps to take or who is helping.</>,
   startTitle: <>A name to find this inspection by later, for example the month it was done.</>,
-  startDate: (
+  startPeriod: (
     <>
-      The day the inspection started. Leave it as today, or choose an earlier day if you began it on paper. It cannot
-      be in the future. The evidence is still taken as it is today.
+      The period this inspection looks at, for example the last 3 months. Only CQC evidence for that period is taken:
+      evidence added or covering a time up to its last day, and not ended before its first day. It cannot end in the
+      future.
     </>
   ),
   startService: (
