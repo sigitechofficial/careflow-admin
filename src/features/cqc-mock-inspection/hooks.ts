@@ -39,8 +39,15 @@ export const mockInspectionKeys = {
   list: (params: MockInspectionListParams) => [...mockInspectionKeys.all(), 'list', params] as const,
   detail: (id: string) => [...mockInspectionKeys.all(), 'detail', id] as const,
   templates: () => [...mockInspectionKeys.all(), 'templates'] as const,
-  statementSurveys: () => [...mockInspectionKeys.all(), 'statement-surveys'] as const,
-  statementPolicies: () => [...mockInspectionKeys.all(), 'statement-policies'] as const,
+  /** Without a template code: every one of them (for invalidating). */
+  statementSurveys: (templateCode?: string | null) =>
+    templateCode === undefined
+      ? ([...mockInspectionKeys.all(), 'statement-surveys'] as const)
+      : ([...mockInspectionKeys.all(), 'statement-surveys', templateCode] as const),
+  statementPolicies: (templateCode?: string | null) =>
+    templateCode === undefined
+      ? ([...mockInspectionKeys.all(), 'statement-policies'] as const)
+      : ([...mockInspectionKeys.all(), 'statement-policies', templateCode] as const),
   comparison: (id: string) => [...mockInspectionKeys.all(), 'comparison', id] as const,
   framework: () => [...mockInspectionKeys.all(), 'framework'] as const,
   settings: () => [...mockInspectionKeys.all(), 'settings'] as const,
@@ -119,21 +126,21 @@ export function useUndoAdoptSurvey() {
   })
 }
 
-/** Ready-made policies by quality statement; only for users who may see policies. */
-export function useStatementPolicies(enabled: boolean) {
+/** Ready-made policies by quality statement (a ready-made inspection's own, when given); only for users who may see policies. */
+export function useStatementPolicies(enabled: boolean, templateCode: string | null = null) {
   return useQuery({
-    queryKey: mockInspectionKeys.statementPolicies(),
-    queryFn: fetchStatementPolicies,
+    queryKey: mockInspectionKeys.statementPolicies(templateCode),
+    queryFn: () => fetchStatementPolicies(templateCode),
     enabled,
     staleTime: 5 * 60_000,
   })
 }
 
-/** Ready-made surveys by quality statement; only for users who may see surveys. */
-export function useStatementSurveys(enabled: boolean) {
+/** Ready-made surveys by quality statement (a ready-made inspection's own, when given); only for users who may see surveys. */
+export function useStatementSurveys(enabled: boolean, templateCode: string | null = null) {
   return useQuery({
-    queryKey: mockInspectionKeys.statementSurveys(),
-    queryFn: fetchStatementSurveys,
+    queryKey: mockInspectionKeys.statementSurveys(templateCode),
+    queryFn: () => fetchStatementSurveys(templateCode),
     enabled,
     staleTime: 5 * 60_000,
   })

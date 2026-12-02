@@ -47,7 +47,9 @@ export function TemplateFacts({ t }: { t: MockInspectionTemplate }) {
   )
 }
 
-const GUIDANCE_PARTS: { key: keyof TemplateGuidance; label: string }[] = [
+const GUIDANCE_PARTS: { key: Exclude<keyof TemplateGuidance, 'sources'>; label: string }[] = [
+  { key: 'questions', label: 'Assessment questions' },
+  { key: 'evidence', label: 'Evidence examples' },
   { key: 'lookAt', label: 'Look at' },
   { key: 'askPeople', label: 'Ask people we support' },
   { key: 'askStaff', label: 'Ask staff' },
@@ -56,14 +58,14 @@ const GUIDANCE_PARTS: { key: keyof TemplateGuidance; label: string }[] = [
 
 /** What to check for one statement: records to look at, questions to ask, and where to look in CareFlow. */
 export function GuidanceList({ guidance, compact = false }: { guidance: TemplateGuidance; compact?: boolean }) {
-  const parts = GUIDANCE_PARTS.filter(p => guidance[p.key].length)
+  const parts = GUIDANCE_PARTS.filter(p => guidance[p.key]?.length)
   return (
     <div className={compact ? 'grid gap-3 sm:grid-cols-2' : 'grid gap-3 md:grid-cols-2'} data-testid="mock-guidance">
       {parts.map(p => (
         <div key={p.key}>
           <p className="text-xs font-semibold text-foreground">{p.label}</p>
           <ul className="mt-1 list-disc space-y-0.5 pl-4 text-xs text-muted-foreground">
-            {guidance[p.key].map(item => (
+            {(guidance[p.key] ?? []).map(item => (
               <li key={item}>{item}</li>
             ))}
           </ul>

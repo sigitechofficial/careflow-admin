@@ -627,9 +627,9 @@ describe('mock inspection workspace', () => {
       canUndoAdopt: false,
     })
     apiJson.mockImplementation(async (url: string) => {
-      if (url.endsWith('/statement-policies'))
+      if (url.includes('/statement-policies'))
         return { data: { S1: [policy('pol-a', 'Incident policy', 'mine-a'), policy('pol-b', 'Duty of candour', null)] } }
-      if (url.endsWith('/statement-surveys')) return { data: {} }
+      if (url.includes('/statement-surveys')) return { data: {} }
       return { data: base }
     })
     wrap(<MockInspectionPage />)

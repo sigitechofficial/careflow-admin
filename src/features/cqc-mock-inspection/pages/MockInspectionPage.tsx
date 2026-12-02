@@ -129,8 +129,9 @@ function Workspace({ inspection }: { inspection: MockInspectionDetail }) {
   const complete = useCompleteMockInspection(inspection.id)
   const cancel = useCancelMockInspection(inspection.id)
   const pdf = useDownloadMockInspectionPdf()
-  const { byStatement: surveysByStatement } = useSurveysByStatement()
-  const { byStatement: policiesByStatement } = usePoliciesByStatement()
+  // A ready-made inspection suggests the policies and surveys it chose for its topic.
+  const { byStatement: surveysByStatement } = useSurveysByStatement(inspection.template?.code ?? null)
+  const { byStatement: policiesByStatement } = usePoliciesByStatement(inspection.template?.code ?? null)
 
   const [kqCode, setKqCode] = React.useState(inspection.keyQuestions[0]?.code ?? '')
   const kq = inspection.keyQuestions.find(k => k.code === kqCode) ?? inspection.keyQuestions[0]
