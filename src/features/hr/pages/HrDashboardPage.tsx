@@ -31,6 +31,7 @@ import {
   candidateStageLabel,
 } from '@/features/hr/recruitment/utils/recruitment-display.util'
 import { cn, formatDate } from '@/shared/lib/utils'
+import { CarerSuspendedTag } from '@/features/employees/components/CarerSuspendedTag'
 
 type Filters = { lifecycle?: EmployeeLifecycleStatus; deployment?: HrDeploymentStatus }
 
@@ -305,7 +306,10 @@ function ExpiringDocuments() {
                     className="group -mx-2 flex items-center gap-3 rounded-lg px-2 py-2.5 transition-colors hover:bg-muted/40"
                   >
                     <span className="min-w-0 flex-1">
-                      <span className="block truncate text-sm font-medium">{doc.employeeName}</span>
+                      <span className="block truncate text-sm font-medium">
+                        {doc.employeeName}
+                        <CarerSuspendedTag employeeId={doc.employeeId} className="ml-1.5 align-middle" />
+                      </span>
                       <span className="block truncate text-xs text-muted-foreground">
                         {documentTypeLabel(doc.documentType)} · {doc.name}
                       </span>

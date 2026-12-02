@@ -97,6 +97,8 @@ import {
 import { isScheduleJobReadOnly } from '@/features/scheduling/types/schedule-job-context-actions.types'
 
 import { TimeInput } from '@/shared/ui/date-time-input'
+import { CarerSuspendedTag } from '@/features/employees/components/CarerSuspendedTag'
+import { JobCarerSuspendedTags } from '@/features/scheduling/components/JobCarerSuspendedTags'
 type Props = {
   open: boolean
   onOpenChange: (open: boolean) => void
@@ -1081,6 +1083,7 @@ export function ScheduleJobAllocateDialog({
                       <p className="flex items-center gap-1.5 text-sm font-medium truncate">
                         {showPerCarerTiming ? `Carer ${index + 1} · ` : null}
                         {employeeNameFromAllocation(allocation)}
+                        <CarerSuspendedTag employeeId={allocation.employeeId} />
                         {multiCarerJob && allocation.isLeadCarer ? (
                           <span className="inline-flex items-center gap-0.5 rounded-full bg-amber-100 px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-amber-900 dark:bg-amber-950 dark:text-amber-200">
                             <Crown className="h-3 w-3" aria-hidden />
@@ -1236,7 +1239,10 @@ export function ScheduleJobAllocateDialog({
                 })}
               </ul>
             )}
-            <p className="text-xs text-muted-foreground">On rota: {employeesLabel(job)}</p>
+            <p className="text-xs text-muted-foreground">
+              On rota: {employeesLabel(job)}
+              <JobCarerSuspendedTags job={job} />
+            </p>
           </section>
 
           {!readOnly && canAddOrReplaceCarer ? (
@@ -1296,6 +1302,7 @@ export function ScheduleJobAllocateDialog({
                     >
                       <span className="min-w-0 truncate text-sm">
                         {employeeNameFromAllocation(allocation)}
+                        <CarerSuspendedTag employeeId={allocation.employeeId} className="ml-1.5" />
                         <span className="ml-1.5 text-xs text-muted-foreground">Already assigned</span>
                       </span>
                       <label className="flex shrink-0 cursor-pointer items-center gap-1.5 text-xs font-medium text-foreground">
@@ -1438,8 +1445,9 @@ export function ScheduleJobAllocateDialog({
                               teamMode ? toggleTeamCarer(row.id) : setSelectedEmployeeId(row.id)
                             }
                           >
-                            <span className="text-sm font-medium">
+                            <span className="inline-flex items-center gap-1.5 text-sm font-medium">
                               {employeeListRowDisplayName(row)}
+                              <CarerSuspendedTag employeeId={row.id} />
                             </span>
                           </button>
                           <Button
@@ -1493,6 +1501,7 @@ export function ScheduleJobAllocateDialog({
                     <li key={carer.employeeId}>
                       <p className="flex flex-wrap items-center gap-1.5 font-medium text-amber-950 dark:text-amber-100">
                         {carer.name}
+                        <CarerSuspendedTag employeeId={carer.employeeId} />
                         {carer.hardBlocked ? (
                           <span className="rounded-full bg-rose-100 px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-rose-900 dark:bg-rose-950 dark:text-rose-200">
                             Cannot assign

@@ -40,6 +40,7 @@ import {
   ContentCard,
   ContentSectionHeader,
 } from '@/shared/ui/content-section'
+import { CarerSuspendedTag } from '@/features/employees/components/CarerSuspendedTag'
 
 function AssignedCarerBadges({
   employeeIds,
@@ -75,6 +76,7 @@ function AssignedCarerBadges({
             >
               <User className="h-3 w-3 shrink-0" aria-hidden />
               {resolveEmployeeDisplayName(employeeNameById, id)}
+              <CarerSuspendedTag employeeId={id} compact />
             </span>
             {availabilityWarning ? (
               <p

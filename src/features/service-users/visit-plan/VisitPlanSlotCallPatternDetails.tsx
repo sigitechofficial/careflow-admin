@@ -33,6 +33,7 @@ import {
   slotCarerRoleForEmployee,
 } from '@/features/service-users/visit-plan/visit-plan-employee-names.util'
 import { VisitPlanCarerRoleBadge } from '@/features/service-users/visit-plan/VisitPlanCarerRoleBadge'
+import { CarerSuspendedTag } from '@/features/employees/components/CarerSuspendedTag'
 
 function DetailSection({
   title,
@@ -259,6 +260,7 @@ export function VisitPlanSlotCallPatternDetails({
                         <p className="truncate text-sm font-medium text-foreground group-hover:text-sky-900 dark:group-hover:text-sky-100">
                           {name}
                         </p>
+                        <CarerSuspendedTag employeeId={id} />
                         {showRoles ? (
                           <VisitPlanCarerRoleBadge
                             role={role}

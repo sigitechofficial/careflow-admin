@@ -16,6 +16,7 @@ import {
   visitPlanCarerFitStyles,
   visitPlanCarerListWarnings,
 } from '@/features/scheduling/utils/schedule-carer-suggest.util'
+import { CarerSuspendedTag } from '@/features/employees/components/CarerSuspendedTag'
 
 type JobAssignVariant = {
   variant: 'job-assign'
@@ -83,6 +84,7 @@ function ScheduleRecommendCarersListItem({
       <div className="min-w-0 flex-1">
         <div className="flex flex-wrap items-center gap-2">
           <span className="text-sm font-medium">{candidate.displayName}</span>
+          <CarerSuspendedTag employeeId={candidate.employeeId} />
           <span
             className={cn(
               'rounded-full border px-2 py-0.5 text-[10px] font-semibold uppercase',

@@ -46,6 +46,7 @@ import {
   shiftSalaryMonth,
   shiftSalaryWeek,
 } from '@/features/billing/utils/salary-period.util'
+import { CarerSuspendedTag } from '@/features/employees/components/CarerSuspendedTag'
 
 export function BillingSalaryOverviewPanel() {
   const canRead = useAuthStore(
@@ -510,7 +511,10 @@ export function BillingSalaryOverviewPanel() {
                   >
                     <td className="px-3 py-2.5">
                       <div className="flex flex-col">
-                        <span className="font-medium text-foreground">{row.employeeName}</span>
+                        <span className="font-medium text-foreground">
+                          {row.employeeName}
+                          <CarerSuspendedTag employeeId={row.employeeId} className="ml-1.5 align-middle" />
+                        </span>
                         <span className="text-xs text-muted-foreground">
                           {row.employeeNumber ? `#${row.employeeNumber}` : '—'}
                           {!row.isActive ? ' · Inactive' : ''}

@@ -43,6 +43,7 @@ import {
   groupCarerAssignments,
   slotHasCarerByDayAssignments,
 } from '@/features/service-users/visit-plan/visit-plan-carer-by-day.util'
+import { CarerSuspendedTag } from '@/features/employees/components/CarerSuspendedTag'
 
 type Props = {
   serviceUserId: string
@@ -453,6 +454,7 @@ export function VisitPlanSlotCarerAssignment({
                         <div className="flex items-center gap-3">
                           <p className="inline-flex flex-1 flex-wrap items-center gap-2 text-sm font-medium">
                             {name}
+                            <CarerSuspendedTag employeeId={id} />
                             {roleExtras}
                           </p>
                           {removeButton}

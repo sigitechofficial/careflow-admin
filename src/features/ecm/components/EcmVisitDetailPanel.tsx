@@ -51,6 +51,7 @@ import type { EcmCheckInMethodGrant } from '@/features/ecm/types/ecm.types'
 import { useVisitVoiceNotes } from '@/features/scheduling/hooks/useVisitVoiceNotes'
 import { VoiceNoteList } from '@/features/scheduling/components/VoiceNoteList'
 import type { VisitVoiceNote } from '@/features/scheduling/types/visit-voice-note.types'
+import { CarerSuspendedTag, CarerSuspendedTags } from '@/features/employees/components/CarerSuspendedTag'
 
 function visitTypeLabel(jobName: string, serviceUserName: string): string {
   const raw = (jobName ?? '').trim()
@@ -342,6 +343,7 @@ function VisitDetailCheckInGrantCard({
           <h4 className="text-sm font-semibold text-foreground">Outside area check-in</h4>
           <p className="mt-0.5 text-sm text-muted-foreground">
             {grant.employeeName || 'Carer'}
+            <CarerSuspendedTag employeeId={grant.employeeId} compact className="ml-1.5 align-middle" />
             {distance ? ` · ${distance}` : grant.locationUnavailable ? ' · GPS unavailable' : ''}
           </p>
         </div>
@@ -699,6 +701,7 @@ export function EcmVisitDetailPanel({ jobId }: { jobId: string }) {
               <span key={c.allocationId || c.employeeId} className="text-sm font-medium text-foreground">
                 {i > 0 ? <span className="mr-2 text-muted-foreground">·</span> : null}
                 {c.name || c.employeeId}
+                <CarerSuspendedTag employeeId={c.employeeId} compact className="ml-1.5 align-middle" />
                 {c.isLeadCarer ? (
                   <span className="ml-1 text-xs font-normal text-muted-foreground">(lead)</span>
                 ) : null}
@@ -943,6 +946,7 @@ export function EcmVisitDetailPanel({ jobId }: { jobId: string }) {
                     {carerNameById.has(ev.employeeId) ? (
                       <span className="font-medium">{carerNameById.get(ev.employeeId)}</span>
                     ) : null}
+                    <CarerSuspendedTag employeeId={ev.employeeId} compact />
                     <span className="text-muted-foreground">{ev.methodLabel ?? ev.verificationMethod}</span>
                     <span className="tabular-nums">{formatWhen(ev.occurredAt)}</span>
                     {syncedLateBadge(ev.syncedLate ? ev : undefined)}

@@ -74,6 +74,8 @@ import { CloseSosDialog } from '@/features/ecm/components/CloseSosDialog'
 import { useAuthStore } from '@/features/auth/store'
 import type { CarerSosAlertDto } from '@/features/ecm/types/ecm.types'
 import { sosActionLabel, sosOutcomeLabel } from '@/features/ecm/utils/sos-outcome.util'
+import { CarerSuspendedTag } from '@/features/employees/components/CarerSuspendedTag'
+import { JobCarerSuspendedTags } from '@/features/scheduling/components/JobCarerSuspendedTags'
 
 export type ScheduleVisitWorkspaceTab =
   | 'overview'
@@ -436,6 +438,7 @@ function VisitWorkspaceCarerPresence({ job }: { job: TimelineJob }) {
             >
               <p className="text-sm font-medium text-foreground">
                 {name}
+                <CarerSuspendedTag employeeId={allocation.employeeId} className="ml-1.5" />
                 {role ? (
                   <span className="ml-1.5 text-xs font-medium text-muted-foreground">({role})</span>
                 ) : null}
@@ -703,6 +706,7 @@ export function ScheduleVisitWorkspaceContent({
                   <Users className="h-4 w-4 shrink-0" aria-hidden />
                   <span>
                     Carers: {employeesLabel(liveJob)} ({allocations.length}/{liveJob.requiredCarers})
+                    <JobCarerSuspendedTags job={liveJob} />
                   </span>
                 </div>
               </dl>

@@ -95,6 +95,8 @@ export type EcmLiveVisitCarer = {
 
 export type EcmLiveVisitRow = {
   scheduledJobId: string
+  /** Scheduled job status (CANCELLED, MISSED, COMPLETED, …). */
+  jobStatus?: string
   scheduledVisitId: string | null
   /** Visit ID shown on the carer app (VIS-…). */
   visitRef?: string | null
@@ -129,6 +131,23 @@ export type EcmLiveVisitRow = {
   /** e.g. "GPS", "NFC tag · Main tag", "Manual (carer)", "Office (manual)". */
   checkInMethodLabel?: string
 }
+
+/** SU Visits tab groups (server rules: completed, upcoming, in progress, past = passed and not done). */
+export type SuVisitBucketKey = 'all' | 'completed' | 'upcoming' | 'inProgress' | 'past'
+
+export type SuVisitCounts = Record<SuVisitBucketKey, number>
+
+/** SU Visits tab: one page of ECM rows, newest first. */
+export type SuVisitPage = {
+  rows: EcmLiveVisitRow[]
+  total: number
+  page: number
+  limit: number
+  operationalTimezone: string
+}
+
+/** SU Visits tab period: all time when both dates are empty. */
+export type SuVisitPeriod = { dateFrom?: string; dateTo?: string }
 
 /** ECM visit rows for one service user or employee over a date range. */
 export type EcmVisitsTableData = {

@@ -42,6 +42,7 @@ import { Input } from '@/shared/ui/input'
 import { formatDate } from '@/shared/lib/utils'
 
 import { DateInput } from '@/shared/ui/date-time-input'
+import { CarerSuspendedBanner, CarerSuspendedTag } from '@/features/employees/components/CarerSuspendedTag'
 type TabId = 'profile' | 'documents'
 
 function toDateInput(value: string | null | undefined): string {
@@ -158,10 +159,13 @@ export default function HrEmployeeProfilePage() {
 
       <PolicyContextPanel moduleType="HR" recordId={employeeId} />
 
+      <CarerSuspendedBanner employeeId={employeeId} />
+
       {profile ? (
         <div className="flex flex-wrap items-center gap-2">
           <HrLifecycleBadge status={profile.hrStatus.employeeLifecycleStatus} />
           <HrDeploymentBadge status={profile.hrStatus.deploymentStatus} />
+          <CarerSuspendedTag employeeId={employeeId} />
           {profile.hrStatus.operationalStatus ? (
             <span className="text-sm text-muted-foreground">
               Operational status: {profile.hrStatus.operationalStatus}

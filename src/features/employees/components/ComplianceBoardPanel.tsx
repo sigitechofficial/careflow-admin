@@ -47,6 +47,7 @@ import {
   COMPLIANCE_BOARD_GROUPS,
   presentBoardCell,
 } from '@/features/employees/compliance/compliance-board-presentation'
+import { CarerSuspendedTag } from '@/features/employees/components/CarerSuspendedTag'
 
 function editSearch(complianceTypeCode?: string | null) {
   return {
@@ -680,6 +681,7 @@ export function ComplianceBoardPanel() {
                         ) : (
                           <span className="font-medium">{row.employeeName}</span>
                         )}
+                        <CarerSuspendedTag employeeId={row.employeeId} compact className="ml-1.5 align-middle" />
                         <p className="truncate text-[10px] text-muted-foreground">
                           {row.jobTitle || row.roleName || '—'}
                         </p>

@@ -45,6 +45,7 @@ import { formatOrganisationIsoDateLong, formatOrganisationTimeHm } from '@/share
 import { dayKeyFromInstant, formatOpsHm } from '@/shared/lib/operational-day.util'
 
 import { TimeInput } from '@/shared/ui/date-time-input'
+import { CarerSuspendedTag } from '@/features/employees/components/CarerSuspendedTag'
 export type VisitPlanCalendarSelection = {
   iso: string
   month: string
@@ -348,6 +349,7 @@ export function VisitPlanCalendarOutcomeDialog({
                   <p className={cn('flex items-center gap-1.5', contentHelperClass)}>
                     <User className="h-3.5 w-3.5" aria-hidden />
                     Attending: {resolveEmployeeDisplayName(employeeNameMap, employeeId)}
+                    <CarerSuspendedTag employeeId={employeeId} />
                   </p>
                 ) : null}
               </section>

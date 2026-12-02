@@ -10,6 +10,7 @@ import type { ScheduleRunsDisplayPreferences } from '@/features/scheduling/utils
 import type { AcceptedCarePlanItem } from '@/features/service-users/initial-assessment/api'
 import type { VisitPlanSlot } from '@/features/service-users/visit-plan/types'
 import { Button } from '@/shared/ui/button'
+import { JobCarerSuspendedTags } from '@/features/scheduling/components/JobCarerSuspendedTags'
 
 const RUN_STATUS_LABELS: Record<ScheduleRunStatus, string> = {
   DRAFT: 'Draft',
@@ -269,7 +270,10 @@ export function ScheduleRunsTable({
                                   </button>
                                 </span>
                                 <span className="text-muted-foreground">{formatJobTimeRange(job)}</span>
-                                <span className="text-muted-foreground">{employeesLabel(job)}</span>
+                                <span className="text-muted-foreground">
+                                  {employeesLabel(job)}
+                                  <JobCarerSuspendedTags job={job} />
+                                </span>
                                 <Button
                                   type="button"
                                   size="sm"
@@ -328,7 +332,10 @@ export function ScheduleRunsTable({
                       )}
                     </td>
                     <td className="px-3 py-2.5 whitespace-nowrap">{formatJobTimeRange(job)}</td>
-                    <td className="px-3 py-2.5 text-muted-foreground">{employeesLabel(job)}</td>
+                    <td className="px-3 py-2.5 text-muted-foreground">
+                      {employeesLabel(job)}
+                      <JobCarerSuspendedTags job={job} />
+                    </td>
                     <td className="px-3 py-2.5 text-right">
                       <Button type="button" size="sm" variant="outline" onClick={() => onJobClick(job)}>
                         Open

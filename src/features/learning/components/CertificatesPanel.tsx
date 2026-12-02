@@ -14,6 +14,7 @@ import type { LearningCertificate } from '@/features/learning/types/learning.typ
 import { useAuthStore } from '@/features/auth/store'
 
 import { formatOrganisationDate } from '@/shared/lib/organisation-display-format.store'
+import { CarerSuspendedTag } from '@/features/employees/components/CarerSuspendedTag'
 function ColumnInfo({ label, tooltip }: { label: string; tooltip: string }) {
   return (
     <span className="inline-flex items-center gap-1">
@@ -161,7 +162,10 @@ export function CertificatesPanel() {
                       {row.certificateNumber ?? row.id.slice(0, 8)}
                     </td>
                     <td className="px-3 py-2">
-                      <div className="font-medium text-foreground">{row.employeeName || '—'}</div>
+                      <div className="font-medium text-foreground">
+                        {row.employeeName || '—'}
+                        <CarerSuspendedTag employeeId={row.employeeId} className="ml-1.5 align-middle" />
+                      </div>
                     </td>
                     <td className="px-3 py-2">
                       <div className="font-medium text-foreground">{row.courseTitle || '—'}</div>

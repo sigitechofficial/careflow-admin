@@ -11,6 +11,7 @@ import {
 } from '@/shared/lib/organisation-display-format.store'
 
 import { DateInput } from '@/shared/ui/date-time-input'
+import { CarerSuspendedTags } from '@/features/employees/components/CarerSuspendedTag'
 /** No visit chosen yet (''), explicitly "not during a visit", or a scheduled job id. */
 export const NOT_DURING_VISIT = 'NONE'
 
@@ -188,6 +189,7 @@ export function IncidentVisitPicker({
                             .map((c) => (c.employeeId === reporterEmployeeId ? `${c.name} (reporter)` : c.name))
                             .join(', ')
                         : 'No carer allocated'}
+                      <CarerSuspendedTags carers={v.carers.map((c) => ({ employeeId: c.employeeId, name: c.name }))} />
                       {' · '}
                       {prettyStatus(v.status)}
                       {v.visitRef ? (

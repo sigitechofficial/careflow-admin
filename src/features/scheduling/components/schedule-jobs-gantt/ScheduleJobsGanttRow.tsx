@@ -21,6 +21,7 @@ import { jobOverlapsViewport, type ScheduleJobsTimelineViewport } from '@/featur
 import type { ScheduleRunsDisplayPreferences } from '@/features/scheduling/utils/schedule-runs-display-preferences.util'
 import type { LiveOfficeAlert } from '@/features/scheduling/utils/schedule-job-live-office-alerts.util'
 import { cn } from '@/shared/lib/utils'
+import { useCarerSuspension } from '@/features/employees/components/CarerSuspendedTag'
 
 export type ScheduleJobsGanttRowProps = {
   rowKey: string
@@ -111,6 +112,7 @@ export const ScheduleJobsGanttRow = React.memo(function ScheduleJobsGanttRow({
   trackClassName,
   labelHoverCard,
 }: ScheduleJobsGanttRowProps) {
+  const suspension = useCarerSuspension(sourceRow.kind === 'carer' ? sourceRow.employeeId : null)
   const visibleJobs = React.useMemo(
     () => jobs.filter((job) => jobOverlapsViewport(job, viewport)),
     [jobs, viewport],
@@ -154,6 +156,7 @@ export const ScheduleJobsGanttRow = React.memo(function ScheduleJobsGanttRow({
       <div className="sticky left-0 z-40 flex shrink-0 self-stretch bg-card">
         <ScheduleJobsGanttCarerLabel
           name={label}
+          employeeId={sourceRow.kind === 'carer' ? sourceRow.employeeId : null}
           fullName={fullName}
           subtitle={subtitle}
           showCar={showCar}
@@ -178,6 +181,7 @@ export const ScheduleJobsGanttRow = React.memo(function ScheduleJobsGanttRow({
         dayPattern={dayPattern}
         showCarerAvailability={showCarerAvailability}
         onHoliday={onHoliday}
+        suspended={Boolean(suspension && suspension.status === 'ACTIVE')}
         excessContractedJobIds={excessContractedJobIds}
         outsidePatternJobIds={outsidePatternJobIds}
         overAllocatedJobIds={overAllocatedJobIds}

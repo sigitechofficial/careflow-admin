@@ -25,6 +25,7 @@ import {
 } from '@/features/scheduling/utils/scheduling-format'
 
 import { DateInput } from '@/shared/ui/date-time-input'
+import { JobCarerSuspendedTags } from '@/features/scheduling/components/JobCarerSuspendedTags'
 type TabId = 'jobs-not-started' | 'jobs-needing-attention' | 'day-jobs'
 
 function TableFooter({ meta }: { meta?: PaginationMeta }) {
@@ -149,7 +150,10 @@ function JobRow({
       <td className="px-3 py-2.5 text-muted-foreground whitespace-nowrap">{formatDateTimeLocal(job.scheduledStartDateTime)}</td>
       <td className="px-3 py-2.5 text-muted-foreground whitespace-nowrap">{job.jobName}</td>
       <td className="px-3 py-2.5 text-muted-foreground whitespace-nowrap">{serviceUserLabel(job.serviceUser)}</td>
-      <td className="px-3 py-2.5 text-muted-foreground whitespace-nowrap">{employeesLabel(job)}</td>
+      <td className="px-3 py-2.5 text-muted-foreground whitespace-nowrap">
+        {employeesLabel(job)}
+        <JobCarerSuspendedTags job={job} />
+      </td>
       {showStatus && <td className="px-3 py-2.5 text-muted-foreground whitespace-nowrap">{job.status}</td>}
       <td className="px-3 py-2.5">
         <JobActions job={job} onAssign={onAssign} />
@@ -291,7 +295,10 @@ export default function ManageScheduleJobsPage() {
                           </td>
                           <td className="px-3 py-2.5 text-muted-foreground">{job.jobName}</td>
                           <td className="px-3 py-2.5 text-muted-foreground">{serviceUserLabel(job.serviceUser)}</td>
-                          <td className="px-3 py-2.5 text-muted-foreground">{employeesLabel(job)}</td>
+                          <td className="px-3 py-2.5 text-muted-foreground">
+                            {employeesLabel(job)}
+                            <JobCarerSuspendedTags job={job} />
+                          </td>
                           <td className="px-3 py-2.5 text-xs text-amber-700 dark:text-amber-400 max-w-[200px]">
                             {(job.attentionReasons ?? []).join('; ') || job.status}
                           </td>

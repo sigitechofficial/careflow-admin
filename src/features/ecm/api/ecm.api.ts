@@ -6,6 +6,10 @@ import type {
   EcmReasonCode,
   EcmVisitDetail,
   EcmVisitsTableData,
+  SuVisitBucketKey,
+  SuVisitCounts,
+  SuVisitPage,
+  SuVisitPeriod,
 } from '@/features/ecm/types/ecm.types'
 
 export type EcmAuditEventRow = {
@@ -209,6 +213,38 @@ export async function fetchEcmVisitsTable(params: {
     { method: 'GET' },
   )
   return res.data as EcmVisitsTableData
+}
+
+function suVisitQs(serviceUserId: string, period: SuVisitPeriod): URLSearchParams {
+  const qs = new URLSearchParams({ serviceUserId })
+  if (period.dateFrom) qs.set('dateFrom', period.dateFrom)
+  if (period.dateTo) qs.set('dateTo', period.dateTo)
+  return qs
+}
+
+/** SU Visits tab counts (All / Completed / Upcoming / In progress / Past) for a period or all time. */
+export async function fetchServiceUserVisitCounts(
+  serviceUserId: string,
+  period: SuVisitPeriod,
+): Promise<SuVisitCounts> {
+  const res = await apiJson<ApiEnvelope<SuVisitCounts>>(
+    `/ecm/visits/service-user/counts?${suVisitQs(serviceUserId, period).toString()}`,
+  )
+  return res.data as SuVisitCounts
+}
+
+/** SU Visits tab: one page of visit rows, newest first, optionally one group. */
+export async function fetchServiceUserVisitPage(
+  serviceUserId: string,
+  period: SuVisitPeriod,
+  opts: { bucket?: SuVisitBucketKey | null; page: number; limit: number },
+): Promise<SuVisitPage> {
+  const qs = suVisitQs(serviceUserId, period)
+  if (opts.bucket && opts.bucket !== 'all') qs.set('bucket', opts.bucket)
+  qs.set('page', String(opts.page))
+  qs.set('limit', String(opts.limit))
+  const res = await apiJson<ApiEnvelope<SuVisitPage>>(`/ecm/visits/service-user?${qs.toString()}`)
+  return res.data as SuVisitPage
 }
 
 export async function fetchEcmVisitDetail(jobId: string): Promise<EcmVisitDetail> {

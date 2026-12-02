@@ -2,6 +2,7 @@ import { Link } from '@tanstack/react-router'
 import { UserRound } from 'lucide-react'
 import { cn } from '@/shared/lib/utils'
 import { employeeName, employeeRef, type SupervisionEmployee } from '@/features/supervision/api'
+import { CarerSuspendedTag } from '@/features/employees/components/CarerSuspendedTag'
 
 /** Carer name with their employee number / username, linking to the staff record. */
 export function CarerChip({
@@ -21,6 +22,7 @@ export function CarerChip({
     <>
       <UserRound className="h-3.5 w-3.5 shrink-0 text-muted-foreground" aria-hidden />
       <span className="font-medium text-foreground">{employeeName(employee)}</span>
+      <CarerSuspendedTag employeeId={id} />
       {ref ? (
         <span className="rounded bg-muted px-1.5 py-0.5 font-mono text-[11px] text-muted-foreground" data-testid="carer-ref">
           {ref}

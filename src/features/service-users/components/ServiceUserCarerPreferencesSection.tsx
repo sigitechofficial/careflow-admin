@@ -4,6 +4,7 @@ import { cn } from '@/shared/lib/utils'
 import { useEmployees } from '@/features/employees/hooks/useEmployees'
 import type { EmployeeListRow } from '@/features/employees/types'
 import type { ServiceUserDomCareCarerBrief } from '@/features/service-users/types'
+import { CarerSuspendedTag } from '@/features/employees/components/CarerSuspendedTag'
 
 export type ServiceUserCarerPreferencesState = {
   preferredCarers: ServiceUserDomCareCarerBrief[]
@@ -152,6 +153,7 @@ function CarerMultiField({
                 className="inline-flex items-center gap-1 rounded-full border border-border bg-muted/60 px-2.5 py-1 text-xs font-medium"
               >
                 {labelText}
+                <CarerSuspendedTag employeeId={id} compact />
                 {!disabled && (
                   <button
                     type="button"

@@ -8,6 +8,8 @@ import type {
   IncidentAnalyticsFilters,
   IncidentCategoryOption,
   IncidentCarerSuspension,
+  CarerSuspensionStatus,
+  IncidentSuspensionPreview,
   IncidentStaffAction,
   CarePlanMeasureEvidence,
   IncidentStaffActionInput,
@@ -277,6 +279,18 @@ export async function deleteIncidentExternalBody(id: string, bodyId: string, rea
   })
 }
 
+/** Visits that suspending this carer would unassign (read-only, for the confirmation). */
+export async function previewIncidentCarerSuspension(
+  id: string,
+  input: { employeeId: string; suspendFrom: string; suspendTo: string },
+): Promise<IncidentSuspensionPreview> {
+  const q = new URLSearchParams(input)
+  const res = await apiJson<ApiEnvelope<IncidentSuspensionPreview>>(
+    `/incidents/${id}/suspend-carer/preview?${q.toString()}`,
+  )
+  return res.data
+}
+
 export async function suspendIncidentCarer(
   id: string,
   input: { employeeId?: string; reason: string; suspendFrom: string; suspendTo: string },
@@ -363,6 +377,14 @@ export async function saveCandourStep(
 }
 
 /** A carer's suspensions across incidents (employee record). */
+/** Open carer suspensions (status and dates only) for the "Suspended" tag across the admin. */
+export async function fetchOpenCarerSuspensions(opts?: { signal?: AbortSignal }): Promise<CarerSuspensionStatus[]> {
+  const res = await apiJson<ApiEnvelope<CarerSuspensionStatus[]>>('/incidents/carer-suspensions/open', {
+    signal: opts?.signal,
+  })
+  return res.data
+}
+
 export async function fetchEmployeeIncidentSuspensions(
   employeeId: string,
   opts?: { signal?: AbortSignal },

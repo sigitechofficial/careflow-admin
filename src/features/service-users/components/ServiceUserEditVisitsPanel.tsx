@@ -1,5 +1,6 @@
 import * as React from 'react'
 import {
+  ChevronDown,
   ChevronLeft,
   ChevronRight,
   ClipboardList,
@@ -27,11 +28,17 @@ import type { VisitReconciliationRow } from '@/features/billing/types/visit-reco
 import type { VisitReconciliationStatus } from '@/features/billing/types/billing.types'
 import { buildEcmVisitsCsv, EcmVisitsTable } from '@/features/ecm/components/EcmVisitsTable'
 import { EcmVisitDetailDialog } from '@/features/ecm/components/EcmVisitDetailDialog'
-import { useEcmVisitsTable } from '@/features/ecm/hooks/useEcm'
+import {
+  useFetchAllServiceUserVisits,
+  useServiceUserVisitCounts,
+  useServiceUserVisitPage,
+} from '@/features/ecm/hooks/useEcm'
+import type { SuVisitBucketKey, SuVisitPeriod } from '@/features/ecm/types/ecm.types'
 import { operationalTodayIso } from '@/shared/lib/operational-day.util'
 import { toastApiError, toastSuccess } from '@/shared/lib/toast'
 import { Button } from '@/shared/ui/button'
 import { ContentCard, ContentSectionHeader } from '@/shared/ui/content-section'
+import { cn } from '@/shared/lib/utils'
 import {
   AlertDialog,
   AlertDialogAction,
@@ -74,6 +81,19 @@ function shiftMonth(month: string, delta: number): string {
   const d = new Date(Date.UTC(y, m - 1 + delta, 1))
   return `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, '0')}`
 }
+
+/** SU Visits tab period choice (default all time). */
+type PeriodChoice = 'all' | 'thisMonth' | 'lastMonth' | 'month'
+
+function periodRange(choice: PeriodChoice, month: string): SuVisitPeriod {
+  const thisMonth = operationalTodayIso().slice(0, 7)
+  if (choice === 'thisMonth') return monthDateRange(thisMonth)
+  if (choice === 'lastMonth') return monthDateRange(shiftMonth(thisMonth, -1))
+  if (choice === 'month') return monthDateRange(month)
+  return {}
+}
+
+const PAGE_SIZE = 50
 
 function monthLabel(month: string): string {
   const [y = 1970, m = 1] = month.split('-').map(Number)
@@ -125,6 +145,96 @@ function CarerPayCell({ row }: { row: VisitReconciliationRow }) {
   return <>{row.payableAmount ?? '—'}</>
 }
 
+/** Empty state per card (2 Dec 2026): what "none" means for that group, and how to widen the view. */
+const SU_VISIT_EMPTY: Record<SuVisitBucketKey, { title: string; body: string }> = {
+  all: {
+    title: 'No visits',
+    body: 'Visits show here once the rota is generated from this client’s visit plan.',
+  },
+  completed: { title: 'No completed visits', body: 'No visit has been marked complete in this period.' },
+  upcoming: {
+    title: 'No upcoming visits',
+    body: 'Nothing is booked ahead. Check the visit plan and generate the rota if visits should be coming up.',
+  },
+  inProgress: { title: 'No visit in progress', body: 'No carer is on a visit for this client right now.' },
+  past: {
+    title: 'Nothing to check',
+    body: 'Every visit whose time has passed in this period was completed.',
+  },
+}
+
+function SuVisitsEmptyState({
+  bucket,
+  periodLabel,
+  onShowAll,
+  onAllTime,
+}: {
+  bucket: SuVisitBucketKey
+  periodLabel: string
+  /** Shown when a card filter is on. */
+  onShowAll?: () => void
+  /** Shown when a period other than all time is chosen. */
+  onAllTime?: () => void
+}) {
+  const copy = SU_VISIT_EMPTY[bucket]
+  return (
+    <div
+      className="flex flex-col items-center gap-2 rounded-xl border border-dashed border-border px-6 py-10 text-center"
+      data-testid="service-user-visits-empty"
+    >
+      <span className="inline-flex h-10 w-10 items-center justify-center rounded-full bg-muted">
+        <ClipboardList className="h-5 w-5 text-muted-foreground" aria-hidden />
+      </span>
+      <p className="text-sm font-medium text-foreground">
+        {copy.title} · {periodLabel}
+      </p>
+      <p className="max-w-md text-sm text-muted-foreground">{copy.body}</p>
+      {onShowAll || onAllTime ? (
+        <div className="mt-1 flex flex-wrap justify-center gap-2">
+          {onShowAll ? (
+            <Button type="button" variant="outline" size="sm" onClick={onShowAll}>
+              Show all visits
+            </Button>
+          ) : null}
+          {onAllTime ? (
+            <Button type="button" variant="outline" size="sm" onClick={onAllTime}>
+              Show all time
+            </Button>
+          ) : null}
+        </div>
+      ) : null}
+    </div>
+  )
+}
+
+const SU_VISIT_CARDS: { key: SuVisitBucketKey; label: string; hint: string; tone: string }[] = [
+  { key: 'all', label: 'All', hint: 'Every visit in the period', tone: 'border-border bg-card text-foreground' },
+  {
+    key: 'completed',
+    label: 'Completed',
+    hint: 'Visits done (marked complete)',
+    tone: 'border-emerald-200 bg-emerald-50 text-emerald-900 dark:border-emerald-900 dark:bg-emerald-950/40 dark:text-emerald-200',
+  },
+  {
+    key: 'upcoming',
+    label: 'Upcoming',
+    hint: 'Still to come (cancelled ones are only in All)',
+    tone: 'border-sky-200 bg-sky-50 text-sky-900 dark:border-sky-900 dark:bg-sky-950/40 dark:text-sky-200',
+  },
+  {
+    key: 'inProgress',
+    label: 'In progress',
+    hint: 'A carer is on the visit now',
+    tone: 'border-violet-200 bg-violet-50 text-violet-900 dark:border-violet-900 dark:bg-violet-950/40 dark:text-violet-200',
+  },
+  {
+    key: 'past',
+    label: 'Past',
+    hint: 'Time has passed and the visit isn’t completed (missed, cancelled or not recorded)',
+    tone: 'border-amber-200 bg-amber-50 text-amber-900 dark:border-amber-900 dark:bg-amber-950/40 dark:text-amber-200',
+  },
+]
+
 function StatCard({
   title,
   value,
@@ -160,7 +270,6 @@ export function ServiceUserEditVisitsPanel({ serviceUserId }: { serviceUserId: s
   const canReadEcm = useAuthStore(s => s.can('ecm.read') || s.can('ecm.monitor'))
 
   const [detailRow, setDetailRow] = React.useState<VisitReconciliationRow | null>(null)
-  const [month, setMonth] = React.useState(() => operationalTodayIso().slice(0, 7))
   const [ecmJobId, setEcmJobId] = React.useState<string | null>(null)
   const [deleteAllOpen, setDeleteAllOpen] = React.useState(false)
   const clearAllMutation = useClearAllVisitReconciliations()
@@ -201,11 +310,23 @@ export function ServiceUserEditVisitsPanel({ serviceUserId }: { serviceUserId: s
 
   const visitTotal = query.data?.meta.total ?? rows.length
 
-  // Same columns and timings as ECM live monitoring.
-  const ecmQuery = useEcmVisitsTable(
-    { serviceUserId, ...monthDateRange(month) },
+  // Visits: all time by default; period, group (card) and page are chosen by the user (2 Dec 2026).
+  const [periodChoice, setPeriodChoice] = React.useState<PeriodChoice>('all')
+  const [month, setMonth] = React.useState(() => operationalTodayIso().slice(0, 7))
+  const [bucket, setBucket] = React.useState<SuVisitBucketKey>('all')
+  const [page, setPage] = React.useState(1)
+  const period = React.useMemo(() => periodRange(periodChoice, month), [periodChoice, month])
+  React.useEffect(() => setPage(1), [period, bucket])
+
+  const countsQuery = useServiceUserVisitCounts(serviceUserId, period, canRead && canReadEcm)
+  const pageQuery = useServiceUserVisitPage(
+    serviceUserId,
+    period,
+    { bucket, page, limit: PAGE_SIZE },
     canRead && canReadEcm,
   )
+  const fetchAllVisits = useFetchAllServiceUserVisits()
+  const [exporting, setExporting] = React.useState(false)
   const reconByJob = React.useMemo(() => {
     const map = new Map<string, VisitReconciliationRow>()
     for (const row of rows) {
@@ -214,42 +335,57 @@ export function ServiceUserEditVisitsPanel({ serviceUserId }: { serviceUserId: s
     return map
   }, [rows])
 
-  const ecmRows = ecmQuery.data?.rows ?? []
-  const downloadCsv = () => {
-    const recon = (jobId: string) => reconByJob.get(jobId)
-    const csv = buildEcmVisitsCsv(ecmRows, [
-      {
-        header: 'Funder charge',
-        value: row => {
-          const r = recon(row.scheduledJobId)
-          if (!r) return ''
-          return isFunderNotCharged(r.status) ? '£0.00' : (r.billableAmount ?? '')
+  const visitRows = pageQuery.data?.rows ?? []
+  const visitTotalInView = pageQuery.data?.total ?? 0
+  const pageCount = Math.max(1, Math.ceil(visitTotalInView / PAGE_SIZE))
+  const periodLabel =
+    periodChoice === 'all'
+      ? 'all time'
+      : monthLabel(periodChoice === 'month' ? month : (period.dateFrom ?? '').slice(0, 7))
+
+  const downloadCsv = async () => {
+    setExporting(true)
+    try {
+      const all = await fetchAllVisits(serviceUserId, period, bucket === 'all' ? null : bucket)
+      const recon = (jobId: string) => reconByJob.get(jobId)
+      const csv = buildEcmVisitsCsv(all, [
+        {
+          header: 'Funder charge',
+          value: row => {
+            const r = recon(row.scheduledJobId)
+            if (!r) return ''
+            return isFunderNotCharged(r.status) ? '£0.00' : (r.billableAmount ?? '')
+          },
         },
-      },
-      {
-        header: 'Carer pay',
-        value: row => {
-          const r = recon(row.scheduledJobId)
-          if (!r) return ''
-          return isCarerNotPaid(r.status) ? '£0.00' : (r.payableAmount ?? '')
+        {
+          header: 'Carer pay',
+          value: row => {
+            const r = recon(row.scheduledJobId)
+            if (!r) return ''
+            return isCarerNotPaid(r.status) ? '£0.00' : (r.payableAmount ?? '')
+          },
         },
-      },
-      {
-        header: 'Billing status',
-        value: row => {
-          const r = recon(row.scheduledJobId)
-          return r ? formatBillingLabel(r.status) : 'Not reconciled'
+        {
+          header: 'Billing status',
+          value: row => {
+            const r = recon(row.scheduledJobId)
+            return r ? formatBillingLabel(r.status) : 'Not reconciled'
+          },
         },
-      },
-    ])
-    // BOM so Excel reads £ and other UTF-8 characters correctly.
-    const blob = new Blob(['﻿', csv], { type: 'text/csv;charset=utf-8;' })
-    const url = URL.createObjectURL(blob)
-    const a = document.createElement('a')
-    a.href = url
-    a.download = `service-user-visits-${month}.csv`
-    a.click()
-    URL.revokeObjectURL(url)
+      ])
+      // BOM so Excel reads £ and other UTF-8 characters correctly.
+      const blob = new Blob(['\uFEFF', csv], { type: 'text/csv;charset=utf-8;' })
+      const url = URL.createObjectURL(blob)
+      const a = document.createElement('a')
+      a.href = url
+      a.download = `service-user-visits-${periodChoice === 'all' ? 'all-time' : (period.dateFrom ?? '').slice(0, 7)}.csv`
+      a.click()
+      URL.revokeObjectURL(url)
+    } catch (err) {
+      toastApiError(err, 'Could not export visits.')
+    } finally {
+      setExporting(false)
+    }
   }
 
   const handleDeleteAll = async () => {
@@ -259,11 +395,11 @@ export function ServiceUserEditVisitsPanel({ serviceUserId }: { serviceUserId: s
       setDeleteAllOpen(false)
       toastSuccess(
         data.visitReconciliations > 0
-          ? `Deleted ${data.visitReconciliations} visit(s) for this service user.`
-          : 'No visits to delete.',
+          ? `Cleared ${data.visitReconciliations} billing record(s) for this service user.`
+          : 'No billing records to clear.',
       )
     } catch (err) {
-      toastApiError(err, 'Could not delete visits.')
+      toastApiError(err, 'Could not clear billing records.')
     }
   }
 
@@ -277,86 +413,85 @@ export function ServiceUserEditVisitsPanel({ serviceUserId }: { serviceUserId: s
 
   return (
     <div className="space-y-6" data-testid="service-user-visits-panel">
-      <ContentSectionHeader
-        title="Visits"
-        description="Visits for this client with the same columns as ECM live monitoring, plus funder charge and carer pay from visit reconciliation."
-        action={
-          <div className="flex flex-wrap items-center gap-2">
-            {canManage && visitTotal > 0 ? (
-              <AlertDialog open={deleteAllOpen} onOpenChange={setDeleteAllOpen}>
-                <AlertDialogTrigger asChild>
-                  <Button
-                    type="button"
-                    variant="outline"
-                    size="sm"
-                    className="border-destructive/40 text-destructive hover:bg-destructive/10 hover:text-destructive"
-                    disabled={clearAllMutation.isPending}
-                    data-testid="service-user-visits-delete-all"
-                  >
-                    {clearAllMutation.isPending ? (
-                      <Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" />
-                    ) : (
-                      <Trash2 className="mr-1.5 h-3.5 w-3.5" />
-                    )}
-                    {clearAllMutation.isPending ? 'Deleting…' : 'Delete all visits'}
-                  </Button>
-                </AlertDialogTrigger>
-                <AlertDialogContent>
-                  <AlertDialogHeader>
-                    <AlertDialogTitle>Delete all visits for this service user?</AlertDialogTitle>
-                    <AlertDialogDescription>
-                      This removes {visitTotal} reconciled visit{visitTotal === 1 ? '' : 's'} and any
-                      linked payroll / invoice lines for this client only. Scheduled visits are not
-                      deleted — you can sync completed visits again afterwards. This cannot be undone.
-                    </AlertDialogDescription>
-                  </AlertDialogHeader>
-                  <AlertDialogFooter>
-                    <AlertDialogCancel disabled={clearAllMutation.isPending}>Cancel</AlertDialogCancel>
-                    <AlertDialogAction
-                      className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+      <div className="space-y-4" data-testid="service-user-visits-billing">
+        <ContentSectionHeader
+          title="Billing"
+          description="Funder charge and carer pay from visit reconciliation, across all time."
+          action={
+            <div className="flex flex-wrap items-center gap-2">
+              {canManage && visitTotal > 0 ? (
+                <AlertDialog open={deleteAllOpen} onOpenChange={setDeleteAllOpen}>
+                  <AlertDialogTrigger asChild>
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      className="border-destructive/40 text-destructive hover:bg-destructive/10 hover:text-destructive"
                       disabled={clearAllMutation.isPending}
-                      onClick={e => {
-                        e.preventDefault()
-                        void handleDeleteAll()
-                      }}
+                      data-testid="service-user-visits-delete-all"
                     >
-                      {clearAllMutation.isPending ? 'Deleting…' : 'Delete all'}
-                    </AlertDialogAction>
-                  </AlertDialogFooter>
-                </AlertDialogContent>
-              </AlertDialog>
-            ) : null}
-            {canOpenBilling ? (
-              <Button variant="outline" size="sm" asChild>
-                <Link to="/billing/visit-reconciliation" search={{ serviceUserId }}>
-                  Open visit reconciliation
-                  <ExternalLink className="ml-1.5 h-3.5 w-3.5" />
-                </Link>
-              </Button>
-            ) : null}
+                      {clearAllMutation.isPending ? (
+                        <Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" />
+                      ) : (
+                        <Trash2 className="mr-1.5 h-3.5 w-3.5" />
+                      )}
+                      {clearAllMutation.isPending ? 'Clearing…' : 'Clear billing records'}
+                    </Button>
+                  </AlertDialogTrigger>
+                  <AlertDialogContent>
+                    <AlertDialogHeader>
+                      <AlertDialogTitle>Clear billing records for this service user?</AlertDialogTitle>
+                      <AlertDialogDescription>
+                        This removes {visitTotal} reconciled visit{visitTotal === 1 ? '' : 's'} and any
+                        linked payroll / invoice lines for this client only. Scheduled visits are not
+                        deleted — you can sync completed visits again afterwards. This cannot be undone.
+                      </AlertDialogDescription>
+                    </AlertDialogHeader>
+                    <AlertDialogFooter>
+                      <AlertDialogCancel disabled={clearAllMutation.isPending}>Cancel</AlertDialogCancel>
+                      <AlertDialogAction
+                        className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+                        disabled={clearAllMutation.isPending}
+                        onClick={e => {
+                          e.preventDefault()
+                          void handleDeleteAll()
+                        }}
+                      >
+                        {clearAllMutation.isPending ? 'Clearing…' : 'Clear billing records'}
+                      </AlertDialogAction>
+                    </AlertDialogFooter>
+                  </AlertDialogContent>
+                </AlertDialog>
+              ) : null}
+              {canOpenBilling ? (
+                <Button variant="outline" size="sm" asChild>
+                  <Link to="/billing/visit-reconciliation" search={{ serviceUserId }}>
+                    Open visit reconciliation
+                    <ExternalLink className="ml-1.5 h-3.5 w-3.5" />
+                  </Link>
+                </Button>
+              ) : null}
+            </div>
+          }
+        />
+        {query.isLoading ? (
+          <div className="flex items-center gap-2 text-sm text-muted-foreground">
+            <Loader2 className="h-4 w-4 animate-spin" />
+            Loading billing…
           </div>
-        }
-      />
-
-      {query.isLoading ? (
-        <div className="flex items-center gap-2 text-sm text-muted-foreground">
-          <Loader2 className="h-4 w-4 animate-spin" />
-          Loading visits…
-        </div>
-      ) : query.isError ? (
-        <p className="text-sm text-destructive">Could not load visits for this service user.</p>
-      ) : (
-        <>
+        ) : query.isError ? (
+          <p className="text-sm text-destructive">Could not load billing for this service user.</p>
+        ) : (
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+            <StatCard
+              title="Reconciled visits"
+              value={totals.visitCount}
+              hint="Visits checked for billing (all time)"
+            />
             <StatCard
               title="Total charged"
               value={formatGbp(totals.charged)}
               hint="Sum actually billed to funders (excludes carer-pay-only visits)"
-            />
-            <StatCard
-              title="Visits"
-              value={totals.visitCount}
-              hint="Reconciled visits for this client"
             />
             <StatCard
               title="With charge"
@@ -369,139 +504,236 @@ export function ServiceUserEditVisitsPanel({ serviceUserId }: { serviceUserId: s
               hint="No billable amount yet — check charge card"
             />
           </div>
+        )}
+      </div>
 
-          <div className="flex flex-wrap items-center gap-2">
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              aria-label="Previous month"
-              onClick={() => setMonth(m => shiftMonth(m, -1))}
-            >
-              <ChevronLeft className="h-4 w-4" />
-            </Button>
-            <span className="min-w-[9rem] text-center text-sm font-medium text-foreground">
-              {monthLabel(month)}
-            </span>
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              aria-label="Next month"
-              onClick={() => setMonth(m => shiftMonth(m, 1))}
-            >
-              <ChevronRight className="h-4 w-4" />
-            </Button>
-            {ecmQuery.isFetching ? (
-              <Loader2 className="h-4 w-4 animate-spin text-muted-foreground" aria-hidden />
-            ) : null}
-            {canReadEcm ? (
+      <div className="space-y-4 border-t border-border pt-6">
+        <ContentSectionHeader
+          title="Visits"
+          description="This client’s visits with the same columns as ECM live monitoring. Tap a count to show only those visits."
+        />
+        {!canReadEcm ? (
+          <p className="rounded-lg border border-dashed border-border p-6 text-center text-sm text-muted-foreground">
+            You need ECM access to see the visits for this service user.
+          </p>
+        ) : (
+          <>
+            <div className="flex flex-wrap items-center gap-2">
+              <label className="flex items-center gap-2 text-sm text-muted-foreground">
+                Period
+                <span className="relative inline-flex">
+                  <select
+                    className="h-8 appearance-none rounded-md border border-border bg-background pl-2.5 pr-8 text-sm text-foreground focus:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                    value={periodChoice}
+                    onChange={e => setPeriodChoice(e.target.value as PeriodChoice)}
+                    data-testid="service-user-visits-period"
+                  >
+                    <option value="all">All time</option>
+                    <option value="thisMonth">This month</option>
+                    <option value="lastMonth">Last month</option>
+                    <option value="month">Choose month…</option>
+                  </select>
+                  <ChevronDown
+                    className="pointer-events-none absolute right-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground"
+                    aria-hidden
+                  />
+                </span>
+              </label>
+              {periodChoice === 'month' ? (
+                <>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    aria-label="Previous month"
+                    onClick={() => setMonth(m => shiftMonth(m, -1))}
+                  >
+                    <ChevronLeft className="h-4 w-4" />
+                  </Button>
+                  <span className="min-w-[9rem] text-center text-sm font-medium text-foreground">
+                    {monthLabel(month)}
+                  </span>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    aria-label="Next month"
+                    onClick={() => setMonth(m => shiftMonth(m, 1))}
+                  >
+                    <ChevronRight className="h-4 w-4" />
+                  </Button>
+                </>
+              ) : null}
+              {pageQuery.isFetching || countsQuery.isFetching ? (
+                <Loader2 className="h-4 w-4 animate-spin text-muted-foreground" aria-hidden />
+              ) : null}
               <Button
                 type="button"
                 variant="outline"
                 size="sm"
                 className="ml-auto"
                 leftIcon={<Download className="h-3.5 w-3.5" />}
-                disabled={ecmRows.length === 0 || ecmQuery.isFetching}
-                onClick={downloadCsv}
+                disabled={visitTotalInView === 0 || exporting}
+                onClick={() => void downloadCsv()}
                 data-testid="service-user-visits-export-csv"
               >
-                Export CSV
+                {exporting ? 'Exporting…' : 'Export CSV'}
               </Button>
-            ) : null}
-          </div>
-
-          {!canReadEcm ? (
-            <p className="rounded-lg border border-dashed border-border p-6 text-center text-sm text-muted-foreground">
-              You need ECM access to see the visit table for this service user.
-            </p>
-          ) : ecmQuery.isError ? (
-            <p className="text-sm text-destructive">Could not load visits for this month.</p>
-          ) : ecmQuery.isLoading ? (
-            <div className="flex items-center gap-2 text-sm text-muted-foreground">
-              <Loader2 className="h-4 w-4 animate-spin" />
-              Loading visits…
             </div>
-          ) : (
-            <EcmVisitsTable
-              rows={ecmRows}
-              onOpen={row => setEcmJobId(row.scheduledJobId)}
-              emptyState={
-                <div className="flex flex-col items-center gap-2 text-sm text-muted-foreground">
-                  <span className="inline-flex h-10 w-10 items-center justify-center rounded-full bg-muted">
-                    <ClipboardList className="h-5 w-5" aria-hidden />
-                  </span>
-                  No visits for this service user in {monthLabel(month)}.
-                </div>
-              }
-              extraColumns={[
-                {
-                  key: 'funder-charge',
-                  header: (
-                    <span className="inline-flex items-center gap-1.5">
-                      <Receipt className="h-3.5 w-3.5" aria-hidden />
-                      Funder charge
+
+            <div className="grid gap-3 sm:grid-cols-3 lg:grid-cols-5" data-testid="service-user-visit-counts">
+              {SU_VISIT_CARDS.map(c => {
+                const active = bucket === c.key
+                return (
+                  <button
+                    key={c.key}
+                    type="button"
+                    title={c.hint}
+                    aria-pressed={active}
+                    onClick={() => setBucket(active && c.key !== 'all' ? 'all' : c.key)}
+                    className={cn(
+                      'rounded-xl border p-3 text-left transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-ring',
+                      c.tone,
+                      active ? 'ring-2 ring-primary' : 'hover:opacity-90',
+                    )}
+                    data-testid={`service-user-visit-count-${c.key}`}
+                  >
+                    <p className="text-xs font-medium">{c.label}</p>
+                    <p className="text-2xl font-semibold tabular-nums">
+                      {countsQuery.data ? countsQuery.data[c.key] : '…'}
+                    </p>
+                  </button>
+                )
+              })}
+            </div>
+            <p className="text-xs text-muted-foreground">
+              {bucket === 'all'
+                ? `Showing all visits · ${periodLabel}. Tap a count to show only those visits.`
+                : `Showing ${SU_VISIT_CARDS.find(c => c.key === bucket)?.label.toLowerCase()} visits · ${periodLabel} — tap the card again to show all.`}
+            </p>
+
+            {pageQuery.isError ? (
+              <p className="text-sm text-destructive">Could not load visits.</p>
+            ) : pageQuery.isLoading ? (
+              <div className="flex items-center gap-2 text-sm text-muted-foreground">
+                <Loader2 className="h-4 w-4 animate-spin" />
+                Loading visits…
+              </div>
+            ) : visitRows.length === 0 && !pageQuery.isFetching ? (
+              <SuVisitsEmptyState
+                bucket={bucket}
+                periodLabel={periodLabel}
+                onShowAll={bucket !== 'all' ? () => setBucket('all') : undefined}
+                onAllTime={periodChoice !== 'all' ? () => setPeriodChoice('all') : undefined}
+              />
+            ) : (
+              <EcmVisitsTable
+                rows={visitRows}
+                onOpen={row => setEcmJobId(row.scheduledJobId)}
+                emptyState={
+                  <div className="flex flex-col items-center gap-2 text-sm text-muted-foreground">
+                    <span className="inline-flex h-10 w-10 items-center justify-center rounded-full bg-muted">
+                      <ClipboardList className="h-5 w-5" aria-hidden />
                     </span>
-                  ),
-                  className: 'whitespace-nowrap',
-                  render: row => {
-                    const recon = reconByJob.get(row.scheduledJobId)
-                    return recon ? (
-                      <FunderChargeCell row={recon} />
-                    ) : (
-                      <span className="text-muted-foreground">—</span>
-                    )
-                  },
-                },
-                {
-                  key: 'carer-pay',
-                  header: (
-                    <span className="inline-flex items-center gap-1.5">
-                      <PoundSterling className="h-3.5 w-3.5" aria-hidden />
-                      Carer pay
-                    </span>
-                  ),
-                  className: 'whitespace-nowrap tabular-nums text-muted-foreground',
-                  render: row => {
-                    const recon = reconByJob.get(row.scheduledJobId)
-                    return recon ? <CarerPayCell row={recon} /> : '—'
-                  },
-                },
-                {
-                  key: 'billing',
-                  header: 'Billing',
-                  render: row => {
-                    const recon = reconByJob.get(row.scheduledJobId)
-                    return recon ? (
-                      <div className="flex flex-col items-start gap-1">
-                        <VisitReconStatusBadge status={recon.status} />
-                        {recon.exceptions?.length ? (
-                          <div className="flex flex-wrap gap-1">
-                            {recon.exceptions.slice(0, 2).map(ex => (
-                              <BillingExceptionBadge key={`${recon.id}-${ex.code}`} code={ex.code} />
-                            ))}
-                          </div>
-                        ) : null}
-                        <Button
-                          type="button"
-                          variant="ghost"
-                          size="sm"
-                          leftIcon={<Eye className="h-3.5 w-3.5" />}
-                          onClick={() => setDetailRow(recon)}
-                        >
-                          View
-                        </Button>
+                    {bucket === 'all' ? 'No visits' : 'No visits of this kind'} for this service user · {periodLabel}.
+                  </div>
+                }
+                extraColumns={[            {
+              key: 'funder-charge',
+              header: (
+                <span className="inline-flex items-center gap-1.5">
+                  <Receipt className="h-3.5 w-3.5" aria-hidden />
+                  Funder charge
+                </span>
+              ),
+              className: 'whitespace-nowrap',
+              render: row => {
+                const recon = reconByJob.get(row.scheduledJobId)
+                return recon ? (
+                  <FunderChargeCell row={recon} />
+                ) : (
+                  <span className="text-muted-foreground">—</span>
+                )
+              },
+            },
+            {
+              key: 'carer-pay',
+              header: (
+                <span className="inline-flex items-center gap-1.5">
+                  <PoundSterling className="h-3.5 w-3.5" aria-hidden />
+                  Carer pay
+                </span>
+              ),
+              className: 'whitespace-nowrap tabular-nums text-muted-foreground',
+              render: row => {
+                const recon = reconByJob.get(row.scheduledJobId)
+                return recon ? <CarerPayCell row={recon} /> : '—'
+              },
+            },
+            {
+              key: 'billing',
+              header: 'Billing',
+              render: row => {
+                const recon = reconByJob.get(row.scheduledJobId)
+                return recon ? (
+                  <div className="flex flex-col items-start gap-1">
+                    <VisitReconStatusBadge status={recon.status} />
+                    {recon.exceptions?.length ? (
+                      <div className="flex flex-wrap gap-1">
+                        {recon.exceptions.slice(0, 2).map(ex => (
+                          <BillingExceptionBadge key={`${recon.id}-${ex.code}`} code={ex.code} />
+                        ))}
                       </div>
-                    ) : (
-                      <span className="text-xs text-muted-foreground">Not reconciled</span>
-                    )
-                  },
-                },
-              ]}
-            />
-          )}
-        </>
-      )}
+                    ) : null}
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="sm"
+                      leftIcon={<Eye className="h-3.5 w-3.5" />}
+                      onClick={() => setDetailRow(recon)}
+                    >
+                      View
+                    </Button>
+                  </div>
+                ) : (
+                  <span className="text-xs text-muted-foreground">Not reconciled</span>
+                )
+              },
+            },
+                ]}
+              />
+            )}
+            {visitTotalInView > PAGE_SIZE ? (
+              <div className="flex items-center justify-end gap-2 text-sm" data-testid="service-user-visits-pager">
+                <span className="text-muted-foreground">
+                  {(page - 1) * PAGE_SIZE + 1}–{Math.min(page * PAGE_SIZE, visitTotalInView)} of {visitTotalInView}
+                </span>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  disabled={page <= 1}
+                  onClick={() => setPage(p => p - 1)}
+                >
+                  Previous
+                </Button>
+                <span className="text-muted-foreground">
+                  Page {page} of {pageCount}
+                </span>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  disabled={page >= pageCount}
+                  onClick={() => setPage(p => p + 1)}
+                >
+                  Next
+                </Button>
+              </div>
+            ) : null}
+          </>
+        )}
+      </div>
 
       <EcmVisitDetailDialog
         open={Boolean(ecmJobId)}

@@ -39,6 +39,7 @@ import { cn } from '@/shared/lib/utils'
 
 import { MonthInput } from '@/shared/ui/date-time-input'
 import { formatOrganisationDateTime, formatOrganisationDay } from '@/shared/lib/organisation-display-format.store'
+import { CarerSuspendedTag } from '@/features/employees/components/CarerSuspendedTag'
 const selectClass = 'flex h-9 rounded-md border border-input bg-background px-2 text-sm'
 
 function pad2(n: number): string {
@@ -549,6 +550,7 @@ export default function EmployeeAbsencesPage() {
                     </td>
                     <td className="whitespace-nowrap px-3 py-2.5 font-medium text-foreground">
                       {row.employeeName}
+                      <CarerSuspendedTag employeeId={row.employeeId} className="ml-1.5 align-middle" />
                       {!row.employeeActive ? (
                         <Badge variant="outline" className="ml-1.5 text-[10px]">
                           Inactive

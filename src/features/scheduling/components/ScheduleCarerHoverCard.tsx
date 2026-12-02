@@ -8,6 +8,7 @@ import {
 import { describeEmployeeBranchScope } from '@/features/scheduling/utils/employee-branch-scope.util'
 import { resolveCarerDayAvailabilityBadge } from '@/features/scheduling/utils/schedule-jobs-availability.util'
 import { useScheduleJobsDisplayFormat } from '@/features/scheduling/context/schedule-jobs-display-format.context'
+import { CarerSuspendedTag } from '@/features/employees/components/CarerSuspendedTag'
 
 type Props = {
   row: EmployeeDayRow
@@ -79,6 +80,7 @@ export function ScheduleCarerHoverCard({ row, catalog, locationNames }: Props) {
       </div>
       <div className="space-y-2 px-3 py-2.5">
         <DetailRow label="Name" value={name} />
+        <CarerSuspendedTag employeeId={employee.id} />
         <DetailRow label="Role" value={roleLine} />
         {employee.email?.trim() ? <DetailRow label="Email" value={employee.email.trim()} /> : null}
         {catalog?.status?.name ? <DetailRow label="Status" value={catalog.status.name} /> : null}

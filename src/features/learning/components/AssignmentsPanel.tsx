@@ -20,6 +20,7 @@ import {
   canEditAssignment,
 } from '@/features/learning/components/AssignmentEditDialogs'
 import type { LearningAssignment } from '@/features/learning/types/learning.types'
+import { CarerSuspendedTag } from '@/features/employees/components/CarerSuspendedTag'
 
 type StatusTab =
   | 'ALL'
@@ -230,7 +231,10 @@ export function AssignmentsPanel() {
                   onClick={() => setOpenId(row.id)}
                 >
                   <td className="px-3 py-2">
-                    <div className="font-medium text-foreground">{row.employeeName || '—'}</div>
+                    <div className="font-medium text-foreground">
+                      {row.employeeName || '—'}
+                      <CarerSuspendedTag employeeId={row.employeeId} className="ml-1.5 align-middle" />
+                    </div>
                     {row.employeeId ? (
                       <div className="font-mono text-[11px] text-muted-foreground">{row.employeeId.slice(0, 8)}…</div>
                     ) : null}

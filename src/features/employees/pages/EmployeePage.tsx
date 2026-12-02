@@ -69,6 +69,7 @@ import {
 import {
   PieChart, Pie, Cell, ResponsiveContainer, Tooltip,
 } from 'recharts'
+import { CarerSuspendedTag } from '@/features/employees/components/CarerSuspendedTag'
 
 /* --- Types --------------------------------------------------- */
 type TabId = 'staff-list' | 'compliance' | 'review-status' | 'skills' | 'non-core-activity' | 'allocations' | 'reports'
@@ -852,6 +853,7 @@ function StaffListTab() {
                     <td className="px-3 py-3 font-medium whitespace-nowrap">
                       <span className="inline-flex items-center gap-1.5">
                         {name}
+                        <CarerSuspendedTag employeeId={emp.id} link />
                         {emp.isInCountry === false ? (
                           <TooltipProvider delayDuration={200}>
                             <UiTooltip>
@@ -1016,7 +1018,10 @@ function ReviewStatusTab() {
               const overdue = row.status === 'OVERDUE'
               return (
                 <tr key={row.key} className="border-b border-border last:border-0 hover:bg-muted/20 transition-colors">
-                  <td className="px-3 py-2.5 font-medium whitespace-nowrap">{employeeName(row)}</td>
+                  <td className="px-3 py-2.5 font-medium whitespace-nowrap">
+                    {employeeName(row)}
+                    <CarerSuspendedTag employeeId={row.employee?.id} className="ml-1.5 align-middle" />
+                  </td>
                   <td className="px-3 py-2.5 text-muted-foreground">
                     {row.reviewType?.name ?? '—'}
                     {row.fromSchedule ? (

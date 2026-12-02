@@ -19,6 +19,8 @@ import {
   fetchEcmHealth,
   fetchEcmLiveDashboard,
   fetchEcmVisitsTable,
+  fetchServiceUserVisitCounts,
+  fetchServiceUserVisitPage,
   fetchEcmNotifications,
   fetchEcmReasonCodes,
   fetchEcmVisitDetail,
@@ -29,7 +31,12 @@ import {
   updateEcmThresholdLookup,
 } from '@/features/ecm/api/ecm.api'
 import { ecmKeys } from '@/features/ecm/keys'
-import type { EcmExceptionRow } from '@/features/ecm/types/ecm.types'
+import type {
+  EcmExceptionRow,
+  EcmLiveVisitRow,
+  SuVisitBucketKey,
+  SuVisitPeriod,
+} from '@/features/ecm/types/ecm.types'
 import {
   markCheckInRequestDecided,
   markLeftVisitAreaAllowed,
@@ -74,6 +81,46 @@ export function useEcmVisitsTable(
     queryFn: () => fetchEcmVisitsTable(params),
     enabled: enabled && Boolean(params.serviceUserId || params.employeeId),
   })
+}
+
+/** SU Visits tab counts for a period (all time when no dates). */
+export function useServiceUserVisitCounts(serviceUserId: string, period: SuVisitPeriod, enabled = true) {
+  return useQuery({
+    queryKey: [...ecmKeys.all, 'su-visit-counts', serviceUserId, period] as const,
+    queryFn: () => fetchServiceUserVisitCounts(serviceUserId, period),
+    enabled: enabled && Boolean(serviceUserId),
+  })
+}
+
+/** SU Visits tab: one page of visit rows (newest first), optionally one group. */
+export function useServiceUserVisitPage(
+  serviceUserId: string,
+  period: SuVisitPeriod,
+  opts: { bucket: SuVisitBucketKey | null; page: number; limit: number },
+  enabled = true,
+) {
+  return useQuery({
+    queryKey: [...ecmKeys.all, 'su-visit-page', serviceUserId, period, opts] as const,
+    queryFn: () => fetchServiceUserVisitPage(serviceUserId, period, opts),
+    enabled: enabled && Boolean(serviceUserId),
+    placeholderData: prev => prev,
+  })
+}
+
+/** SU Visits tab CSV: every visit in the period (and group), fetched 100 at a time. */
+export function useFetchAllServiceUserVisits() {
+  return useCallback(
+    async (serviceUserId: string, period: SuVisitPeriod, bucket: SuVisitBucketKey | null) => {
+      const rows: EcmLiveVisitRow[] = []
+      for (let page = 1; page <= 50; page++) {
+        const res = await fetchServiceUserVisitPage(serviceUserId, period, { bucket, page, limit: 100 })
+        rows.push(...res.rows)
+        if (rows.length >= res.total || res.rows.length === 0) break
+      }
+      return rows
+    },
+    [],
+  )
 }
 
 /** Invalidate all ECM queries (live tiles, exceptions, visit detail, etc.). */

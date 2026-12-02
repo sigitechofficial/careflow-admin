@@ -111,6 +111,7 @@ import {
 } from '@/features/employees/utils/ensure-employee-address-coordinates.util'
 
 import { DateInput, TimeInput } from '@/shared/ui/date-time-input'
+import { CarerSuspendedBanner, CarerSuspendedTag } from '@/features/employees/components/CarerSuspendedTag'
 type TabId = 'personal' | 'employment' | 'working-pattern'
 
 type FormValues = EmployeeFormValues
@@ -1130,6 +1131,7 @@ export default function AddEmployeePage({ editEmployeeId }: { editEmployeeId?: s
                       {editDisplayName ? (
                         <span className="ml-2 font-normal text-muted-foreground">{editDisplayName}</span>
                       ) : null}
+                      <CarerSuspendedTag employeeId={editEmployeeId} link className="ml-2 align-middle" />
                     </>
                   ) : (
                     'Add Employee'
@@ -1169,6 +1171,9 @@ export default function AddEmployeePage({ editEmployeeId }: { editEmployeeId?: s
               <p className="text-xs text-muted-foreground">
                 Employee ID: <span className="font-mono text-foreground">{createdEmployeeId}</span>
               </p>
+            ) : null}
+            {isEditMode && createdEmployeeId && !employeeBootstrapError ? (
+              <CarerSuspendedBanner employeeId={createdEmployeeId} />
             ) : null}
             {isEditMode && createdEmployeeId && !employeeBootstrapError ? (
               <EmployeeAccountReviewCard employeeId={createdEmployeeId} />

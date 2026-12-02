@@ -360,6 +360,27 @@ export const INCIDENT_EXTERNAL_BODY_STATUS_OPTIONS: { value: IncidentExternalBod
 export const isExternalBodyOpen = (status: IncidentExternalBodyStatus) =>
   status === 'REFERRED' || status === 'IN_PROGRESS'
 
+/** Suspend confirmation preview: the visits suspending this carer would unassign. */
+export type IncidentSuspensionPreviewVisit = {
+  scheduledJobId: string
+  jobName: string
+  start: string
+  end: string | null
+  serviceUserName: string | null
+  doubleUp: boolean
+  isLeadCarer: boolean
+  /** Starts after the suspension's end date (still unassigned: the carer is set inactive). */
+  afterSuspension: boolean
+}
+
+export type IncidentSuspensionPreview = {
+  employeeId: string
+  startsNow: boolean
+  suspendFrom: string
+  appAccessOn: boolean
+  visits: IncidentSuspensionPreviewVisit[]
+}
+
 export type IncidentCarerSuspension = {
   id: string
   incidentId: string
@@ -537,6 +558,16 @@ export type IncidentStaffActionInput = {
 }
 
 /** A carer's suspension as listed on their employee record. */
+/** Open suspension of one carer, for the "Suspended" tag on staff, rota and other screens (no reason). */
+export type CarerSuspensionStatus = {
+  employeeId: string
+  status: 'ACTIVE' | 'SCHEDULED'
+  suspendFrom: string
+  suspendTo: string
+  reviewDue: boolean
+  incidentReference: string
+}
+
 export type EmployeeIncidentSuspension = IncidentCarerSuspension & {
   incidentReference: string
   incidentStatus: IncidentStatus

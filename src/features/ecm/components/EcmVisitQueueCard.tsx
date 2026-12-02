@@ -40,6 +40,7 @@ import type {
   VisitVoiceNote,
   VisitVoiceNoteEntryType,
 } from '@/features/scheduling/types/visit-voice-note.types'
+import { CarerSuspendedTag, CarerSuspendedTags } from '@/features/employees/components/CarerSuspendedTag'
 
 function isVisitOutcomeKind(kind: string): boolean {
   const k = kind.toUpperCase()
@@ -998,6 +999,7 @@ export function VisitQueueCard({
                 <span className="font-medium text-foreground/80">Carers</span>
                 <span className="mx-1.5 text-muted-foreground">·</span>
                 {carersLabel(row)}
+                <CarerSuspendedTags carers={(row.carers ?? []).map((c) => ({ employeeId: c.employeeId, name: c.name }))} />
               </span>
             </p>
             {lockRow ? (

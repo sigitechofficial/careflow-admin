@@ -10,6 +10,7 @@ import {
 import { carerAvatarTone, SCHEDULE_JOBS_CARER_COL_WIDTH } from '@/features/scheduling/utils/schedule-jobs-timeline.util'
 import { cn } from '@/shared/lib/utils'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/shared/ui/tooltip'
+import { CarerSuspendedTag, useCarerSuspension } from '@/features/employees/components/CarerSuspendedTag'
 
 type CarerAvatarProps = {
   name: string
@@ -82,6 +83,8 @@ function CarerAvatar({ name, initials, variant = 'default' }: CarerAvatarProps) 
 
 export type ScheduleJobsGanttCarerLabelProps = {
   name: string
+  /** Carer row: shows the "Suspended" tag (2 Dec 2026). */
+  employeeId?: string | null
   fullName?: string
   subtitle?: string
   showCar?: boolean
@@ -108,8 +111,10 @@ export function ScheduleJobsGanttCarerLabel({
   leaveEndDate,
   dayPattern,
   hoverCard,
+  employeeId,
 }: ScheduleJobsGanttCarerLabelProps) {
   const displayFormat = useScheduleJobsDisplayFormat()
+  const suspension = useCarerSuspension(employeeId)
   const leaveUntilLabel =
     leaveEndDate ? displayFormat.formatDate(leaveEndDate.slice(0, 10)) : null
   const availabilityBadge = resolveCarerDayAvailabilityBadge(dayPattern, onLeave)
@@ -161,7 +166,9 @@ export function ScheduleJobsGanttCarerLabel({
         >
           {name}
         </p>
-        {onLeave ? (
+        {suspension ? (
+          <CarerSuspendedTag employeeId={employeeId} compact className="mt-0.5" />
+        ) : onLeave ? (
           <span
             className="mt-0.5 inline-flex max-w-full items-center gap-1 rounded-md border border-orange-200/90 bg-orange-100/90 px-1.5 py-0.5 text-[10px] font-semibold leading-tight text-orange-900 dark:border-orange-800 dark:bg-orange-950/70 dark:text-orange-100"
             title={

@@ -58,6 +58,7 @@ import {
 } from '@/features/billing/utils/salary-period.util'
 
 import { MonthInput } from '@/shared/ui/date-time-input'
+import { CarerSuspendedTag } from '@/features/employees/components/CarerSuspendedTag'
 const STATUS_META: Record<
   EmployeeComplianceStatus,
   { label: string; className: string }
@@ -582,6 +583,7 @@ export function EmployeeHoursMonthlyPanel({ canEdit }: { canEdit: boolean }) {
                       <td className="px-3 py-2.5">{row.surname || '—'}</td>
                       <td className="px-3 py-2.5 font-medium text-foreground">
                         {row.fullName}
+                        <CarerSuspendedTag employeeId={row.employeeId} className="ml-1.5 align-middle" />
                         {row.sponsored ? (
                           <Badge variant="outline" className="ml-1.5 text-[10px]">
                             Sponsored

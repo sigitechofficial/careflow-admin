@@ -54,6 +54,7 @@ import {
 } from '@/features/billing/utils/salary-period.util'
 
 import { DateInput } from '@/shared/ui/date-time-input'
+import { CarerSuspendedTag } from '@/features/employees/components/CarerSuspendedTag'
 const BANDS: { id: EmployeeHourBand | 'all'; label: string }[] = [
   { id: 'all', label: 'All hours' },
   { id: 'under_10', label: 'Under 10h' },
@@ -1006,6 +1007,7 @@ export default function EmployeeHoursPage() {
                           <div className="flex flex-col">
                             <span className="font-medium text-foreground">
                               {row.employeeName}
+                              <CarerSuspendedTag employeeId={row.employeeId} className="ml-1.5 align-middle" />
                               {!row.isActive ? (
                                 <Badge variant="outline" className="ml-1.5 text-[10px]">
                                   Inactive

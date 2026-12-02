@@ -65,6 +65,7 @@ import {
   incidentLocationLabel,
   isExternalBodyOpen,
 } from '@/features/incidents/types'
+import { CarerSuspendedTag } from '@/features/employees/components/CarerSuspendedTag'
 
 const actionLabel = (code: string) =>
   IMMEDIATE_ACTION_OPTIONS.find((o) => o.value === code)?.label ?? code
@@ -426,6 +427,7 @@ export default function IncidentDetailPage() {
                         className="text-primary underline underline-offset-2 hover:no-underline"
                       >
                         {emp.name ?? 'Staff member'}
+                        <CarerSuspendedTag employeeId={emp.id} compact className="ml-1 align-middle no-underline" />
                       </Link>
                     ))}
                   </span>

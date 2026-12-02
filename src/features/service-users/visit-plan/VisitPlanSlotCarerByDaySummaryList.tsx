@@ -15,6 +15,7 @@ import {
   groupCarerAssignments,
 } from '@/features/service-users/visit-plan/visit-plan-carer-by-day.util'
 import { VisitPlanCarerRoleBadge } from '@/features/service-users/visit-plan/VisitPlanCarerRoleBadge'
+import { CarerSuspendedTag } from '@/features/employees/components/CarerSuspendedTag'
 
 type Props = {
   slot: VisitPlanSlot
@@ -89,6 +90,7 @@ export function VisitPlanSlotCarerByDaySummaryList({
                   ) : (
                     <p className={cn(contentTitleClass, 'text-muted-foreground')}>{name}</p>
                   )}
+                  <CarerSuspendedTag employeeId={employeeId} />
                   {showRoles ? <VisitPlanCarerRoleBadge role={carer.role} /> : null}
                   <span className={contentHelperClass}>· {daysLabel}</span>
                 </div>

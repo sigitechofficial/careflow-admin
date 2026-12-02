@@ -8,6 +8,8 @@ import { formatOrganisationIsoDateLong } from '@/shared/lib/organisation-display
 import { operationalTodayIso } from '@/shared/lib/operational-day.util'
 import { useEmployees } from '@/features/employees/hooks/useEmployees'
 import { useEmployeeNameMap } from '@/features/employees/hooks/useEmployeeNameMap'
+import { useSignInAccessStatus, useSwitchCareAppOn } from '@/features/employees/hooks/useSignInAccess'
+import { toastApiError, toastSuccess } from '@/shared/lib/toast'
 import {
   useContinueIncidentCarerSuspension,
   useExtendIncidentCarerSuspension,
@@ -23,6 +25,26 @@ function addDays(day: string, n: number) {
   const d = new Date(`${day}T00:00:00.000Z`)
   d.setUTCDate(d.getUTCDate() + n)
   return d.toISOString().slice(0, 10)
+}
+
+/**
+ * Rows that show the carer's Care app access (switched off while suspended, not switched back on by Lift):
+ * every open suspension, and for a lifted one only the newest per carer while they have no open one here.
+ */
+function appAccessRowIds(rows: IncidentCarerSuspension[]): Set<string> {
+  const ids = new Set<string>()
+  const newestLifted = new Map<string, IncidentCarerSuspension>()
+  const open = new Set(rows.filter((r) => r.status !== 'LIFTED').map((r) => r.employeeId))
+  for (const r of rows) {
+    if (r.status !== 'LIFTED') {
+      ids.add(r.id)
+      continue
+    }
+    const prev = newestLifted.get(r.employeeId)
+    if (!prev || (r.liftedAt ?? '') > (prev.liftedAt ?? '')) newestLifted.set(r.employeeId, r)
+  }
+  for (const [employeeId, r] of newestLifted) if (!open.has(employeeId)) ids.add(r.id)
+  return ids
 }
 
 function StatusBadge({ s }: { s: IncidentCarerSuspension }) {
@@ -42,12 +64,15 @@ function SuspensionRow({
   name,
   canEdit,
   decide = false,
+  showAppAccess = false,
 }: {
   incidentId: string
   s: IncidentCarerSuspension
   name: string
   canEdit: boolean
   decide?: boolean
+  /** Show the Care app access note / switch-on option (see appAccessRowIds). */
+  showAppAccess?: boolean
 }) {
   const lift = useLiftIncidentCarerSuspension(incidentId)
   const extend = useExtendIncidentCarerSuspension(incidentId)
@@ -66,10 +91,25 @@ function SuspensionRow({
         ? dayAfterEnd
         : today
   const lifted = s.status === 'LIFTED'
+  // Care app access: switched off when the suspension started; Lift does not switch it back on.
+  const access = useSignInAccessStatus(s.employeeId, showAppAccess && canEdit && (lifted || mode === 'lift'))
+  const switchOn = useSwitchCareAppOn(s.employeeId)
+  // The status is cached per carer, so gate on showAppAccess (one row per carer shows it).
+  const appOff = showAppAccess && canEdit && access.data?.app.state === 'off'
+  const [enableApp, setEnableApp] = React.useState(false)
   const close = () => {
     setMode(null)
     setReason('')
     setNewTo('')
+    setEnableApp(false)
+  }
+  const switchAppOn = async () => {
+    try {
+      await switchOn.mutateAsync()
+      toastSuccess('Care app access switched on')
+    } catch (e) {
+      toastApiError(e)
+    }
   }
 
   return (
@@ -97,6 +137,19 @@ function SuspensionRow({
           )}
           {lifted && s.liftReason && (
             <p className="mt-1 text-xs text-muted-foreground">Lifted: {s.liftReason}</p>
+          )}
+          {lifted && appOff && (
+            <div
+              className="mt-2 flex flex-wrap items-center gap-2 rounded-md border border-amber-300 bg-amber-50 px-2.5 py-1.5 text-xs text-amber-800 dark:border-amber-700 dark:bg-amber-950/40 dark:text-amber-300"
+              data-testid="suspension-app-access-off"
+            >
+              <span>
+                {name}’s Care app access is still switched off, so they can’t sign in to the app.
+              </span>
+              <Button size="sm" variant="outline" loading={switchOn.isPending} onClick={() => void switchAppOn()}>
+                Switch app access on
+              </Button>
+            </div>
           )}
           {!lifted && s.continuedAt && (
             <p className="mt-1 text-xs font-medium text-foreground">
@@ -162,6 +215,36 @@ function SuspensionRow({
               onChange={(e) => setReason(e.target.value)}
             />
           </div>
+          {mode === 'lift' && s.status === 'ACTIVE' && (
+            <div
+              className="rounded-md border border-border bg-muted/40 px-2.5 py-2 text-xs text-foreground"
+              data-testid="suspension-lift-visits-note"
+            >
+              <p>
+                {name} will be set active again (unless suspended on another incident) and can be given visits.
+              </p>
+              <p className="mt-0.5 text-muted-foreground">
+                Visits taken off them when the suspension started stay unassigned — reassign them on the rota.
+              </p>
+            </div>
+          )}
+          {mode === 'lift' && appOff && (
+            <div className="rounded-md border border-amber-300 bg-amber-50 px-2.5 py-2 text-xs text-amber-800 dark:border-amber-700 dark:bg-amber-950/40 dark:text-amber-300">
+              <p className="font-medium">Care app access is switched off</p>
+              <p className="mt-0.5">
+                It was switched off when the suspension started. Lifting doesn’t switch it back on.
+              </p>
+              <label className="mt-1.5 flex items-center gap-2 text-sm text-foreground">
+                <input
+                  type="checkbox"
+                  checked={enableApp}
+                  onChange={(e) => setEnableApp(e.target.checked)}
+                  data-testid="suspension-lift-enable-app"
+                />
+                Also switch Care app access back on
+              </label>
+            </div>
+          )}
           <div className="flex gap-2">
             <Button size="sm" variant="outline" onClick={close}>
               Cancel
@@ -169,10 +252,18 @@ function SuspensionRow({
             {mode === 'lift' ? (
               <Button
                 size="sm"
-                loading={lift.isPending}
+                loading={lift.isPending || switchOn.isPending}
                 disabled={!reason.trim()}
                 onClick={() =>
-                  lift.mutate({ suspensionId: s.id, reason: reason.trim() }, { onSuccess: close })
+                  lift.mutate(
+                    { suspensionId: s.id, reason: reason.trim() },
+                    {
+                      onSuccess: async () => {
+                        if (enableApp && appOff) await switchAppOn()
+                        close()
+                      },
+                    },
+                  )
                 }
               >
                 Lift suspension
@@ -222,8 +313,8 @@ export type NewSuspensionInput = {
 
 /** Lets the investigation's Save validate and read the new-suspension form. */
 export type NewSuspensionHandle = {
-  /** Shows any field errors; returns the input (and a confirmation message) when valid. */
-  validate: () => { input: NewSuspensionInput; confirmText: string } | null
+  /** Shows any field errors; returns the input (and the carer's name, for the confirmation) when valid. */
+  validate: () => { input: NewSuspensionInput; name: string } | null
   reset: () => void
 }
 
@@ -265,6 +356,7 @@ export function IncidentSuspensionCard({
   const nameMap = useEmployeeNameMap(
     [employeeId, ...suspensions.map((s) => s.employeeId)].filter((x): x is string => Boolean(x)),
   )
+  const accessIds = appAccessRowIds(suspensions)
 
   const options: ComboboxOption[] = React.useMemo(() => {
     const rows = (employeesQuery.data?.rows ?? [])
@@ -298,10 +390,7 @@ export function IncidentSuspensionCard({
       if (Object.keys(errors).length) return null
       return {
         input: { employeeId, reason: reason.trim(), suspendFrom: from, suspendTo: to },
-        confirmText:
-          from === today
-            ? 'Suspend this carer now? They will be set inactive and removed from future rota allocations.'
-            : `Schedule this suspension from ${formatOrganisationIsoDateLong(from)}? The carer will be set inactive on that day.`,
+        name: nameMap.get(employeeId) ?? 'this carer',
       }
     },
     reset: () => {
@@ -336,6 +425,7 @@ export function IncidentSuspensionCard({
               s={s}
               name={nameMap.get(s.employeeId) ?? 'Carer'}
               canEdit={canEdit}
+              showAppAccess={accessIds.has(s.id)}
             />
           ))}
         </ul>
@@ -443,6 +533,7 @@ export function IncidentSuspensionDecisions({
 }) {
   const nameMap = useEmployeeNameMap(suspensions.map((s) => s.employeeId))
   if (suspensions.length === 0) return null
+  const accessIds = appAccessRowIds(suspensions)
   const undecided = suspensions.filter((s) => s.status !== 'LIFTED' && !s.continuedAt).length
   return (
     <div className="rounded-lg border border-border bg-muted/20 p-3 sm:p-4">
@@ -464,6 +555,7 @@ export function IncidentSuspensionDecisions({
             s={s}
             name={nameMap.get(s.employeeId) ?? 'Carer'}
             canEdit={canEdit}
+            showAppAccess={accessIds.has(s.id)}
             decide
           />
         ))}

@@ -24,6 +24,7 @@ import {
 } from '@/features/billing/types/pay-items.types'
 import { formatBillingDate } from '@/features/billing/types/billing-cards.types'
 import { DisruptedVisitsPanel } from '@/features/billing/components/DisruptedVisitsPanel'
+import { CarerSuspendedTag } from '@/features/employees/components/CarerSuspendedTag'
 
 const STATUS_FILTERS: Array<{ value: string; label: string }> = [
   { value: 'PENDING_APPROVAL', label: 'Awaiting approval' },
@@ -189,6 +190,7 @@ export default function PayItemsPage() {
                       >
                         {item.employeeName}
                       </Link>
+                      <CarerSuspendedTag employeeId={item.employeeId} className="ml-1.5 align-middle" />
                     </td>
                     <td className="px-3 py-2.5">{payItemTypeLabel(item.wageTypeCode)}</td>
                     <td className="px-3 py-2.5 text-muted-foreground">{quantityLabel(item)}</td>

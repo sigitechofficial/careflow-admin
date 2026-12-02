@@ -27,6 +27,7 @@ import {
   buildRuleBlockedEmployeeIds,
 } from '@/features/scheduling/utils/schedule-carer-suggest.util'
 import type { VisitPlanCarerCandidate } from '@/features/service-users/visit-plan/types'
+import { JobCarerSuspendedTags } from '@/features/scheduling/components/JobCarerSuspendedTags'
 
 type Props = {
   job: TimelineJob
@@ -161,7 +162,10 @@ export function ScheduleJobCompleteCarerSection({ job, disabled, onAllocated }: 
     return (
       <section className="space-y-2 rounded-lg border border-border bg-muted/20 px-4 py-3">
         <h4 className="text-sm font-semibold text-foreground">Carers on visit</h4>
-        <p className="text-sm text-muted-foreground">{employeesLabel(job)}</p>
+        <p className="text-sm text-muted-foreground">
+          {employeesLabel(job)}
+          <JobCarerSuspendedTags job={job} />
+        </p>
       </section>
     )
   }
@@ -182,7 +186,10 @@ export function ScheduleJobCompleteCarerSection({ job, disabled, onAllocated }: 
       </div>
 
       {allocatedCount > 0 ? (
-        <p className="text-sm text-muted-foreground">Assigned so far: {employeesLabel(job)}</p>
+        <p className="text-sm text-muted-foreground">
+          Assigned so far: {employeesLabel(job)}
+          <JobCarerSuspendedTags job={job} />
+        </p>
       ) : null}
 
       <ScheduleJobRecommendedCarers
