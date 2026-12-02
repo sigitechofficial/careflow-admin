@@ -16,7 +16,8 @@ export type MyCqcAction = {
   status: 'OPEN' | 'DONE'
   completedAt: string | null
   /** My own "done", with what I wrote; null until I mark my part done. */
-  myCompletion: { note: string; completedAt: string } | null
+  /** recordedBy: the office user who marked it done for me (null when I did). */
+  myCompletion: { note: string; completedAt: string; recordedBy?: string | null } | null
   /** How many of the staff assigned to it have marked it done, out of how many. */
   doneCount: number
   assignedCount: number

@@ -55,7 +55,7 @@ const STATE_STYLE: Record<State, { bar: string; badge: React.ComponentProps<type
 function dueText(a: MyCqcAction, state: State): string {
   if (state === 'done') return a.completedAt ? `Done on ${day(a.completedAt)}` : 'Done'
   if (state === 'waiting')
-    return `You marked it done on ${day(a.myCompletion!.completedAt)} · ${a.doneCount} of ${a.assignedCount} done`
+    return `${a.myCompletion!.recordedBy ? `${a.myCompletion!.recordedBy} marked it done for you` : 'You marked it done'} on ${day(a.myCompletion!.completedAt)} · ${a.doneCount} of ${a.assignedCount} done`
   if (!a.dueAt) return 'No due date'
   const d = daysUntil(a.dueAt)
   if (d < 0) return `Due ${day(a.dueAt)} · ${-d} ${-d === 1 ? 'day' : 'days'} overdue`
@@ -122,7 +122,11 @@ function ActionCard({ a, onMarkDone }: { a: MyCqcAction; onMarkDone: () => void 
           <NotebookPen className="mt-0.5 h-4 w-4 shrink-0 text-success" aria-hidden />
           <div className="min-w-0">
             <p className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
-              {a.myCompletion ? 'What you did' : 'Marked done by the office'}
+              {a.myCompletion
+                ? a.myCompletion.recordedBy
+                  ? `Marked done for you by ${a.myCompletion.recordedBy}`
+                  : 'What you did'
+                : 'Marked done by the office'}
             </p>
             {a.myCompletion ? <p className="whitespace-pre-line text-sm text-foreground">{a.myCompletion.note}</p> : null}
             {state === 'waiting' ? (

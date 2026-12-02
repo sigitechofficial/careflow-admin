@@ -8,6 +8,8 @@ export interface SubNavItem {
   search?: Record<string, string>
   permission?: Permission
   anyPermission?: Permission[]
+  /** Shown to every signed-in office user, with no permission (e.g. My surveys: the API only needs a login). */
+  everyone?: boolean
   /** Hide this item for these UI roles (e.g. Super Admin personal inboxes). */
   hideForRoles?: RoleId[]
   /**

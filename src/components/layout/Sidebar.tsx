@@ -216,10 +216,6 @@ const navItems: NavItem[] = [
   { label: 'Home', icon: <Home className="h-5 w-5" />, href: '/' },
   // Tasks given to the user's roles — every office user (managers open Role tasks from the page).
   { label: 'My tasks', icon: <ClipboardCheck className="h-5 w-5" />, href: '/my-tasks' },
-  // Surveys sent to the user as a member of staff (answered here or in the carer app).
-  { label: 'My surveys', icon: <ClipboardList className="h-5 w-5" />, href: '/my-surveys' },
-  // Mock CQC inspection actions given to the user as a member of staff ("Assign to").
-  { label: 'My CQC actions', icon: <ListChecks className="h-5 w-5" />, href: '/my-cqc-actions' },
   {
     label: 'Service Users',
     icon: <Users className="h-5 w-5" />,
@@ -749,6 +745,8 @@ const navItems: NavItem[] = [
         navTestId: 'nav-surveys-all',
       },
       { section: 'Feedback', label: 'Independent reviewers', icon: <UserCheck className="h-4 w-4" />, href: '/surveys/reviewers', permission: 'surveys.manage', navTestId: 'nav-surveys-reviewers' },
+      // Surveys sent to the user as a member of staff (answered here or in the carer app).
+      { section: 'Feedback', label: 'My surveys', icon: <ClipboardList className="h-4 w-4" />, href: '/my-surveys', everyone: true, navTestId: 'nav-my-surveys' },
       planned("Governance", "Audits", <ClipboardList className="h-4 w-4" />, "An audit library, custom audits and due dates for each location."),
       {
         section: 'Governance',
@@ -790,6 +788,8 @@ const navItems: NavItem[] = [
         permission: 'cqc_mock_inspection.read',
         navTestId: 'nav-ready-made-inspections',
       },
+      // Mock CQC inspection actions given to the user as a member of staff ("Assign to").
+      { section: 'Governance', label: 'My CQC actions', icon: <ListChecks className="h-4 w-4" />, href: '/my-cqc-actions', everyone: true, navTestId: 'nav-my-cqc-actions' },
       planned("Governance", "Action plans & evidence", <ListChecks className="h-4 w-4" />, "One action plan for audits, incidents and complaints, with linked evidence."),
       planned("Governance", "Risk & assurance register", <AlertOctagon className="h-4 w-4" />, "Organisational risks, controls, owners and review dates."),
       {
@@ -1181,6 +1181,7 @@ export function navChildAllowed(
   if (child.ready === false) return false
   if (role && child.hideForRoles?.includes(role)) return false
   if (child.organisationPayScope && !organisationPayScope) return false
+  if (child.everyone) return true
   if (child.anyPermission?.length) return child.anyPermission.some((p) => can(p))
   if (child.permission) return can(child.permission)
   // No permission key → hide (prevents tabs for modules the user cannot access).

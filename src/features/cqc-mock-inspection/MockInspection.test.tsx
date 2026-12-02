@@ -260,6 +260,34 @@ describe('mock inspection workspace', () => {
     expect((await screen.findAllByText(/big problems/)).length).toBeGreaterThan(0)
   })
 
+  it('marks an answered question that was taken out of the ready-made inspection, and keeps showing it', async () => {
+    const base = detail()
+    const first = {
+      ...base.keyQuestions[0].statements[0],
+      guidance: {
+        lookAt: ['Risk plans in place', 'Signed risk plans'],
+        askPeople: [],
+        askStaff: [],
+        inCareFlow: [],
+      },
+      checks: [{ part: 'lookAt' as const, text: 'Signed risk plans', answer: 'NOT_MET' as const, note: 'Not signed' }],
+      removedQuestions: [{ part: 'lookAt', text: 'Signed risk plans' }],
+    }
+    apiJson.mockResolvedValue({
+      data: {
+        ...base,
+        keyQuestions: [{ ...base.keyQuestions[0], statements: [first, base.keyQuestions[0].statements[1]] }, base.keyQuestions[1]],
+      },
+    })
+    wrap(<MockInspectionPage />)
+    const checks = await screen.findByTestId('mock-statement-checks')
+    const rows = within(checks).getAllByTestId('mock-check')
+    expect(rows).toHaveLength(2)
+    expect(within(rows[0]).queryByTestId('mock-check-removed')).not.toBeInTheDocument()
+    expect(within(rows[1]).getByTestId('mock-check-removed')).toHaveTextContent('No longer in the ready-made inspection')
+    expect(within(rows[1]).getByTestId('mock-check-NOT_MET')).toHaveAttribute('aria-checked', 'true')
+  })
+
   it('shows the checks as questions answered Met, Partially met or Not met, and saves the answers', async () => {
     const guidance = {
       lookAt: ['MAR charts for 3 people', 'Medicine error log'],
@@ -453,6 +481,90 @@ describe('mock inspection workspace', () => {
     fireEvent.click(await screen.findByRole('button', { name: 'Delete' }))
     await waitFor(() =>
       expect(apiJson).toHaveBeenCalledWith('/cqc-mock-inspections/insp-1/actions/a1', expect.objectContaining({ method: 'DELETE' })),
+    )
+  })
+
+  it('marks an action done for a staff member only with a note, and shows who recorded it with Undo', async () => {
+    const action = {
+      id: 'a1',
+      statementId: null,
+      checkText: null,
+      title: 'Agree risk plans with people',
+      detail: null,
+      owner: null,
+      assignedEmployees: [
+        { id: 'emp-1', name: 'Amina Yusuf' },
+        { id: 'emp-2', name: 'David Chen' },
+      ],
+      dueAt: null,
+      status: 'OPEN' as const,
+      completedAt: null,
+      completions: [
+        { employee: { id: 'emp-1', name: 'Amina Yusuf' }, note: 'Signed with Mrs Lee', completedAt: '2026-11-30T10:00:00.000Z', recordedBy: null },
+      ],
+      createdAt: '2026-11-20T00:00:00.000Z',
+    }
+    apiJson.mockResolvedValue({ data: detail({ actions: [action] }) })
+    wrap(<MockInspectionPage />)
+    const row = await screen.findByTestId('mock-action-row')
+
+    // Ticking it asks for who and how the office knows; nothing is saved straight away.
+    fireEvent.click(within(row).getByRole('checkbox', { name: 'Done: Agree risk plans with people' }))
+    const dialog = await screen.findByTestId('mock-mark-done-dialog')
+    expect(apiJson).not.toHaveBeenCalledWith('/cqc-mock-inspections/insp-1/actions/a1', expect.anything())
+    // Amina did it herself; David, the only one left, is chosen.
+    expect(within(dialog).getByRole('checkbox', { name: 'Mark done for Amina Yusuf' })).toBeDisabled()
+    expect(within(dialog).getByRole('checkbox', { name: 'Mark done for David Chen' })).toBeChecked()
+    fireEvent.click(within(dialog).getByTestId('mock-mark-done-save'))
+    expect(await within(dialog).findByText('Say what was done and how you know.')).toBeInTheDocument()
+
+    fireEvent.change(within(dialog).getByLabelText('What was done, and how you know'), {
+      target: { value: 'Seen the signed plan' },
+    })
+    fireEvent.click(within(dialog).getByTestId('mock-mark-done-save'))
+    await waitFor(() =>
+      expect(apiJson).toHaveBeenCalledWith(
+        '/cqc-mock-inspections/insp-1/actions/a1/completions',
+        expect.objectContaining({ method: 'POST' }),
+      ),
+    )
+    const body = JSON.parse(apiJson.mock.calls.find(c => c[0] === '/cqc-mock-inspections/insp-1/actions/a1/completions')![1].body)
+    expect(body).toEqual({ employeeIds: ['emp-2'], note: 'Seen the signed plan' })
+  })
+
+  it('says who marked it done for a staff member, and lets only those ticks be undone', async () => {
+    const action = {
+      id: 'a1',
+      statementId: null,
+      checkText: null,
+      title: 'Agree risk plans with people',
+      detail: null,
+      owner: null,
+      assignedEmployees: [
+        { id: 'emp-1', name: 'Amina Yusuf' },
+        { id: 'emp-2', name: 'David Chen' },
+      ],
+      dueAt: null,
+      status: 'DONE' as const,
+      completedAt: '2026-12-01T10:00:00.000Z',
+      completions: [
+        { employee: { id: 'emp-1', name: 'Amina Yusuf' }, note: 'Signed with Mrs Lee', completedAt: '2026-11-30T10:00:00.000Z', recordedBy: null },
+        { employee: { id: 'emp-2', name: 'David Chen' }, note: 'Seen the signed plan', completedAt: '2026-12-01T10:00:00.000Z', recordedBy: { id: 'u1', name: 'Sam Manager' } },
+      ],
+      createdAt: '2026-11-20T00:00:00.000Z',
+    }
+    apiJson.mockResolvedValue({ data: detail({ actions: [action] }) })
+    wrap(<MockInspectionPage />)
+    const ticks = await screen.findAllByTestId('mock-action-completion')
+    expect(ticks[0]).toHaveTextContent('Done by Amina Yusuf')
+    expect(within(ticks[0]).queryByTestId('mock-action-completion-undo')).not.toBeInTheDocument()
+    expect(ticks[1]).toHaveTextContent('Marked done by Sam Manager for David Chen')
+    fireEvent.click(within(ticks[1]).getByTestId('mock-action-completion-undo'))
+    await waitFor(() =>
+      expect(apiJson).toHaveBeenCalledWith(
+        '/cqc-mock-inspections/insp-1/actions/a1/completions/emp-2',
+        expect.objectContaining({ method: 'DELETE' }),
+      ),
     )
   })
 

@@ -67,6 +67,11 @@ export type MockStatement = {
   guidance: TemplateGuidance | null
   /** Answers to the checks in `guidance`. */
   checks: StatementCheck[]
+  /**
+   * Answered questions taken out of the ready-made inspection while this one was in progress: still shown
+   * and scored, so nothing that counts is hidden.
+   */
+  removedQuestions?: { part: string; text: string }[]
 }
 
 export type CheckPart = 'lookAt' | 'askPeople' | 'askStaff'
@@ -113,7 +118,16 @@ export type MockAction = {
    * Each assigned staff member who marked it done on My CQC actions, with what they did. The action is
    * DONE only once everyone assigned has done so (or the office marks it done).
    */
-  completions?: { employee: Ref; note: string; completedAt: string }[]
+  completions?: {
+    employee: Ref
+    note: string
+    completedAt: string
+    /** The office user who marked it done for them; null when they did it themselves. */
+    recordedBy?: Ref | null
+  }[]
+  /** Why the office marked done an action with no staff assigned, and who did. */
+  doneNote?: string | null
+  doneBy?: Ref | null
   createdAt: string
 }
 
@@ -223,6 +237,8 @@ export type UpdateMockActionInput = {
   /** [] = nobody yet. */
   assignedEmployeeIds?: string[]
   dueAt?: string | null
+  /** Why it is done: needed to mark done an action with no staff assigned. */
+  doneNote?: string
 }
 
 const BASE = '/cqc-mock-inspections'
@@ -387,6 +403,17 @@ export function fetchEvidencePack(input: EvidencePackInput) {
 
 export const updateMockAction = (id: string, actionId: string, body: UpdateMockActionInput) =>
   send<MockInspectionDetail>(`${BASE}/${id}/actions/${actionId}`, 'PATCH', body)
+
+/** Marks the action done for assigned staff who have not done it themselves, saying how the office knows. */
+export const completeMockActionForStaff = (
+  id: string,
+  actionId: string,
+  body: { employeeIds: string[]; note: string },
+) => send<MockInspectionDetail>(`${BASE}/${id}/actions/${actionId}/completions`, 'POST', body)
+
+/** Takes back a "done" the office recorded for a staff member (never their own). */
+export const undoMockActionCompletion = (id: string, actionId: string, employeeId: string) =>
+  send<MockInspectionDetail>(`${BASE}/${id}/actions/${actionId}/completions/${employeeId}`, 'DELETE')
 
 export const deleteMockAction = (id: string, actionId: string) =>
   send<MockInspectionDetail>(`${BASE}/${id}/actions/${actionId}`, 'DELETE')

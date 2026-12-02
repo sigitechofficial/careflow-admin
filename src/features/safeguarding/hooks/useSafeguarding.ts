@@ -16,6 +16,7 @@ import {
   upsertSafeguardingInvestigation,
   listMissedVisitsForReview,
   decideMissedVisit,
+  getMissedVisitDecision,
 } from '@/features/safeguarding/api/safeguarding.api'
 import type {
   CreateSafeguardingInput,
@@ -163,5 +164,14 @@ export function useDecideMissedVisit() {
   return useMutation({
     mutationFn: ({ jobId, ...body }: MissedVisitDecisionInput & { jobId: string }) => decideMissedVisit(jobId, body),
     onSuccess: invalidate,
+  })
+}
+
+/** The safeguarding decision on a visit (null when none was made). */
+export function useMissedVisitDecision(jobId: string, enabled = true) {
+  return useQuery({
+    queryKey: safeguardingKeys.visitDecision(jobId),
+    queryFn: () => getMissedVisitDecision(jobId),
+    enabled: enabled && Boolean(jobId),
   })
 }

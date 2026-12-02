@@ -3,6 +3,7 @@ import type {
   CreateSafeguardingInput,
   ListSafeguardingParams,
   MissedVisitDecisionInput,
+  MissedVisitDecisionRecord,
   MissedVisitForReview,
   SafeguardingCase,
   SafeguardingInvestigation,
@@ -112,4 +113,8 @@ export async function decideMissedVisit(
   body: MissedVisitDecisionInput,
 ): Promise<{ scheduledJobId: string; decision: MissedVisitDecisionInput['decision']; caseId: string | null }> {
   return data(`/safeguarding/missed-visits/${jobId}/decision`, { method: 'POST', body: JSON.stringify(body) })
+}
+
+export async function getMissedVisitDecision(jobId: string): Promise<MissedVisitDecisionRecord | null> {
+  return data<MissedVisitDecisionRecord | null>(`/safeguarding/missed-visits/${jobId}/decision`, { method: 'GET' })
 }
