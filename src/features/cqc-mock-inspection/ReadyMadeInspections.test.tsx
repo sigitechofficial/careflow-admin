@@ -142,8 +142,8 @@ beforeEach(() => {
   can.mockReturnValue(true)
   apiJson.mockImplementation(async (url: string, init?: RequestInit) => {
     if (url.endsWith('/templates')) return { data: templates }
-    if (url.endsWith('/statement-surveys')) return { data: statementSurveys }
-    if (url.endsWith('/statement-policies')) return { data: statementPolicies }
+    if (url.includes('/statement-surveys')) return { data: statementSurveys }
+    if (url.includes('/statement-policies')) return { data: statementPolicies }
     if (url.endsWith('/adopt')) return { data: { created: [{ libraryId: 'x', reference: 'POL-MED-014', title: 'Medication Errors Procedure' }], skipped: [] } }
     if (init?.method === 'POST') return { data: { id: 'new-insp' } }
     return { data: [] }
@@ -186,6 +186,26 @@ describe('ready-made inspections page', () => {
     await waitFor(() => expect(navigate).toHaveBeenCalledWith({ to: '/governance/mock-inspections/$inspectionId', params: { inspectionId: 'new-insp' } }))
     const body = JSON.parse(apiJson.mock.calls.find(c => c[1]?.method === 'POST')![1].body)
     expect(body).toMatchObject({ templateCode: 'MI-006', locationId: 'loc-a' })
+  })
+
+  it('starts on an earlier day chosen, with the title following its month, but not in the future', async () => {
+    wrap()
+    const items = await screen.findAllByTestId('ready-made-inspection')
+    fireEvent.click(within(items[1]).getByTestId('mock-template-start'))
+    const dialog = await screen.findByTestId('mock-inspection-start-dialog')
+    const day = within(dialog).getByTestId('mock-inspection-started-on')
+    const title = within(dialog).getByTestId('mock-inspection-title') as HTMLInputElement
+
+    fireEvent.change(day, { target: { value: '01/01/2099' } })
+    fireEvent.click(within(dialog).getByTestId('mock-inspection-start'))
+    expect(await within(dialog).findByText('The start date cannot be in the future.')).toBeInTheDocument()
+
+    fireEvent.change(day, { target: { value: '03/11/2025' } })
+    expect(title.value).toBe('Medicines management, November 2025')
+    fireEvent.click(within(dialog).getByTestId('mock-inspection-start'))
+    await waitFor(() => expect(navigate).toHaveBeenCalled())
+    const body = JSON.parse(apiJson.mock.calls.find(c => c[1]?.method === 'POST')![1].body)
+    expect(body).toMatchObject({ templateCode: 'MI-006', startedOn: '2025-11-03', title: 'Medicines management, November 2025' })
   })
 
   it('lets read-only users read but not start', async () => {
@@ -245,6 +265,10 @@ it('shows the ready-made surveys for each statement and links them', async () =>
     expect(adopted).toHaveAttribute('href', '/surveys/tpl-9')
     expect(within(adopted.closest('[data-testid=mock-related-survey-card]') as HTMLElement).getByText('Adopted')).toBeInTheDocument()
     expect(within(screen.getByTestId('mock-template-surveys')).getByText(/Surveys \(2\)/)).toBeInTheDocument()
+    // The surveys and policies this inspection chose for its topic.
+    const urls = apiJson.mock.calls.map(c => String(c[0]))
+    expect(urls.some(u => u.endsWith('/statement-surveys?template=MI-006'))).toBe(true)
+    expect(urls.some(u => u.endsWith('/statement-policies?template=MI-006'))).toBe(true)
   })
 
   it('hides surveys from users who may not see them', async () => {
@@ -252,7 +276,7 @@ it('shows the ready-made surveys for each statement and links them', async () =>
     wrapPage()
     await screen.findAllByTestId('mock-template-statement')
     expect(screen.queryByTestId('mock-related-survey')).not.toBeInTheDocument()
-    expect(apiJson.mock.calls.some(c => String(c[0]).endsWith('/statement-surveys'))).toBe(false)
+    expect(apiJson.mock.calls.some(c => String(c[0]).includes('/statement-surveys'))).toBe(false)
   })
 it('shows the policies behind each statement and lists everything attached to the inspection', async () => {
     wrapPage()
@@ -278,7 +302,7 @@ it('shows the policies behind each statement and lists everything attached to th
     wrapPage()
     await screen.findAllByTestId('mock-template-statement')
     expect(screen.queryByTestId('mock-related-policy')).not.toBeInTheDocument()
-    expect(apiJson.mock.calls.some(c => String(c[0]).endsWith('/statement-policies'))).toBe(false)
+    expect(apiJson.mock.calls.some(c => String(c[0]).includes('/statement-policies'))).toBe(false)
   })
 it('adopts a policy from its card, and every policy not yet adopted after confirming', async () => {
     wrapPage()
@@ -326,7 +350,7 @@ it('shows an archived copy as Archived, and offers Undo adopt only on a never-pu
     }
     const base = apiJson.getMockImplementation()!
     apiJson.mockImplementation(async (url: string, init?: RequestInit) => {
-      if (url.endsWith('/statement-policies')) return { data: withStatus }
+      if (url.includes('/statement-policies')) return { data: withStatus }
       if (init?.method === 'DELETE') return { data: { id: 'org-pol-1' } }
       return base(url, init)
     })
@@ -348,7 +372,7 @@ it('shows an archived copy as Archived, and offers Undo adopt only on a never-pu
     can.mockImplementation((perm: string) => perm !== 'policies.archive')
     const base = apiJson.getMockImplementation()!
     apiJson.mockImplementation(async (url: string, init?: RequestInit) =>
-      url.endsWith('/statement-policies')
+      url.includes('/statement-policies')
         ? { data: { SAFE_MEDICINES: [{ ...policyRef('POL-MED-001', 'Medicines Management Policy', 'org-pol-1'), adoptedStatus: 'DRAFT', canUndoAdopt: true }] } }
         : base(url, init),
     )

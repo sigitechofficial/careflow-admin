@@ -7,10 +7,13 @@ import type { StatementPolicy } from '../types'
 import { useStatementPolicies } from '../hooks'
 import { AdoptOneButton, UndoAdoptButton, useCanAdopt, useCanUndoAdopt } from './AdoptButtons'
 
-/** Ready-made policies by statement, for users who may see policies (empty otherwise). */
-export function usePoliciesByStatement() {
+/**
+ * Ready-made policies by statement, for users who may see policies (empty otherwise). For a
+ * ready-made inspection (`templateCode`), the ones it chose for its topic.
+ */
+export function usePoliciesByStatement(templateCode: string | null = null) {
   const canSee = useAuthStore(s => s.can('policies.read'))
-  const query = useStatementPolicies(canSee)
+  const query = useStatementPolicies(canSee, templateCode)
   return { canSee, byStatement: query.data ?? {} }
 }
 

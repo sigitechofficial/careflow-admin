@@ -142,8 +142,9 @@ function ReadPage({ t }: { t: MockInspectionTemplate }) {
   const navigate = useNavigate()
   const canStart = useAuthStore(s => s.can('cqc_mock_inspection.manage'))
   const [starting, setStarting] = React.useState(false)
-  const { canSee: canSeeSurveys, byStatement } = useSurveysByStatement()
-  const { canSee: canSeePolicies, byStatement: policiesByStatement } = usePoliciesByStatement()
+  // The policies and surveys this inspection chose for its topic (a full one: each statement's usual ones).
+  const { canSee: canSeeSurveys, byStatement } = useSurveysByStatement(t.code)
+  const { canSee: canSeePolicies, byStatement: policiesByStatement } = usePoliciesByStatement(t.code)
   const codes = t.statements.map(s => s.code)
   /** Every ready-made survey and policy for this inspection's statements, once each, most useful first. */
   const allSurveys = surveysForStatements(codes, byStatement)

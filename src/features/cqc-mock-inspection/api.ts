@@ -183,7 +183,14 @@ export type MockInspectionListParams = {
   limit?: number
 }
 
-export type CreateMockInspectionInput = { title: string; locationId?: string; notes?: string; templateCode?: string }
+export type CreateMockInspectionInput = {
+  title: string
+  locationId?: string
+  notes?: string
+  templateCode?: string
+  /** YYYY-MM-DD, today or earlier; today (or left out) starts it now. */
+  startedOn?: string
+}
 
 /**
  * A statement's questions. Ready-made inspections ask assessment `questions`, with evidence examples
@@ -301,15 +308,24 @@ export type StatementPolicy = {
   canUndoAdopt: boolean
 }
 
-/** Statement code → ready-made policies behind it. */
-export async function fetchStatementPolicies(): Promise<Record<string, StatementPolicy[]>> {
-  const res = await apiJson<ApiEnvelope<Record<string, StatementPolicy[]>>>(`${BASE}/statement-policies`, { method: 'GET' })
+/** `?template=MI-006` for a ready-made inspection's own suggestions, or nothing for the usual ones. */
+const templateQuery = (templateCode?: string | null) => (templateCode ? `?template=${encodeURIComponent(templateCode)}` : '')
+
+/** Statement code → ready-made policies behind it (those a ready-made inspection chose, when given). */
+export async function fetchStatementPolicies(templateCode?: string | null): Promise<Record<string, StatementPolicy[]>> {
+  const res = await apiJson<ApiEnvelope<Record<string, StatementPolicy[]>>>(
+    `${BASE}/statement-policies${templateQuery(templateCode)}`,
+    { method: 'GET' },
+  )
   return res.data
 }
 
-/** Statement code → ready-made surveys for it, most specific first. */
-export async function fetchStatementSurveys(): Promise<Record<string, StatementSurvey[]>> {
-  const res = await apiJson<ApiEnvelope<Record<string, StatementSurvey[]>>>(`${BASE}/statement-surveys`, { method: 'GET' })
+/** Statement code → ready-made surveys for it, most specific first (those a ready-made inspection chose, when given). */
+export async function fetchStatementSurveys(templateCode?: string | null): Promise<Record<string, StatementSurvey[]>> {
+  const res = await apiJson<ApiEnvelope<Record<string, StatementSurvey[]>>>(
+    `${BASE}/statement-surveys${templateQuery(templateCode)}`,
+    { method: 'GET' },
+  )
   return res.data
 }
 

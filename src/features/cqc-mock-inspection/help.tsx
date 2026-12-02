@@ -168,6 +168,12 @@ export const HELP = {
   actionDue: <>The date it should be finished by. Leave it empty if there is no deadline.</>,
   actionDetail: <>Any extra detail, for example the steps to take or who is helping.</>,
   startTitle: <>A name to find this inspection by later, for example the month it was done.</>,
+  startDate: (
+    <>
+      The day the inspection started. Leave it as today, or choose an earlier day if you began it on paper. It cannot
+      be in the future. The evidence is still taken as it is today.
+    </>
+  ),
   startService: (
     <>
       The branch you are inspecting. Its own evidence and evidence for the whole organisation are used. Choose

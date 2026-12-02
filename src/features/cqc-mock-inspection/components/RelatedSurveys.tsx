@@ -7,10 +7,13 @@ import type { StatementSurvey } from '../types'
 import { useStatementSurveys } from '../hooks'
 import { AdoptOneButton, UndoAdoptButton, useCanAdopt } from './AdoptButtons'
 
-/** Ready-made surveys by statement, for users who may see surveys (empty otherwise). */
-export function useSurveysByStatement() {
+/**
+ * Ready-made surveys by statement, for users who may see surveys (empty otherwise). For a
+ * ready-made inspection (`templateCode`), the ones it chose for its topic.
+ */
+export function useSurveysByStatement(templateCode: string | null = null) {
   const canSee = useAuthStore(s => s.can('surveys.read') || s.can('surveys.manage'))
-  const query = useStatementSurveys(canSee)
+  const query = useStatementSurveys(canSee, templateCode)
   return { canSee, byStatement: query.data ?? {} }
 }
 

@@ -8,6 +8,8 @@ import { feedbackSelectClass, feedbackTextareaClass } from '@/features/complaint
 import { Button } from '@/shared/ui/button'
 import { Dialog, DialogBody, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '@/shared/ui/dialog'
 import { Input } from '@/shared/ui/input'
+import { DateInput } from '@/shared/ui/date-time-input'
+import { operationalTodayIso } from '@/shared/lib/operational-day.util'
 import { useCreateMockInspection } from '../hooks'
 import type { MockInspectionTemplate } from '../types'
 import { HELP } from '../help'
@@ -15,6 +17,10 @@ import { FieldWithInfo } from './InfoTip'
 import { TemplateFacts } from './TemplateDetail'
 
 const WHOLE_ORG = ''
+
+/** The title we suggest: the inspection's name and the month it starts, e.g. "Full mock inspection, December 2026". */
+const suggestedTitle = (template: MockInspectionTemplate | null, day: string) =>
+  `${template ? template.title : 'Mock inspection'}, ${new Date(`${day}T12:00:00`).toLocaleDateString('en-GB', { month: 'long', year: 'numeric' })}`
 
 /** Branches the user may run an inspection for (theirs; every branch plus "whole organisation" otherwise). */
 export function useBranchOptions(enabled: boolean) {
@@ -47,14 +53,16 @@ export function StartInspectionDialog({
   const { wholeOrg, options } = useBranchOptions(open)
   const mutation = useCreateMockInspection()
   const [title, setTitle] = React.useState('')
+  const [startedOn, setStartedOn] = React.useState('')
   const [locationId, setLocationId] = React.useState(WHOLE_ORG)
   const [notes, setNotes] = React.useState('')
   const [error, setError] = React.useState<string | null>(null)
 
   React.useEffect(() => {
     if (!open) return
-    const month = new Date().toLocaleDateString('en-GB', { month: 'long', year: 'numeric' })
-    setTitle(`${template ? template.title : 'Mock inspection'}, ${month}`)
+    const today = operationalTodayIso()
+    setStartedOn(today)
+    setTitle(suggestedTitle(template, today))
     setLocationId(wholeOrg ? WHOLE_ORG : (options[0]?.id ?? WHOLE_ORG))
     setNotes('')
     setError(null)
@@ -63,6 +71,8 @@ export function StartInspectionDialog({
 
   const onSave = async () => {
     if (title.trim().length < 3) return setError('Give the inspection a title.')
+    if (!startedOn) return setError('Choose the day the inspection started.')
+    if (startedOn > operationalTodayIso()) return setError('The start date cannot be in the future.')
     if (!wholeOrg && !locationId) return setError('Choose your branch.')
     setError(null)
     try {
@@ -71,6 +81,7 @@ export function StartInspectionDialog({
         locationId: locationId || undefined,
         notes: notes.trim() || undefined,
         templateCode: template?.code,
+        startedOn,
       })
       toastSuccess('Mock inspection started', 'The current CQC evidence has been taken for each quality statement.')
       onOpenChange(false)
@@ -100,6 +111,20 @@ export function StartInspectionDialog({
           </p>
           <FieldWithInfo id="mock-inspection-title" label="Title" help={HELP.startTitle}>
             <Input id="mock-inspection-title" value={title} onChange={e => setTitle(e.target.value)} data-testid="mock-inspection-title" />
+          </FieldWithInfo>
+          <FieldWithInfo id="mock-inspection-started-on" label="Start date" help={HELP.startDate}>
+            <DateInput
+              id="mock-inspection-started-on"
+              value={startedOn}
+              max={operationalTodayIso()}
+              onChange={e => {
+                const day = e.target.value
+                // Keep the suggested title in step with the month, unless it has been changed by hand.
+                if (day && title === suggestedTitle(template, startedOn)) setTitle(suggestedTitle(template, day))
+                setStartedOn(day)
+              }}
+              data-testid="mock-inspection-started-on"
+            />
           </FieldWithInfo>
           <FieldWithInfo id="mock-inspection-location" label="Service" help={HELP.startService}>
             <select
