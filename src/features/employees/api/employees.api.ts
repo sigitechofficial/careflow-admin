@@ -811,6 +811,9 @@ export type EmployeeDocumentRow = {
   complianceTypeId: string | null
   complianceType: { id: string; name: string } | null
   tags: string[]
+  /** Set when the office edited the title or note (1 Dec 2026). */
+  editedAt?: string | null
+  editedByName?: string | null
 }
 
 export async function fetchEmployeeDocuments(employeeId: string): Promise<EmployeeDocumentRow[]> {
@@ -866,6 +869,18 @@ export async function uploadEmployeeDocument(
   }
   const env = parseEnvelopeFromFetch(bodyJson)
   return env.data
+}
+
+/** Rename a document or change its note (PATCH; same permission as upload). 1 Dec 2026. */
+export async function updateEmployeeDocument(
+  employeeId: string,
+  documentId: string,
+  body: { name?: string; description?: string },
+): Promise<void> {
+  await apiJson(`/employees/${employeeId}/documents/${documentId}`, {
+    method: 'PATCH',
+    body: JSON.stringify(body),
+  })
 }
 
 export async function deleteEmployeeDocument(employeeId: string, documentId: string): Promise<void> {

@@ -3029,8 +3029,9 @@ const learningAssignmentsRoute = createRoute({
   // Dashboard links open a tab / quick filter (17 Nov 2026).
   validateSearch: (
     raw: Record<string, unknown>,
-  ): { tab?: string; filter?: string; source?: string; open?: string } => ({
+  ): { tab?: string; filter?: string; source?: string; open?: string; q?: string } => ({
     ...(typeof raw.tab === 'string' ? { tab: raw.tab } : {}),
+    ...(typeof raw.q === 'string' && raw.q.length <= 120 ? { q: raw.q } : {}),
     ...(typeof raw.filter === 'string' ? { filter: raw.filter } : {}),
     ...(raw.source === 'INCIDENT' ? { source: 'INCIDENT' } : {}),
     ...(typeof raw.open === 'string' && /^[0-9a-f-]{36}$/.test(raw.open) ? { open: raw.open } : {}),
@@ -3042,6 +3043,13 @@ const learningAssignmentsRoute = createRoute({
 const learningComplianceRoute = createRoute({
   getParentRoute: () => appShellRoute,
   path: '/learning/compliance',
+  // Dashboard links prefill the search, or open one carer's view with ?employeeId= (1 Dec 2026).
+  validateSearch: (raw: Record<string, unknown>): { q?: string; employeeId?: string } => ({
+    ...(typeof raw.q === 'string' && raw.q.length <= 120 ? { q: raw.q } : {}),
+    ...(typeof raw.employeeId === 'string' && /^[0-9a-f-]{36}$/i.test(raw.employeeId)
+      ? { employeeId: raw.employeeId }
+      : {}),
+  }),
   beforeLoad: requirePermission('learning.compliance.read'),
   component: LearningCompliancePage,
 })
@@ -3056,6 +3064,11 @@ const learningTrainingEventsRoute = createRoute({
 const learningCertificatesRoute = createRoute({
   getParentRoute: () => appShellRoute,
   path: '/learning/certificates',
+  // Dashboard links open a tab and prefill the search (1 Dec 2026).
+  validateSearch: (raw: Record<string, unknown>): { tab?: string; q?: string } => ({
+    ...(typeof raw.tab === 'string' ? { tab: raw.tab } : {}),
+    ...(typeof raw.q === 'string' && raw.q.length <= 120 ? { q: raw.q } : {}),
+  }),
   beforeLoad: requirePermission('learning.certificates.read'),
   component: LearningCertificatesPage,
 })

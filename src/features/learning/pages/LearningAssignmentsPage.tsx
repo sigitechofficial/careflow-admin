@@ -5,8 +5,8 @@ import { AssignmentsPanel } from '@/features/learning/components/AssignmentsPane
 export default function LearningAssignmentsPage() {
   return (
     <LearningSectionLayout title="Assignments" description="Course assignments and bulk allocation." testId="learning-assignments-page">
-      <div className="space-y-8">
-        <PolicyContextPanel moduleType="TRAINING" scope="SECTION" sectionKey="assignments" />
+      <div className="space-y-4">
+        <PolicyContextPanel moduleType="TRAINING" scope="SECTION" sectionKey="assignments" collapsible />
         <AssignmentsPanel />
       </div>
     </LearningSectionLayout>

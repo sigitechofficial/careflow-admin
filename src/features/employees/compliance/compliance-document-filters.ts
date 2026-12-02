@@ -153,7 +153,10 @@ export function filterComplianceChecklistItems(
 
 export function formatComplianceUploaderLabel(
   uploadedBy: EmployeeComplianceDocumentRow['uploadedBy'],
+  uploadedVia?: EmployeeComplianceDocumentRow['uploadedVia'],
 ): string {
+  // Carer uploaded it from the Care app (their login is not a staff user), 1 Dec 2026.
+  if (!uploadedBy && uploadedVia === 'CARER_APP') return 'Carer (app)'
   if (!uploadedBy) return 'Unknown uploader'
   const name = [uploadedBy.firstName, uploadedBy.lastName].filter(Boolean).join(' ').trim()
   if (name) return name

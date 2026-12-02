@@ -35,6 +35,7 @@ import {
   fetchLearningCourseVersions,
   fetchLearningCourses,
   fetchLearningDashboardSummary,
+  fetchLearningDashboardAttention,
   fetchLearningExternalTraining,
   fetchLearningReportAssignments,
   fetchLearningReportCompliance,
@@ -85,6 +86,7 @@ import {
 } from '@/features/learning/api/learning.api'
 import { learningKeys } from '@/features/learning/keys'
 import type {
+  LearningAttentionIssue,
   BulkLearningAssignmentInput,
   LearningAssessmentInput,
   LearningAssessmentQuestionInput,
@@ -123,6 +125,13 @@ export function useLearningDashboard(locationId?: string | null, enabled = true)
     queryKey: learningKeys.dashboard(locationId),
     queryFn: () => fetchLearningDashboardSummary(locationId ?? undefined),
     enabled,
+  })
+}
+
+export function useLearningDashboardAttention(locationId: string | null, issue: LearningAttentionIssue) {
+  return useQuery({
+    queryKey: [...learningKeys.dashboard(locationId), 'attention', issue],
+    queryFn: () => fetchLearningDashboardAttention({ locationId: locationId ?? undefined, issue }),
   })
 }
 
@@ -545,10 +554,11 @@ export function useExemptLearningAssignment() {
   })
 }
 
-export function useLearningComplianceMatrix(params?: LearningComplianceListParams) {
+export function useLearningComplianceMatrix(params?: LearningComplianceListParams, options?: { enabled?: boolean }) {
   return useQuery({
     queryKey: learningKeys.complianceMatrix(params),
     queryFn: () => fetchLearningComplianceMatrix(params),
+    enabled: options?.enabled ?? true,
   })
 }
 
@@ -558,10 +568,11 @@ export function useExportLearningCompliance() {
   })
 }
 
-export function useLearningCertificates(params?: LearningCertificateListParams) {
+export function useLearningCertificates(params?: LearningCertificateListParams, options?: { enabled?: boolean }) {
   return useQuery({
     queryKey: learningKeys.certificates(params),
     queryFn: () => fetchLearningCertificates(params),
+    enabled: options?.enabled ?? true,
   })
 }
 
@@ -674,10 +685,11 @@ export function useRemoveLearningTrainingEventAttendee() {
   })
 }
 
-export function useLearningExternalTraining(params?: LearningExternalTrainingListParams) {
+export function useLearningExternalTraining(params?: LearningExternalTrainingListParams, options?: { enabled?: boolean }) {
   return useQuery({
     queryKey: learningKeys.externalTraining(params),
     queryFn: () => fetchLearningExternalTraining(params),
+    enabled: options?.enabled ?? true,
   })
 }
 

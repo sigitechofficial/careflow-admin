@@ -100,8 +100,9 @@ export function AssignmentsPanel() {
   const [unassignRow, setUnassignRow] = React.useState<LearningAssignment | null>(null)
   const { locationId } = useGlobalLocationScope()
   const [page, setPage] = React.useState(1)
-  const [search, setSearch] = React.useState('')
-  const urlSearch = useSearch({ strict: false }) as { tab?: string; filter?: string; source?: string; open?: string }
+  const urlSearch = useSearch({ strict: false }) as { tab?: string; filter?: string; source?: string; open?: string; q?: string }
+  // ?q= prefills the search, e.g. a carer's name from the dashboard (1 Dec 2026).
+  const [search, setSearch] = React.useState(urlSearch.q ?? '')
   const [fromIncidents, setFromIncidents] = React.useState(urlSearch.source === 'INCIDENT')
   const [status, setStatus] = React.useState<StatusTab>(() => tabFromUrl(urlSearch.tab, urlSearch.filter))
   const showResult = RESULT_TABS.includes(status)

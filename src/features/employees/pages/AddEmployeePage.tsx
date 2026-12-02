@@ -2410,7 +2410,7 @@ export default function AddEmployeePage({ editEmployeeId }: { editEmployeeId?: s
 
             {isEditMode && editTab === 'documents' && editEmployeeId ? (
               <div className="space-y-4">
-                <h2 className="text-sm font-semibold text-foreground">Documents</h2>
+                {/* The section draws its own "Documents" header with the Add button (1 Dec 2026). */}
                 <EmployeeDocumentsSection
                   employeeId={editEmployeeId}
                   apiReady={apiReady}
@@ -2449,26 +2449,7 @@ export default function AddEmployeePage({ editEmployeeId }: { editEmployeeId?: s
               <EmployeeEditAllocationsPanel employeeId={editEmployeeId} />
             ) : null}
 
-            {isEditMode &&
-            editTab !== 'personal' &&
-            editTab !== 'employment' &&
-            editTab !== 'pay-card' &&
-            editTab !== 'earning' &&
-            editTab !== 'visits' &&
-            editTab !== 'salary' &&
-            editTab !== 'learning' &&
-            editTab !== 'working-pattern' ? (
-              <div className="mt-6 flex justify-end gap-3 border-t border-border pt-4">
-                <Button
-                  type="button"
-                  variant="outline"
-                  data-testid="employee-edit-close"
-                  onClick={() => navigate({ to: '/employee/staff-list' })}
-                >
-                  Close
-                </Button>
-              </div>
-            ) : null}
+            {/* The per-tab Close footer was removed (1 Dec 2026): "Return to Manage employee" at the top does the same. */}
           </div>
         </div>
       </div>

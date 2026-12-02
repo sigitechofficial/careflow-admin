@@ -8,9 +8,11 @@ type Props = {
   description?: string
   testId: string
   children: React.ReactNode
+  /** No card around the content; the page draws its own cards (Learning dashboard, 1 Dec 2026). */
+  bare?: boolean
 }
 
-export function LearningSectionLayout({ title, description, testId, children }: Props) {
+export function LearningSectionLayout({ title, description, testId, children, bare }: Props) {
   const [guidanceOpen, setGuidanceOpen] = React.useState(false)
 
   return (
@@ -46,9 +48,13 @@ export function LearningSectionLayout({ title, description, testId, children }: 
         </div>
       ) : null}
 
-      <div className="min-w-0 rounded-xl border border-border bg-card p-4 shadow-sm md:p-6">
-        {children}
-      </div>
+      {bare ? (
+        <div className="min-w-0">{children}</div>
+      ) : (
+        <div className="min-w-0 rounded-xl border border-border bg-card p-4 shadow-sm md:p-6">
+          {children}
+        </div>
+      )}
     </div>
   )
 }

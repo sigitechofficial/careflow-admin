@@ -1,4 +1,5 @@
 import * as React from 'react'
+import { useSearch } from '@tanstack/react-router'
 import { Tabs, TabsList, TabsTrigger } from '@/shared/ui/tabs'
 import { Eye, Info, Loader2, Plus, Search } from 'lucide-react'
 import { Button } from '@/shared/ui/button'
@@ -49,11 +50,15 @@ const CERT_TABS: Array<{ value: CertTab; label: string }> = [
 export function CertificatesPanel() {
   const canManage = useAuthStore(s => s.can('learning.certificates.manage'))
   const [page, setPage] = React.useState(1)
-  const [search, setSearch] = React.useState('')
+  // ?tab= and ?q= from dashboard links (1 Dec 2026).
+  const urlSearch = useSearch({ strict: false }) as { tab?: string; q?: string }
+  const [search, setSearch] = React.useState(urlSearch.q ?? '')
   const [viewCertificate, setViewCertificate] = React.useState<LearningCertificate | null>(null)
   const [issueOpen, setIssueOpen] = React.useState(false)
   // Active / Expired tabs (17 Nov 2026). Revoked and replaced certificates show under All.
-  const [tab, setTab] = React.useState<CertTab>('ACTIVE')
+  const [tab, setTab] = React.useState<CertTab>(() =>
+    CERT_TABS.some(t => t.value === urlSearch.tab) ? (urlSearch.tab as CertTab) : 'ACTIVE',
+  )
 
   const query = useLearningCertificates({
     page,

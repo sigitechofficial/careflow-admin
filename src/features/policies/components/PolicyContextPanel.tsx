@@ -1,5 +1,6 @@
+import * as React from 'react'
 import { Link } from '@tanstack/react-router'
-import { BookOpen } from 'lucide-react'
+import { BookOpen, ChevronDown } from 'lucide-react'
 import { useAuthStore } from '@/features/auth/store'
 import { useApplicablePolicies } from '@/features/policies/hooks/usePolicies'
 import { POLICY_PATHS } from '@/features/policies/policy-routes'
@@ -9,6 +10,8 @@ import { cn } from '@/shared/lib/utils'
 type Props = ApplicablePoliciesParams & {
   className?: string
   enabled?: boolean
+  /** One-line bar that opens to the list, so the page content starts higher (1 Dec 2026). Off by default. */
+  collapsible?: boolean
 }
 
 /**
@@ -19,6 +22,7 @@ type Props = ApplicablePoliciesParams & {
 export function PolicyContextPanel({
   className,
   enabled = true,
+  collapsible = false,
   page: _page,
   limit: _limit,
   ...params
@@ -27,6 +31,7 @@ export function PolicyContextPanel({
   const canRead = can('policies.read')
   const canManage = can('policies.create') || can('policies.update')
   const query = useApplicablePolicies(params, enabled && canRead && Boolean(params.moduleType))
+  const [open, setOpen] = React.useState(false)
 
   if (!canRead || !enabled || query.isLoading) return null
 
@@ -47,17 +52,8 @@ export function PolicyContextPanel({
     )
   }
 
-  return (
-    <section
-      className={cn('rounded-lg border border-border bg-card p-4 shadow-sm', className)}
-      data-testid="policy-context-panel"
-    >
-      <div className="mb-3 flex items-center gap-2">
-        <BookOpen className="h-4 w-4 text-muted-foreground" aria-hidden />
-        <h2 className="text-sm font-semibold">Policies & Guidance</h2>
-      </div>
-
-      <ul className="space-y-2">
+  const list = (
+    <ul className="space-y-2">
         {rows.map(policy => (
           <li
             key={policy.id}
@@ -76,7 +72,45 @@ export function PolicyContextPanel({
             </Link>
           </li>
         ))}
-      </ul>
+    </ul>
+  )
+
+  if (collapsible) {
+    return (
+      <section
+        className={cn('rounded-lg border border-border bg-card shadow-sm', className)}
+        data-testid="policy-context-panel"
+      >
+        <button
+          type="button"
+          onClick={() => setOpen(v => !v)}
+          aria-expanded={open}
+          className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left hover:bg-muted/40"
+        >
+          <BookOpen className="h-4 w-4 text-muted-foreground" aria-hidden />
+          <span className="text-sm font-semibold">Policies & Guidance</span>
+          <span className="rounded-full bg-muted px-2 py-0.5 text-xs text-muted-foreground">{rows.length}</span>
+          <span className="ml-auto text-xs text-muted-foreground">{open ? 'Hide' : 'Show'}</span>
+          <ChevronDown
+            className={cn('h-4 w-4 text-muted-foreground transition-transform', open && 'rotate-180')}
+            aria-hidden
+          />
+        </button>
+        {open ? <div className="px-3 pb-3">{list}</div> : null}
+      </section>
+    )
+  }
+
+  return (
+    <section
+      className={cn('rounded-lg border border-border bg-card p-4 shadow-sm', className)}
+      data-testid="policy-context-panel"
+    >
+      <div className="mb-3 flex items-center gap-2">
+        <BookOpen className="h-4 w-4 text-muted-foreground" aria-hidden />
+        <h2 className="text-sm font-semibold">Policies & Guidance</h2>
+      </div>
+      {list}
     </section>
   )
 }

@@ -404,7 +404,7 @@ export function EmployeeEditCompliancePanel({
                               </div>
                               <p className="pl-0.5 text-[11px] text-muted-foreground">
                                 {formatDate(currentDoc.uploadedAt) || '—'} ·{' '}
-                                {formatComplianceUploaderLabel(currentDoc.uploadedBy)}
+                                {formatComplianceUploaderLabel(currentDoc.uploadedBy, currentDoc.uploadedVia)}
                               </p>
                             </div>
                           </div>
@@ -430,7 +430,7 @@ export function EmployeeEditCompliancePanel({
                                   </span>
                                 </div>
                                 <p className="pl-0.5 text-[11px] text-muted-foreground">
-                                  {formatDate(doc.uploadedAt) || '—'} · {formatComplianceUploaderLabel(doc.uploadedBy)}
+                                  {formatDate(doc.uploadedAt) || '—'} · {formatComplianceUploaderLabel(doc.uploadedBy, doc.uploadedVia)}
                                 </p>
                               </div>
                               <div className="flex shrink-0 items-center">

@@ -117,6 +117,12 @@ export type LearningComplianceListParams = {
   employeeId?: string
   courseId?: string
   search?: string
+  /** Compliance page filters (1 Dec 2026). Dates are ISO date-times, inclusive. */
+  status?: string
+  dueFrom?: string
+  dueTo?: string
+  expiresFrom?: string
+  expiresTo?: string
 }
 export type LearningCertificateListParams = {
   page?: number
@@ -172,8 +178,45 @@ export type LearningDashboardSummary = {
     startAt: string
     endAt: string
     booked: number
+    /** Dashboard redesign (1 Dec 2026). */
+    trainerName?: string | null
+    location?: string | null
+    isOnline?: boolean
+    capacity?: number | null
   }>
   mandatoryCoursesLowest?: Array<{ courseId: string; title: string; owed: number; completed: number }>
+  /** Dashboard redesign (1 Dec 2026). */
+  carersNeedingAttention?: number
+  attentionOverdueAssignments?: number
+  attentionExpiredCertificates?: number
+  dueNext7?: number
+  dueDays8to30?: number
+  lateReviews?: number
+  courseGaps?: {
+    hasAssignments: boolean
+    byCourse: LearningCompletionGap[]
+    byCategory: LearningCompletionGap[]
+  }
+}
+
+export type LearningCompletionGap = {
+  id: string
+  title: string
+  assigned: number
+  completed: number
+  outstanding: number
+  percent: number
+}
+
+export type LearningAttentionIssue = 'ALL' | 'OVERDUE' | 'EXPIRED'
+
+export type LearningAttentionCarer = {
+  employeeId: string
+  name: string
+  branch: string | null
+  overdue: number
+  expired: number
+  items: Array<{ kind: 'OVERDUE' | 'EXPIRED'; id: string; courseTitle: string; date: string | null }>
 }
 
 export type LearningCategory = {
@@ -644,6 +687,9 @@ export type LearningCertificate = {
   revocationReason?: string | null
   issuedById?: string | null
   issueNotes?: string | null
+  /** Where it came from (1 Dec 2026): a finished course, or issued by the office by hand. */
+  source?: 'COURSE' | 'OFFICE'
+  issuedByName?: string | null
 }
 
 export type LearningTrainingEvent = {
@@ -718,6 +764,7 @@ export type LearningExternalTraining = {
   cpdMinutes?: number | null
   verificationStatus: LearningExternalTrainingVerificationStatus
   verificationNotes?: string | null
+  certificateNumber?: string | null
   createdAt?: string
 }
 

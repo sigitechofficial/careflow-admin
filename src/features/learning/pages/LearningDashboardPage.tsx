@@ -4,9 +4,10 @@ import { LearningDashboardPanel } from '@/features/learning/components/LearningD
 export default function LearningDashboardPage() {
   return (
     <LearningSectionLayout
-      title="Dashboard"
-      description="Who is not up to date, and what needs doing today."
+      title="Learning dashboard"
+      description="Monitor carer training, deadlines and outstanding actions."
       testId="learning-dashboard-page"
+      bare
     >
       <LearningDashboardPanel />
     </LearningSectionLayout>

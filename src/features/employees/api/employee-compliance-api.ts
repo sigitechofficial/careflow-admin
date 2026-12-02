@@ -33,6 +33,8 @@ export type EmployeeComplianceDocumentRow = {
   uploadedAt: string
   uploadedById?: string | null
   uploadedBy?: EmployeeComplianceUploader | null
+  /** 'CARER_APP' when the carer uploaded it from the app (1 Dec 2026). */
+  uploadedVia?: 'CARER_APP' | null
 }
 
 export type EmployeeComplianceRow = {
