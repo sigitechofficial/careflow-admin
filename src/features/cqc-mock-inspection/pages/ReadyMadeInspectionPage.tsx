@@ -77,26 +77,53 @@ const GUIDANCE: { key: Exclude<keyof TemplateGuidance, 'sources'>; label: string
   { key: 'inCareFlow', label: 'In CareFlow', icon: <LayoutDashboard className="h-3.5 w-3.5" aria-hidden /> },
 ]
 
-/** The four kinds of guidance as small cards; empty ones are left out. */
+/**
+ * The assessment questions first, numbered across the full width; then the other guidance as small
+ * cards. Empty ones are left out.
+ */
 function GuidanceCards({ guidance }: { guidance: TemplateGuidance }) {
+  const questions = guidance.questions ?? []
+  const rest = GUIDANCE.filter(g => g.key !== 'questions' && guidance[g.key]?.length)
   return (
-    <div className="grid gap-2.5 sm:grid-cols-2">
-      {GUIDANCE.filter(g => guidance[g.key]?.length).map(g => (
-        <div key={g.key} className="rounded-lg border border-border bg-muted/20 p-3" data-testid={`mock-guidance-${g.key}`}>
-          <p className="flex items-center gap-1.5 text-xs font-semibold text-foreground">
-            <span className="text-primary">{g.icon}</span>
-            {g.label}
+    <div className="space-y-2.5">
+      {questions.length ? (
+        <div className="rounded-lg border border-primary/25 bg-primary/5 p-3.5" data-testid="mock-guidance-questions">
+          <p className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-primary">
+            <ClipboardCheck className="h-3.5 w-3.5" aria-hidden />
+            Assessment questions
           </p>
-          <ul className="mt-1.5 space-y-1 text-[13px] leading-snug text-muted-foreground">
-            {(guidance[g.key] ?? []).map(item => (
-              <li key={item} className="flex gap-1.5">
-                <span className="mt-[7px] h-1 w-1 shrink-0 rounded-full bg-muted-foreground/60" aria-hidden />
-                <span>{item}</span>
+          <ol className="mt-2.5 space-y-2">
+            {questions.map((q, i) => (
+              <li key={q} className="flex items-start gap-2.5">
+                <span className="mt-px inline-flex h-5 min-w-7 shrink-0 items-center justify-center rounded-md bg-primary px-1.5 text-[11px] font-semibold text-primary-foreground">
+                  Q{i + 1}
+                </span>
+                <span className="text-sm font-medium leading-snug text-foreground">{q}</span>
               </li>
             ))}
-          </ul>
+          </ol>
         </div>
-      ))}
+      ) : null}
+      {rest.length ? (
+        <div className="grid gap-2.5 sm:grid-cols-2">
+          {rest.map(g => (
+            <div key={g.key} className="rounded-lg border border-border bg-muted/20 p-3" data-testid={`mock-guidance-${g.key}`}>
+              <p className="flex items-center gap-1.5 text-xs font-semibold text-foreground">
+                <span className="text-primary">{g.icon}</span>
+                {g.label}
+              </p>
+              <ul className="mt-1.5 space-y-1 text-[13px] leading-snug text-muted-foreground">
+                {(guidance[g.key] ?? []).map(item => (
+                  <li key={item} className="flex gap-1.5">
+                    <span className="mt-[7px] h-1 w-1 shrink-0 rounded-full bg-muted-foreground/60" aria-hidden />
+                    <span>{item}</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ))}
+        </div>
+      ) : null}
     </div>
   )
 }
