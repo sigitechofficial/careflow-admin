@@ -220,7 +220,7 @@ function Workspace({ inspection }: { inspection: MockInspectionDetail }) {
     <div className="flex flex-col gap-4" data-testid="mock-inspection-page">
       <PageHeader
         title={inspection.title}
-        description={`${inspection.location?.name ?? 'Whole organisation'} · ${inspection.framework.title} v${inspection.framework.version} · started ${formatOrganisationDate(inspection.startedAt)}`}
+        description={`${inspection.location?.name ?? 'Whole organisation'} · ${inspection.framework.title} v${inspection.framework.version} · started ${formatOrganisationDate(inspection.startedAt)}${inspection.period ? ` · review period ${formatOrganisationDate(inspection.period.from)} to ${formatOrganisationDate(inspection.period.to)}` : ''}`}
         icon={<Scale className="h-4 w-4 text-muted-foreground" aria-hidden />}
         info={HELP.page}
         breadcrumb={[

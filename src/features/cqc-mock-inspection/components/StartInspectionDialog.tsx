@@ -18,9 +18,23 @@ import { TemplateFacts } from './TemplateDetail'
 
 const WHOLE_ORG = ''
 
-/** The title we suggest: the inspection's name and the month it starts, e.g. "Full mock inspection, December 2026". */
-const suggestedTitle = (template: MockInspectionTemplate | null, day: string) =>
-  `${template ? template.title : 'Mock inspection'}, ${new Date(`${day}T12:00:00`).toLocaleDateString('en-GB', { month: 'long', year: 'numeric' })}`
+/** Review periods to pick from: the last 3, 6 or 12 months up to today, or days chosen by hand. */
+const PERIODS = [
+  { value: '3', label: 'Last 3 months (recommended)' },
+  { value: '6', label: 'Last 6 months' },
+  { value: '12', label: 'Last 12 months' },
+  { value: 'custom', label: 'Choose dates' },
+] as const
+type PeriodChoice = (typeof PERIODS)[number]['value']
+
+/** The same day `months` months before `day` (YYYY-MM-DD), or the month's last day when it is shorter. */
+export function monthsBefore(day: string, months: number): string {
+  const [y = 0, m = 1, d = 1] = day.split('-').map(Number)
+  const first = new Date(Date.UTC(y, m - 1 - months, 1))
+  const last = new Date(Date.UTC(first.getUTCFullYear(), first.getUTCMonth() + 1, 0)).getUTCDate()
+  first.setUTCDate(Math.min(d, last))
+  return first.toISOString().slice(0, 10)
+}
 
 /** Branches the user may run an inspection for (theirs; every branch plus "whole organisation" otherwise). */
 export function useBranchOptions(enabled: boolean) {
@@ -53,16 +67,21 @@ export function StartInspectionDialog({
   const { wholeOrg, options } = useBranchOptions(open)
   const mutation = useCreateMockInspection()
   const [title, setTitle] = React.useState('')
-  const [startedOn, setStartedOn] = React.useState('')
+  const [periodChoice, setPeriodChoice] = React.useState<PeriodChoice>('3')
+  const [periodFrom, setPeriodFrom] = React.useState('')
+  const [periodTo, setPeriodTo] = React.useState('')
   const [locationId, setLocationId] = React.useState(WHOLE_ORG)
   const [notes, setNotes] = React.useState('')
   const [error, setError] = React.useState<string | null>(null)
 
   React.useEffect(() => {
     if (!open) return
+    const month = new Date().toLocaleDateString('en-GB', { month: 'long', year: 'numeric' })
+    setTitle(`${template ? template.title : 'Mock inspection'}, ${month}`)
     const today = operationalTodayIso()
-    setStartedOn(today)
-    setTitle(suggestedTitle(template, today))
+    setPeriodChoice('3')
+    setPeriodFrom(monthsBefore(today, 3))
+    setPeriodTo(today)
     setLocationId(wholeOrg ? WHOLE_ORG : (options[0]?.id ?? WHOLE_ORG))
     setNotes('')
     setError(null)
@@ -71,8 +90,9 @@ export function StartInspectionDialog({
 
   const onSave = async () => {
     if (title.trim().length < 3) return setError('Give the inspection a title.')
-    if (!startedOn) return setError('Choose the day the inspection started.')
-    if (startedOn > operationalTodayIso()) return setError('The start date cannot be in the future.')
+    if (!periodFrom || !periodTo) return setError('Choose both days of the review period.')
+    if (periodFrom > periodTo) return setError('The review period must start on or before the day it ends.')
+    if (periodTo > operationalTodayIso()) return setError('The review period cannot end in the future.')
     if (!wholeOrg && !locationId) return setError('Choose your branch.')
     setError(null)
     try {
@@ -81,9 +101,10 @@ export function StartInspectionDialog({
         locationId: locationId || undefined,
         notes: notes.trim() || undefined,
         templateCode: template?.code,
-        startedOn,
+        periodFrom,
+        periodTo,
       })
-      toastSuccess('Mock inspection started', 'The current CQC evidence has been taken for each quality statement.')
+      toastSuccess('Mock inspection started', 'The CQC evidence for the review period has been taken for each quality statement.')
       onOpenChange(false)
       onStarted(created.id)
     } catch (e) {
@@ -112,20 +133,62 @@ export function StartInspectionDialog({
           <FieldWithInfo id="mock-inspection-title" label="Title" help={HELP.startTitle}>
             <Input id="mock-inspection-title" value={title} onChange={e => setTitle(e.target.value)} data-testid="mock-inspection-title" />
           </FieldWithInfo>
-          <FieldWithInfo id="mock-inspection-started-on" label="Start date" help={HELP.startDate}>
-            <DateInput
-              id="mock-inspection-started-on"
-              value={startedOn}
-              max={operationalTodayIso()}
+          <FieldWithInfo id="mock-inspection-period" label="Review period" help={HELP.startPeriod}>
+            <select
+              id="mock-inspection-period"
+              className={feedbackSelectClass}
+              value={periodChoice}
               onChange={e => {
-                const day = e.target.value
-                // Keep the suggested title in step with the month, unless it has been changed by hand.
-                if (day && title === suggestedTitle(template, startedOn)) setTitle(suggestedTitle(template, day))
-                setStartedOn(day)
+                const choice = e.target.value as PeriodChoice
+                setPeriodChoice(choice)
+                if (choice !== 'custom') {
+                  const today = operationalTodayIso()
+                  setPeriodFrom(monthsBefore(today, Number(choice)))
+                  setPeriodTo(today)
+                }
               }}
-              data-testid="mock-inspection-started-on"
-            />
+              data-testid="mock-inspection-period"
+            >
+              {PERIODS.map(p => (
+                <option key={p.value} value={p.value}>
+                  {p.label}
+                </option>
+              ))}
+            </select>
           </FieldWithInfo>
+          <div className="grid gap-4 sm:grid-cols-2">
+            <div className="space-y-1.5">
+              <label htmlFor="mock-inspection-period-from" className="text-xs font-medium text-muted-foreground">
+                Period from
+              </label>
+              <DateInput
+                id="mock-inspection-period-from"
+                value={periodFrom}
+                max={periodTo || operationalTodayIso()}
+                onChange={e => {
+                  setPeriodFrom(e.target.value)
+                  setPeriodChoice('custom')
+                }}
+                data-testid="mock-inspection-period-from"
+              />
+            </div>
+            <div className="space-y-1.5">
+              <label htmlFor="mock-inspection-period-to" className="text-xs font-medium text-muted-foreground">
+                Period to
+              </label>
+              <DateInput
+                id="mock-inspection-period-to"
+                value={periodTo}
+                min={periodFrom || undefined}
+                max={operationalTodayIso()}
+                onChange={e => {
+                  setPeriodTo(e.target.value)
+                  setPeriodChoice('custom')
+                }}
+                data-testid="mock-inspection-period-to"
+              />
+            </div>
+          </div>
           <FieldWithInfo id="mock-inspection-location" label="Service" help={HELP.startService}>
             <select
               id="mock-inspection-location"
