@@ -82,7 +82,7 @@ export function PolicyLink({ p }: { p: StatementPolicy }) {
         )}
         {!p.adoptedPolicyId && canAdopt ? <AdoptOneButton kind="policy" id={p.id} title={p.title} /> : null}
         {p.adoptedPolicyId && p.canUndoAdopt && canUndo ? (
-          <UndoAdoptButton kind="policy" id={p.adoptedPolicyId} title={p.title} />
+          <UndoAdoptButton kind="policy" id={p.adoptedPolicyId} libraryId={p.id} title={p.title} />
         ) : null}
       </div>
     </div>

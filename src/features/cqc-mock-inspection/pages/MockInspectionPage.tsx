@@ -32,6 +32,7 @@ import { ActionControls, ActionsSection, AddActionDialog, type ActionCheck } fro
 import { ComparisonCard } from '../components/ComparisonCard'
 import { useSurveysByStatement } from '../components/RelatedSurveys'
 import { usePoliciesByStatement } from '../components/RelatedPolicies'
+import { AdoptTopicContext } from '../components/AdoptButtons'
 import { InfoTip } from '../components/InfoTip'
 import { EvidencePackDialog, useCanDownloadEvidencePack, type EvidencePackStart } from '../components/EvidencePackDialog'
 import { HELP } from '../help'
@@ -409,5 +410,10 @@ export default function MockInspectionPage() {
       </p>
     )
   }
-  return <Workspace inspection={query.data} />
+  // Adopting a suggested policy or survey here marks it adopted for this inspection's topic only.
+  return (
+    <AdoptTopicContext.Provider value={query.data.template?.code ?? null}>
+      <Workspace inspection={query.data} />
+    </AdoptTopicContext.Provider>
+  )
 }

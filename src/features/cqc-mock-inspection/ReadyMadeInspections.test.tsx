@@ -144,9 +144,10 @@ beforeEach(() => {
   can.mockReturnValue(true)
   apiJson.mockImplementation(async (url: string, init?: RequestInit) => {
     if (url.endsWith('/templates')) return { data: templates }
+    if (url.endsWith('/undo-adopt')) return { data: { usedByOtherTopics: false } }
+    if (url.endsWith('/adopt')) return { data: { created: [{ libraryId: 'x', reference: 'POL-MED-014', title: 'Medication Errors Procedure' }], skipped: [] } }
     if (url.includes('/statement-surveys')) return { data: statementSurveys }
     if (url.includes('/statement-policies')) return { data: statementPolicies }
-    if (url.endsWith('/adopt')) return { data: { created: [{ libraryId: 'x', reference: 'POL-MED-014', title: 'Medication Errors Procedure' }], skipped: [] } }
     if (init?.method === 'POST') return { data: { id: 'new-insp' } }
     return { data: [] }
   })
@@ -317,7 +318,7 @@ it('shows the policies behind each statement and lists everything attached to th
     expect(screen.queryByTestId('mock-related-policy')).not.toBeInTheDocument()
     expect(apiJson.mock.calls.some(c => String(c[0]).includes('/statement-policies'))).toBe(false)
   })
-it('adopts a policy from its card, and every policy not yet adopted after confirming', async () => {
+it('adopts a policy from its card for this inspection, and every policy not yet adopted after confirming', async () => {
     wrapPage()
     const statements = await screen.findAllByTestId('mock-template-statement')
     await waitFor(() => expect(within(statements[0]).getAllByTestId('mock-related-policy-card')).toHaveLength(2))
@@ -325,16 +326,19 @@ it('adopts a policy from its card, and every policy not yet adopted after confir
     const [adoptedCard, notAdoptedCard] = within(statements[0]).getAllByTestId('mock-related-policy-card')
     expect(within(adoptedCard).queryByTestId('mock-adopt-policy')).not.toBeInTheDocument()
     fireEvent.click(within(notAdoptedCard).getByTestId('mock-adopt-policy'))
-    await waitFor(() => expect(apiJson).toHaveBeenCalledWith('/policy-library/adopt', expect.objectContaining({ method: 'POST' })))
-    const one = JSON.parse(apiJson.mock.calls.find(c => c[0] === '/policy-library/adopt')![1].body)
-    expect(one).toEqual({ policyIds: ['lib-POL-MED-014'] })
+    const ADOPT = '/cqc-mock-inspections/statement-policies/adopt'
+    await waitFor(() => expect(apiJson).toHaveBeenCalledWith(ADOPT, expect.objectContaining({ method: 'POST' })))
+    const one = JSON.parse(apiJson.mock.calls.find(c => c[0] === ADOPT)![1].body)
+    // Adopted for this inspection's topic only.
+    expect(one).toEqual({ ids: ['lib-POL-MED-014'], template: 'MI-006' })
 
     apiJson.mockClear()
     fireEvent.click(screen.getByTestId('mock-adopt-all-policy'))
     fireEvent.click(await screen.findByTestId('mock-adopt-all-policy-confirm'))
-    await waitFor(() => expect(apiJson).toHaveBeenCalledWith('/policy-library/adopt', expect.anything()))
-    const all = JSON.parse(apiJson.mock.calls.find(c => c[0] === '/policy-library/adopt')![1].body)
-    expect(all.policyIds.sort()).toEqual(['lib-POL-GOV-002', 'lib-POL-MED-014'])
+    await waitFor(() => expect(apiJson).toHaveBeenCalledWith(ADOPT, expect.anything()))
+    const all = JSON.parse(apiJson.mock.calls.find(c => c[0] === ADOPT)![1].body)
+    expect(all.ids.sort()).toEqual(['lib-POL-GOV-002', 'lib-POL-MED-014'])
+    expect(all.template).toBe('MI-006')
   })
 
   it('offers no survey adoption to branch-restricted users, and no adoption without permission', async () => {
@@ -362,7 +366,9 @@ it('shows an archived copy as Archived, and offers Undo adopt only on a never-pu
       ],
     }
     const base = apiJson.getMockImplementation()!
+    let usedByOtherTopics = false
     apiJson.mockImplementation(async (url: string, init?: RequestInit) => {
+      if (url.endsWith('/undo-adopt')) return { data: { usedByOtherTopics } }
       if (url.includes('/statement-policies')) return { data: withStatus }
       if (init?.method === 'DELETE') return { data: { id: 'org-pol-1' } }
       return base(url, init)
@@ -376,9 +382,22 @@ it('shows an archived copy as Archived, and offers Undo adopt only on a never-pu
     expect(within(archivedCard).queryByTestId('mock-undo-adopt-policy')).not.toBeInTheDocument()
     expect(within(archivedCard).queryByTestId('mock-adopt-policy')).not.toBeInTheDocument()
 
+    // Undone for this topic; no other topic has it, so the draft copy is deleted.
     fireEvent.click(within(draftCard).getByTestId('mock-undo-adopt-policy'))
     fireEvent.click(await screen.findByTestId('mock-undo-adopt-policy-confirm'))
     await waitFor(() => expect(apiJson).toHaveBeenCalledWith('/policies/org-pol-1', expect.objectContaining({ method: 'DELETE' })))
+    const undo = apiJson.mock.calls.find(c => c[0] === '/cqc-mock-inspections/statement-policies/undo-adopt')!
+    expect(JSON.parse(undo[1].body)).toEqual({ id: 'lib-POL-MED-001', template: 'MI-006' })
+
+    // Another topic still has it adopted: the copy is kept.
+    apiJson.mockClear()
+    usedByOtherTopics = true
+    fireEvent.click(within(draftCard).getByTestId('mock-undo-adopt-policy'))
+    fireEvent.click(await screen.findByTestId('mock-undo-adopt-policy-confirm'))
+    await waitFor(() =>
+      expect(apiJson).toHaveBeenCalledWith('/cqc-mock-inspections/statement-policies/undo-adopt', expect.objectContaining({ method: 'POST' })),
+    )
+    expect(apiJson.mock.calls.some(c => (c[1] as RequestInit | undefined)?.method === 'DELETE')).toBe(false)
   })
 
   it('hides Undo adopt from users who may not delete draft policies', async () => {

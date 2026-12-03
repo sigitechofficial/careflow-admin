@@ -10,7 +10,7 @@ vi.mock('@/features/auth/store', () => ({
   useAuthStore: (sel: (s: unknown) => unknown) => sel({ can: () => true, user: { assignedLocationIds: null } }),
 }))
 const adopt = { mutateAsync: vi.fn(), isPending: false }
-const undo = { mutateAsync: vi.fn(), isPending: false }
+const undo = { mutateAsync: vi.fn().mockResolvedValue({ kept: false }), isPending: false }
 vi.mock('./hooks', () => ({
   useStatementSurveys: () => ({ data: {} }),
   useAdoptPolicies: () => adopt,
@@ -59,7 +59,7 @@ describe('related surveys', () => {
     expect(screen.getAllByTestId('mock-adopt-survey')).toHaveLength(1)
     fireEvent.click(screen.getByTestId('mock-undo-adopt-survey'))
     fireEvent.click(await screen.findByTestId('mock-undo-adopt-survey-confirm'))
-    await waitFor(() => expect(undo.mutateAsync).toHaveBeenCalledWith('tpl-1'))
+    await waitFor(() => expect(undo.mutateAsync).toHaveBeenCalledWith({ libraryId: 'lib-1', copyId: 'tpl-1' }))
   })
 
   it('shows nothing without surveys', () => {

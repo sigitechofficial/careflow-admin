@@ -384,19 +384,37 @@ export async function fetchMockInspectionComparison(id: string): Promise<MockIns
   return res.data
 }
 
-/** What adopting ready-made policies or surveys created, and what was skipped (for example already adopted). */
+/** What adopting ready-made policies or surveys created, what was already the organisation's (now adopted here too), and what was skipped. */
 export type AdoptLibraryResult = {
   created: Array<{ libraryId: string; reference: string; title: string }>
+  linked?: Array<{ libraryId: string; reference: string; title: string }>
   skipped: Array<{ libraryId: string; reference: string; title: string; reason: string }>
 }
 
-/** Adopt ready-made policies as the organisation's own draft policies. */
-export const adoptLibraryPolicies = (policyIds: string[]) =>
-  send<AdoptLibraryResult>('/policy-library/adopt', 'POST', { policyIds })
+/** `template` in a request body: a ready-made inspection's code, or nothing for an inspection of every statement. */
+const topicBody = (templateCode?: string | null) => (templateCode ? { template: templateCode } : {})
 
-/** Adopt ready-made surveys as the organisation's own survey templates. */
-export const adoptLibrarySurveys = (surveyIds: string[]) =>
-  send<AdoptLibraryResult>('/survey-library/adopt', 'POST', { surveyIds })
+/**
+ * Adopt ready-made policies for an inspection topic: each becomes the organisation's draft policy (an existing
+ * copy is reused) and shows as adopted only in this topic.
+ */
+export const adoptLibraryPolicies = (policyIds: string[], templateCode?: string | null) =>
+  send<AdoptLibraryResult>(`${BASE}/statement-policies/adopt`, 'POST', { ids: policyIds, ...topicBody(templateCode) })
+
+/**
+ * Adopt ready-made surveys for an inspection topic: each becomes one of the organisation's survey templates (an
+ * existing one is reused) and shows as adopted only in this topic.
+ */
+export const adoptLibrarySurveys = (surveyIds: string[], templateCode?: string | null) =>
+  send<AdoptLibraryResult>(`${BASE}/statement-surveys/adopt`, 'POST', { ids: surveyIds, ...topicBody(templateCode) })
+
+/** Undo adopting a ready-made policy or survey for an inspection topic; says whether another topic still has it. */
+export const undoAdoptForTopic = (kind: 'policy' | 'survey', libraryId: string, templateCode?: string | null) =>
+  send<{ usedByOtherTopics: boolean }>(
+    `${BASE}/${kind === 'policy' ? 'statement-policies' : 'statement-surveys'}/undo-adopt`,
+    'POST',
+    { id: libraryId, ...topicBody(templateCode) },
+  )
 
 /** Undo adopting a policy: deletes the organisation's draft copy (only a never-published draft). */
 export const undoAdoptPolicy = (policyId: string) => send<unknown>(`/policies/${policyId}`, 'DELETE')
