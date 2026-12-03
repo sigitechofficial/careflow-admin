@@ -20,10 +20,11 @@ export const cqcEvidenceKeys = {
   detail: (id: string) => [...cqcEvidenceKeys.all(), 'detail', id] as const,
 }
 
-export function useEvidenceOverview(locationId?: string) {
+export function useEvidenceOverview(locationId?: string, enabled = true) {
   return useQuery({
     queryKey: cqcEvidenceKeys.overview(locationId),
     queryFn: () => fetchEvidenceOverview(locationId),
+    enabled,
     // Keep the key questions on screen while another branch loads (the filters list them).
     placeholderData: keepPreviousData,
   })

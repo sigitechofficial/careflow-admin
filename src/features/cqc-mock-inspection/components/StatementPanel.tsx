@@ -1,15 +1,18 @@
 import * as React from 'react'
-import { AlertTriangle, Download, EyeOff, FileText, Paperclip } from 'lucide-react'
-import { Link } from '@tanstack/react-router'
+import { AlertTriangle, Download, EyeOff, FileText, FolderOpen, Paperclip, PlusCircle } from 'lucide-react'
 import { ApiError } from '@/shared/api/api-client'
 import { useAuthStore } from '@/features/auth/store'
 import { cn } from '@/shared/lib/utils'
-import { toastSuccess } from '@/shared/lib/toast'
+import { toastApiError, toastSuccess } from '@/shared/lib/toast'
 import { formatOrganisationDate } from '@/shared/lib/organisation-display-format.store'
 import { Badge } from '@/shared/ui/badge'
 import { Button } from '@/shared/ui/button'
 import type { CheckScoring, MockAction, MockStatement, StatementPolicy, StatementSurvey } from '../types'
-import { useScoreMockStatement } from '../hooks'
+import { useRefreshMockEvidence, useScoreMockStatement } from '../hooks'
+import { EvidenceFormDialog } from '@/features/cqc-evidence/components/EvidenceFormDialog'
+import { EvidenceDetailDialog } from '@/features/cqc-evidence/components/EvidenceDetailDialog'
+import type { EvidenceDetail } from '@/features/cqc-evidence/types'
+import { useEvidenceOverview } from '@/features/cqc-evidence/hooks'
 import { CATEGORY_LABEL, SOURCE_LABEL, levelsSummary, pointsSummary } from '../labels'
 import { HELP } from '../help'
 import { InfoTip } from './InfoTip'
@@ -25,26 +28,94 @@ import {
 } from './StatementChecks'
 import type { ActionCheck } from './ActionsSection'
 
-function EvidenceList({ statement, inspectionId }: { statement: MockStatement; inspectionId: string }) {
+/**
+ * A statement's evidence: each piece opens on this page to read it, attach files or edit it, and "Add evidence"
+ * adds one here too (no leaving the inspection). After a change the inspection takes its evidence again (when
+ * `canRefresh`: in progress or completed) so the change shows.
+ */
+function EvidenceList({
+  statement,
+  inspectionId,
+  canRefresh,
+}: {
+  statement: MockStatement
+  inspectionId: string
+  /** The inspection may take its evidence again (in progress or completed, for people who manage inspections). */
+  canRefresh: boolean
+}) {
   const canAddEvidence = useAuthStore(s => s.can('cqc_evidence.manage'))
+  const canOpenEvidence = useAuthStore(s => s.can('cqc_evidence.read'))
+  /** The add or edit form (evidence null = adding), and the piece of evidence open to read and attach files. */
+  const [form, setForm] = React.useState<{ evidence: EvidenceDetail | null } | null>(null)
+  const [openId, setOpenId] = React.useState<string | null>(null)
+  const overview = useEvidenceOverview(undefined, !!form)
+  const refresh = useRefreshMockEvidence(inspectionId)
+
+  /** Takes the evidence again; says so after a save, quietly after files may have changed. */
+  const takeEvidenceAgain = async (announce: boolean) => {
+    if (!canRefresh) {
+      if (announce) toastSuccess('Saved in CQC evidence', 'It shows in the inspections that take the evidence again.')
+      return
+    }
+    try {
+      await refresh.mutateAsync()
+      if (announce) toastSuccess('Inspection evidence refreshed', 'The change shows here when it falls in the review period.')
+    } catch (e) {
+      toastApiError(e, 'Could not refresh the evidence')
+    }
+  }
+
+  const addButton = (className: string, testId: string, icon: boolean) =>
+    canAddEvidence ? (
+      <button type="button" className={className} onClick={() => setForm({ evidence: null })} data-testid={testId}>
+        {icon ? <PlusCircle className="h-3.5 w-3.5" aria-hidden /> : null}
+        Add evidence
+      </button>
+    ) : null
+
+  const dialogs = (
+    <>
+      {canAddEvidence ? (
+        <EvidenceFormDialog
+          open={!!form}
+          onOpenChange={o => !o && setForm(null)}
+          keyQuestions={overview.data?.keyQuestions ?? []}
+          evidence={form?.evidence ?? null}
+          startStatementIds={[statement.id]}
+          onSaved={(id, created) => {
+            // A new piece of evidence opens, ready for its files.
+            if (created) setOpenId(id)
+            void takeEvidenceAgain(true)
+          }}
+        />
+      ) : null}
+      {canOpenEvidence ? (
+        <EvidenceDetailDialog
+          id={openId}
+          onOpenChange={o => {
+            if (o) return
+            setOpenId(null)
+            // Files may have been attached or removed.
+            void takeEvidenceAgain(false)
+          }}
+          onEdit={e => {
+            setOpenId(null)
+            setForm({ evidence: e })
+          }}
+        />
+      ) : null}
+    </>
+  )
+
   if (statement.gap) {
     return (
       <div className="flex items-start gap-2 rounded-md border border-warning/40 bg-warning/10 p-3 text-sm" data-testid="mock-statement-gap">
         <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-warning" />
         <span>
-          No current CQC evidence for this statement. An inspector would expect to see some; add evidence in CQC
-          evidence and refresh the inspection.
-          {canAddEvidence ? (
-            <Link
-              to="/governance/cqc-evidence"
-              search={{ add: statement.id, from: inspectionId }}
-              className="ml-1 font-medium text-primary hover:underline"
-              data-testid="mock-add-evidence"
-            >
-              Add evidence
-            </Link>
-          ) : null}
+          No current CQC evidence for this statement. An inspector would expect to see some.
+          {addButton('ml-1 font-medium text-primary hover:underline', 'mock-add-evidence', false)}
         </span>
+        {dialogs}
       </div>
     )
   }
@@ -76,16 +147,31 @@ function EvidenceList({ statement, inspectionId }: { statement: MockStatement; i
                   Review overdue
                 </Badge>
               ) : null}
+              {canOpenEvidence ? (
+                <button
+                  type="button"
+                  className="inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-xs font-medium text-primary hover:bg-primary/10"
+                  onClick={() => setOpenId(e.evidenceId)}
+                  title={canAddEvidence ? 'Read this evidence, attach files or edit it' : 'Read this evidence'}
+                  aria-label={`${canAddEvidence ? 'Open or edit' : 'Open'} ${e.title}`}
+                  data-testid="mock-open-evidence"
+                >
+                  <FolderOpen className="h-3.5 w-3.5" aria-hidden />
+                  {canAddEvidence ? 'Open / edit' : 'Open'}
+                </button>
+              ) : null}
             </div>
           </div>
         </div>
       ))}
+      {addButton('inline-flex items-center gap-1 text-xs font-medium text-primary hover:underline', 'mock-add-more-evidence', true)}
       {statement.hiddenEvidenceCount ? (
         <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
           <EyeOff className="h-3.5 w-3.5" />
           {statement.hiddenEvidenceCount} more from surveys whose results you cannot see.
         </p>
       ) : null}
+      {dialogs}
     </div>
   )
 }
@@ -97,6 +183,7 @@ export function StatementPanel({
   scale,
   checkScoring,
   editable,
+  canRefreshEvidence = editable,
   onAddAction,
   onSaved,
   surveys,
@@ -112,6 +199,8 @@ export function StatementPanel({
   /** How this inspection turns check answers into a score. */
   checkScoring?: CheckScoring
   editable: boolean
+  /** The inspection may take its evidence again after evidence is added or changed here (in progress or completed). */
+  canRefreshEvidence?: boolean
   onAddAction: () => void
   onSaved: () => void
   /** Ready-made surveys for this statement (only for users who may see surveys). */
@@ -228,7 +317,7 @@ export function StatementPanel({
           </h4>
           <InfoTip label="evidence">{HELP.evidence}</InfoTip>
         </div>
-        <EvidenceList statement={statement} inspectionId={inspectionId} />
+        <EvidenceList statement={statement} inspectionId={inspectionId} canRefresh={canRefreshEvidence} />
       </section>
 
       {scoredByChecks ? null : (

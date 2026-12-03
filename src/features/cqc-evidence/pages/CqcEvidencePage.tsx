@@ -186,12 +186,12 @@ function EvidenceTableRow({ e, onOpen }: { e: EvidenceRow; onOpen: () => void })
 export default function CqcEvidencePage() {
   const canPack = useCanDownloadEvidencePack()
   const canManage = useAuthStore(s => s.can('cqc_evidence.manage'))
-  // ?add=<statementId> (from a mock inspection) opens "Add evidence" for that statement.
-  const routeSearch = useSearch({ strict: false }) as { add?: string; from?: string }
+  // From a mock inspection: ?add=<statementId> opens "Add evidence" for that statement; ?open=<evidenceId> opens that evidence.
+  const routeSearch = useSearch({ strict: false }) as { add?: string; open?: string; from?: string }
   const [form, setForm] = React.useState<{ evidence: EvidenceDetail | null; statementIds: string[] } | null>(
     routeSearch.add && canManage ? { evidence: null, statementIds: [routeSearch.add] } : null,
   )
-  const [openId, setOpenId] = React.useState<string | null>(null)
+  const [openId, setOpenId] = React.useState<string | null>(routeSearch.open ?? null)
   const { wholeOrg, options } = useBranchOptions(true)
   const [locationId, setLocationId] = React.useState('')
   const [statementId, setStatementId] = React.useState<string | null>(null)
@@ -264,7 +264,7 @@ export default function CqcEvidencePage() {
           data-testid="cqc-evidence-from-inspection"
         >
           <span className="text-foreground">
-            You came here from a mock inspection. When you have added the evidence, go back and press{' '}
+            You came here from a mock inspection. When you have added or changed the evidence, go back and press{' '}
             <b>Refresh evidence</b> so the inspection includes it.
           </span>
           <Link

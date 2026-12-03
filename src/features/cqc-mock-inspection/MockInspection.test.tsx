@@ -21,7 +21,11 @@ vi.mock('@/features/locations/utils/flatten-location-options.util', () => ({
 vi.mock('@tanstack/react-router', () => ({
   useParams: () => ({ inspectionId: 'insp-1' }),
   useNavigate: () => vi.fn(),
-  Link: ({ children }: { children: React.ReactNode }) => <a href="#">{children}</a>,
+  Link: ({ children, search, 'data-testid': testId }: { children: React.ReactNode; search?: unknown; 'data-testid'?: string }) => (
+    <a href="#" data-testid={testId} data-search={search ? JSON.stringify(search) : undefined}>
+      {children}
+    </a>
+  ),
 }))
 
 import MockInspectionPage from './pages/MockInspectionPage'
@@ -103,6 +107,37 @@ beforeEach(() => {
   can.mockReturnValue(true)
 })
 
+/** One piece of CQC evidence as the evidence dialog loads it. */
+const evidenceDetail = (id: string, title: string) => ({
+  id,
+  title,
+  summary: 'Lessons shared',
+  sourceType: 'INCIDENT_LEARNING',
+  sourceLabel: null,
+  source: null,
+  categoryCode: 'PROCESSES',
+  categoryTitle: 'Processes',
+  periodStart: null,
+  periodEnd: null,
+  locations: [],
+  status: 'CURRENT',
+  reviewDueAt: null,
+  reviewOverdue: false,
+  reviewDueSoon: false,
+  statements: [],
+  attachmentCount: 0,
+  automatic: false,
+  addedBy: null,
+  createdAt: '2026-10-01T00:00:00.000Z',
+  notes: null,
+  actions: [],
+  locationIds: [],
+  attachments: [],
+  updatedBy: null,
+  archivedAt: null,
+  updatedAt: '2026-10-01T00:00:00.000Z',
+})
+
 describe('mock inspection workspace', () => {
   it('shows key question ratings, the evidence for a statement, and hidden and missing evidence', async () => {
     apiJson.mockResolvedValue({ data: detail() })
@@ -124,6 +159,89 @@ describe('mock inspection workspace', () => {
     expect(screen.getByTestId('mock-statement-gap')).toBeInTheDocument()
     // People who keep evidence can go straight to adding some for this statement.
     expect(within(screen.getByTestId('mock-statement-gap')).getByText('Add evidence')).toBeInTheDocument()
+  })
+
+  it('opens a piece of evidence on the page to read it and attach files, then takes the evidence again', async () => {
+    apiJson.mockImplementation(async (url: string) =>
+      url === '/cqc-evidence/e1' ? { data: evidenceDetail('e1', 'Incident learning log') } : { data: detail() },
+    )
+    wrap(<MockInspectionPage />)
+    await screen.findByText('Incident learning log')
+    const open = screen.getByTestId('mock-open-evidence')
+    expect(open).toHaveTextContent('Open / edit')
+    fireEvent.click(open)
+    // It opens here, with its files, instead of going to the CQC evidence page.
+    const dialog = await screen.findByTestId('evidence-detail-dialog')
+    expect(await within(dialog).findByText(/No files yet/)).toBeInTheDocument()
+    expect(within(dialog).getByTestId('evidence-edit')).toBeInTheDocument()
+    fireEvent.keyDown(dialog, { key: 'Escape' })
+    await waitFor(() =>
+      expect(apiJson).toHaveBeenCalledWith('/cqc-mock-inspections/insp-1/refresh-evidence', expect.objectContaining({ method: 'POST' })),
+    )
+  })
+
+  it('adds evidence to a statement without leaving the inspection, then takes the evidence again', async () => {
+    const overview = {
+      framework: { id: 'fw', version: 1, code: 'SAF', title: 'CQC', checkedOn: null },
+      categories: [],
+      totals: { statements: 1, covered: 1, gaps: 0, currentEvidence: 1, reviewOverdue: 0, unverifiedTitles: 0 },
+      keyQuestions: [
+        {
+          id: 'kq-safe',
+          code: 'SAFE',
+          title: 'Safe',
+          summary: '',
+          statementCount: 1,
+          coveredCount: 1,
+          gapCount: 0,
+          statements: [{ id: 's1', code: 'SAFE_LEARNING', title: 'Learning culture', evidenceCount: 1, reviewOverdueCount: 0 }],
+        },
+      ],
+    }
+    apiJson.mockImplementation(async (url: string, init?: RequestInit) => {
+      if (url.startsWith('/cqc-evidence/overview')) return { data: overview }
+      if (url === '/cqc-evidence' && init?.method === 'POST') return { data: { id: 'new-1' } }
+      if (url === '/cqc-evidence/new-1') return { data: evidenceDetail('new-1', 'Incident review minutes') }
+      return { data: detail() }
+    })
+    wrap(<MockInspectionPage />)
+    await screen.findByText('Incident learning log')
+    fireEvent.click(screen.getByTestId('mock-add-more-evidence'))
+    const dialog = await screen.findByTestId('evidence-form-dialog')
+    // Started on this statement.
+    await waitFor(() => expect(within(dialog).getByLabelText('Learning culture')).toBeChecked())
+    fireEvent.change(within(dialog).getByTestId('evidence-title'), { target: { value: 'Incident review minutes' } })
+    fireEvent.click(within(dialog).getByTestId('evidence-save'))
+    // The new evidence opens for its files.
+    expect(await screen.findByTestId('evidence-detail-dialog')).toBeInTheDocument()
+
+    await waitFor(() => expect(apiJson).toHaveBeenCalledWith('/cqc-evidence', expect.objectContaining({ method: 'POST' })))
+    const body = JSON.parse(apiJson.mock.calls.find(c => c[0] === '/cqc-evidence')![1].body)
+    expect(body).toEqual(expect.objectContaining({ title: 'Incident review minutes', statementIds: ['s1'] }))
+    // The inspection takes its evidence again so the new evidence shows.
+    await waitFor(() =>
+      expect(apiJson).toHaveBeenCalledWith('/cqc-mock-inspections/insp-1/refresh-evidence', expect.objectContaining({ method: 'POST' })),
+    )
+  })
+
+  it('lets a completed inspection take the evidence again, but not change its scores', async () => {
+    apiJson.mockResolvedValue({ data: { ...detail(), status: 'COMPLETED', completedAt: '2026-11-23T00:00:00.000Z' } })
+    wrap(<MockInspectionPage />)
+    await screen.findByText('Incident learning log')
+    expect(screen.getByRole('button', { name: /Refresh evidence/ })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /^Complete$/ })).not.toBeInTheDocument()
+    expect(screen.getByTestId('mock-add-more-evidence')).toBeInTheDocument()
+  })
+
+  it('offers only Open to people who may read but not change evidence', async () => {
+    can.mockImplementation((perm?: string) => perm !== 'cqc_evidence.manage')
+    apiJson.mockResolvedValue({ data: detail() })
+    wrap(<MockInspectionPage />)
+    await screen.findByText('Incident learning log')
+    expect(screen.getByTestId('mock-open-evidence')).toHaveTextContent('Open')
+    expect(screen.getByTestId('mock-open-evidence')).not.toHaveTextContent('edit')
+    expect(screen.queryByTestId('mock-add-more-evidence')).not.toBeInTheDocument()
+    can.mockImplementation(() => true)
   })
 
   it('scores a statement without checks by hand and moves to the next unscored statement', async () => {

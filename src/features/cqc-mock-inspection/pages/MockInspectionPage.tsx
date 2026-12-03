@@ -126,6 +126,8 @@ function Workspace({ inspection }: { inspection: MockInspectionDetail }) {
   const canManage = useAuthStore(s => s.can('cqc_mock_inspection.manage'))
   const inProgress = inspection.status === 'IN_PROGRESS'
   const editable = canManage && inProgress
+  // A completed inspection can still take the latest evidence (its ratings stay as completed).
+  const canRefreshEvidence = canManage && (inProgress || inspection.status === 'COMPLETED')
   const refresh = useRefreshMockEvidence(inspection.id)
   const complete = useCompleteMockInspection(inspection.id)
   const cancel = useCancelMockInspection(inspection.id)
@@ -208,9 +210,11 @@ function Workspace({ inspection }: { inspection: MockInspectionDetail }) {
           },
         ]
       : []),
+    ...(canRefreshEvidence
+      ? [{ label: 'Refresh evidence', onClick: () => void run('refresh'), icon: <RefreshCw className="h-4 w-4" />, variant: 'outline' as const }]
+      : []),
     ...(editable
       ? [
-          { label: 'Refresh evidence', onClick: () => void run('refresh'), icon: <RefreshCw className="h-4 w-4" />, variant: 'outline' as const },
           { label: 'Cancel inspection', onClick: () => setConfirm('cancel'), icon: <XCircle className="h-4 w-4" />, variant: 'outline' as const },
           { label: 'Complete', onClick: () => setConfirm('complete'), icon: <CheckCircle2 className="h-4 w-4" /> },
         ]
@@ -325,6 +329,7 @@ function Workspace({ inspection }: { inspection: MockInspectionDetail }) {
               scale={inspection.scale}
               checkScoring={inspection.checkScoring}
               editable={editable}
+              canRefreshEvidence={canRefreshEvidence}
               onAddAction={() => setActionFor({ statementId: statement.id })}
               actions={inspection.actions.filter(a => a.statementId === statement.id)}
               onCheckAction={
