@@ -47,6 +47,7 @@ export function EvidenceFormDialog({
   keyQuestions,
   evidence = null,
   startStatementIds = [],
+  mockInspectionId,
   onSaved,
 }: {
   open: boolean
@@ -54,6 +55,8 @@ export function EvidenceFormDialog({
   keyQuestions: OverviewKeyQuestion[]
   evidence?: EvidenceDetail | null
   startStatementIds?: string[]
+  /** Adding from a mock inspection: kept with the new evidence so inspections show where it came from. */
+  mockInspectionId?: string
   onSaved?: (id: string, created: boolean) => void
 }) {
   const editing = !!evidence
@@ -128,7 +131,7 @@ export function EvidenceFormDialog({
         onOpenChange(false)
         onSaved?.(evidence.id, false)
       } else {
-        const created = await create.mutateAsync({ ...body, sourceType })
+        const created = await create.mutateAsync({ ...body, sourceType, ...(mockInspectionId ? { mockInspectionId } : {}) })
         toastSuccess('Evidence added', 'You can now attach files to it.')
         onOpenChange(false)
         onSaved?.(created.id, true)

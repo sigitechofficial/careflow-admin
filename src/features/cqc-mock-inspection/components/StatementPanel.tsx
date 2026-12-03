@@ -7,7 +7,7 @@ import { toastApiError, toastSuccess } from '@/shared/lib/toast'
 import { formatOrganisationDate } from '@/shared/lib/organisation-display-format.store'
 import { Badge } from '@/shared/ui/badge'
 import { Button } from '@/shared/ui/button'
-import type { CheckScoring, MockAction, MockStatement, StatementPolicy, StatementSurvey } from '../types'
+import type { CheckScoring, MockAction, MockStatement, SnapshotEvidence, StatementPolicy, StatementSurvey } from '../types'
 import { useRefreshMockEvidence, useScoreMockStatement } from '../hooks'
 import { EvidenceFormDialog } from '@/features/cqc-evidence/components/EvidenceFormDialog'
 import { EvidenceDetailDialog } from '@/features/cqc-evidence/components/EvidenceDetailDialog'
@@ -27,6 +27,24 @@ import {
   toCheckAnswers,
 } from './StatementChecks'
 import type { ActionCheck } from './ActionsSection'
+
+/** Which mock inspection a piece of evidence was added in, and its topic (nothing when not added in one). */
+function AddedIn({ addedIn, inspectionId }: { addedIn: SnapshotEvidence['addedIn']; inspectionId: string }) {
+  if (!addedIn) return null
+  const here = addedIn.inspectionId === inspectionId
+  return (
+    <div className="mt-0.5 text-xs text-muted-foreground" data-testid="mock-evidence-added-in">
+      {here ? (
+        <span className="font-medium text-primary">Added in this inspection</span>
+      ) : (
+        <>
+          Added in: <span className="font-medium text-foreground">{addedIn.title}</span> ·{' '}
+          {addedIn.topicTitle ?? 'Every statement'}
+        </>
+      )}
+    </div>
+  )
+}
 
 /**
  * A statement's evidence: each piece opens on this page to read it, attach files or edit it, and "Add evidence"
@@ -82,6 +100,7 @@ function EvidenceList({
           keyQuestions={overview.data?.keyQuestions ?? []}
           evidence={form?.evidence ?? null}
           startStatementIds={[statement.id]}
+          mockInspectionId={inspectionId}
           onSaved={(id, created) => {
             // A new piece of evidence opens, ready for its files.
             if (created) setOpenId(id)
@@ -133,6 +152,7 @@ function EvidenceList({
                   {e.sourceLabel ? ` · ${e.sourceLabel}` : ''} · {CATEGORY_LABEL[e.categoryCode] ?? e.categoryCode} ·{' '}
                   {formatOrganisationDate(e.date)}
                 </div>
+                <AddedIn addedIn={e.addedIn} inspectionId={inspectionId} />
               </div>
             </div>
             <div className="flex shrink-0 items-center gap-1.5">

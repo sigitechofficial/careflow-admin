@@ -47,6 +47,14 @@ export type SnapshotEvidence = {
   reviewDueAt: string | null
   reviewOverdue: boolean
   attachmentCount: number
+  /** The mock inspection it was added from (null when added elsewhere, or before this was kept). */
+  addedIn?: {
+    inspectionId: string
+    title: string
+    /** Its ready-made inspection (the topic); null = an inspection of every statement. */
+    topicCode: string | null
+    topicTitle: string | null
+  } | null
 }
 
 export type MockStatement = {

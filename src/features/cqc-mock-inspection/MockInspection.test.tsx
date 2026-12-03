@@ -217,11 +217,50 @@ describe('mock inspection workspace', () => {
 
     await waitFor(() => expect(apiJson).toHaveBeenCalledWith('/cqc-evidence', expect.objectContaining({ method: 'POST' })))
     const body = JSON.parse(apiJson.mock.calls.find(c => c[0] === '/cqc-evidence')![1].body)
-    expect(body).toEqual(expect.objectContaining({ title: 'Incident review minutes', statementIds: ['s1'] }))
+    // Kept with the inspection it was added from.
+    expect(body).toEqual(expect.objectContaining({ title: 'Incident review minutes', statementIds: ['s1'], mockInspectionId: 'insp-1' }))
     // The inspection takes its evidence again so the new evidence shows.
     await waitFor(() =>
       expect(apiJson).toHaveBeenCalledWith('/cqc-mock-inspections/insp-1/refresh-evidence', expect.objectContaining({ method: 'POST' })),
     )
+  })
+
+  it('shows which inspection each piece of evidence was added in', async () => {
+    const base = detail()
+    const [learning, ...rest] = base.keyQuestions[0].statements
+    const piece = learning.evidence[0]
+    apiJson.mockResolvedValue({
+      data: {
+        ...base,
+        keyQuestions: [
+          {
+            ...base.keyQuestions[0],
+            statements: [
+              {
+                ...learning,
+                evidence: [
+                  { ...piece, addedIn: { inspectionId: 'insp-1', title: 'This one', topicCode: null, topicTitle: null } },
+                  {
+                    ...piece,
+                    evidenceId: 'e2',
+                    title: 'Governance minutes',
+                    addedIn: { inspectionId: 'insp-9', title: 'March review', topicCode: 'MI-001', topicTitle: 'Governance' },
+                  },
+                  { ...piece, evidenceId: 'e3', title: 'Old audit', addedIn: null },
+                ],
+              },
+              ...rest,
+            ],
+          },
+          ...base.keyQuestions.slice(1),
+        ],
+      },
+    })
+    wrap(<MockInspectionPage />)
+    await screen.findByText('Governance minutes')
+    const labels = screen.getAllByTestId('mock-evidence-added-in').map(l => l.textContent)
+    // Evidence added outside an inspection says nothing.
+    expect(labels).toEqual(['Added in this inspection', 'Added in: March review · Governance'])
   })
 
   it('lets a completed inspection take the evidence again, but not change its scores', async () => {

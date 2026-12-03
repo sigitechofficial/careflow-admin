@@ -138,6 +138,8 @@ export type EvidenceInput = {
   reviewDueAt?: string
   notes?: string
   actions?: Array<{ youSaid: string; weDid: string }>
+  /** The mock inspection it is added from (only when adding), so inspections show where it came from. */
+  mockInspectionId?: string
 }
 
 /** Edits: the type cannot change; survey evidence keeps the survey's period. */
