@@ -2210,10 +2210,11 @@ const cqcEvidenceRoute = createRoute({
   getParentRoute: () => appShellRoute,
   path: '/governance/cqc-evidence',
   beforeLoad: requirePermission('cqc_evidence.read'),
-  // `?add=<statementId>` opens "Add evidence" for that statement; `from=<inspectionId>` offers the way back
-  // (links from mock inspections).
-  validateSearch: (raw: Record<string, unknown>): { add?: string; from?: string } => ({
+  // `?add=<statementId>` opens "Add evidence" for that statement; `open=<evidenceId>` opens that evidence;
+  // `from=<inspectionId>` offers the way back (links from mock inspections).
+  validateSearch: (raw: Record<string, unknown>): { add?: string; open?: string; from?: string } => ({
     ...(typeof raw.add === 'string' && raw.add ? { add: raw.add } : {}),
+    ...(typeof raw.open === 'string' && /^[0-9a-f-]{36}$/.test(raw.open) ? { open: raw.open } : {}),
     ...(typeof raw.from === 'string' && /^[0-9a-f-]{36}$/.test(raw.from) ? { from: raw.from } : {}),
   }),
   component: CqcEvidencePage,

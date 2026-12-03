@@ -67,7 +67,7 @@ export function SurveyLink({ s }: { s: StatementSurvey }) {
           </Badge>
         )}
         {!s.adoptedTemplateId && canAdopt ? <AdoptOneButton kind="survey" id={s.id} title={s.title} /> : null}
-        {s.adoptedTemplateId && canAdopt ? <UndoAdoptButton kind="survey" id={s.adoptedTemplateId} title={s.title} /> : null}
+        {s.adoptedTemplateId && canAdopt ? <UndoAdoptButton kind="survey" id={s.adoptedTemplateId} libraryId={s.id} title={s.title} /> : null}
       </div>
     </div>
   )

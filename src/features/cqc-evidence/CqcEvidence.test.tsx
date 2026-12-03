@@ -20,7 +20,7 @@ vi.mock('@/features/settings/hooks/useLocationManagement', () => ({
 vi.mock('@/features/locations/utils/flatten-location-options.util', () => ({
   flattenLocationOptionsFromTree: () => [{ id: 'loc-a', label: 'Greenwich' }],
 }))
-let routeSearch: { add?: string; from?: string } = {}
+let routeSearch: { add?: string; open?: string; from?: string } = {}
 vi.mock('@tanstack/react-router', () => ({
   Link: ({ children, to: _to, params: _p, ...rest }: { children: React.ReactNode; to: string; params?: unknown }) => (
     <a {...rest}>{children}</a>
@@ -269,6 +269,14 @@ describe('CQC evidence page', () => {
     // The way back to the inspection, and what to do there.
     expect(screen.getByTestId('cqc-evidence-from-inspection')).toHaveTextContent('Refresh evidence')
     expect(screen.getByTestId('cqc-evidence-back-to-inspection')).toHaveTextContent('Back to the mock inspection')
+  })
+
+  it('opens one piece of evidence on ?open= from a mock inspection', async () => {
+    routeSearch = { open: 'e1', from: 'insp-1' }
+    wrap()
+    expect(await screen.findByTestId('evidence-detail-dialog')).toBeInTheDocument()
+    await waitFor(() => expect(apiJson).toHaveBeenCalledWith('/cqc-evidence/e1', expect.anything()))
+    expect(screen.getByTestId('cqc-evidence-from-inspection')).toHaveTextContent('added or changed the evidence')
   })
 
   it('shows no way back when it was not opened from a mock inspection', async () => {

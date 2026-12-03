@@ -31,7 +31,7 @@ import { StartInspectionDialog } from '../components/StartInspectionDialog'
 import { durationLabel, keyQuestionLabel } from '../components/TemplateDetail'
 import { RelatedSurveys, SurveyList, surveysForStatements, useSurveysByStatement } from '../components/RelatedSurveys'
 import { PolicyList, RelatedPolicies, policiesForStatements, usePoliciesByStatement } from '../components/RelatedPolicies'
-import { AdoptAllButton } from '../components/AdoptButtons'
+import { AdoptAllButton, AdoptTopicContext } from '../components/AdoptButtons'
 
 /** A titled card with an icon header (same look as the CQC notification page). */
 function SectionCard({
@@ -397,5 +397,9 @@ export default function ReadyMadeInspectionPage() {
       </div>
     )
   }
-  return <ReadPage t={t} />
+  return (
+    <AdoptTopicContext.Provider value={t.code}>
+      <ReadPage t={t} />
+    </AdoptTopicContext.Provider>
+  )
 }

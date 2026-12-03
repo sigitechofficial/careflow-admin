@@ -12,6 +12,7 @@ import {
   adoptLibrarySurveys,
   undoAdoptPolicy,
   undoAdoptSurvey,
+  undoAdoptForTopic,
   fetchMockInspectionComparison,
   fetchMockInspectionPdf,
   fetchCqcFramework,
@@ -78,11 +79,11 @@ export function useMockInspectionTemplates() {
   })
 }
 
-/** Adopt ready-made policies; refreshes the statement policies and the policy lists. */
-export function useAdoptPolicies() {
+/** Adopt ready-made policies for an inspection topic; refreshes the statement policies and the policy lists. */
+export function useAdoptPolicies(templateCode: string | null = null) {
   const qc = useQueryClient()
   return useMutation({
-    mutationFn: (ids: string[]) => adoptLibraryPolicies(ids),
+    mutationFn: (ids: string[]) => adoptLibraryPolicies(ids, templateCode),
     onSuccess: () => {
       void qc.invalidateQueries({ queryKey: mockInspectionKeys.statementPolicies() })
       void qc.invalidateQueries({ queryKey: ['policies'] })
@@ -90,11 +91,11 @@ export function useAdoptPolicies() {
   })
 }
 
-/** Adopt ready-made surveys; refreshes the statement surveys and the survey lists. */
-export function useAdoptSurveys() {
+/** Adopt ready-made surveys for an inspection topic; refreshes the statement surveys and the survey lists. */
+export function useAdoptSurveys(templateCode: string | null = null) {
   const qc = useQueryClient()
   return useMutation({
-    mutationFn: (ids: string[]) => adoptLibrarySurveys(ids),
+    mutationFn: (ids: string[]) => adoptLibrarySurveys(ids, templateCode),
     onSuccess: () => {
       void qc.invalidateQueries({ queryKey: mockInspectionKeys.statementSurveys() })
       void qc.invalidateQueries({ queryKey: ['surveys'] })
@@ -102,11 +103,18 @@ export function useAdoptSurveys() {
   })
 }
 
-/** Undo adopting a policy (deletes its never-published draft); refreshes the statement policies and the policy lists. */
-export function useUndoAdoptPolicy() {
+/**
+ * Undo adopting a policy for an inspection topic; when no other topic has it, its never-published draft is
+ * deleted too. Refreshes the statement policies and the policy lists.
+ */
+export function useUndoAdoptPolicy(templateCode: string | null = null) {
   const qc = useQueryClient()
   return useMutation({
-    mutationFn: (policyId: string) => undoAdoptPolicy(policyId),
+    mutationFn: async ({ libraryId, copyId }: { libraryId: string; copyId: string }) => {
+      const { usedByOtherTopics } = await undoAdoptForTopic('policy', libraryId, templateCode)
+      if (!usedByOtherTopics) await undoAdoptPolicy(copyId)
+      return { kept: usedByOtherTopics }
+    },
     onSuccess: () => {
       void qc.invalidateQueries({ queryKey: mockInspectionKeys.statementPolicies() })
       void qc.invalidateQueries({ queryKey: ['policies'] })
@@ -114,11 +122,18 @@ export function useUndoAdoptPolicy() {
   })
 }
 
-/** Undo adopting a survey (removes its template); refreshes the statement surveys and the survey lists. */
-export function useUndoAdoptSurvey() {
+/**
+ * Undo adopting a survey for an inspection topic; when no other topic has it, its template is removed too.
+ * Refreshes the statement surveys and the survey lists.
+ */
+export function useUndoAdoptSurvey(templateCode: string | null = null) {
   const qc = useQueryClient()
   return useMutation({
-    mutationFn: (surveyId: string) => undoAdoptSurvey(surveyId),
+    mutationFn: async ({ libraryId, copyId }: { libraryId: string; copyId: string }) => {
+      const { usedByOtherTopics } = await undoAdoptForTopic('survey', libraryId, templateCode)
+      if (!usedByOtherTopics) await undoAdoptSurvey(copyId)
+      return { kept: usedByOtherTopics }
+    },
     onSuccess: () => {
       void qc.invalidateQueries({ queryKey: mockInspectionKeys.statementSurveys() })
       void qc.invalidateQueries({ queryKey: ['surveys'] })
