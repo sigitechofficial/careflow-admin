@@ -86,6 +86,7 @@ import {
 } from '@/features/service-users/components/ServiceUserContactRows'
 
 import { DateInput, DateTimeInput } from '@/shared/ui/date-time-input'
+import { CarerSuspendedTag } from '@/features/employees/components/CarerSuspendedTag'
 /** Fixed Standard / Complex care-level options. */
 const CARE_LEVEL_OPTIONS = [
   { id: 'STANDARD', name: 'Standard care' },
@@ -321,6 +322,7 @@ function EmployeeSearch({
       {selectedId ? (
         <p className="text-xs text-muted-foreground">
           Selected: {selectedLabel || selectedId}{' '}
+          <CarerSuspendedTag employeeId={selectedId} className="mr-1.5 align-middle" />
           <button
             type="button"
             className="text-primary underline"
@@ -343,6 +345,7 @@ function EmployeeSearch({
                 onClick={() => onPick(r)}
               >
                 {employeeDisplayName(r)}
+                <CarerSuspendedTag employeeId={r.id} className="ml-1.5 align-middle" />
               </button>
             </li>
           ))}

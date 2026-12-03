@@ -23,6 +23,7 @@ import { listAllEmployees } from '@/features/employees/api/employees.api'
 import { employeeListRowDisplayName } from '@/features/employees/lib/employee-display-name'
 
 import { DateInput } from '@/shared/ui/date-time-input'
+import { useCarerSuspensionSuffix } from '@/features/employees/components/CarerSuspendedTag'
 type Props = {
   open: boolean
   onOpenChange: (open: boolean) => void
@@ -31,6 +32,7 @@ type Props = {
 export function IssueCertificateDialog({ open, onOpenChange }: Props) {
   const issueMut = useIssueManualLearningCertificate()
   const coursesQuery = useLearningCourses({ limit: 100, status: 'PUBLISHED' })
+  const suspensionSuffix = useCarerSuspensionSuffix()
   const employeesQuery = useQuery({
     queryKey: ['learning', 'issue-certificate-employees'],
     queryFn: () => listAllEmployees({}),
@@ -60,7 +62,7 @@ export function IssueCertificateDialog({ open, onOpenChange }: Props) {
 
   const employeeOptions = (employeesQuery.data ?? []).map(emp => ({
     value: emp.id,
-    label: employeeListRowDisplayName(emp),
+    label: `${employeeListRowDisplayName(emp)}${suspensionSuffix(emp.id)}`,
   }))
 
   const onSubmit = async (e: React.FormEvent) => {

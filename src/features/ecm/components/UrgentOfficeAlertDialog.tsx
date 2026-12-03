@@ -11,6 +11,7 @@ import {
   DialogTitle,
 } from '@/shared/ui/dialog'
 import { Button } from '@/shared/ui/button'
+import { CarerSuspendedTags } from '@/features/employees/components/CarerSuspendedTag'
 import { AuthoriseManualCheckInDialog } from '@/features/ecm/components/AuthoriseManualCheckInDialog'
 import { RejectManualCheckInDialog } from '@/features/ecm/components/RejectManualCheckInDialog'
 import { useVisitVoiceNotes } from '@/features/scheduling/hooks/useVisitVoiceNotes'
@@ -46,13 +47,14 @@ function mapsHref(lat?: number | null, lng?: number | null, unavailable?: boolea
   return `https://maps.google.com/?q=${lat},${lng}`
 }
 
-function factLine(label: string, value: string | null | undefined) {
+function factLine(label: string, value: string | null | undefined, extra?: React.ReactNode) {
   if (!value?.trim()) return null
   return (
     <p className="text-sm leading-snug text-foreground">
       <span className="text-muted-foreground">{label}</span>
       <span className="mx-1.5 text-muted-foreground">·</span>
       <span className="font-medium">{value.trim()}</span>
+      {extra}
     </p>
   )
 }
@@ -60,9 +62,13 @@ function factLine(label: string, value: string | null | undefined) {
 function visitFacts(visit: UrgentOfficeDialogVisit | undefined, rows: EcmExceptionRow[]) {
   const row = rows[0]
   const titleSu = visit?.alerts[0]?.title.split('—')[1]?.trim()
+  const sosCarer = rows.find(item => item.sos?.employeeName)?.sos
   return {
+    carerTags: sosCarer
+      ? [{ employeeId: sosCarer.employeeId, name: sosCarer.employeeName }]
+      : (row?.carers ?? []).map(c => ({ employeeId: c.employeeId, name: c.name })),
     carer:
-      rows.find(item => item.sos?.employeeName)?.sos?.employeeName?.trim() ||
+      sosCarer?.employeeName?.trim() ||
       row?.carers?.map(c => c.name || c.employeeId).filter(Boolean).join(', ') ||
       null,
     serviceUser: row?.serviceUserName?.trim() || titleSu || null,
@@ -402,7 +408,7 @@ export function UrgentOfficeAlertDialog({
               ) : (
                 <p>The carer needs office approval before they can check in.</p>
               )}
-              {factLine('Carer', facts.carer)}
+              {factLine('Carer', facts.carer, <CarerSuspendedTags carers={facts.carerTags} />)}
               {factLine('Service user', facts.serviceUser)}
               {factLine('Visit ID', facts.visitId)}
               {factLine('Visit', facts.visitName)}

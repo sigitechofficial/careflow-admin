@@ -30,6 +30,7 @@ import { Combobox, type ComboboxOption } from '@/shared/ui/combobox'
 import { cn } from '@/shared/lib/utils'
 
 import { DateInput } from '@/shared/ui/date-time-input'
+import { useCarerSuspensionSuffix } from '@/features/employees/components/CarerSuspendedTag'
 function employeeName(e: EmployeeListRow): string {
   return e.fullName?.trim() || [e.firstName, e.lastName].filter(Boolean).join(' ').trim() || 'Unnamed'
 }
@@ -222,6 +223,7 @@ export default function EmployeeTimesheetsPage() {
         : undefined
   const zoneHasNoBranches = Boolean(selectedZone && !branchId && selectedZone.branches.length === 0)
   const listParams = { locationIds: scopedLocationIds }
+  const suspensionSuffix = useCarerSuspensionSuffix()
   const employeesQuery = useQuery({
     queryKey: [...employeeKeys.lists(), 'all', listParams] as const,
     queryFn: () => listAllEmployees(listParams),
@@ -260,12 +262,12 @@ export default function EmployeeTimesheetsPage() {
         const visits = count == null ? null : `${count} visit${count === 1 ? '' : 's'}`
         return {
           value: e.id,
-          label: `${employeeName(e)}${e.isActive ? '' : ' (inactive)'}`,
+          label: `${employeeName(e)}${suspensionSuffix(e.id) || (e.isActive ? '' : ' (inactive)')}`,
           description: [e.jobTitle?.name, visits].filter(Boolean).join(' · ') || undefined,
         }
       }),
     ],
-    [employees, jobIdsByEmployee],
+    [employees, jobIdsByEmployee, suspensionSuffix],
   )
 
   const allRows = React.useMemo(() => {

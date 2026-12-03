@@ -1,3 +1,4 @@
+import { useCallback } from 'react'
 import { Link } from '@tanstack/react-router'
 import { formatOrganisationIsoDate } from '@/shared/lib/organisation-display-format.store'
 import { cn } from '@/shared/lib/utils'
@@ -31,6 +32,21 @@ const TONE = {
 export function useCarerSuspension(employeeId: string | null | undefined): CarerSuspensionStatus | null {
   const { data } = useOpenCarerSuspensions()
   return (employeeId && data?.get(employeeId)) || null
+}
+
+/**
+ * For text-only lists (dropdown options), where a tag can't be drawn: returns " · Suspended" or
+ * " · Suspension soon" to put after the carer's name, or "" when there is no open suspension.
+ */
+export function useCarerSuspensionSuffix(): (employeeId: string | null | undefined) => string {
+  const { data } = useOpenCarerSuspensions()
+  return useCallback(
+    (employeeId: string | null | undefined) => {
+      const s = employeeId ? data?.get(employeeId) : undefined
+      return s ? ` · ${carerSuspensionLabel(s, true).text}` : ''
+    },
+    [data],
+  )
 }
 
 /**

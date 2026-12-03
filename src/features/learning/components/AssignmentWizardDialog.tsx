@@ -30,6 +30,7 @@ import type { BulkLearningAssignmentInput } from '@/features/learning/types/lear
 import { LEARNING_DELIVERY_METHOD_OPTIONS } from '@/features/learning/types/learning.types'
 
 import { DateTimeInput } from '@/shared/ui/date-time-input'
+import { useCarerSuspensionSuffix } from '@/features/employees/components/CarerSuspendedTag'
 type TargetMode = 'employees' | 'roles' | 'locations' | 'workAreas'
 
 type Props = {
@@ -65,6 +66,7 @@ export function AssignmentWizardDialog({ open, onOpenChange }: Props) {
   const coursesQuery = useLearningCourses({ limit: 100, status: 'PUBLISHED' })
   const settingsQuery = useLearningSettings()
   const lookupsQuery = useEmployeeLookups(open)
+  const suspensionSuffix = useCarerSuspensionSuffix()
   const employeesQuery = useQuery({
     queryKey: ['learning', 'assignment-wizard-employees', globalLocationId ?? 'all'],
     queryFn: () => listAllEmployees(globalLocationId ? { locationIds: [globalLocationId] } : {}),
@@ -109,7 +111,7 @@ export function AssignmentWizardDialog({ open, onOpenChange }: Props) {
     if (mode === 'employees') {
       rows = (employeesQuery.data ?? [])
         .filter(e => isCarerRole(e.role?.name))
-        .map(e => ({ id: e.id, label: employeeListRowDisplayName(e), hint: e.role?.name ?? undefined }))
+        .map(e => ({ id: e.id, label: `${employeeListRowDisplayName(e)}${suspensionSuffix(e.id)}`, hint: e.role?.name ?? undefined }))
     } else if (mode === 'roles') {
       rows = (lookupsQuery.data?.roles ?? []).filter(r => isCarerRole(r.name)).map(r => ({ id: r.id, label: r.name }))
     } else if (mode === 'locations') {
@@ -119,7 +121,7 @@ export function AssignmentWizardDialog({ open, onOpenChange }: Props) {
       rows = (lookupsQuery.data?.workAreas ?? []).map(w => ({ id: w.id, label: w.name }))
     }
     return q ? rows.filter(r => r.label.toLowerCase().includes(q)) : rows
-  }, [mode, search, employeesQuery.data, lookupsQuery.data, globalLocationId])
+  }, [mode, search, employeesQuery.data, lookupsQuery.data, globalLocationId, suspensionSuffix])
 
   const loadingList = mode === 'employees' ? employeesQuery.isLoading : lookupsQuery.isLoading
   const chosen = selected[mode]

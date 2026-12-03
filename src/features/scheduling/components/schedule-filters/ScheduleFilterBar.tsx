@@ -19,6 +19,7 @@ import { cn } from '@/shared/lib/utils'
 import { Button } from '@/shared/ui/button'
 import { shiftIsoDate } from '@/features/scheduling/utils/schedule-jobs-timeline.util'
 import { todayIso } from '@/features/scheduling/utils/scheduling-format'
+import { useCarerSuspensionSuffix } from '@/features/employees/components/CarerSuspendedTag'
 
 export type ScheduleFilterBarBranchOption = {
   id: string
@@ -132,13 +133,14 @@ export function ScheduleFilterBar({
     [allServiceUsersLabel, serviceUsers],
   )
 
+  const suspensionSuffix = useCarerSuspensionSuffix()
   const carerMultiOptions = React.useMemo(
     () =>
       withScheduleJobsFilterAllOption(
         allCarersLabel,
-        carers.map((option) => ({ value: option.id, label: option.label })),
+        carers.map((option) => ({ value: option.id, label: `${option.label}${suspensionSuffix(option.id)}` })),
       ),
-    [allCarersLabel, carers],
+    [allCarersLabel, carers, suspensionSuffix],
   )
 
   const requiredCarersMultiOptions = React.useMemo(

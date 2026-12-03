@@ -16,6 +16,12 @@ function daysBetween(a: string, b: string): number {
   return Math.round((Date.parse(`${b.slice(0, 10)}T00:00:00Z`) - Date.parse(`${a.slice(0, 10)}T00:00:00Z`)) / 86_400_000)
 }
 
+/** Reason as a sentence, so text can follow it ("… under investigation. Until then …"). */
+function sentence(text: string): string {
+  const t = text.trim()
+  return /[.!?]$/.test(t) ? t : `${t}.`
+}
+
 function plural(n: number, word: string): string {
   return `${n} ${word}${n === 1 ? '' : 's'}`
 }
@@ -59,7 +65,7 @@ function CurrentStatusCard({ s, today }: { s: EmployeeIncidentSuspension; today:
     const inDays = daysBetween(today, s.suspendFrom)
     title = `Suspension starts ${formatOrganisationIsoDateLong(s.suspendFrom)}`
     right = `in ${plural(inDays, 'day')} · until ${formatOrganisationIsoDate(s.suspendTo)}`
-    body = `${s.reason} Until then the carer works as normal.`
+    body = `${sentence(s.reason)} Until then the carer works as normal.`
   } else if (s.continuedAt) {
     title = 'Currently suspended'
     right = `continues after the incident · review ${formatOrganisationIsoDate(s.suspendTo)}`
@@ -68,7 +74,7 @@ function CurrentStatusCard({ s, today }: { s: EmployeeIncidentSuspension; today:
     const passed = daysBetween(s.suspendTo, today)
     title = 'Currently suspended · review due'
     right = `end date ${formatOrganisationIsoDate(s.suspendTo)} passed ${plural(passed, 'day')} ago`
-    body = `${s.reason} The suspension doesn’t end by itself — lift it or extend it.`
+    body = `${sentence(s.reason)} The suspension doesn’t end by itself — lift it or extend it.`
   } else {
     const day = Math.min(total, daysBetween(s.suspendFrom, today) + 1)
     title = 'Currently suspended'
@@ -116,17 +122,24 @@ function HistoryTable({ rows }: { rows: EmployeeIncidentSuspension[] }) {
           <span className="sr-only">Details</span>
         </div>
         {rows.map((s) => {
-          const days = daysBetween(s.suspendFrom, s.liftedAt ? s.liftedAt.slice(0, 10) : s.suspendTo) + 1
+          const liftedDay = s.liftedAt ? s.liftedAt.slice(0, 10) : null
+          // A scheduled suspension cancelled before its start date never ran.
+          const neverStarted = Boolean(liftedDay && liftedDay < s.suspendFrom.slice(0, 10))
+          const days = daysBetween(s.suspendFrom, liftedDay ?? s.suspendTo) + 1
           return (
             <details key={s.id} className="group border-t border-border first:border-t-0 sm:[&:nth-child(2)]:border-t-0">
-              <summary className="grid cursor-pointer list-none grid-cols-1 gap-1 px-3 py-2 text-sm hover:bg-muted/30 sm:grid-cols-[15rem_9.5rem_minmax(0,1fr)_1rem] sm:gap-3 [&::-webkit-details-marker]:hidden">
+              <summary className="grid cursor-pointer list-none grid-cols-1 gap-1 px-3 py-2 text-sm hover:bg-muted/30 sm:grid-cols-[17rem_9.5rem_minmax(0,1fr)_1rem] sm:gap-3 [&::-webkit-details-marker]:hidden">
                 <span className="whitespace-nowrap tabular-nums text-foreground">
                   {formatOrganisationIsoDate(s.suspendFrom)} → {formatOrganisationIsoDate(s.suspendTo)}
-                  <span className="text-muted-foreground"> · {plural(Math.max(1, days), 'day')}</span>
+                  <span className="text-muted-foreground">
+                    {' · '}
+                    {neverStarted ? 'not started' : plural(Math.max(1, days), 'day')}
+                  </span>
                 </span>
                 <span className="whitespace-nowrap text-primary">{s.incidentReference}</span>
                 <span className="min-w-0 truncate text-muted-foreground">
-                  Lifted {s.liftedAt ? formatOrganisationDateTime(s.liftedAt) : ''}
+                  {neverStarted ? 'Cancelled before start' : 'Lifted'}{' '}
+                  {s.liftedAt ? formatOrganisationDateTime(s.liftedAt) : ''}
                   {s.liftReason ? ` · ${s.liftReason}` : ''}
                 </span>
                 <ChevronDown className="h-4 w-4 text-muted-foreground transition-transform group-open:rotate-180" aria-hidden />

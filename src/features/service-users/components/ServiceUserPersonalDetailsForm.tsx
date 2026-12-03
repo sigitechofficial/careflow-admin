@@ -55,6 +55,7 @@ import {
 } from '@/features/service-users/utils/service-user-profile-refs'
 
 import { DateInput } from '@/shared/ui/date-time-input'
+import { CarerSuspendedTag } from '@/features/employees/components/CarerSuspendedTag'
 /** @deprecated use SU_PROFILE_REF — kept for local aliases in this file */
 const PROFILE_REF = SU_PROFILE_REF
 
@@ -950,6 +951,7 @@ export function ServiceUserPersonalDetailsForm({
             {form.keyWorkerId && (
               <p className="text-xs text-muted-foreground">
                 Selected: {kwLabel || form.keyWorkerId}{' '}
+                <CarerSuspendedTag employeeId={form.keyWorkerId} className="mr-1.5 align-middle" />
                 <button type="button" className="text-primary underline" onClick={() => { setForm((p) => ({ ...p, keyWorkerId: '' })); setKwLabel(''); setKwSearch('') }}>
                   Clear
                 </button>
@@ -969,6 +971,7 @@ export function ServiceUserPersonalDetailsForm({
                       }}
                     >
                       {r.fullName ?? ([r.firstName, r.lastName].filter(Boolean).join(' ') || r.id)}
+                      <CarerSuspendedTag employeeId={r.id} className="ml-1.5 align-middle" />
                     </button>
                   </li>
                 ))}
@@ -991,6 +994,7 @@ export function ServiceUserPersonalDetailsForm({
             {form.namedNurseId && (
               <p className="text-xs text-muted-foreground">
                 Selected: {nnLabel || form.namedNurseId}{' '}
+                <CarerSuspendedTag employeeId={form.namedNurseId} className="mr-1.5 align-middle" />
                 <button type="button" className="text-primary underline" onClick={() => { setForm((p) => ({ ...p, namedNurseId: '' })); setNnLabel(''); setNnSearch('') }}>
                   Clear
                 </button>
@@ -1010,6 +1014,7 @@ export function ServiceUserPersonalDetailsForm({
                       }}
                     >
                       {r.fullName ?? ([r.firstName, r.lastName].filter(Boolean).join(' ') || r.id)}
+                      <CarerSuspendedTag employeeId={r.id} className="ml-1.5 align-middle" />
                     </button>
                   </li>
                 ))}
