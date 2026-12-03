@@ -27,6 +27,8 @@ export type EvidencePackStart = {
   statement?: { id: string; code: string; title: string }
   /** Start on a branch (e.g. the inspection's). */
   locationId?: string | null
+  /** Opened from a mock inspection: the pack keeps to its topic (evidence added and policies adopted there). */
+  inspectionId?: string
 }
 
 /**
@@ -86,6 +88,7 @@ export function EvidencePackDialog({
           locationId: locationId || undefined,
           includeFiles,
           includePolicies: canSeePolicies && includePolicies,
+          mockInspectionId: start?.inspectionId,
         },
         statementCode,
       })

@@ -204,7 +204,7 @@ function Workspace({ inspection }: { inspection: MockInspectionDetail }) {
       ? [
           {
             label: 'Evidence pack',
-            onClick: () => setPack({ locationId: inspection.location?.id ?? null }),
+            onClick: () => setPack({ locationId: inspection.location?.id ?? null, inspectionId: inspection.id }),
             icon: <FileArchive className="h-4 w-4" />,
             variant: 'outline' as const,
           },
@@ -351,6 +351,7 @@ function Workspace({ inspection }: { inspection: MockInspectionDetail }) {
                       setPack({
                         statement: { id: statement.id, code: statement.code, title: statement.title },
                         locationId: inspection.location?.id ?? null,
+                        inspectionId: inspection.id,
                       })
                   : undefined
               }

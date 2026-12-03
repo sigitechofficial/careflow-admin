@@ -98,6 +98,15 @@ describe('evidence pack dialog', () => {
     fireEvent.click(screen.getByTestId('evidence-pack-download'))
     await waitFor(() => expect(apiBlob).toHaveBeenCalled())
     expect(params()).toEqual(expect.objectContaining({ statementId: 'st-gov', locationId: 'loc-a' }))
+    expect(params().mockInspectionId).toBeUndefined()
+  })
+
+  it("keeps to the inspection's topic when opened from one", async () => {
+    wrap({ locationId: 'loc-a', inspectionId: 'insp-1' })
+    fireEvent.click(screen.getByTestId('evidence-pack-format-zip'))
+    fireEvent.click(screen.getByTestId('evidence-pack-download'))
+    await waitFor(() => expect(apiBlob).toHaveBeenCalled())
+    expect(params()).toEqual(expect.objectContaining({ format: 'zip', mockInspectionId: 'insp-1' }))
   })
 
   it('leaves out the policies option without policies.read, and says "All my branches" to branch users', async () => {

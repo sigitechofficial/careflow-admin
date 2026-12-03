@@ -452,6 +452,8 @@ export type EvidencePackInput = {
   locationId?: string
   includeFiles: boolean
   includePolicies: boolean
+  /** Opened from a mock inspection: only evidence and adopted policies of its topic, as in its PDF. */
+  mockInspectionId?: string
 }
 
 /** The evidence pack file (PDF, or a ZIP with the files, policies and a CSV). */
@@ -462,6 +464,7 @@ export function fetchEvidencePack(input: EvidencePackInput) {
   if (input.locationId) q.set('locationId', input.locationId)
   if (input.format === 'zip') q.set('includeFiles', String(input.includeFiles))
   q.set('includePolicies', String(input.includePolicies))
+  if (input.mockInspectionId) q.set('mockInspectionId', input.mockInspectionId)
   return apiBlob(`/cqc-evidence-pack?${q.toString()}`, { method: 'GET' })
 }
 
