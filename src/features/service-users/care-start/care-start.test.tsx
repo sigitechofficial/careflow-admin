@@ -57,6 +57,9 @@ describe('RP-12 care-start refusal', () => {
     )
     expect(screen.getByText('No funding line in force on 10 Dec 2026')).toBeInTheDocument()
     expect(screen.getByText('No published care plan')).toBeInTheDocument()
+    // A short summary above the list, not the server sentence that repeats every gate.
+    expect(screen.getByTestId('care-start-blocked-summary')).toHaveTextContent('1 required check is not met; 1 recommended check is also open.')
+    expect(screen.queryByText('Cannot make Ada active yet.')).toBeNull()
     expect(screen.queryByTestId('care-start-gate-AGREEMENT')).toBeNull()
     const submit = screen.getByTestId('care-start-override-submit')
     expect(submit).toBeDisabled()

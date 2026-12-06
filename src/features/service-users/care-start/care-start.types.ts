@@ -16,6 +16,7 @@ export type CareStartGate = {
 
 export type CareStartReadiness = {
   serviceUserId: string
+  personName?: string | null
   status: { code: string | null; name: string | null }
   terminal: boolean
   rosterableStatus: boolean
@@ -59,6 +60,22 @@ export function careStartRefusal(e: unknown): CareStartRefusal | null {
     canOverride: b.canOverride === true,
     reasons: Array.isArray(b.reasons) ? (b.reasons as string[]) : [],
   }
+}
+
+/**
+ * The short line the blocked dialog shows above its gate list ("2 required checks are not met; 1
+ * recommended check is also open."). The server's `message` names every gate in one sentence for
+ * toasts and API clients; repeating it above the list would say everything twice.
+ */
+export function careStartRefusalSummary(refusal: CareStartRefusal): string {
+  const r = refusal.readiness
+  if (refusal.code !== 'CARE_START_NOT_READY' || !r) return refusal.message
+  const n = r.blocking.length
+  const w = r.warnings.length
+  if (!n && refusal.reasons.length) return refusal.message
+  const head = `${n} required check${n === 1 ? ' is' : 's are'} not met`
+  const tail = w ? `; ${w} recommended check${w === 1 ? ' is' : 's are'} also open` : ''
+  return `${head}${tail}.`
 }
 
 /** Where each gate is fixed on the person's profile (profile tab ids). */

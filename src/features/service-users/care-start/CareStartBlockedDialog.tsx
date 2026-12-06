@@ -4,7 +4,7 @@ import { Button } from '@/shared/ui/button'
 import { Dialog, DialogBody, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/shared/ui/dialog'
 import { Textarea } from '@/shared/ui/form-field'
 import { CareStartGateList } from './CareStartGateList'
-import type { CareStartRefusal } from './care-start.types'
+import { careStartRefusalSummary, type CareStartRefusal } from './care-start.types'
 
 /**
  * RP-12: shown when starting care is refused. Lists the unmet gates (with links to fix them). A
@@ -42,7 +42,7 @@ export function CareStartBlockedDialog({
             <ShieldAlert className="h-5 w-5 text-red-600" aria-hidden />
             Not ready to {action}
           </DialogTitle>
-          <DialogDescription>{refusal?.message}</DialogDescription>
+          <DialogDescription data-testid="care-start-blocked-summary">{refusal ? careStartRefusalSummary(refusal) : null}</DialogDescription>
         </DialogHeader>
         <DialogBody className="space-y-4">
           {gates.length ? <CareStartGateList gates={gates} serviceUserId={serviceUserId} /> : null}
