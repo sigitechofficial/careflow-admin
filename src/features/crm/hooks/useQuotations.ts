@@ -4,6 +4,7 @@ import { serviceUserKeys } from '@/features/service-users/keys'
 import {
   confirmQuoteFunding,
   setQuoteClientPayer,
+  recordQuoteClientPaysReason,
   type SetClientPayerInput,
   createServiceUserFromQuote,
   convertQuoteToCarePackage,
@@ -149,6 +150,14 @@ export function useSetQuoteClientPayer(enquiryId: string, quotationId: string, v
   const invalidate = useInvalidateEnquiry()
   return useMutation({
     mutationFn: (body: SetClientPayerInput) => setQuoteClientPayer(enquiryId, quotationId, versionId, body),
+    onSuccess: invalidate,
+  })
+}
+
+export function useRecordQuoteClientPaysReason(enquiryId: string, quotationId: string, versionId: string) {
+  const invalidate = useInvalidateEnquiry()
+  return useMutation({
+    mutationFn: (reason: string) => recordQuoteClientPaysReason(enquiryId, quotationId, versionId, reason),
     onSuccess: invalidate,
   })
 }

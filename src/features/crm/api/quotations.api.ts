@@ -74,6 +74,13 @@ export const setQuoteClientPayer = (enquiryId: string, quotationId: string, vers
     body: JSON.stringify(body),
   })
 
+/** Why the client pays although the enquiry's funding type is council / NHS / direct payment (funding approvers). */
+export const recordQuoteClientPaysReason = (enquiryId: string, quotationId: string, versionId: string, reason: string) =>
+  data<QuoteVersionDetail>(`${version(enquiryId, quotationId, versionId)}/client-pays-reason`, {
+    method: 'PUT',
+    body: JSON.stringify({ reason }),
+  })
+
 export const confirmQuoteFunding = (
   enquiryId: string,
   quotationId: string,

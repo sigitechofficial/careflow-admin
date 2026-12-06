@@ -3,8 +3,9 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 
-const { navigate, mutate, preAdmit, setPayer, state } = vi.hoisted(() => ({
+const { navigate, mutate, preAdmit, setPayer, setReason, state } = vi.hoisted(() => ({
   setPayer: vi.fn(),
+  setReason: vi.fn(),
   navigate: vi.fn(),
   mutate: vi.fn(),
   preAdmit: vi.fn(),
@@ -51,6 +52,7 @@ vi.mock("@/features/crm/hooks/useQuotations", () => ({
   useQuoteAction: () => ({ mutate: vi.fn(), isPending: false }),
   useCreateServiceUserFromQuote: () => ({ mutate, isPending: false }),
   useSetQuoteClientPayer: () => ({ mutate: setPayer, isPending: false }),
+  useRecordQuoteClientPaysReason: () => ({ mutate: setReason, isPending: false }),
 }));
 
 import QuoteServiceUserPage from "@/features/crm/pages/QuoteServiceUserPage";
@@ -307,5 +309,32 @@ describe('QuoteServiceUserPage — who pays and funding type (RP-19 follow-up)',
     expect(screen.getByTestId('su-check-payer')).toHaveTextContent('David Hughes (Son)');
     expect(screen.getByTestId('su-check-payer')).toHaveTextContent('5 Oak Road, TN23 1AB');
     expect(screen.getByTestId('su-create-button')).not.toBeDisabled();
+  });
+
+  it('flags a council-funded referral quoted with no council payer until the funder is added or a reason is recorded', async () => {
+    state.enquiry = { ...enquiry, kind: 'REFERRAL', fundingTypeName: 'Local authority — spot purchase' };
+    state.detail = {
+      ...detail,
+      fundings: [],
+      clientPayer: { name: 'Margaret Okafor', relationship: 'Self', email: null, phone: '0700', addressLine1: '1 High St', addressLine2: null, town: null, postcode: 'LS1 1AA' },
+      suggestedClientPayer: null,
+      clientPaysReason: null,
+      billingReadiness: {
+        ready: false,
+        clientShare: true,
+        thirdPartyExpected: true,
+        clientPaysReason: null,
+        blockers: [{ code: 'FUNDING_TYPE_MISMATCH', message: 'The funding type is Local authority — spot purchase, but the quote has no council, NHS or other funder, so the client would be billed for all of the care.' }],
+      },
+    };
+    render(<QuoteServiceUserPage />);
+    expect(screen.getByTestId('su-check-funding-match')).toHaveTextContent('Missing');
+    expect(screen.getByTestId('su-check-funding-match')).toHaveTextContent('Local authority — spot purchase');
+    expect(screen.getByTestId('quote-funding-mismatch')).toBeInTheDocument();
+    expect(screen.getByTestId('su-create-button')).toBeDisabled();
+    await userEvent.click(within(screen.getByTestId('su-check-funding-match')).getByRole('button', { name: 'Record why the client pays' }));
+    await userEvent.type(screen.getByRole('textbox', { name: 'Reason' }), 'Over the capital threshold until reassessed');
+    await userEvent.click(screen.getByRole('button', { name: 'Record reason' }));
+    expect(setReason).toHaveBeenCalledWith('Over the capital threshold until reassessed', expect.anything());
   });
 });

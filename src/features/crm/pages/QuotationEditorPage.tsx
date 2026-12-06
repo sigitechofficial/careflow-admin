@@ -293,6 +293,7 @@ function Stat({ icon: Icon, label, value, sub }: { icon: LucideIcon; label: stri
 function QuoteEditor({ enquiry, detail }: { enquiry: Enquiry; detail: QuoteVersionDetail | null }) {
   const navigate = useNavigate()
   const canManage = useAuthStore(s => s.can)('crm.manage')
+  const canApproveFunding = useAuthStore(s => s.can)('service_users.funding.approve')
   const { options: branches } = useBranchOptions()
   const { data: owners } = useEnquiryOwners()
   const create = useCreateQuotation(enquiry.id)
@@ -661,7 +662,12 @@ function QuoteEditor({ enquiry, detail }: { enquiry: Enquiry; detail: QuoteVersi
               />
             )}
             {section === 'pricing' && detail && (
-              <QuoteBillingReadinessPanel enquiryId={enquiry.id} detail={detail} canManage={canManage} />
+              <QuoteBillingReadinessPanel
+                enquiryId={enquiry.id}
+                detail={detail}
+                canManage={canManage}
+                canRecordReason={canManage && canApproveFunding}
+              />
             )}
 
             {section === 'cost' && (

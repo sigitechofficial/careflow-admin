@@ -37,6 +37,8 @@ import { PAYER_TYPE_LABELS, money } from "@/features/crm/quote-labels";
 import { useServiceUser } from "@/features/service-users/hooks/useServiceUser";
 import {
   ClientPayerDialog,
+  ClientPaysReasonDialog,
+  FundingTypeMismatchNotice,
   describeClientPayer,
 } from "@/features/crm/components/quote-editor/QuoteBillingReadiness";
 
@@ -348,6 +350,7 @@ export default function QuoteServiceUserPage() {
   const [withPackage, setWithPackage] = React.useState(true);
   const [missingOnly, setMissingOnly] = React.useState(false);
   const [payerOpen, setPayerOpen] = React.useState(false);
+  const [reasonOpen, setReasonOpen] = React.useState(false);
   const suId = enquiry?.convertedServiceUserId ?? null;
   const preAdmit = useCreateEnquiryPreAdmission(enquiryId);
   const { data: su, isLoading: suLoading } = useServiceUser(
@@ -477,6 +480,29 @@ export default function QuoteServiceUserPage() {
       done: Boolean(prereq("funding")?.done),
       detail: prereq("funding")?.detail ?? "—",
     },
+    // The enquiry says council / NHS / DP funds the care: a matching payer on the quote, or a recorded reason.
+    ...(detail.billingReadiness?.thirdPartyExpected
+      ? [
+          {
+            key: "funding-match",
+            label: "Funding matches the enquiry",
+            done: !detail.billingReadiness.blockers.some(
+              (b) => b.code === "FUNDING_TYPE_MISMATCH",
+            ),
+            detail: detail.billingReadiness.blockers.some(
+              (b) => b.code === "FUNDING_TYPE_MISMATCH",
+            )
+              ? `Enquiry: ${enquiry.fundingTypeName ?? "third-party funded"} · no council, NHS or other funder on the quote`
+              : detail.clientPaysReason
+                ? `Client pays: ${detail.clientPaysReason.reason}`
+                : "Funder on the quote",
+            go:
+              can("crm.manage") && can("service_users.funding.approve")
+                ? { label: "Record why the client pays", onClick: () => setReasonOpen(true) }
+                : undefined,
+          } satisfies Check,
+        ]
+      : []),
     // Who receives and pays the invoices for the client share: named on the quote, never the referrer.
     ...(detail.billingReadiness?.clientShare
       ? [
@@ -834,11 +860,22 @@ export default function QuoteServiceUserPage() {
         </Card>
 
         <WhoPays detail={detail} />
+        <FundingTypeMismatchNotice
+          detail={detail}
+          canRecordReason={can("crm.manage") && can("service_users.funding.approve")}
+          onRecordReason={() => setReasonOpen(true)}
+        />
         <ClientPayerDialog
           enquiryId={enquiryId}
           detail={detail}
           open={payerOpen}
           onOpenChange={setPayerOpen}
+        />
+        <ClientPaysReasonDialog
+          enquiryId={enquiryId}
+          detail={detail}
+          open={reasonOpen}
+          onOpenChange={setReasonOpen}
         />
 
         <div className="grid items-start gap-5 lg:grid-cols-3">

@@ -305,6 +305,9 @@ export type QuoteBillingReadiness = {
   ready: boolean
   blockers: QuoteBillingBlocker[]
   clientShare: boolean
+  /** The enquiry's funding type is council / NHS / direct payment / mixed. */
+  thirdPartyExpected: boolean
+  clientPaysReason: string | null
 }
 
 export type QuoteVersionDetail = QuoteVersion & {
@@ -313,6 +316,8 @@ export type QuoteVersionDetail = QuoteVersion & {
   serviceUserId: string | null
   clientPayer: QuoteClientPayer
   billingReadiness: QuoteBillingReadiness
+  /** Why the client pays although the enquiry is third-party funded (who recorded it, when). */
+  clientPaysReason: { reason: string; at: string | null; byName: string | null } | null
   /** The enquiry contact as a starting point for the payer form — family / self enquiries only, never referrals. */
   suggestedClientPayer: Pick<QuoteClientPayer, 'name' | 'relationship' | 'email' | 'phone'> | null
   enquiryStage: EnquiryStage
