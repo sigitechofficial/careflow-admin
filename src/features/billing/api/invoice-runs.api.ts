@@ -44,6 +44,8 @@ export type InvoiceRunRow = {
   lastCalculationErrorAt?: string | null
   /** While CALCULATING: when the calculation's lease runs out (then the run is put back). */
   calculationLeaseExpiresAt?: string | null
+  /** RP-40: the list was filtered to this branch; the figures are its share of the run. */
+  branchLocationId?: string | null
 }
 
 export type InvoiceRunsSummary = {

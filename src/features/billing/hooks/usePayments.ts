@@ -11,10 +11,11 @@ import {
 } from '@/features/billing/api/payments.api'
 import { billingKeys } from '@/features/billing/keys'
 
-export function usePayments(filters?: { locationId?: string }) {
+export function usePayments(filters?: { locationId?: string }, enabled = true) {
   return useQuery({
     queryKey: billingKeys.payments(filters),
     queryFn: () => fetchPayments(filters),
+    enabled,
   })
 }
 
@@ -26,10 +27,12 @@ export function usePayment(id: string | undefined) {
   })
 }
 
-export function usePaymentsSummary() {
+/** RP-40: payments are organisation-wide; pass `enabled: false` for users without organisation billing scope. */
+export function usePaymentsSummary(enabled = true) {
   return useQuery({
     queryKey: billingKeys.paymentsSummary(),
     queryFn: fetchPaymentsSummary,
+    enabled,
   })
 }
 

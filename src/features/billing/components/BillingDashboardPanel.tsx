@@ -32,6 +32,7 @@ import {
 import { usePayrollRunsSummary } from '@/features/billing/hooks/usePayrollRuns'
 import { useInvoiceRunsSummary } from '@/features/billing/hooks/useInvoiceRuns'
 import { usePaymentsSummary } from '@/features/billing/hooks/usePayments'
+import { useOrganisationBillingScope } from '@/features/billing/hooks/useOrganisationBillingScope'
 import { useGlobalLocationScope } from '@/features/locations/hooks/useGlobalLocationScope'
 
 function DashboardHelpIcon({ label, tooltip }: { label: string; tooltip: string }) {
@@ -138,7 +139,7 @@ export function BillingDashboardPanel() {
   const visitSummaryQuery = useVisitReconciliationsSummary(locationId)
   const payrollSummaryQuery = usePayrollRunsSummary(locationId)
   const invoiceSummaryQuery = useInvoiceRunsSummary(locationId)
-  const paymentsSummaryQuery = usePaymentsSummary()
+  const paymentsSummaryQuery = usePaymentsSummary(useOrganisationBillingScope())
   const exceptionQueueQuery = useVisitReconciliationExceptionQueue(10, locationId)
   const stats = {
     ...BILLING_DASHBOARD_STATS,

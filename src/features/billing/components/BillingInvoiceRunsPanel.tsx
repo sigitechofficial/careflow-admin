@@ -21,6 +21,7 @@ import {
 } from '@/features/billing/hooks/useInvoiceRuns'
 import { useAuthStore } from '@/features/auth/store'
 import { useGlobalLocationScope } from '@/features/locations/hooks/useGlobalLocationScope'
+import { useOrganisationBillingScope } from '@/features/billing/hooks/useOrganisationBillingScope'
 import type { ExportStatus } from '@/features/billing/types/billing.types'
 import type { InvoiceRunRow } from '@/features/billing/api/invoice-runs.api'
 import { useOrganisationDisplayFormat } from '@/shared/context/organisation-display-format.context'
@@ -52,7 +53,9 @@ function formatInvoiceNumbers(
 
 export function BillingInvoiceRunsPanel() {
   const canRead = useAuthStore(s => s.can('billing.invoice_runs.read' as never))
-  const canManage = useAuthStore(s => s.can('billing.invoice_runs.manage' as never))
+  // RP-40: a run covers every branch; opening or acting on one needs organisation-wide billing access.
+  const organisationBilling = useOrganisationBillingScope()
+  const canManage = useAuthStore(s => s.can('billing.invoice_runs.manage' as never)) && organisationBilling
   const { locationId } = useGlobalLocationScope()
   const { formatDate } = useOrganisationDisplayFormat()
   const [createOpen, setCreateOpen] = React.useState(false)
@@ -183,6 +186,17 @@ export function BillingInvoiceRunsPanel() {
         }
       />
 
+      {!organisationBilling ? (
+        <div
+          className="rounded-lg border border-border bg-muted/30 p-3 text-sm text-muted-foreground"
+          data-testid="billing-invoice-runs-branch-share"
+        >
+          Invoice runs cover every branch. The figures below are your branch&apos;s share of each run. Opening,
+          calculating, approving or sending a run needs organisation-wide billing access; your people&apos;s
+          invoices are on their Invoices tab.
+        </div>
+      ) : null}
+
       <InvoiceRunDateFilterBar
         preset={datePreset}
         onPresetChange={setDatePreset}
@@ -286,13 +300,17 @@ export function BillingInvoiceRunsPanel() {
               {visibleRows.map(row => (
                 <tr key={row.id} className="border-b border-border last:border-0 hover:bg-muted/20">
                   <td className="px-3 py-2.5 font-medium">
-                    <Link
-                      to="/billing/invoice-runs/$invoiceRunId"
-                      params={{ invoiceRunId: row.id }}
-                      className="text-primary hover:underline"
-                    >
-                      {row.period}
-                    </Link>
+                    {organisationBilling ? (
+                      <Link
+                        to="/billing/invoice-runs/$invoiceRunId"
+                        params={{ invoiceRunId: row.id }}
+                        className="text-primary hover:underline"
+                      >
+                        {row.period}
+                      </Link>
+                    ) : (
+                      <span>{row.period}</span>
+                    )}
                     <div className="text-xs font-normal text-muted-foreground">
                       {formatDate(row.periodStart)} → {formatDate(row.periodEnd)}
                     </div>
@@ -342,11 +360,13 @@ export function BillingInvoiceRunsPanel() {
                   </td>
                   <td className="px-3 py-2.5">
                     <div className="flex flex-wrap gap-1">
-                      <Button variant="outline" size="sm" asChild>
-                        <Link to="/billing/invoice-runs/$invoiceRunId" params={{ invoiceRunId: row.id }}>
-                          View
-                        </Link>
-                      </Button>
+                      {organisationBilling ? (
+                        <Button variant="outline" size="sm" asChild>
+                          <Link to="/billing/invoice-runs/$invoiceRunId" params={{ invoiceRunId: row.id }}>
+                            View
+                          </Link>
+                        </Button>
+                      ) : null}
                       {canManage &&
                       (row.status === 'DRAFT' ||
                         row.status === 'EXCEPTION_FOUND' ||
