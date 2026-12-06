@@ -481,7 +481,7 @@ export function ServiceUserContactsTab({
   )
 }
 
-function ContactTableSection({
+export function ContactTableSection({
   title,
   variant,
   rows,
@@ -502,7 +502,10 @@ function ContactTableSection({
   canUpdate: boolean
   canDelete: boolean
 }) {
-  const compact = variant === 'gp' || variant === 'professional'
+  const compact = variant === 'gp'
+  // RP-64: referrers and other professionals are told apart by organisation, role and their reference.
+  const professional = variant === 'professional'
+  const columns = compact ? 5 : professional ? 8 : 7
   return (
     <section className="rounded-xl border border-border bg-card p-4 shadow-sm sm:p-6">
       <div className="mb-4 flex items-center justify-between gap-2">
@@ -532,11 +535,22 @@ function ContactTableSection({
                   <th className="px-3 py-2 text-left font-medium text-muted-foreground">Portal Access</th>
                   <th className="px-3 py-2 text-left font-medium text-muted-foreground">Action</th>
                 </>
+              ) : professional ? (
+                <>
+                  <th className="px-3 py-2 text-left font-medium text-muted-foreground">Name</th>
+                  <th className="px-3 py-2 text-left font-medium text-muted-foreground">Organisation</th>
+                  <th className="px-3 py-2 text-left font-medium text-muted-foreground">Role</th>
+                  <th className="px-3 py-2 text-left font-medium text-muted-foreground">Their reference</th>
+                  <th className="px-3 py-2 text-left font-medium text-muted-foreground">Phone</th>
+                  <th className="px-3 py-2 text-left font-medium text-muted-foreground">Other Phone</th>
+                  <th className="px-3 py-2 text-left font-medium text-muted-foreground">Portal Access</th>
+                  <th className="px-3 py-2 text-left font-medium text-muted-foreground">Action</th>
+                </>
               ) : (
                 <>
                   <th className="px-3 py-2 text-left font-medium text-muted-foreground">Name</th>
                   <th className="px-3 py-2 text-left font-medium text-muted-foreground">Relationship</th>
-                  <th className="px-3 py-2 text-left font-medium text-muted-foreground">Role</th>
+                  <th className="px-3 py-2 text-left font-medium text-muted-foreground">Notes</th>
                   <th className="px-3 py-2 text-left font-medium text-muted-foreground">Phone</th>
                   <th className="px-3 py-2 text-left font-medium text-muted-foreground">Other Phone</th>
                   <th className="px-3 py-2 text-left font-medium text-muted-foreground">Portal Access</th>
@@ -548,7 +562,7 @@ function ContactTableSection({
           <tbody>
             {rows.length === 0 ? (
               <tr>
-                <td colSpan={compact ? 5 : 7} className="px-3 py-8 text-center text-muted-foreground">
+                <td colSpan={columns} className="px-3 py-8 text-center text-muted-foreground">
                   No contacts in this category.
                 </td>
               </tr>
@@ -556,16 +570,24 @@ function ContactTableSection({
               rows.map((c) => (
                 <tr key={c.id} className="border-b border-border last:border-0">
                   <td className="px-3 py-2 font-medium">{contactName(c)}</td>
-                  {!compact && (
+                  {professional ? (
                     <>
-                      <td className="px-3 py-2 text-muted-foreground">{c.relationshipType?.name ?? '—'}</td>
-                      <td className="px-3 py-2 text-muted-foreground">
-                        {c.isProfessional && (c.role || c.organisation || c.professionalReference)
-                          ? [c.role, c.organisation, c.professionalReference && `ref ${c.professionalReference}`].filter(Boolean).join(' · ')
-                          : c.notes?.trim() || '—'}
+                      <td className="px-3 py-2 text-muted-foreground" data-testid="professional-contact-organisation">
+                        {c.organisation?.trim() || '—'}
+                      </td>
+                      <td className="px-3 py-2 text-muted-foreground" data-testid="professional-contact-role">
+                        {c.role?.trim() || c.relationshipType?.name || '—'}
+                      </td>
+                      <td className="px-3 py-2 text-muted-foreground" data-testid="professional-contact-reference">
+                        {c.professionalReference?.trim() || '—'}
                       </td>
                     </>
-                  )}
+                  ) : !compact ? (
+                    <>
+                      <td className="px-3 py-2 text-muted-foreground">{c.relationshipType?.name ?? '—'}</td>
+                      <td className="px-3 py-2 text-muted-foreground">{c.notes?.trim() || '—'}</td>
+                    </>
+                  ) : null}
                   <td className="px-3 py-2 text-muted-foreground">{contactPhone(c)}</td>
                   <td className="px-3 py-2 text-muted-foreground">{contactOtherPhone(c)}</td>
                   <td className="px-3 py-2 text-muted-foreground">{c.canReceiveUpdates ? 'Yes' : 'No'}</td>
