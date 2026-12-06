@@ -52,6 +52,7 @@ import { QuoteClientLayoutChoice } from '@/features/crm/components/quote-editor/
 import { VisitSlotsBuilder } from '@/features/crm/components/quote-editor/VisitSlotsBuilder'
 import { WeeklyHoursLimit } from '@/features/crm/components/quote-editor/WeeklyHoursLimit'
 import { CostSummary, FundingAndExtras } from '@/features/crm/components/quote-editor/QuotePricingSections'
+import { QuoteBillingReadinessPanel } from '@/features/crm/components/quote-editor/QuoteBillingReadiness'
 import { ResponsesAndActivityPanel, ReviewAndSendPanel } from '@/features/crm/components/quote-editor/QuoteReviewPanels'
 import type { Enquiry } from '@/features/crm/types/crm.types'
 import type { QuoteDraftInput, QuotePricing, QuoteType, QuoteVersionDetail } from '@/features/crm/types/quotation.types'
@@ -658,6 +659,9 @@ function QuoteEditor({ enquiry, detail }: { enquiry: Enquiry; detail: QuoteVersi
                 rateLabel={rateLabel}
                 highlight={highlight}
               />
+            )}
+            {section === 'pricing' && detail && (
+              <QuoteBillingReadinessPanel enquiryId={enquiry.id} detail={detail} canManage={canManage} />
             )}
 
             {section === 'cost' && (

@@ -56,6 +56,24 @@ export const recordQuoteResponse = (enquiryId: string, quotationId: string, vers
   data<QuoteVersionDetail>(`${version(enquiryId, quotationId, versionId)}/responses`, post(body))
 
 /** A funder approved its share of an accepted quote; the price is not changed. */
+export type SetClientPayerInput = {
+  name: string
+  relationship: string
+  email?: string | null
+  phone?: string | null
+  addressLine1: string
+  addressLine2?: string | null
+  town?: string | null
+  postcode: string
+}
+
+/** Who pays the client share (invoice contact); allowed on an accepted version until billing is set up. */
+export const setQuoteClientPayer = (enquiryId: string, quotationId: string, versionId: string, body: SetClientPayerInput) =>
+  data<QuoteVersionDetail>(`${version(enquiryId, quotationId, versionId)}/client-payer`, {
+    method: 'PUT',
+    body: JSON.stringify(body),
+  })
+
 export const confirmQuoteFunding = (
   enquiryId: string,
   quotationId: string,

@@ -35,6 +35,10 @@ import {
 } from "@/features/crm/hooks/useQuotations";
 import { PAYER_TYPE_LABELS, money } from "@/features/crm/quote-labels";
 import { useServiceUser } from "@/features/service-users/hooks/useServiceUser";
+import {
+  ClientPayerDialog,
+  describeClientPayer,
+} from "@/features/crm/components/quote-editor/QuoteBillingReadiness";
 
 import { formatOrganisationDay } from '@/shared/lib/organisation-display-format.store'
 type ServiceUserDetailContact = NonNullable<
@@ -343,6 +347,7 @@ export default function QuoteServiceUserPage() {
   const [agreementNote, setAgreementNote] = React.useState("");
   const [withPackage, setWithPackage] = React.useState(true);
   const [missingOnly, setMissingOnly] = React.useState(false);
+  const [payerOpen, setPayerOpen] = React.useState(false);
   const suId = enquiry?.convertedServiceUserId ?? null;
   const preAdmit = useCreateEnquiryPreAdmission(enquiryId);
   const { data: su, isLoading: suLoading } = useServiceUser(
@@ -472,6 +477,29 @@ export default function QuoteServiceUserPage() {
       done: Boolean(prereq("funding")?.done),
       detail: prereq("funding")?.detail ?? "—",
     },
+    // Who receives and pays the invoices for the client share: named on the quote, never the referrer.
+    ...(detail.billingReadiness?.clientShare
+      ? [
+          {
+            key: "payer",
+            label: "Who pays",
+            done: !detail.billingReadiness.blockers.some(
+              (b) => b.code === "CLIENT_PAYER_MISSING",
+            ),
+            detail:
+              describeClientPayer(detail.clientPayer) ??
+              "Not recorded — the person or family who pays and their invoice address",
+            go: can("crm.manage")
+              ? {
+                  label: describeClientPayer(detail.clientPayer)
+                    ? "Change payer"
+                    : "Record who pays",
+                  onClick: () => setPayerOpen(true),
+                }
+              : undefined,
+          } satisfies Check,
+        ]
+      : []),
     {
       key: "agreement",
       label: "Signed agreement",
@@ -675,6 +703,8 @@ export default function QuoteServiceUserPage() {
     !accepted && "The quote is not accepted yet",
     needsBranch && "Set the branch",
     !canCreate && "You do not have permission to create service users",
+    // What stops this quote becoming the person's billing (the server refuses the same).
+    ...(accepted ? (detail.billingReadiness?.blockers ?? []).map((b) => b.message) : []),
   ].filter(Boolean) as string[];
 
   const submit = () =>
@@ -804,6 +834,12 @@ export default function QuoteServiceUserPage() {
         </Card>
 
         <WhoPays detail={detail} />
+        <ClientPayerDialog
+          enquiryId={enquiryId}
+          detail={detail}
+          open={payerOpen}
+          onOpenChange={setPayerOpen}
+        />
 
         <div className="grid items-start gap-5 lg:grid-cols-3">
           <div className="flex flex-col gap-4 lg:col-span-2">

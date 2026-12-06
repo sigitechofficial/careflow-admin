@@ -286,10 +286,35 @@ export type QuoteFollowUp = {
 
 export type QuotePrerequisite = { key: string; label: string; done: boolean; detail: string }
 
+/** The paying person or family for a quote's client share (invoice contact) — never the referrer. */
+export type QuoteClientPayer = {
+  name: string | null
+  relationship: string | null
+  email: string | null
+  phone: string | null
+  addressLine1: string | null
+  addressLine2: string | null
+  town: string | null
+  postcode: string | null
+}
+
+export type QuoteBillingBlocker = { code: string; message: string; missing?: string[] }
+
+/** Whether an accepted version can become the person's billing (conversion refuses until ready). */
+export type QuoteBillingReadiness = {
+  ready: boolean
+  blockers: QuoteBillingBlocker[]
+  clientShare: boolean
+}
+
 export type QuoteVersionDetail = QuoteVersion & {
   allVersions: Array<{ id: string; versionNumber: number; status: QuoteStatus; statusLabel: string }>
   prerequisites: QuotePrerequisite[] | null
   serviceUserId: string | null
+  clientPayer: QuoteClientPayer
+  billingReadiness: QuoteBillingReadiness
+  /** The enquiry contact as a starting point for the payer form — family / self enquiries only, never referrals. */
+  suggestedClientPayer: Pick<QuoteClientPayer, 'name' | 'relationship' | 'email' | 'phone'> | null
   enquiryStage: EnquiryStage
   emailAvailable: boolean
   defaultRecipient: { name: string | null; email: string | null }

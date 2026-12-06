@@ -3,7 +3,8 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 
-const { navigate, mutate, preAdmit, state } = vi.hoisted(() => ({
+const { navigate, mutate, preAdmit, setPayer, state } = vi.hoisted(() => ({
+  setPayer: vi.fn(),
   navigate: vi.fn(),
   mutate: vi.fn(),
   preAdmit: vi.fn(),
@@ -49,6 +50,7 @@ vi.mock("@/features/crm/hooks/useQuotations", () => ({
   useQuoteVersion: () => ({ data: state.detail, isLoading: false }),
   useQuoteAction: () => ({ mutate: vi.fn(), isPending: false }),
   useCreateServiceUserFromQuote: () => ({ mutate, isPending: false }),
+  useSetQuoteClientPayer: () => ({ mutate: setPayer, isPending: false }),
 }));
 
 import QuoteServiceUserPage from "@/features/crm/pages/QuoteServiceUserPage";
@@ -263,5 +265,47 @@ describe("QuoteServiceUserPage with a service user record", () => {
       params: { serviceUserId: "su-1" },
       search: { tab: "contacts", focus: "Personal Contacts" },
     });
+  });
+});
+
+describe('QuoteServiceUserPage — who pays and funding type (RP-19 follow-up)', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    state.enquiry = { ...enquiry, kind: 'REFERRAL', contactName: 'Priya Shah' };
+    state.su = undefined;
+  });
+
+  it('asks for the payer of the client share and blocks creating until it is recorded', async () => {
+    state.detail = {
+      ...detail,
+      clientPayer: { name: null, relationship: null, email: null, phone: null, addressLine1: null, addressLine2: null, town: null, postcode: null },
+      suggestedClientPayer: null,
+      billingReadiness: {
+        ready: false,
+        clientShare: true,
+        blockers: [{ code: 'CLIENT_PAYER_MISSING', message: 'The client pays part of the care, but who pays is not recorded: name of the person or family who pays.', missing: ['name of the person or family who pays'] }],
+      },
+    };
+    render(<QuoteServiceUserPage />);
+    expect(screen.getByTestId('su-check-payer')).toHaveTextContent('Missing');
+    // The referrer is never offered as the payer.
+    expect(screen.queryByText(/Use the enquiry contact/)).not.toBeInTheDocument();
+    expect(screen.getByTestId('su-create-button')).toBeDisabled();
+    expect(screen.getAllByText(/who pays is not recorded/).length).toBeGreaterThan(0);
+    await userEvent.click(within(screen.getByTestId('su-check-payer')).getByRole('button', { name: 'Record who pays' }));
+    expect(screen.getByRole('dialog', { name: 'Who pays the client share' })).toBeInTheDocument();
+  });
+
+  it('shows the recorded payer and lets the service user be created', () => {
+    state.detail = {
+      ...detail,
+      clientPayer: { name: 'David Hughes', relationship: 'Son', email: 'd@example.test', phone: null, addressLine1: '5 Oak Road', addressLine2: null, town: 'Ashford', postcode: 'TN23 1AB' },
+      suggestedClientPayer: null,
+      billingReadiness: { ready: true, clientShare: true, blockers: [] },
+    };
+    render(<QuoteServiceUserPage />);
+    expect(screen.getByTestId('su-check-payer')).toHaveTextContent('David Hughes (Son)');
+    expect(screen.getByTestId('su-check-payer')).toHaveTextContent('5 Oak Road, TN23 1AB');
+    expect(screen.getByTestId('su-create-button')).not.toBeDisabled();
   });
 });
