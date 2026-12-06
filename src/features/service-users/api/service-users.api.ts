@@ -2149,6 +2149,11 @@ export type CreateServiceUserContactPayload = {
   isEmergencyContact?: boolean
   canReceiveUpdates?: boolean
   notes?: string
+  /** RP-56: a professional (never family / next of kin), with their organisation, role and reference. */
+  isProfessional?: boolean
+  organisation?: string
+  role?: string
+  professionalReference?: string
 }
 
 /** null clears a field (an emptied email, mobile…); a field left out is kept as it is. */
