@@ -124,6 +124,9 @@ export function QuoteBillingMatchCard({ serviceUserId, canApply }: { serviceUser
             Accepted quote {check.quotation.quotationNumber} V{check.quotation.versionNumber} · £
             {check.quotation.weeklyTotal} a week
             {check.carriedOver ? ` · carried into billing ${formatDate(check.carriedOver.at)}` : ''}
+            {check.carriedOver
+              ? ` · invoiced ${FREQUENCY_LABEL[check.carriedOver.invoiceBillingFrequency] ?? check.carriedOver.invoiceBillingFrequency}`
+              : ''}
           </p>
         </div>
         {canApply && needsApply ? (

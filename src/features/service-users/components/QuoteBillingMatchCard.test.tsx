@@ -69,6 +69,8 @@ describe('QuoteBillingMatchCard (RP-19 "Billing matches quote")', () => {
     expect(screen.getByTestId('quote-billing-status')).toHaveTextContent('Billing matches quote')
     expect(screen.getByText(/1 of 1 quoted visits bill at the quoted price/)).toBeInTheDocument()
     expect(screen.getByText(/built from this quote/)).toBeInTheDocument()
+    // RP-29: the invoice frequency set at conversion.
+    expect(screen.getByText(/invoiced monthly/)).toBeInTheDocument()
     expect(screen.getByText(/Set-up fee: Set-up fee — £50.00 one-off/)).toBeInTheDocument()
     expect(screen.getByText(/Invoice runs do not add these yet/)).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Apply accepted quote' })).not.toBeInTheDocument()
