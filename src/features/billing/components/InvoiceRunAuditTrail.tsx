@@ -26,6 +26,8 @@ function actionLabel(action: InvoiceRunAuditAction): string {
       return 'Payment allocated'
     case 'CALCULATION_FAILED':
       return 'Calculation did not finish'
+    case 'EXCEPTIONS_EXCLUDED':
+      return 'Exceptions left for the next run'
     default:
       return action
   }
@@ -34,6 +36,7 @@ function actionLabel(action: InvoiceRunAuditAction): string {
 function actionTone(action: InvoiceRunAuditAction): string {
   if (action === 'PAYMENT_ALLOCATED') return 'bg-emerald-500'
   if (action === 'CALCULATION_FAILED') return 'bg-red-500'
+  if (action === 'EXCEPTIONS_EXCLUDED') return 'bg-amber-500'
   if (action === 'EMAIL_SENT' || action === 'SENT') return 'bg-sky-500'
   if (action === 'APPROVED' || action === 'LOCKED') return 'bg-amber-500'
   if (action === 'CALCULATED' || action === 'EXPORTED') return 'bg-violet-500'

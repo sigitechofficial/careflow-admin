@@ -2,6 +2,7 @@ import * as React from 'react'
 import { Link } from '@tanstack/react-router'
 import { Loader2, Plus, Send, Lock, Calculator, Trash2 } from 'lucide-react'
 import { cn } from '@/shared/lib/utils'
+import { ApproveInvoiceRunWithExceptionsDialog } from '@/features/billing/components/ApproveInvoiceRunWithExceptionsDialog'
 import { toastApiError, toastSuccess } from '@/shared/lib/toast'
 import { ContentSectionHeader } from '@/shared/ui/content-section'
 import { Button } from '@/shared/ui/button'
@@ -66,6 +67,11 @@ export function BillingInvoiceRunsPanel() {
   const lockMutation = useLockInvoiceRun()
   const sendMutation = useSendInvoiceRun()
   const deleteAllMutation = useDeleteAllInvoiceRuns()
+  const [approveWithExceptions, setApproveWithExceptions] = React.useState<{
+    id: string
+    period: string
+    exceptions: number
+  } | null>(null)
 
   const rows = query.data ?? []
   const dateFilters = React.useMemo(
@@ -359,7 +365,15 @@ export function BillingInvoiceRunsPanel() {
                           variant="outline"
                           size="sm"
                           disabled={isMutating}
-                          onClick={() => void approveMutation.mutateAsync(row.id)}
+                          onClick={() =>
+                            row.exceptions > 0
+                              ? setApproveWithExceptions({
+                                  id: row.id,
+                                  period: row.period,
+                                  exceptions: row.exceptions,
+                                })
+                              : void approveMutation.mutateAsync(row.id)
+                          }
                         >
                           Approve
                         </Button>
@@ -405,6 +419,21 @@ export function BillingInvoiceRunsPanel() {
           </table>
         </div>
       )}
+
+      <ApproveInvoiceRunWithExceptionsDialog
+        open={approveWithExceptions !== null}
+        onOpenChange={(open) => {
+          if (!open) setApproveWithExceptions(null)
+        }}
+        exceptions={approveWithExceptions?.exceptions ?? 0}
+        period={approveWithExceptions?.period ?? ''}
+        isPending={approveMutation.isPending}
+        onConfirm={(exceptionsReason) =>
+          approveWithExceptions
+            ? approveMutation.mutateAsync({ id: approveWithExceptions.id, exceptionsReason })
+            : undefined
+        }
+      />
 
       <BillingRunPeriodDialog
         open={createOpen}

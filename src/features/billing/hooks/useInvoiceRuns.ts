@@ -83,7 +83,10 @@ export function useCalculateInvoiceRun() {
 export function useApproveInvoiceRun() {
   const qc = useQueryClient()
   return useMutation({
-    mutationFn: approveInvoiceRun,
+    mutationFn: (args: string | { id: string; exceptionsReason?: string }) =>
+      typeof args === 'string'
+        ? approveInvoiceRun(args)
+        : approveInvoiceRun(args.id, { exceptionsReason: args.exceptionsReason }),
     onSuccess: () => void qc.invalidateQueries({ queryKey: billingKeys.all }),
   })
 }

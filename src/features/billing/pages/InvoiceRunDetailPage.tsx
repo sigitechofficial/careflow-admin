@@ -30,6 +30,7 @@ import { InvoiceRunServiceUserSection } from '@/features/billing/components/Invo
 import { InvoiceServiceUserHistoryDialog } from '@/features/billing/components/InvoiceServiceUserHistoryDialog'
 import { RecordFunderPaymentDialog } from '@/features/billing/components/RecordFunderPaymentDialog'
 import { SendServiceUserInvoiceEmailDialog } from '@/features/billing/components/SendServiceUserInvoiceEmailDialog'
+import { ApproveInvoiceRunWithExceptionsDialog } from '@/features/billing/components/ApproveInvoiceRunWithExceptionsDialog'
 import {
   useApproveInvoiceRun,
   useCalculateInvoiceRun,
@@ -254,6 +255,7 @@ export default function InvoiceRunDetailPage() {
   const approveMutation = useApproveInvoiceRun()
   const lockMutation = useLockInvoiceRun()
   const sendMutation = useSendInvoiceRun()
+  const [approveWithExceptionsOpen, setApproveWithExceptionsOpen] = React.useState(false)
 
   const run = query.data
   const isMutating =
@@ -415,7 +417,11 @@ export default function InvoiceRunDetailPage() {
                       size="sm"
                       disabled={isMutating}
                       leftIcon={<CheckCircle2 className="h-3.5 w-3.5" />}
-                      onClick={() => void approveMutation.mutateAsync(run.id)}
+                      onClick={() =>
+                        run.exceptions > 0
+                          ? setApproveWithExceptionsOpen(true)
+                          : void approveMutation.mutateAsync(run.id)
+                      }
                       data-testid="invoice-run-approve"
                     >
                       Approve
@@ -538,7 +544,8 @@ export default function InvoiceRunDetailPage() {
               {run.exceptions} exception{run.exceptions === 1 ? '' : 's'} need review
             </p>
             <p className="text-xs text-amber-900/80 dark:text-amber-200/80">
-              Check line-level messages under each authority invoice before approving.
+              Check line-level messages under each authority invoice. Approving takes these lines
+              off the run (with a reason); their visits go to the next run once fixed.
             </p>
           </div>
         </div>
@@ -806,6 +813,17 @@ export default function InvoiceRunDetailPage() {
         runId={emailTarget?.runId ?? null}
         serviceUserId={emailTarget?.serviceUserId ?? null}
         serviceUserName={emailTarget?.serviceUserName}
+      />
+
+      <ApproveInvoiceRunWithExceptionsDialog
+        open={approveWithExceptionsOpen}
+        onOpenChange={setApproveWithExceptionsOpen}
+        exceptions={run.exceptions}
+        period={run.period}
+        isPending={approveMutation.isPending}
+        onConfirm={(exceptionsReason) =>
+          approveMutation.mutateAsync({ id: run.id, exceptionsReason })
+        }
       />
     </div>
   )

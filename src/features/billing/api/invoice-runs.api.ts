@@ -103,6 +103,7 @@ export type InvoiceRunAuditAction =
   | 'EXPORTED'
   | 'PAYMENT_ALLOCATED'
   | 'CALCULATION_FAILED'
+  | 'EXCEPTIONS_EXCLUDED'
 
 export type InvoiceRunAuditTrailItem = {
   id: string
@@ -257,8 +258,18 @@ export async function calculateInvoiceRun(id: string): Promise<void> {
   await apiJson(`/billing/invoice-runs/${id}/calculate`, { method: 'POST' })
 }
 
-export async function approveInvoiceRun(id: string): Promise<void> {
-  await apiJson(`/billing/invoice-runs/${id}/approve`, { method: 'POST' })
+/**
+ * Approve a run. When it has exception lines a reason is required: the API takes those lines off
+ * the run and their visits go to the next run (RP-23).
+ */
+export async function approveInvoiceRun(
+  id: string,
+  opts?: { exceptionsReason?: string },
+): Promise<void> {
+  await apiJson(`/billing/invoice-runs/${id}/approve`, {
+    method: 'POST',
+    body: JSON.stringify(opts?.exceptionsReason ? { exceptionsReason: opts.exceptionsReason } : {}),
+  })
 }
 
 export async function lockInvoiceRun(id: string): Promise<void> {
