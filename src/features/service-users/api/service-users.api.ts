@@ -1,3 +1,4 @@
+import type { ApprovalOutcome } from '@/features/approvals/approvals.api'
 import { ApiError, apiJson, type ApiEnvelope } from '@/shared/api/api-client'
 import { getApiBaseUrl } from '@/shared/lib/api-base'
 import { resolveServiceUserIdFromRoute } from '@/features/service-users/service-user-route-id'
@@ -628,12 +629,13 @@ export async function approveServiceUserEnterpriseFunding(
   serviceUserId: string,
   fundingId: string,
   body?: { approvalReference?: string | null; notes?: string | null },
-): Promise<EnterpriseServiceUserFundingRow> {
-  const res = await apiJson<ApiEnvelope<EnterpriseServiceUserFundingRow>>(
+): Promise<{ row: EnterpriseServiceUserFundingRow; approval?: ApprovalOutcome }> {
+  // RP-37: approved now (by someone who did not set up / last change the line), or sent for approval.
+  const res = await apiJson<ApiEnvelope<EnterpriseServiceUserFundingRow> & { approval?: ApprovalOutcome }>(
     `/service-users/${serviceUserId}/funding/${fundingId}/approve`,
     { method: 'PATCH', body: JSON.stringify(body ?? {}) },
   )
-  return res.data
+  return { row: res.data as EnterpriseServiceUserFundingRow, approval: res.approval }
 }
 
 export async function endServiceUserEnterpriseFunding(

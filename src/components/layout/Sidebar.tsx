@@ -110,6 +110,7 @@ import { portalNavItems } from '@/features/service-user-portal/portal-nav'
 import { NAV_MODULES, moduleLabelForSlug, moduleLandingPath } from '@/components/layout/nav-modules'
 import { ModuleIllustration, PageIllustration } from '@/components/layout/NavIllustration'
 import type { LayoutVariant, NavItem, SubNavItem } from '@/components/layout/sidebar-types'
+import { APPROVALS_QUEUE_PERMISSIONS } from '@/features/approvals/approvals.api'
 
 export type { LayoutVariant, NavItem, SubNavItem } from '@/components/layout/sidebar-types'
 
@@ -832,6 +833,15 @@ const navItems: NavItem[] = [
           'billing.payments.read',
         ],
         navTestId: 'nav-billing-management',
+      },
+      {
+        // RP-37: money waiting for a second person's approval.
+        section: 'Billing',
+        label: 'Approvals',
+        icon: <ShieldCheck className="h-4 w-4" />,
+        href: '/billing/approvals',
+        anyPermission: APPROVALS_QUEUE_PERMISSIONS,
+        navTestId: 'nav-billing-approvals',
       },
       {
         section: 'Billing',

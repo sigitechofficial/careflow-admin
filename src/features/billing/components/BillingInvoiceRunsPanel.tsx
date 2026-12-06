@@ -68,6 +68,19 @@ export function BillingInvoiceRunsPanel() {
   const createMutation = useCreateInvoiceRun()
   const calculateMutation = useCalculateInvoiceRun()
   const approveMutation = useApproveInvoiceRun()
+  // RP-37: the API approves (someone who did not prepare the run) or sends it for a second person's approval.
+  const approveRun = async (args: string | { id: string; exceptionsReason?: string }) => {
+    try {
+      const res = await approveMutation.mutateAsync(args)
+      toastSuccess(
+        res?.approval?.outcome === 'PENDING'
+          ? 'Sent for approval. Someone other than the people who prepared this run must approve it (Finance › Approvals).'
+          : 'Invoice run approved',
+      )
+    } catch (e) {
+      toastApiError(e, 'Could not approve the run')
+    }
+  }
   const lockMutation = useLockInvoiceRun()
   const sendMutation = useSendInvoiceRun()
   const deleteAllMutation = useDeleteAllInvoiceRuns()
@@ -394,7 +407,7 @@ export function BillingInvoiceRunsPanel() {
                                   period: row.period,
                                   exceptions: row.exceptions,
                                 })
-                              : void approveMutation.mutateAsync(row.id)
+                              : void approveRun(row.id)
                           }
                         >
                           Approve
@@ -467,7 +480,7 @@ export function BillingInvoiceRunsPanel() {
         isPending={approveMutation.isPending}
         onConfirm={(exceptionsReason) =>
           approveWithExceptions
-            ? approveMutation.mutateAsync({ id: approveWithExceptions.id, exceptionsReason })
+            ? approveRun({ id: approveWithExceptions.id, exceptionsReason })
             : undefined
         }
       />

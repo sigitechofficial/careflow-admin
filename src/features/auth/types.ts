@@ -344,6 +344,12 @@ export type Permission =
   | 'payroll.pay_agreements.approve'
   | 'billing.invoice_runs.read'
   | 'billing.invoice_runs.manage'
+  // RP-37: maker / checker — approve money someone else prepared
+  | 'billing.invoice_runs.approve'
+  | 'billing.visit_reconciliations.override_approve'
+  | 'crm.quotes.approve'
+  | 'billing.rates.approve'
+  | 'billing.invoices.credit_approve'
   | 'billing.payments.read'
   | 'billing.payments.manage'
   | 'ecm.read'

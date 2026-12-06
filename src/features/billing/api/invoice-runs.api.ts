@@ -1,3 +1,4 @@
+import type { ApprovalOutcome, ApprovalRequest } from '@/features/approvals/approvals.api'
 import { apiJson, ApiError, type ApiEnvelope } from '@/shared/api/api-client'
 import type {
   EmailInvoiceRunResult,
@@ -286,11 +287,26 @@ export async function calculateInvoiceRun(id: string): Promise<void> {
 export async function approveInvoiceRun(
   id: string,
   opts?: { exceptionsReason?: string },
-): Promise<void> {
-  await apiJson(`/billing/invoice-runs/${id}/approve`, {
+): Promise<{ message?: string; approval?: ApprovalOutcome }> {
+  // RP-37: approved now (someone who did not prepare the run), or sent for a second person's approval.
+  return apiJson<{ message?: string; approval?: ApprovalOutcome }>(`/billing/invoice-runs/${id}/approve`, {
     method: 'POST',
     body: JSON.stringify(opts?.exceptionsReason ? { exceptionsReason: opts.exceptionsReason } : {}),
   })
+}
+
+/** RP-37: the run's approval requests, and whether this user prepared it / may approve it. */
+export type InvoiceRunApprovalState = {
+  pending: ApprovalRequest | null
+  history: ApprovalRequest[]
+  preparedByMe: boolean
+  canApprovePermission: boolean
+  policy: { requireSecondPerson: boolean; threshold: string | null }
+}
+
+export async function fetchInvoiceRunApproval(id: string): Promise<InvoiceRunApprovalState> {
+  const res = await apiJson<{ data: InvoiceRunApprovalState }>(`/billing/invoice-runs/${id}/approval`, { method: 'GET' })
+  return res.data
 }
 
 export async function lockInvoiceRun(id: string): Promise<void> {

@@ -80,6 +80,7 @@ export const billingKeys = {
     dateTo?: string
     locationId?: string
   }) => [...billingKeys.all, 'employee-salaries', filters ?? {}] as const,
+  invoiceRunApproval: (id: string) => [...billingKeys.all, 'invoice-run-approval', id] as const,
   invoiceRuns: (filters?: { locationId?: string }) =>
     [...billingKeys.all, 'invoice-runs', filters ?? {}] as const,
   invoiceRunsSummary: (locationId?: string | null) =>

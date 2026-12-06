@@ -1126,8 +1126,12 @@ export function ServiceUserFundingTab({
 
   const onApprove = async (row: EnterpriseServiceUserFundingRow) => {
     try {
-      await approveMutation.mutateAsync({ fundingId: row.id, body: {} })
-      toastSuccess('Funding approved')
+      const res = await approveMutation.mutateAsync({ fundingId: row.id, body: {} })
+      toastSuccess(
+        res.approval?.outcome === 'PENDING'
+          ? 'Sent for approval. Someone other than the person who set up or last changed this funding line must approve it.'
+          : 'Funding approved',
+      )
       void fundingsQuery.refetch()
     } catch (e) {
       toastApiError(e, 'Approve failed')

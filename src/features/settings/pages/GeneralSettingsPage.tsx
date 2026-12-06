@@ -3,6 +3,7 @@ import {
   AlertTriangle,
   Bell,
   ClipboardCheck,
+  ShieldCheck,
   CalendarClock,
   ClipboardList,
   Home,
@@ -38,12 +39,14 @@ import { GeneralSettingsAppSettingPanel } from '@/features/settings/components/G
 import { GeneralSettingsPrivacyPanel } from '@/features/settings/components/GeneralSettingsPrivacyPanel'
 import { GeneralSettingsCarerNotificationsPanel } from '@/features/settings/components/GeneralSettingsCarerNotificationsPanel'
 import { GeneralSettingsCareStartPanel } from '@/features/settings/components/GeneralSettingsCareStartPanel'
+import { GeneralSettingsFinancialApprovalsPanel } from '@/features/settings/components/GeneralSettingsFinancialApprovalsPanel'
 
 export type GeneralSettingsTabId =
   | 'general'
   | 'employee'
   | 'service-management'
   | 'care-start'
+  | 'financial-approvals'
   | 'dom-care'
   | 'dom-care-shifts'
   | 'dom-rules'
@@ -63,6 +66,7 @@ const GENERAL_SETTINGS_TABS: { id: GeneralSettingsTabId; label: string; Icon: Lu
   { id: 'employee', label: 'Employee Settings', Icon: Users },
   { id: 'service-management', label: 'Service Management', Icon: Workflow },
   { id: 'care-start', label: 'Care start readiness', Icon: ClipboardCheck },
+  { id: 'financial-approvals', label: 'Financial approvals', Icon: ShieldCheck },
   { id: 'dom-care', label: 'Dom Care Settings', Icon: Home },
   { id: 'dom-care-shifts', label: 'Dom Care Shifts & Allocation', Icon: ListChecks },
   { id: 'dom-rules', label: 'Dom Rules', Icon: Scale },
@@ -151,6 +155,7 @@ export default function GeneralSettingsPage() {
           {activeTab === 'employee' && <GeneralSettingsEmployeeSection />}
           {activeTab === 'service-management' && <GeneralSettingsServiceManagementPanel />}
           {activeTab === 'care-start' && <GeneralSettingsCareStartPanel />}
+          {activeTab === 'financial-approvals' && <GeneralSettingsFinancialApprovalsPanel />}
           {activeTab === 'dom-care' && <GeneralSettingsDomCarePanel />}
           {activeTab === 'dom-care-shifts' && <GeneralSettingsDomCareShiftsPanel />}
           {activeTab === 'dom-rules' && <GeneralSettingsDomRulesPanel />}

@@ -64,6 +64,11 @@ export const CATALOG_PAGES: CatalogPage[] = [
     "permissions": []
   },
   {
+    "path": "/billing/approvals",
+    "title": "Approvals",
+    "permissions": []
+  },
+  {
     "path": "/billing/audit-export",
     "title": "Audit & export",
     "permissions": []
@@ -1152,6 +1157,17 @@ export const CATALOG_TABS: CatalogTab[] = [
     "path": "/settings/general",
     "search": {
       "tab": "care-start"
+    },
+    "permissions": [
+      "lookups.read"
+    ]
+  },
+  {
+    "label": "Financial approvals",
+    "pageTitle": "General Settings",
+    "path": "/settings/general",
+    "search": {
+      "tab": "financial-approvals"
     },
     "permissions": [
       "lookups.read"

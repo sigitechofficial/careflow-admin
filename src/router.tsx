@@ -229,6 +229,8 @@ import OfficeSalariesPage from '@/features/office-salaries/pages/OfficeSalariesP
 import SetupChecklistPage from '@/features/setup-checklist/pages/SetupChecklistPage'
 import MyTasksPage from '@/features/role-tasks/pages/MyTasksPage'
 import OnboardingQueuePage from '@/features/service-users/onboarding/OnboardingQueuePage'
+import ApprovalsPage from '@/features/approvals/ApprovalsPage'
+import { APPROVALS_QUEUE_PERMISSIONS } from '@/features/approvals/approvals.api'
 import ScriptsPage from '@/features/scripts/pages/ScriptsPage'
 import VisitCreationPage from '@/features/scripts/pages/VisitCreationPage'
 import VisitCompletionPage from '@/features/scripts/pages/VisitCompletionPage'
@@ -401,6 +403,7 @@ const pageTitles: Record<string, string> = {
   '/service-users/all': 'Service Users',
   '/service-users/hours': 'Service User hours',
   '/service-users/onboarding': 'Onboarding',
+  '/billing/approvals': 'Approvals',
   '/service-users/calendar': 'Calendar',
   '/service-users/initial-assessment': 'Initial Assessment',
   '/service-users/initial-assessment-checklist': 'Initial Assessment (Legacy)',
@@ -2531,6 +2534,7 @@ const GENERAL_SETTINGS_TAB_IDS: GeneralSettingsTabId[] = [
   'employee',
   'service-management',
   'care-start',
+  'financial-approvals',
   'dom-care',
   'dom-care-shifts',
   'dom-rules',
@@ -2705,6 +2709,14 @@ const employeePayCardChangeRoute = createRoute({
   path: '/employee/$employeeId/pay-card/change',
   beforeLoad: requirePermission('billing.pay_cards.manage'),
   component: EmployeePayCardChangePage,
+})
+
+// RP-37: one queue for every request for a second person's approval on money.
+const billingApprovalsRoute = createRoute({
+  getParentRoute: () => appShellRoute,
+  path: '/billing/approvals',
+  beforeLoad: requireAnyPermission(...APPROVALS_QUEUE_PERMISSIONS),
+  component: ApprovalsPage,
 })
 
 const billingVisitReconciliationRoute = createRoute({
@@ -3533,6 +3545,7 @@ const routeTree = rootRoute.addChildren([
     billingWageRecoveriesRoute,
     billingPayItemNewRoute,
     billingVisitReconciliationRoute,
+    billingApprovalsRoute,
     billingPayrollRunsRoute,
     billingSalaryRoute,
     billingEmployeePayoutsRoute,
