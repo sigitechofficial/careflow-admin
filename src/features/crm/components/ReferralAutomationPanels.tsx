@@ -399,6 +399,12 @@ function RateRow({
 export function ReferralSettingsDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (v: boolean) => void }) {
   const qc = useQueryClient()
   const canManage = useAuthStore(s => s.can('crm.manage'))
+  // Automation and the all-branches rate apply to every branch (RP-02): company-wide staff or holders of
+  // crm.mailboxes.manage. A branch user edits only their own branches' rates and coverage (the API refuses
+  // anything else), so the dialog does not offer the rest.
+  const organisationWide = useAuthStore(
+    s => s.can('crm.mailboxes.manage') || (s.user != null && (s.user.assignedLocationIds ?? null) === null),
+  )
   const q = useQuery({ queryKey: ['referral-inbox', 'settings'], queryFn: fetchReferralSettings, enabled: open })
   const [draft, setDraft] = React.useState<ReferralAutomationSettings | null>(null)
   const [copies, setCopies] = React.useState('')
@@ -420,7 +426,21 @@ export function ReferralSettingsDialog({ open, onOpenChange }: { open: boolean; 
   }, [q.data, open])
   const save = useMutation({
     mutationFn: (s: ReferralAutomationSettings) =>
-      saveReferralSettings({
+      !organisationWide
+        ? saveReferralSettings({
+            standardRates: s.standardRates
+              .filter(r => r.locationId)
+              .map(r => ({ locationId: r.locationId, hourlyRate: r.hourlyRate, rates: r.rates, notes: r.notes ?? null })),
+            coverage: s.coverage.map(c => ({
+              locationId: c.locationId,
+              localAuthorities: c.localAuthorities.filter(Boolean),
+              replyManagerName: c.replyManagerName,
+              replyManagerTitle: c.replyManagerTitle,
+              replyPhone: c.replyPhone,
+              isActive: c.isActive,
+            })),
+          })
+        : saveReferralSettings({
         autoCreateEnquiry: s.autoCreateEnquiry,
         autoReply: s.autoReply,
         autoReplyDecisions: s.autoReplyDecisions,
@@ -465,6 +485,7 @@ export function ReferralSettingsDialog({ open, onOpenChange }: { open: boolean; 
   const setRate = (i: number, r: ReferralStandardRate) =>
     setDraft(d => (d ? { ...d, standardRates: d.standardRates.map((x, n) => (n === i ? r : x)) } : d))
   const disabled = !canManage
+  const orgDisabled = disabled || !organisationWide
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -474,6 +495,12 @@ export function ReferralSettingsDialog({ open, onOpenChange }: { open: boolean; 
           <DialogDescription>What CareFlow does automatically with referral emails, the prices it gives, and who signs replies.</DialogDescription>
         </DialogHeader>
         <DialogBody>
+          {canManage && !organisationWide ? (
+            <p className="mb-3 rounded-md border border-border bg-muted/40 p-3 text-sm text-muted-foreground" data-testid="referral-settings-branch-note">
+              You can change the rates and coverage of your own branches. Automation, screening, rules, copies and the
+              all-branches rate apply to every branch and are changed by an administrator.
+            </p>
+          ) : null}
           {!draft ? (
             <p className="text-sm text-muted-foreground">Loading…</p>
           ) : (
@@ -507,7 +534,7 @@ export function ReferralSettingsDialog({ open, onOpenChange }: { open: boolean; 
                         className="mt-1"
                         name="screening-mode"
                         checked={(draft.screening?.mode ?? 'RULES_AND_AI') === mode}
-                        disabled={disabled}
+                        disabled={orgDisabled}
                         onChange={() => set({ screening: { ...(draft.screening ?? { trustedSenders: [], blockedSenders: [] }), mode } })}
                       />
                       <span>
@@ -524,7 +551,7 @@ export function ReferralSettingsDialog({ open, onOpenChange }: { open: boolean; 
                     <textarea
                       className="mt-1 min-h-[110px] w-full rounded-md border border-input bg-background px-3 py-2 font-mono text-sm"
                       value={trusted}
-                      disabled={disabled}
+                      disabled={orgDisabled}
                       onChange={e => setTrusted(e.target.value)}
                       aria-label="Trusted senders"
                     />
@@ -535,7 +562,7 @@ export function ReferralSettingsDialog({ open, onOpenChange }: { open: boolean; 
                     <textarea
                       className="mt-1 min-h-[110px] w-full rounded-md border border-input bg-background px-3 py-2 font-mono text-sm"
                       value={blocked}
-                      disabled={disabled}
+                      disabled={orgDisabled}
                       onChange={e => setBlocked(e.target.value)}
                       aria-label="Blocked senders"
                       placeholder={'@quickbooks.com\nnews@supplier.co.uk'}
@@ -554,14 +581,14 @@ export function ReferralSettingsDialog({ open, onOpenChange }: { open: boolean; 
                     label="Create or link the enquiry"
                     hint="When the postcode is in a branch’s area. Existing people are linked, not duplicated."
                     checked={draft.autoCreateEnquiry}
-                    disabled={disabled}
+                    disabled={orgDisabled}
                     onChange={v => set({ autoCreateEnquiry: v })}
                   />
                   <Toggle
                     label="Send replies automatically"
                     hint="Off: every reply waits in the inbox for someone to press Send."
                     checked={draft.autoReply}
-                    disabled={disabled}
+                    disabled={orgDisabled}
                     onChange={v => set({ autoReply: v })}
                   />
                 </div>
@@ -573,7 +600,7 @@ export function ReferralSettingsDialog({ open, onOpenChange }: { open: boolean; 
                         <label key={dc} className="flex items-center gap-1.5">
                           <input
                             type="checkbox"
-                            disabled={disabled}
+                            disabled={orgDisabled}
                             checked={draft.autoReplyDecisions.includes(dc)}
                             onChange={e =>
                               set({
@@ -597,7 +624,7 @@ export function ReferralSettingsDialog({ open, onOpenChange }: { open: boolean; 
                       triggerClassName="mt-1 h-9 w-full"
                       ariaLabel="Carer availability"
                       value={draft.availabilityMode}
-                      disabled={disabled}
+                      disabled={orgDisabled}
                       onChange={v => set({ availabilityMode: v as ReferralAutomationSettings['availabilityMode'] })}
                       options={[
                         { value: 'ANY_CARER_EACH_DAY', label: 'Different carers on different days is fine' },
@@ -613,7 +640,7 @@ export function ReferralSettingsDialog({ open, onOpenChange }: { open: boolean; 
                       max={90}
                       className="mt-1 h-9"
                       value={draft.travelBufferMinutes}
-                      disabled={disabled}
+                      disabled={orgDisabled}
                       onChange={e => set({ travelBufferMinutes: Number(e.target.value) || 0 })}
                     />
                   </label>
@@ -625,7 +652,7 @@ export function ReferralSettingsDialog({ open, onOpenChange }: { open: boolean; 
                       max={60}
                       className="mt-1 h-9"
                       value={draft.minNoticeDays}
-                      disabled={disabled}
+                      disabled={orgDisabled}
                       onChange={e => set({ minNoticeDays: Number(e.target.value) || 0 })}
                     />
                   </label>
@@ -633,7 +660,7 @@ export function ReferralSettingsDialog({ open, onOpenChange }: { open: boolean; 
               </TabsContent>
 
               <TabsContent value="rules">
-                <ReferralRulesTab settings={draft} rules={draft.rules} disabled={disabled} onChange={rules => set({ rules })} />
+                <ReferralRulesTab settings={draft} rules={draft.rules} disabled={orgDisabled} onChange={rules => set({ rules })} />
               </TabsContent>
 
               <TabsContent value="rates" className="space-y-4">
@@ -650,14 +677,14 @@ export function ReferralSettingsDialog({ open, onOpenChange }: { open: boolean; 
                     label="Answer price questions"
                     hint="Give our standard rates when someone asks what we charge."
                     checked={draft.answerPriceQuestions}
-                    disabled={disabled}
+                    disabled={orgDisabled}
                     onChange={v => set({ answerPriceQuestions: v })}
                   />
                   <Toggle
                     label="Attach a provisional quotation"
                     hint="When the visits are clear, a quotation is made with these rates and attached as a PDF."
                     checked={draft.autoQuote}
-                    disabled={disabled}
+                    disabled={orgDisabled}
                     onChange={v => set({ autoQuote: v })}
                   />
                 </div>
@@ -669,7 +696,7 @@ export function ReferralSettingsDialog({ open, onOpenChange }: { open: boolean; 
                     max={180}
                     className="mt-1 h-9 w-28"
                     value={draft.quoteValidDays}
-                    disabled={disabled}
+                    disabled={orgDisabled}
                     onChange={e => set({ quoteValidDays: Number(e.target.value) || 30 })}
                   />
                 </label>
@@ -686,7 +713,12 @@ export function ReferralSettingsDialog({ open, onOpenChange }: { open: boolean; 
                     </thead>
                     <tbody>
                       {draft.standardRates.map((r, i) => (
-                        <RateRow key={r.locationId ?? 'all'} row={r} disabled={disabled} onChange={v => setRate(i, v)} />
+                        <RateRow
+                          key={r.locationId ?? 'all'}
+                          row={r}
+                          disabled={r.locationId ? disabled : orgDisabled}
+                          onChange={v => setRate(i, v)}
+                        />
                       ))}
                     </tbody>
                   </table>
@@ -744,7 +776,7 @@ export function ReferralSettingsDialog({ open, onOpenChange }: { open: boolean; 
                     triggerClassName="mt-1 h-9 w-full max-w-sm"
                     ariaLabel="Branch for emails with no postcode"
                     value={draft.unplacedLocationId ?? ''}
-                    disabled={disabled}
+                    disabled={orgDisabled}
                     onChange={v => set({ unplacedLocationId: v || null })}
                     options={[
                       { value: '', label: `First branch in the list${draft.coverage[0] ? ` (${draft.coverage[0].branchName})` : ''}` },
@@ -765,7 +797,7 @@ export function ReferralSettingsDialog({ open, onOpenChange }: { open: boolean; 
                     className="mt-1"
                     placeholder="name@allforcare.co.uk"
                     value={copies}
-                    disabled={disabled}
+                    disabled={orgDisabled}
                     onChange={e => setCopies(e.target.value)}
                   />
                 </label>
