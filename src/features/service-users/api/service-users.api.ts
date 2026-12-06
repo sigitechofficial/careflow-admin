@@ -413,10 +413,13 @@ export async function listEnterpriseFundingTypes(options?: { limit?: number }): 
 export async function listEnterpriseFunders(options?: {
   limit?: number
   isActive?: boolean
+  /** Also return this person's own private payer account (their Funding tab); never listed otherwise. */
+  serviceUserId?: string
 }): Promise<EnterpriseFunderRow[]> {
   const qs = new URLSearchParams()
   qs.set('limit', String(Math.min(options?.limit ?? 200, 500)))
   if (options?.isActive !== undefined) qs.set('isActive', String(options.isActive))
+  if (options?.serviceUserId) qs.set('serviceUserId', options.serviceUserId)
   const res = await apiJson<ApiEnvelope<EnterpriseFunderRow[]>>(`/funders?${qs}`, { method: 'GET' })
   return res.data
 }

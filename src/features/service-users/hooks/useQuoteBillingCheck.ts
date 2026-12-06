@@ -25,6 +25,8 @@ export function useApplyAcceptedQuoteToBilling(serviceUserId: string) {
     onSuccess: () => {
       void qc.invalidateQueries({ queryKey: serviceUserKeys.funding(serviceUserId) })
       void qc.invalidateQueries({ queryKey: serviceUserKeys.detail(serviceUserId) })
+      // A new private payer account appears in this person's funder picker.
+      void qc.invalidateQueries({ queryKey: serviceUserKeys.funders() })
       void qc.invalidateQueries({ queryKey: billingKeys.all })
     },
   })

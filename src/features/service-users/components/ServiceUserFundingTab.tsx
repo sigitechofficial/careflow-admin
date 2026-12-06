@@ -698,7 +698,7 @@ export function ServiceUserFundingTab({
   const canSetPrimary = can('service_users.funding.set_primary')
 
   const fundingsQuery = useServiceUserEnterpriseFundings(serviceUserId, canRead)
-  const fundersQuery = useEnterpriseFunders(canRead)
+  const fundersQuery = useEnterpriseFunders(canRead, serviceUserId)
   const chargeCardsQuery = useChargeCards()
   const createMutation = useCreateServiceUserEnterpriseFunding(serviceUserId)
   const updateMutation = useUpdateServiceUserEnterpriseFunding(serviceUserId)
