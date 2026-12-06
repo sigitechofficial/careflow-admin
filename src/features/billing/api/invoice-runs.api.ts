@@ -35,6 +35,11 @@ export type InvoiceRunRow = {
   sentByName?: string | null
   /** QBO-style invoice document numbers on the run (one per service user). */
   invoiceNumbers?: string[]
+  /** Why the last calculation did not finish (null after a successful calculation). */
+  lastCalculationError?: string | null
+  lastCalculationErrorAt?: string | null
+  /** While CALCULATING: when the calculation's lease runs out (then the run is put back). */
+  calculationLeaseExpiresAt?: string | null
 }
 
 export type InvoiceRunsSummary = {
@@ -97,6 +102,7 @@ export type InvoiceRunAuditAction =
   | 'EMAIL_SENT'
   | 'EXPORTED'
   | 'PAYMENT_ALLOCATED'
+  | 'CALCULATION_FAILED'
 
 export type InvoiceRunAuditTrailItem = {
   id: string

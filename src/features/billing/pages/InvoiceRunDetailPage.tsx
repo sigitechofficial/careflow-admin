@@ -513,6 +513,23 @@ export default function InvoiceRunDetailPage() {
         </div>
       </ContentCard>
 
+      {run.lastCalculationError && run.status !== 'CALCULATING' ? (
+        <div
+          className="flex flex-wrap items-start gap-3 rounded-xl border border-red-300/70 bg-red-50/50 px-4 py-3 text-sm dark:border-red-700/50 dark:bg-red-950/25"
+          data-testid="invoice-run-calculation-error"
+        >
+          <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-red-700 dark:text-red-300" />
+          <div className="min-w-0 space-y-0.5">
+            <p className="font-medium text-red-950 dark:text-red-100">
+              The last calculation did not finish
+            </p>
+            <p className="text-xs text-red-900/80 dark:text-red-200/80">
+              {run.lastCalculationError} The run was put back to how it was before; calculate it again.
+            </p>
+          </div>
+        </div>
+      ) : null}
+
       {hasExceptions ? (
         <div className="flex flex-wrap items-start gap-3 rounded-xl border border-amber-300/70 bg-amber-50/50 px-4 py-3 text-sm dark:border-amber-700/50 dark:bg-amber-950/25">
           <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-700 dark:text-amber-300" />
