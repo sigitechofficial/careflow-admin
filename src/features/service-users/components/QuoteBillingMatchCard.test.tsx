@@ -61,7 +61,7 @@ describe('QuoteBillingMatchCard (RP-19 "Billing matches quote")', () => {
       payersMatch: true,
       cards: [{ chargeCardId: 'card1', source: 'EXPLICIT_FUNDING', payer: null, name: 'Margaret Hughes — quoted rates', code: 'Q-EQ-2027-0001-V2', fromThisQuote: true, matches: true, rows: [parity(true)] }],
       payers: [{ payerKey: 'client-remainder', payer: 'Client', quotedSplitPercent: null, fundingId: 'f1', fundingStatus: 'APPROVED', splitPercent: null, matches: true }],
-      agreedCharges: [{ id: 'x', kind: 'SETUP_FEE', description: 'Set-up fee', frequency: 'ONE_OFF', amount: '50.00', percent: null, status: 'ACTIVE', effectiveFrom: '2027-04-05', addedToInvoicesAutomatically: false }],
+      agreedCharges: [{ id: 'x', kind: 'SETUP_FEE', description: 'Set-up fee', frequency: 'ONE_OFF', amount: '50.00', percent: null, status: 'ACTIVE', effectiveFrom: '2027-04-05', invoicedAt: null }],
       splitViolations: [],
       issues: [],
     }
@@ -72,7 +72,9 @@ describe('QuoteBillingMatchCard (RP-19 "Billing matches quote")', () => {
     // RP-29: the invoice frequency set at conversion.
     expect(screen.getByText(/invoiced monthly/)).toBeInTheDocument()
     expect(screen.getByText(/Set-up fee: Set-up fee — £50.00 one-off/)).toBeInTheDocument()
-    expect(screen.getByText(/Invoice runs do not add these yet/)).toBeInTheDocument()
+    // RP-19: invoice runs bill agreed charges, so the old "add them by hand" note is gone.
+    expect(screen.queryByText(/Invoice runs do not add these yet/)).not.toBeInTheDocument()
+    expect(screen.getByText(/Invoice runs add these to the person/)).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Apply accepted quote' })).not.toBeInTheDocument()
   })
 

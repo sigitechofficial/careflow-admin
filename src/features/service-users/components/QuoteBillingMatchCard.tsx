@@ -198,14 +198,14 @@ export function QuoteBillingMatchCard({ serviceUserId, canApply }: { serviceUser
                 {KIND_LABEL[c.kind] ?? c.kind}: {c.description} —{' '}
                 {c.percent != null ? `${Number(c.percent)}%` : gbp(c.amount)} {FREQUENCY_LABEL[c.frequency] ?? c.frequency}
                 {c.effectiveFrom ? ` from ${formatDate(c.effectiveFrom)}` : ''}
+                {c.status === 'INVOICED' ? ' · invoiced' : c.status === 'CANCELLED' ? ' · cancelled' : ''}
               </li>
             ))}
           </ul>
-          {check.agreedCharges.some((c) => !c.addedToInvoicesAutomatically) ? (
-            <p className="mt-1 text-xs text-muted-foreground">
-              Invoice runs do not add these yet: add them to the person&apos;s invoice by hand until they do.
-            </p>
-          ) : null}
+          <p className="mt-1 text-xs text-muted-foreground">
+            Invoice runs add these to the person&apos;s invoice: a one-off once on its date, a weekly or monthly
+            charge for each week or month it applies, and a percentage discount on the care billed to the same payer.
+          </p>
         </div>
       ) : null}
 

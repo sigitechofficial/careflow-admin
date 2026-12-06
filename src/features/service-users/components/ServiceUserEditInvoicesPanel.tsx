@@ -305,6 +305,29 @@ function InvoiceDetailDialog({
                     ) : (
                       run.lines.map((line) => {
                         const lateCancellation = line.lineType === 'LATE_CANCELLATION'
+                        // RP-19: a charge agreed with the client (set-up fee, mileage, extra) or a discount.
+                        if (line.lineType === 'AGREED_CHARGE') {
+                          const discount = line.amountValue < 0
+                          return (
+                            <tr
+                              key={line.id}
+                              className="border-b border-border/60 last:border-0 align-top bg-violet-50/50 dark:bg-violet-950/20"
+                              data-testid="invoice-line-agreed-charge"
+                            >
+                              <td colSpan={12} className="px-3 py-2">
+                                <span className="mr-1.5 rounded-md border border-violet-200 bg-violet-50 px-1.5 py-0.5 text-[10px] font-medium text-violet-700 dark:border-violet-900 dark:bg-violet-950 dark:text-violet-300">
+                                  {discount ? 'Discount' : 'Agreed charge'}
+                                </span>
+                                <span className="text-violet-900 dark:text-violet-200">{line.description}</span>
+                                {line.exceptionMessage ? (
+                                  <p className="mt-0.5 text-[10px] text-amber-600 dark:text-amber-400">{line.exceptionMessage}</p>
+                                ) : null}
+                              </td>
+                              <td className="px-3 py-2">{line.funderName}</td>
+                              <td className="whitespace-nowrap px-3 py-2 text-right font-medium tabular-nums">{line.amount}</td>
+                            </tr>
+                          )
+                        }
                         // Timebank hours charged this week, or a visit's part paid from hours already charged.
                         if (line.lineType === 'TIMEBANK_HOURS' || line.lineType === 'TIMEBANK_USED') {
                           const used = line.lineType === 'TIMEBANK_USED'

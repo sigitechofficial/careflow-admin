@@ -47,7 +47,9 @@ export type QuoteBillingAgreedCharge = {
   percent: string | null
   status: string
   effectiveFrom: string | null
-  addedToInvoicesAutomatically: boolean
+  effectiveTo?: string | null
+  /** When a one-off was put on an approved invoice run (status INVOICED). */
+  invoicedAt?: string | null
 }
 
 export type QuoteBillingSplitViolation = {
