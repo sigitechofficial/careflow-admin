@@ -257,6 +257,43 @@ describe("QuoteServiceUserPage with a service user record", () => {
       search: { tab: "contacts", focus: "Personal Contacts" },
     });
   });
+
+  it("RP-10: the funding row goes to the person's Funding tab when funding is not done", async () => {
+    state.detail = {
+      ...detail,
+      prerequisites: detail.prerequisites.map((p: { key: string }) => (p.key === "funding" ? { ...p, done: false, detail: "No funding line" } : p)),
+    };
+    render(<QuoteServiceUserPage />);
+    await userEvent.click(screen.getByRole("button", { name: /Open Funding/ }));
+    expect(navigate).toHaveBeenCalledWith({
+      to: "/service-users/$serviceUserId/profile",
+      params: { serviceUserId: "su-1" },
+      search: { tab: "funding" },
+    });
+  });
+});
+
+describe("QuoteServiceUserPage — funding row with funding pending on the quote (RP-10)", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    state.enquiry = { ...enquiry };
+    state.su = undefined;
+  });
+
+  it("points to confirming the quote's pending funding", async () => {
+    state.detail = {
+      ...detail,
+      fundings: [{ ...detail.fundings[0], status: "PENDING_APPROVAL" }],
+      prerequisites: detail.prerequisites.map((p: { key: string }) => (p.key === "funding" ? { ...p, done: false, detail: "1 funding allocation(s) pending approval" } : p)),
+    };
+    const scroll = vi.fn();
+    render(<QuoteServiceUserPage />);
+    const target = document.getElementById("quote-pending-funding");
+    expect(target).not.toBeNull();
+    target!.scrollIntoView = scroll;
+    await userEvent.click(screen.getByRole("button", { name: /Confirm funding/ }));
+    expect(scroll).toHaveBeenCalled();
+  });
 });
 
 describe('QuoteServiceUserPage — who pays and funding type (RP-19 follow-up)', () => {

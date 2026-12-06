@@ -480,6 +480,22 @@ export default function QuoteServiceUserPage() {
       label: "Funding",
       done: Boolean(prereq("funding")?.done),
       detail: prereq("funding")?.detail ?? "—",
+      // RP-10: the funding row goes where it is fixed: confirm the quote's pending funding below, or,
+      // once the person exists, their Funding tab (the one place funding lines are kept).
+      go:
+        pendingFundings.length > 0 && can("crm.manage")
+          ? {
+              label: "Confirm funding",
+              onClick: () =>
+                document.getElementById("quote-pending-funding")?.scrollIntoView({ behavior: "smooth", block: "center" }),
+            }
+          : suId && can("service_users.funding.read")
+            ? {
+                label: "Open Funding",
+                onClick: () =>
+                  navigate({ to: "/service-users/$serviceUserId/profile", params: { serviceUserId: suId }, search: { tab: "funding" } }),
+              }
+            : undefined,
     },
     // The enquiry says council / NHS / DP funds the care: a matching payer on the quote, or a recorded reason.
     ...(detail.billingReadiness?.thirdPartyExpected
@@ -895,7 +911,7 @@ export default function QuoteServiceUserPage() {
               missingOnly={missingOnly}
             >
               {pendingFundings.length > 0 && can("crm.manage") && (
-                <ul className="flex flex-col gap-2 border-t border-border px-5 py-3">
+                <ul id="quote-pending-funding" className="flex flex-col gap-2 border-t border-border px-5 py-3">
                   {pendingFundings.map((f) => (
                     <PendingFunding
                       key={f.id}
