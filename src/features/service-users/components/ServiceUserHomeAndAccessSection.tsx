@@ -8,6 +8,7 @@ import { Button } from '@/shared/ui/button'
 import { AddressPlacesField } from '@/shared/ui/address-places-field'
 import { ServiceUserZoneBranchSelect } from '@/features/service-users/components/ServiceUserZoneBranchSelect'
 import { HomeAccessFields } from '@/features/service-users/components/HomeAccessFields'
+import { KeySafeReveal } from '@/features/service-users/components/KeySafeReveal'
 
 /**
  * Domiciliary / Home Care — location, address and how carers enter the home.
@@ -40,6 +41,7 @@ type HomeAccessState = {
   accessMethod: string
   keySafeLocation: string
   keySafeNumber: string
+  keySafeStored: boolean
   accessInstructions: string
 }
 
@@ -58,7 +60,8 @@ function detailToState(d: ServiceUserDetail): HomeAccessState {
     longitude: decStr(d.address?.longitude),
     accessMethod: d.address?.accessMethod ?? '',
     keySafeLocation: d.address?.keySafeLocation ?? '',
-    keySafeNumber: d.address?.keySafeNumber ?? '',
+    keySafeNumber: '',
+    keySafeStored: Boolean(d.address?.hasKeySafeNumber),
     accessInstructions: d.address?.accessInstructions ?? '',
   }
 }
@@ -100,7 +103,13 @@ export function ServiceUserHomeAndAccessSection({ serviceUserId, detail, onSaved
               postcode: form.postcode.trim() || undefined,
               secondaryPostcode: form.secondaryPostcode.trim() || undefined,
               accessInstructions: form.accessInstructions.trim() || undefined,
-              keySafeNumber: form.keySafeNumber.trim() || null,
+              // A new code replaces the saved one; "Remove saved code" (or turning the key safe off) clears it;
+              // otherwise the saved code is left as it is (it is never sent to the browser).
+              keySafeNumber: form.keySafeNumber.trim()
+                ? form.keySafeNumber.trim()
+                : !form.keySafeStored && detail.address?.hasKeySafeNumber
+                  ? null
+                  : undefined,
               accessMethod: form.accessMethod.trim() || null,
               keySafeLocation: form.keySafeLocation.trim() || null,
               latitude: form.latitude.trim() ? Number(form.latitude) : undefined,
@@ -206,10 +215,12 @@ export function ServiceUserHomeAndAccessSection({ serviceUserId, detail, onSaved
             accessMethod: form.accessMethod,
             keySafeLocation: form.keySafeLocation,
             keySafeNumber: form.keySafeNumber,
+            keySafeStored: form.keySafeStored,
             accessInstructions: form.accessInstructions,
           }}
           onChange={(patch) => setForm((prev) => ({ ...prev, ...patch }))}
           disabled={!canAddress}
+          storedCodeSlot={<KeySafeReveal serviceUserId={serviceUserId} hasCode={Boolean(detail.address?.hasKeySafeNumber)} label="Saved code" />}
         />
       </section>
 

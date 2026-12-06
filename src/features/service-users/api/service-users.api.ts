@@ -193,7 +193,9 @@ export type ServiceUserDetailAddress = {
   latitude: unknown
   longitude: unknown
   accessInstructions: string | null
-  keySafeNumber: string | null
+  /** The key-safe code is stored encrypted and never sent; "••••" when one is recorded (RP-41). */
+  keySafeNumberMasked: string | null
+  hasKeySafeNumber: boolean
   accessMethod: string | null
   keySafeLocation: string | null
 } | null
@@ -2039,6 +2041,15 @@ export async function createServiceUser(body: CreateServiceUserPayload): Promise
   return res.data!
 }
 
+/** The key-safe code in plain text (needs service_users.key_safe.reveal; the API logs every reveal). */
+export async function revealServiceUserKeySafe(serviceUserId: string): Promise<string | null> {
+  const res = await apiJson<ApiEnvelope<{ keySafeCode: string | null }>>(
+    `/service-users/${serviceUserId}/address/key-safe/reveal`,
+    { method: 'POST', body: JSON.stringify({}) },
+  )
+  return res.data?.keySafeCode ?? null
+}
+
 export async function patchServiceUserAddress(
   serviceUserId: string,
   body: PatchServiceUserAddressPayload,
@@ -2122,6 +2133,8 @@ export type ServiceUserDomCareData = {
   accessInstruction: string
   accessRisks: string
   doorCode: string | null
+  /** Worked out on the server: the old door code differs from the Home & access key-safe code (RP-41). */
+  doorCodeDiffersFromKeySafe?: boolean
   careInstructions: string
   weeklyContractedHours: string | null
   contractDocumentUrl: string | null

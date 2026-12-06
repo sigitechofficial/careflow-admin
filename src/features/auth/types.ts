@@ -61,6 +61,8 @@ export type Permission =
   | 'service_users.contacts.delete'
   | 'service_users.address.read'
   | 'service_users.address.update'
+  /** See a key-safe code in plain text (every reveal is logged by the API). */
+  | 'service_users.key_safe.reveal'
   | 'service_users.assignments.read'
   | 'service_users.assignments.update'
   | 'service_users.photos.upload'

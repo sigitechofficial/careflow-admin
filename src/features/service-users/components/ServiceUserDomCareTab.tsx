@@ -199,13 +199,6 @@ function CarerMultiField({
   )
 }
 
-/** Legacy DOM Care door code vs the Home & access key-safe code carers actually see. */
-function legacyDoorCodeDiffers(legacy: string | null | undefined, master: string | null | undefined): boolean {
-  const a = (legacy ?? '').replace(/\s+/g, '').toLowerCase()
-  const b = (master ?? '').replace(/\s+/g, '').toLowerCase()
-  return a !== '' && a !== b
-}
-
 export function ServiceUserDomCareTab({
   serviceUserId,
   detail,
@@ -403,7 +396,8 @@ export function ServiceUserDomCareTab({
                   An older code saved here before the key safe code moved to Home &amp; access above. Carers do not
                   see it. Enter the correct code in Home &amp; access, then clear this one.
                 </p>
-                {legacyDoorCodeDiffers(data.doorCode, detail.address?.keySafeNumber) && (
+                {/* Compared on the server: the key-safe code is never sent to the browser (RP-41). */}
+                {data.doorCodeDiffersFromKeySafe && (
                   <p className="text-xs font-medium text-amber-700 dark:text-amber-400">
                     This differs from the Home &amp; access key safe code — confirm which is correct.
                   </p>
