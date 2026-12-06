@@ -32,6 +32,7 @@ import { RecordFunderPaymentDialog } from '@/features/billing/components/RecordF
 import { SendServiceUserInvoiceEmailDialog } from '@/features/billing/components/SendServiceUserInvoiceEmailDialog'
 import { ApproveInvoiceRunWithExceptionsDialog } from '@/features/billing/components/ApproveInvoiceRunWithExceptionsDialog'
 import { EmailInvoiceRunDialog } from '@/features/billing/components/EmailInvoiceRunDialog'
+import { InvoiceRunCadenceNotice } from '@/features/billing/components/InvoiceRunCadenceNotice'
 import {
   useApproveInvoiceRun,
   useCalculateInvoiceRun,
@@ -544,6 +545,8 @@ export default function InvoiceRunDetailPage() {
           </div>
         </div>
       ) : null}
+
+      <InvoiceRunCadenceNotice exclusions={run.cadenceExclusions} />
 
       {hasExceptions ? (
         <div className="flex flex-wrap items-start gap-3 rounded-xl border border-amber-300/70 bg-amber-50/50 px-4 py-3 text-sm dark:border-amber-700/50 dark:bg-amber-950/25">

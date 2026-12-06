@@ -183,6 +183,19 @@ export type InvoiceRunServiceUserSummary = {
   lines?: InvoiceRunLine[]
 }
 
+/** RP-29: people with approved visits in the run's period left out because they are invoiced on another cadence. */
+export type InvoiceRunCadenceExclusions = {
+  runCadence: 'WEEKLY' | 'MONTHLY'
+  count: number
+  serviceUsers: Array<{
+    serviceUserId: string
+    name: string
+    serviceUserNumber: string | null
+    invoiceBillingFrequency: string
+    approvedVisits: number
+  }>
+}
+
 export type InvoiceRunDetail = InvoiceRunRow & {
   notes: string | null
   lineCount: number
@@ -199,6 +212,8 @@ export type InvoiceRunDetail = InvoiceRunRow & {
   funderSummaries: InvoiceRunFunderSummary[]
   serviceUserSummaries?: InvoiceRunServiceUserSummary[]
   auditTrail?: InvoiceRunAuditTrailItem[]
+  /** RP-29: null for a custom-span run or a run not calculated since this was added. */
+  cadenceExclusions?: InvoiceRunCadenceExclusions | null
 }
 
 export async function fetchInvoiceRuns(params?: {
