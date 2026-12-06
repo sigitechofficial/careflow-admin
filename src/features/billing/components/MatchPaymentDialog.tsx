@@ -1,5 +1,5 @@
 import * as React from 'react'
-import { Link2, Loader2, Trash2 } from 'lucide-react'
+import { Link2, Loader2, Undo2 } from 'lucide-react'
 import { ApiError } from '@/shared/api/api-client'
 import { toastApiError, toastSuccess } from '@/shared/lib/toast'
 import { Button } from '@/shared/ui/button'
@@ -25,7 +25,7 @@ import {
   useAddPaymentAllocation,
   useOutstandingInvoiceRuns,
   usePayment,
-  useRemovePaymentAllocation,
+  useReversePaymentAllocation,
 } from '@/features/billing/hooks/usePayments'
 import { matchStatusVariant, parseMoney, paymentLinkSummary } from '@/features/billing/utils/payment-display.util'
 import { useGlobalLocationScope } from '@/features/locations/hooks/useGlobalLocationScope'
@@ -42,14 +42,16 @@ export function MatchPaymentDialog({ open, onOpenChange, payment }: MatchPayment
   const detailQuery = usePayment(paymentId)
   const outstandingQuery = useOutstandingInvoiceRuns(open, locationId)
   const addMutation = useAddPaymentAllocation()
-  const removeMutation = useRemovePaymentAllocation()
+  const removeMutation = useReversePaymentAllocation()
+  const [reversing, setReversing] = React.useState<string | null>(null)
+  const [reverseReason, setReverseReason] = React.useState('')
 
   const [invoiceRunId, setInvoiceRunId] = React.useState('')
   const [amount, setAmount] = React.useState('')
 
   const detail = detailQuery.data ?? payment
   const allocations = detailQuery.data?.allocations ?? []
-  const allocatedInvoiceIds = new Set(allocations.map(a => a.invoiceRunId))
+  const allocatedInvoiceIds = new Set(allocations.filter(a => !a.reversed).map(a => a.invoiceRunId))
   const unmatchedAmount = parseMoney(detail?.unmatched ?? '0')
   const availableInvoices = (outstandingQuery.data ?? []).filter(
     inv => !allocatedInvoiceIds.has(inv.id),
@@ -88,13 +90,16 @@ export function MatchPaymentDialog({ open, onOpenChange, payment }: MatchPayment
     }
   }
 
-  const handleRemove = async (allocationId: string) => {
-    if (!paymentId) return
+  // RP-35: a link is never deleted: it is reversed with a reason, and stays on the payment.
+  const handleReverse = async (allocationId: string) => {
+    if (!paymentId || reverseReason.trim().length < 5) return
     try {
-      await removeMutation.mutateAsync({ paymentId, allocationId })
-      toastSuccess('Link removed')
+      await removeMutation.mutateAsync({ paymentId, allocationId, reason: reverseReason.trim() })
+      toastSuccess('Link reversed')
+      setReversing(null)
+      setReverseReason('')
     } catch (err) {
-      toastApiError(err instanceof ApiError ? err : new Error('Failed to remove link'))
+      toastApiError(err instanceof ApiError ? err : new Error('Failed to reverse link'))
     }
   }
 
@@ -148,22 +153,57 @@ export function MatchPaymentDialog({ open, onOpenChange, payment }: MatchPayment
                 {allocations.map(row => (
                   <li
                     key={row.id}
-                    className="flex items-center justify-between gap-2 rounded-md border border-border px-3 py-2 text-sm"
+                    className={`rounded-md border border-border px-3 py-2 text-sm ${row.reversed ? 'opacity-70' : ''}`}
+                    data-testid={`payment-allocation-${row.id}`}
                   >
-                    <div className="min-w-0">
-                      <p className="font-medium truncate">{row.period}</p>
-                      <p className="text-xs text-muted-foreground tabular-nums">{row.amount}</p>
+                    <div className="flex items-center justify-between gap-2">
+                      <div className="min-w-0">
+                        <p className="font-medium truncate">{row.period}</p>
+                        <p className="text-xs text-muted-foreground tabular-nums">
+                          {row.reversed ? <s>{row.amount}</s> : row.amount}
+                          {row.reversed ? ` · reversed: ${row.reversalReason ?? ''}` : ''}
+                        </p>
+                      </div>
+                      {!row.reversed ? (
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          size="icon"
+                          disabled={isMutating}
+                          onClick={() => {
+                            setReversing(row.id)
+                            setReverseReason('')
+                          }}
+                          aria-label="Reverse link"
+                        >
+                          <Undo2 className="h-4 w-4" />
+                        </Button>
+                      ) : null}
                     </div>
-                    <Button
-                      type="button"
-                      variant="ghost"
-                      size="icon"
-                      disabled={isMutating}
-                      onClick={() => void handleRemove(row.id)}
-                      aria-label="Remove link"
-                    >
-                      <Trash2 className="h-4 w-4" />
-                    </Button>
+                    {reversing === row.id ? (
+                      <div className="mt-2 space-y-2">
+                        <Input
+                          value={reverseReason}
+                          onChange={e => setReverseReason(e.target.value)}
+                          placeholder="Why is this link reversed? (at least 5 characters)"
+                          aria-label="Reason for reversing"
+                        />
+                        <div className="flex justify-end gap-2">
+                          <Button type="button" size="sm" variant="ghost" onClick={() => setReversing(null)}>
+                            Cancel
+                          </Button>
+                          <Button
+                            type="button"
+                            size="sm"
+                            variant="destructive"
+                            disabled={isMutating || reverseReason.trim().length < 5}
+                            onClick={() => void handleReverse(row.id)}
+                          >
+                            Reverse
+                          </Button>
+                        </div>
+                      </div>
+                    ) : null}
                   </li>
                 ))}
               </ul>

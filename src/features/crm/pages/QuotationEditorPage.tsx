@@ -153,7 +153,8 @@ function newForm(enquiry: Enquiry): QuoteDraftInput {
     proposedStartDate: enquiry.requestedStartDate?.slice(0, 10) ?? null,
     validUntil: in30,
     fundingCategory: 'PRIVATE',
-    hourlyRate: enquiry.quoteHourlyRate ?? null,
+    // RP-35: the enquiry's rate is exact pounds and pence (a string); the form field holds a number.
+    hourlyRate: enquiry.quoteHourlyRate != null ? Number(enquiry.quoteHourlyRate) : null,
     rates: null,
     clientLayout: 'DETAILED',
     manualWeeklyTotal: null,

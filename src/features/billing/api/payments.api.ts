@@ -24,6 +24,12 @@ export type PaymentAllocationRow = {
   period: string
   amount: string
   notes: string | null
+  createdAt?: string
+  /** RP-35: a reversed allocation stays on the payment (who, when, why); only live ones count. */
+  reversed?: boolean
+  reversedAt?: string | null
+  reversedById?: string | null
+  reversalReason?: string | null
 }
 
 export type PaymentDetail = PaymentRow & {
@@ -129,6 +135,10 @@ export async function addPaymentAllocation(
   return res.data
 }
 
-export async function removePaymentAllocation(paymentId: string, allocationId: string): Promise<void> {
-  await apiJson(`/billing/payments/${paymentId}/allocations/${allocationId}`, { method: 'DELETE' })
+/** RP-35: an allocation is never deleted: it is reversed, with a reason (audited). */
+export async function reversePaymentAllocation(paymentId: string, allocationId: string, reason: string): Promise<void> {
+  await apiJson(`/billing/payments/${paymentId}/allocations/${allocationId}/reverse`, {
+    method: 'POST',
+    body: JSON.stringify({ reason }),
+  })
 }

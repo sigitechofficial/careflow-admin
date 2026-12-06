@@ -7,7 +7,7 @@ import {
   fetchPayment,
   fetchPayments,
   fetchPaymentsSummary,
-  removePaymentAllocation,
+  reversePaymentAllocation,
 } from '@/features/billing/api/payments.api'
 import { billingKeys } from '@/features/billing/keys'
 
@@ -68,11 +68,11 @@ export function useAddPaymentAllocation() {
   })
 }
 
-export function useRemovePaymentAllocation() {
+export function useReversePaymentAllocation() {
   const qc = useQueryClient()
   return useMutation({
-    mutationFn: ({ paymentId, allocationId }: { paymentId: string; allocationId: string }) =>
-      removePaymentAllocation(paymentId, allocationId),
+    mutationFn: ({ paymentId, allocationId, reason }: { paymentId: string; allocationId: string; reason: string }) =>
+      reversePaymentAllocation(paymentId, allocationId, reason),
     onSuccess: () => void qc.invalidateQueries({ queryKey: billingKeys.all }),
   })
 }
