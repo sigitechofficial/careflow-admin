@@ -35,6 +35,12 @@ import {
 } from "@/features/crm/hooks/useQuotations";
 import { PAYER_TYPE_LABELS, money } from "@/features/crm/quote-labels";
 import { useServiceUser } from "@/features/service-users/hooks/useServiceUser";
+import {
+  ClientPayerDialog,
+  ClientPaysReasonDialog,
+  FundingTypeMismatchNotice,
+  describeClientPayer,
+} from "@/features/crm/components/quote-editor/QuoteBillingReadiness";
 
 import { formatOrganisationDay } from '@/shared/lib/organisation-display-format.store'
 type ServiceUserDetailContact = NonNullable<
@@ -343,6 +349,8 @@ export default function QuoteServiceUserPage() {
   const [agreementNote, setAgreementNote] = React.useState("");
   const [withPackage, setWithPackage] = React.useState(true);
   const [missingOnly, setMissingOnly] = React.useState(false);
+  const [payerOpen, setPayerOpen] = React.useState(false);
+  const [reasonOpen, setReasonOpen] = React.useState(false);
   const suId = enquiry?.convertedServiceUserId ?? null;
   const preAdmit = useCreateEnquiryPreAdmission(enquiryId);
   const { data: su, isLoading: suLoading } = useServiceUser(
@@ -472,6 +480,52 @@ export default function QuoteServiceUserPage() {
       done: Boolean(prereq("funding")?.done),
       detail: prereq("funding")?.detail ?? "—",
     },
+    // The enquiry says council / NHS / DP funds the care: a matching payer on the quote, or a recorded reason.
+    ...(detail.billingReadiness?.thirdPartyExpected
+      ? [
+          {
+            key: "funding-match",
+            label: "Funding matches the enquiry",
+            done: !detail.billingReadiness.blockers.some(
+              (b) => b.code === "FUNDING_TYPE_MISMATCH",
+            ),
+            detail: detail.billingReadiness.blockers.some(
+              (b) => b.code === "FUNDING_TYPE_MISMATCH",
+            )
+              ? `Enquiry: ${enquiry.fundingTypeName ?? "third-party funded"} · no council, NHS or other funder on the quote`
+              : detail.clientPaysReason
+                ? `Client pays: ${detail.clientPaysReason.reason}`
+                : "Funder on the quote",
+            go:
+              can("crm.manage") && can("service_users.funding.approve")
+                ? { label: "Record why the client pays", onClick: () => setReasonOpen(true) }
+                : undefined,
+          } satisfies Check,
+        ]
+      : []),
+    // Who receives and pays the invoices for the client share: named on the quote, never the referrer.
+    ...(detail.billingReadiness?.clientShare
+      ? [
+          {
+            key: "payer",
+            label: "Who pays",
+            done: !detail.billingReadiness.blockers.some(
+              (b) => b.code === "CLIENT_PAYER_MISSING",
+            ),
+            detail:
+              describeClientPayer(detail.clientPayer) ??
+              "Not recorded — the person or family who pays and their invoice address",
+            go: can("crm.manage")
+              ? {
+                  label: describeClientPayer(detail.clientPayer)
+                    ? "Change payer"
+                    : "Record who pays",
+                  onClick: () => setPayerOpen(true),
+                }
+              : undefined,
+          } satisfies Check,
+        ]
+      : []),
     {
       key: "agreement",
       label: "Signed agreement",
@@ -675,6 +729,8 @@ export default function QuoteServiceUserPage() {
     !accepted && "The quote is not accepted yet",
     needsBranch && "Set the branch",
     !canCreate && "You do not have permission to create service users",
+    // What stops this quote becoming the person's billing (the server refuses the same).
+    ...(accepted ? (detail.billingReadiness?.blockers ?? []).map((b) => b.message) : []),
   ].filter(Boolean) as string[];
 
   const submit = () =>
@@ -691,6 +747,12 @@ export default function QuoteServiceUserPage() {
               "The draft care package was not made",
               r.carePackage.error,
             );
+          // Funding, quoted rates and extras come across with the person; say what still needs a look.
+          if (r.billing?.status === "APPLIED" || r.billing?.status === "ALREADY_APPLIED") {
+            const first = r.billing.summary.fundingNotCarried ?? r.billing.summary.issues[0];
+            if (first)
+              toastWarning("Check the Funding tab", first);
+          }
           navigate({
             to: "/service-users/$serviceUserId/view",
             params: { serviceUserId: r.serviceUserId },
@@ -798,6 +860,23 @@ export default function QuoteServiceUserPage() {
         </Card>
 
         <WhoPays detail={detail} />
+        <FundingTypeMismatchNotice
+          detail={detail}
+          canRecordReason={can("crm.manage") && can("service_users.funding.approve")}
+          onRecordReason={() => setReasonOpen(true)}
+        />
+        <ClientPayerDialog
+          enquiryId={enquiryId}
+          detail={detail}
+          open={payerOpen}
+          onOpenChange={setPayerOpen}
+        />
+        <ClientPaysReasonDialog
+          enquiryId={enquiryId}
+          detail={detail}
+          open={reasonOpen}
+          onOpenChange={setReasonOpen}
+        />
 
         <div className="grid items-start gap-5 lg:grid-cols-3">
           <div className="flex flex-col gap-4 lg:col-span-2">

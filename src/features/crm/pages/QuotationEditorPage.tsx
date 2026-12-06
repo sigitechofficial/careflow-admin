@@ -52,6 +52,7 @@ import { QuoteClientLayoutChoice } from '@/features/crm/components/quote-editor/
 import { VisitSlotsBuilder } from '@/features/crm/components/quote-editor/VisitSlotsBuilder'
 import { WeeklyHoursLimit } from '@/features/crm/components/quote-editor/WeeklyHoursLimit'
 import { CostSummary, FundingAndExtras } from '@/features/crm/components/quote-editor/QuotePricingSections'
+import { QuoteBillingReadinessPanel } from '@/features/crm/components/quote-editor/QuoteBillingReadiness'
 import { ResponsesAndActivityPanel, ReviewAndSendPanel } from '@/features/crm/components/quote-editor/QuoteReviewPanels'
 import type { Enquiry } from '@/features/crm/types/crm.types'
 import type { QuoteDraftInput, QuotePricing, QuoteType, QuoteVersionDetail } from '@/features/crm/types/quotation.types'
@@ -292,6 +293,7 @@ function Stat({ icon: Icon, label, value, sub }: { icon: LucideIcon; label: stri
 function QuoteEditor({ enquiry, detail }: { enquiry: Enquiry; detail: QuoteVersionDetail | null }) {
   const navigate = useNavigate()
   const canManage = useAuthStore(s => s.can)('crm.manage')
+  const canApproveFunding = useAuthStore(s => s.can)('service_users.funding.approve')
   const { options: branches } = useBranchOptions()
   const { data: owners } = useEnquiryOwners()
   const create = useCreateQuotation(enquiry.id)
@@ -657,6 +659,14 @@ function QuoteEditor({ enquiry, detail }: { enquiry: Enquiry; detail: QuoteVersi
                 pricing={pricing}
                 rateLabel={rateLabel}
                 highlight={highlight}
+              />
+            )}
+            {section === 'pricing' && detail && (
+              <QuoteBillingReadinessPanel
+                enquiryId={enquiry.id}
+                detail={detail}
+                canManage={canManage}
+                canRecordReason={canManage && canApproveFunding}
               />
             )}
 

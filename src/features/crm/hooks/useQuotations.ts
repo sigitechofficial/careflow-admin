@@ -3,6 +3,9 @@ import { crmKeys } from '@/features/crm/keys'
 import { serviceUserKeys } from '@/features/service-users/keys'
 import {
   confirmQuoteFunding,
+  setQuoteClientPayer,
+  recordQuoteClientPaysReason,
+  type SetClientPayerInput,
   createServiceUserFromQuote,
   convertQuoteToCarePackage,
   createQuotation,
@@ -139,6 +142,22 @@ export function useConfirmQuoteFunding(enquiryId: string, quotationId: string, v
   return useMutation({
     mutationFn: ({ fundingId, reference }: { fundingId: string; reference?: string }) =>
       confirmQuoteFunding(enquiryId, quotationId, versionId, fundingId, { reference }),
+    onSuccess: invalidate,
+  })
+}
+
+export function useSetQuoteClientPayer(enquiryId: string, quotationId: string, versionId: string) {
+  const invalidate = useInvalidateEnquiry()
+  return useMutation({
+    mutationFn: (body: SetClientPayerInput) => setQuoteClientPayer(enquiryId, quotationId, versionId, body),
+    onSuccess: invalidate,
+  })
+}
+
+export function useRecordQuoteClientPaysReason(enquiryId: string, quotationId: string, versionId: string) {
+  const invalidate = useInvalidateEnquiry()
+  return useMutation({
+    mutationFn: (reason: string) => recordQuoteClientPaysReason(enquiryId, quotationId, versionId, reason),
     onSuccess: invalidate,
   })
 }

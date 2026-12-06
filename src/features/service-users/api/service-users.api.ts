@@ -415,10 +415,13 @@ export async function listEnterpriseFundingTypes(options?: { limit?: number }): 
 export async function listEnterpriseFunders(options?: {
   limit?: number
   isActive?: boolean
+  /** Also return this person's own private payer account (their Funding tab); never listed otherwise. */
+  serviceUserId?: string
 }): Promise<EnterpriseFunderRow[]> {
   const qs = new URLSearchParams()
   qs.set('limit', String(Math.min(options?.limit ?? 200, 500)))
   if (options?.isActive !== undefined) qs.set('isActive', String(options.isActive))
+  if (options?.serviceUserId) qs.set('serviceUserId', options.serviceUserId)
   const res = await apiJson<ApiEnvelope<EnterpriseFunderRow[]>>(`/funders?${qs}`, { method: 'GET' })
   return res.data
 }
@@ -562,6 +565,27 @@ export async function updateServiceUserEnterpriseFunding(
 
 export async function deleteServiceUserEnterpriseFunding(serviceUserId: string, fundingId: string): Promise<void> {
   await apiJson<ApiEnvelope<unknown>>(`/service-users/${serviceUserId}/funding/${fundingId}`, { method: 'DELETE' })
+}
+
+export type FundingSplitLineBody = {
+  fundingId: string
+  /** 0–100 (two decimals); null = no split. */
+  splitPercent: number | null
+  splitPriority?: number
+}
+
+/**
+ * Change several lines' splits in one transaction. Splits must total exactly 100% wherever lines
+ * overlap (RP-21), so a 60/40 → 70/30 change cannot be made one line at a time.
+ */
+export async function updateServiceUserFundingSplits(
+  serviceUserId: string,
+  lines: FundingSplitLineBody[],
+): Promise<void> {
+  await apiJson<ApiEnvelope<unknown>>(`/service-users/${serviceUserId}/funding-splits`, {
+    method: 'PUT',
+    body: JSON.stringify({ lines }),
+  })
 }
 
 export async function setPrimaryServiceUserEnterpriseFunding(

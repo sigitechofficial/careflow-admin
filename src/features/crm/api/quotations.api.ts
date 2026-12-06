@@ -56,6 +56,31 @@ export const recordQuoteResponse = (enquiryId: string, quotationId: string, vers
   data<QuoteVersionDetail>(`${version(enquiryId, quotationId, versionId)}/responses`, post(body))
 
 /** A funder approved its share of an accepted quote; the price is not changed. */
+export type SetClientPayerInput = {
+  name: string
+  relationship: string
+  email?: string | null
+  phone?: string | null
+  addressLine1: string
+  addressLine2?: string | null
+  town?: string | null
+  postcode: string
+}
+
+/** Who pays the client share (invoice contact); allowed on an accepted version until billing is set up. */
+export const setQuoteClientPayer = (enquiryId: string, quotationId: string, versionId: string, body: SetClientPayerInput) =>
+  data<QuoteVersionDetail>(`${version(enquiryId, quotationId, versionId)}/client-payer`, {
+    method: 'PUT',
+    body: JSON.stringify(body),
+  })
+
+/** Why the client pays although the enquiry's funding type is council / NHS / direct payment (funding approvers). */
+export const recordQuoteClientPaysReason = (enquiryId: string, quotationId: string, versionId: string, reason: string) =>
+  data<QuoteVersionDetail>(`${version(enquiryId, quotationId, versionId)}/client-pays-reason`, {
+    method: 'PUT',
+    body: JSON.stringify({ reason }),
+  })
+
 export const confirmQuoteFunding = (
   enquiryId: string,
   quotationId: string,
@@ -71,7 +96,21 @@ export const createServiceUserFromQuote = (
   versionId: string,
   body: { createCarePackage: boolean },
 ) =>
-  data<{ serviceUserId: string; created: boolean; carePackage: { created: boolean; error: string | null } }>(
+  data<{
+    serviceUserId: string;
+    created: boolean;
+    carePackage: { created: boolean; error: string | null };
+    /** RP-19: the quote's payers, rates and extras carried into billing in the same step. */
+    billing?:
+      | { status: "NO_ACCEPTED_QUOTE" }
+      | { status: "OTHER_VERSION_APPLIED"; quotationVersionId: string }
+      | {
+          status: "APPLIED" | "ALREADY_APPLIED";
+          quotationVersionId: string;
+          carryOverId: string;
+          summary: { fundingNotCarried: string | null; issues: string[] };
+        };
+  }>(
     `${version(enquiryId, quotationId, versionId)}/service-user`,
     post(body),
   )
