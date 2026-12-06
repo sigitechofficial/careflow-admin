@@ -60,8 +60,10 @@ export function ConvertEnquiryDialog({
     const rows = (quotations.data?.quotations ?? []).flatMap((q) =>
       q.versions.filter((v) => v.status === 'ACCEPTED').map((v) => ({ q, v })),
     )
-    return quotationVersionId ? rows.find((r) => r.v.id === quotationVersionId) ?? null : rows[0] ?? null
-  }, [quotations.data, quotationVersionId])
+    // RP-06: the enquiry's one accepted quote is the agreement (the server enforces it).
+    const wanted = quotationVersionId ?? enquiry.acceptedQuotationVersionId ?? null
+    return wanted ? rows.find((r) => r.v.id === wanted) ?? null : rows[0] ?? null
+  }, [quotations.data, quotationVersionId, enquiry.acceptedQuotationVersionId])
   const alreadyCommissioned = Boolean(enquiry.commissioning)
   const needsCommissioning = !accepted && !alreadyCommissioned
   const missingBranch = !enquiry.locationId

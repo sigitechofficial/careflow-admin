@@ -142,6 +142,8 @@ export type Enquiry = {
   recordedById: string | null
   recordedByName: string | null
   stageChangedAt: string
+  /** RP-06: the enquiry's one accepted quote version (null until a quote is accepted). */
+  acceptedQuotationVersionId?: string | null
   /** Files that came with the referral email(s), kept in storage (0 when none). */
   attachmentCount?: number
   createdAt: string
