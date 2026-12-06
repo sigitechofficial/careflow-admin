@@ -254,6 +254,8 @@ export type Permission =
   | 'safeguarding.manage'
   | 'crm.read'
   | 'crm.manage'
+  /** Organisation-level: connect, change and remove mailboxes; referral automation for every branch. */
+  | 'crm.mailboxes.manage'
   | 'supervision.read'
   | 'supervision.manage'
   | 'supervision.read_confidential'
