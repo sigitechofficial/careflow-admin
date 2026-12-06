@@ -839,7 +839,7 @@ export default function AddServiceUserPage() {
             fundingTypeId,
             funderId: fundingRates.funderId,
             fundingRouteId: fundingRates.fundingRouteId || null,
-            status: 'ACTIVE',
+            // RP-20: a new funding line starts Pending; it is approved on the Funding tab (maker / checker).
             isPrimary: true,
             startDate: effectiveFrom,
             authorisedWeeklyHours: fundingRates.authorisedWeeklyHours

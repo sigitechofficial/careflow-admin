@@ -536,7 +536,6 @@ export type CreateEnterpriseServiceUserFundingBody = {
   funderId?: string | null
   /** How this line is funded (a funding route under the funder's type). */
   fundingRouteId?: string | null
-  status?: EnterpriseFundingStatus
   fundingReference?: string | null
   approvalReference?: string | null
   packageName?: string | null
@@ -634,6 +633,38 @@ export async function approveServiceUserEnterpriseFunding(
   const res = await apiJson<ApiEnvelope<EnterpriseServiceUserFundingRow> & { approval?: ApprovalOutcome }>(
     `/service-users/${serviceUserId}/funding/${fundingId}/approve`,
     { method: 'PATCH', body: JSON.stringify(body ?? {}) },
+  )
+  return { row: res.data as EnterpriseServiceUserFundingRow, approval: res.approval }
+}
+
+/**
+ * RP-20: a funding line's status changes only through these commands (the API has no "set status").
+ * Reject: Pending / Unknown. Suspend: Approved / Active. Resume: Suspended, through approval (RP-37).
+ */
+export async function rejectServiceUserEnterpriseFunding(serviceUserId: string, fundingId: string, reason: string) {
+  const res = await apiJson<ApiEnvelope<EnterpriseServiceUserFundingRow>>(
+    `/service-users/${serviceUserId}/funding/${fundingId}/reject`,
+    { method: 'PATCH', body: JSON.stringify({ reason }) },
+  )
+  return res.data
+}
+
+export async function suspendServiceUserEnterpriseFunding(serviceUserId: string, fundingId: string, reason: string) {
+  const res = await apiJson<ApiEnvelope<EnterpriseServiceUserFundingRow>>(
+    `/service-users/${serviceUserId}/funding/${fundingId}/suspend`,
+    { method: 'PATCH', body: JSON.stringify({ reason }) },
+  )
+  return res.data
+}
+
+export async function resumeServiceUserEnterpriseFunding(
+  serviceUserId: string,
+  fundingId: string,
+  notes?: string,
+): Promise<{ row: EnterpriseServiceUserFundingRow; approval?: ApprovalOutcome }> {
+  const res = await apiJson<ApiEnvelope<EnterpriseServiceUserFundingRow> & { approval?: ApprovalOutcome }>(
+    `/service-users/${serviceUserId}/funding/${fundingId}/resume`,
+    { method: 'PATCH', body: JSON.stringify({ notes: notes || undefined }) },
   )
   return { row: res.data as EnterpriseServiceUserFundingRow, approval: res.approval }
 }
