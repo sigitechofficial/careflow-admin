@@ -17,7 +17,10 @@ import { cn } from '@/shared/lib/utils'
 export type HomeAccessFieldValues = {
   accessMethod: string
   keySafeLocation: string
+  /** A new code typed by staff ('' = keep the saved one, if any). */
   keySafeNumber: string
+  /** A code is saved and has not been removed (it is never sent to the browser; RP-41). */
+  keySafeStored?: boolean
   accessInstructions: string
 }
 
@@ -25,12 +28,14 @@ type Props = {
   value: HomeAccessFieldValues
   onChange: (patch: Partial<HomeAccessFieldValues>) => void
   disabled?: boolean
+  /** Shown beside the code field when a code is saved (e.g. the masked code with Reveal). */
+  storedCodeSlot?: React.ReactNode
 }
 
-export function HomeAccessFields({ value, onChange, disabled }: Props) {
+export function HomeAccessFields({ value, onChange, disabled, storedCodeSlot }: Props) {
   const method = value.accessMethod.trim()
   const isPrimaryKeySafe = showsKeySafeFields(method)
-  const hasKeySafeData = Boolean(value.keySafeLocation.trim() || value.keySafeNumber.trim())
+  const hasKeySafeData = Boolean(value.keySafeLocation.trim() || value.keySafeNumber.trim() || value.keySafeStored)
   const [backupOn, setBackupOn] = React.useState(hasKeySafeData && !isPrimaryKeySafe)
   const notes = homeAccessNotesCopy(method)
   const showNotes = Boolean(method)
@@ -83,7 +88,7 @@ export function HomeAccessFields({ value, onChange, disabled }: Props) {
             onChange={e => {
               const checked = e.target.checked
               setBackupOn(checked)
-              if (!checked) onChange({ keySafeLocation: '', keySafeNumber: '' })
+              if (!checked) onChange({ keySafeLocation: '', keySafeNumber: '', keySafeStored: false })
             }}
           />
           <span>
@@ -115,13 +120,32 @@ export function HomeAccessFields({ value, onChange, disabled }: Props) {
             <label className="text-sm font-medium">
               {isPrimaryKeySafe ? 'Key safe code' : 'Backup key safe code'}
             </label>
-            <p className="text-xs text-muted-foreground">Only staff who need it for safe access should see this.</p>
+            <p className="text-xs text-muted-foreground">
+              {value.keySafeStored
+                ? 'A code is saved (kept encrypted). Type a new code only to replace it.'
+                : 'Only staff who need it for safe access should see this.'}
+            </p>
             <Input
               value={value.keySafeNumber}
               onChange={e => onChange({ keySafeNumber: e.target.value })}
               disabled={disabled}
-              placeholder="e.g. 4821"
+              placeholder={value.keySafeStored ? '•••• saved — type to replace' : 'e.g. 4821'}
+              autoComplete="off"
             />
+            {value.keySafeStored ? (
+              <div className="flex flex-wrap items-center gap-2 pt-1">
+                {storedCodeSlot}
+                {!disabled ? (
+                  <button
+                    type="button"
+                    className="text-xs text-muted-foreground underline-offset-2 hover:underline"
+                    onClick={() => onChange({ keySafeNumber: '', keySafeStored: false })}
+                  >
+                    Remove saved code
+                  </button>
+                ) : null}
+              </div>
+            ) : null}
           </div>
         </>
       ) : null}

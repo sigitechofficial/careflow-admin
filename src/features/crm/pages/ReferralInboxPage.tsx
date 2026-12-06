@@ -637,6 +637,8 @@ export default function ReferralInboxPage() {
   const [settingsOpen, setSettingsOpen] = React.useState(false)
   const [testOpen, setTestOpen] = React.useState(false)
   const [mailboxesOpen, setMailboxesOpen] = React.useState(false)
+  // Connecting, changing and removing mailboxes is organisation-level (crm.mailboxes.manage).
+  const canManageMailboxes = useAuthStore(s => s.can('crm.mailboxes.manage'))
 
   const mailboxQ = useQuery({ queryKey: keys.mailbox, queryFn: fetchReferralMailbox })
   const settingsQ = useQuery({ queryKey: keys.settings, queryFn: fetchReferralSettings, enabled: !!mailboxQ.data?.mailbox })
@@ -761,7 +763,7 @@ export default function ReferralInboxPage() {
         {mailboxQ.isLoading ? (
           <p className="text-sm text-muted-foreground">Loading…</p>
         ) : st && st.mailboxes.length ? (
-          <ReferralMailboxesBar status={st} canManage={canManage} onManage={() => setMailboxesOpen(true)} />
+          <ReferralMailboxesBar status={st} canManage={canManageMailboxes} onManage={() => setMailboxesOpen(true)} />
         ) : (
           <div className="space-y-2 rounded-lg border border-border bg-card p-4 text-sm">
             <p className="font-medium">No referrals mailbox connected</p>
@@ -770,7 +772,7 @@ export default function ReferralInboxPage() {
               that posts to CareFlow (Brevo). CareFlow reads one label or folder in each, so a mail rule can move referrals there.
             </p>
             {!st?.aiConfigured ? <p className="text-destructive">Claude is not set up on the server yet (AI_API_KEY).</p> : null}
-            {canManage ? (
+            {canManageMailboxes ? (
               <Button type="button" onClick={() => setMailboxesOpen(true)}>
                 Add a mailbox
               </Button>
@@ -882,7 +884,7 @@ export default function ReferralInboxPage() {
       </div>
       {canManage ? <ReferralSettingsDialog open={settingsOpen} onOpenChange={setSettingsOpen} /> : null}
       {mb && canAddTest ? <TestReferralDialog open={testOpen} onOpenChange={setTestOpen} mailboxes={mailboxes} /> : null}
-      <ReferralMailboxesDialog open={mailboxesOpen} onOpenChange={setMailboxesOpen} status={st} />
+      {canManageMailboxes ? <ReferralMailboxesDialog open={mailboxesOpen} onOpenChange={setMailboxesOpen} status={st} /> : null}
     </CrmSectionLayout>
   )
 }

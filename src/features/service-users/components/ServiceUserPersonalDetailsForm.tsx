@@ -313,7 +313,8 @@ function detailToForm(d: ServiceUserDetail, lookups?: ServiceUserLookupsBundle):
     latitude: decStr(d.address?.latitude),
     longitude: decStr(d.address?.longitude),
     accessInstructions: d.address?.accessInstructions ?? '',
-    keySafeNumber: d.address?.keySafeNumber ?? '',
+    // Never sent to the browser (RP-41); edited in Home & access.
+    keySafeNumber: '',
     accessMethod: d.address?.accessMethod ?? '',
     keySafeLocation: d.address?.keySafeLocation ?? '',
     serviceUserNumber: d.serviceUserNumber ?? '',

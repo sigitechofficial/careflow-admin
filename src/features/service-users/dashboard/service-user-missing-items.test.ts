@@ -30,7 +30,8 @@ function complete(): ServiceUserDetail {
       addressLine1: '1 High St',
       postcode: 'SW1A 2DD',
       accessMethod: 'key_safe',
-      keySafeNumber: '1234',
+      hasKeySafeNumber: true,
+      keySafeNumberMasked: '••••',
       keySafeLocation: 'By the back door',
       accessInstructions: 'Ring twice',
     },
@@ -62,7 +63,7 @@ describe('serviceUserMissingItems', () => {
       riskLevel: null,
       keyWorker: null,
       contacts: [],
-      address: { addressLine1: null, postcode: null, accessMethod: null, keySafeNumber: null, keySafeLocation: null, accessInstructions: null },
+      address: { addressLine1: null, postcode: null, accessMethod: null, hasKeySafeNumber: false, keySafeNumberMasked: null, keySafeLocation: null, accessInstructions: null },
     } as unknown as ServiceUserDetail
     const items = serviceUserMissingItems({
       detail: d,
@@ -110,7 +111,7 @@ describe('serviceUserMissingItems', () => {
       ...complete(),
       fundingType: null,
       contacts: [{ id: 'c1', firstName: 'Bob', isPrimary: true, isEmergencyContact: false }],
-      address: { ...complete().address, keySafeNumber: null },
+      address: { ...complete().address, hasKeySafeNumber: false, keySafeNumberMasked: null },
     } as unknown as ServiceUserDetail
     const ids = serviceUserMissingItems({ ...base, detail: d, primaryFunding: null }).map((i) => i.id)
     expect(ids).toEqual(['funding', 'emergency-contact', 'key-safe'])
@@ -140,7 +141,7 @@ describe('serviceUserProfileCompletion', () => {
       riskLevel: null,
       keyWorker: null,
       contacts: [],
-      address: { addressLine1: null, postcode: null, accessMethod: null, keySafeNumber: null, keySafeLocation: null, accessInstructions: null },
+      address: { addressLine1: null, postcode: null, accessMethod: null, hasKeySafeNumber: false, keySafeNumberMasked: null, keySafeLocation: null, accessInstructions: null },
     } as unknown as ServiceUserDetail
     const items = serviceUserMissingItems({
       detail: d,

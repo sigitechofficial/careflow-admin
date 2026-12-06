@@ -110,12 +110,12 @@ export function serviceUserMissingItems(input: {
   }
   if (!has(addr?.accessMethod)) {
     add({ id: 'access-method', group: 'Home & access', title: 'Access method', detail: 'How carers get in is not recorded', linkLabel: 'Add', ...profile('dom', 'How to enter the home') })
-  } else if (showsKeySafeFields(addr?.accessMethod) && (!has(addr?.keySafeNumber) || !has(addr?.keySafeLocation))) {
+  } else if (showsKeySafeFields(addr?.accessMethod) && (!addr?.hasKeySafeNumber || !has(addr?.keySafeLocation))) {
     add({
       id: 'key-safe',
       group: 'Home & access',
       title: 'Key safe details',
-      detail: !has(addr?.keySafeNumber) ? 'Key safe code missing' : 'Key safe location missing',
+      detail: !addr?.hasKeySafeNumber ? 'Key safe code missing' : 'Key safe location missing',
       linkLabel: 'Add',
       ...profile('dom', 'How to enter the home'),
     })

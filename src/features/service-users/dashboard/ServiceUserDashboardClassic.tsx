@@ -686,7 +686,7 @@ export function ServiceUserDashboardClassic({ serviceUserId }: { serviceUserId: 
             ) : (
               <p className="text-sm">{detail.location?.name ?? '—'}</p>
             )}
-            {addr?.keySafeNumber ||
+            {addr?.hasKeySafeNumber ||
             addr?.accessInstructions ||
             addr?.accessMethod ||
             addr?.keySafeLocation ? (
@@ -695,7 +695,7 @@ export function ServiceUserDashboardClassic({ serviceUserId }: { serviceUserId: 
                 {[
                   homeAccessMethodLabel(addr.accessMethod),
                   addr.keySafeLocation && `Key safe: ${addr.keySafeLocation}`,
-                  addr.keySafeNumber && `Code: ${addr.keySafeNumber}`,
+                  addr.hasKeySafeNumber && `Code: ${addr.keySafeNumberMasked ?? '••••'}`,
                   addr.accessInstructions,
                 ]
                   .filter(Boolean)

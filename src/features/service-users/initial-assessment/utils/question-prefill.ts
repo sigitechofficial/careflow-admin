@@ -331,7 +331,7 @@ export function buildPrefillMap(ctx: PrefillContext): Map<string, string> {
     // Home & access (address) is the one access-instructions field; the old DOM Care box is a fallback.
     accessInstruction: detail.address?.accessInstructions?.trim() || domCare?.accessInstruction?.trim() || '',
     // Home & access key-safe code is the master carers see; the legacy DOM Care door code is a fallback.
-    doorCode: detail.address?.keySafeNumber?.trim() || domCare?.doorCode ? '•••• (hidden)' : '',
+    doorCode: detail.address?.hasKeySafeNumber || domCare?.hasDoorCode ? '•••• (hidden)' : '',
     fundingType: mapFundingTypeCode(detail.fundingType?.code),
     nhsNumber: detail.nhsNumber?.trim() ?? '',
     nationalInsuranceNumber: detail.nationalInsuranceNumber?.trim() ?? '',

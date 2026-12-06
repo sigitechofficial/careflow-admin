@@ -60,7 +60,8 @@ function minimalDetail(overrides: Partial<ServiceUserDetail> = {}): ServiceUserD
       latitude: null,
       longitude: null,
       accessInstructions: null,
-      keySafeNumber: null,
+      hasKeySafeNumber: false,
+      keySafeNumberMasked: null,
       accessMethod: null,
       keySafeLocation: null,
     },
@@ -353,7 +354,7 @@ describe('prefill source', () => {
     } as InitialAssessmentQuestion
     const map = buildPrefillMap({
       detail: minimalDetail(),
-      domCare: { doorCode: '1234' } as Parameters<typeof buildPrefillMap>[0]['domCare'],
+      domCare: { hasDoorCode: true, doorCodeMasked: '••••' } as Parameters<typeof buildPrefillMap>[0]['domCare'],
     })
     expect(prefillHintForQuestion(doorCode, map)).toBe('Home & access: •••• (hidden)')
   })

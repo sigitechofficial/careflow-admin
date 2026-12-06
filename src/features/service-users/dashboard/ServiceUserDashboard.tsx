@@ -10,6 +10,7 @@ import { useQuery } from '@tanstack/react-query'
 import { cn, formatDateTime } from '@/shared/lib/utils'
 import { getApiBaseUrl } from '@/shared/lib/api-base'
 import { resolveMediaUrl } from '@/shared/lib/media-url'
+import { KeySafeReveal } from '@/features/service-users/components/KeySafeReveal'
 import type { ServiceUserDolsRow, ServiceUserDetail, ServiceUserListRow } from '@/features/service-users/types'
 import { useServiceUserDetail } from '@/features/service-users/hooks/useServiceUser'
 import { useServiceUserCarePlan } from '@/features/service-users/hooks/useServiceUserCarePlan'
@@ -499,7 +500,8 @@ export function ServiceUserDashboardSimple({ serviceUserId }: { serviceUserId: s
   const addressText = addr
     ? [addr.addressLine1, addr.addressLine2, addr.town, addr.postcode].filter((p) => p?.trim()).join(', ')
     : ''
-  const keySafe = [addr?.keySafeLocation?.trim(), addr?.keySafeNumber?.trim()].filter(Boolean).join(' · ')
+  // The code is masked (RP-41); staff allowed to see it use Reveal below.
+  const keySafe = [addr?.keySafeLocation?.trim(), addr?.keySafeNumberMasked].filter(Boolean).join(' · ')
   const accessMissing = !addr?.accessMethod?.trim() || !addr?.accessInstructions?.trim()
   const hasEmergencyContact = (detail.contacts ?? []).some((c) => c.isEmergencyContact)
   const funderNames = [
@@ -867,6 +869,7 @@ export function ServiceUserDashboardSimple({ serviceUserId }: { serviceUserId: s
               <div className="mt-3">
                 <Row label="Access method" {...valueOrDash(homeAccessMethodLabel(addr?.accessMethod))} />
                 <Row label="Key safe" {...valueOrDash(keySafe)} />
+                <KeySafeReveal serviceUserId={serviceUserId} hasCode={Boolean(addr?.hasKeySafeNumber)} className="mb-1" />
                 <Row label="How to enter" {...valueOrDash(addr?.accessInstructions)} />
               </div>
               <OverviewLink
