@@ -1,8 +1,9 @@
 import * as React from 'react'
 import { Link } from '@tanstack/react-router'
-import { Loader2, Plus, Send, Lock, Calculator, Trash2 } from 'lucide-react'
+import { Loader2, Plus, Mail, Lock, Calculator, Trash2, CheckCircle2 } from 'lucide-react'
 import { cn } from '@/shared/lib/utils'
 import { ApproveInvoiceRunWithExceptionsDialog } from '@/features/billing/components/ApproveInvoiceRunWithExceptionsDialog'
+import { EmailInvoiceRunDialog } from '@/features/billing/components/EmailInvoiceRunDialog'
 import { toastApiError, toastSuccess } from '@/shared/lib/toast'
 import { ContentSectionHeader } from '@/shared/ui/content-section'
 import { Button } from '@/shared/ui/button'
@@ -67,6 +68,7 @@ export function BillingInvoiceRunsPanel() {
   const lockMutation = useLockInvoiceRun()
   const sendMutation = useSendInvoiceRun()
   const deleteAllMutation = useDeleteAllInvoiceRuns()
+  const [emailRun, setEmailRun] = React.useState<{ id: string; period: string } | null>(null)
   const [approveWithExceptions, setApproveWithExceptions] = React.useState<{
     id: string
     period: string
@@ -389,26 +391,32 @@ export function BillingInvoiceRunsPanel() {
                           Lock
                         </Button>
                       ) : null}
+                      {canManage &&
+                      (row.status === 'LOCKED' ||
+                        row.status === 'SENT' ||
+                        row.status === 'PART_PAID' ||
+                        row.status === 'PAID') ? (
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          disabled={isMutating}
+                          leftIcon={<Mail className="h-3.5 w-3.5" />}
+                          onClick={() => setEmailRun({ id: row.id, period: row.period })}
+                          data-testid="invoice-run-email-invoices"
+                        >
+                          {row.status === 'LOCKED' ? 'Email invoices' : 'Resend invoices'}
+                        </Button>
+                      ) : null}
                       {canManage && row.status === 'LOCKED' ? (
                         <Button
                           variant="outline"
                           size="sm"
                           disabled={isMutating}
-                          leftIcon={<Send className="h-3.5 w-3.5" />}
+                          leftIcon={<CheckCircle2 className="h-3.5 w-3.5" />}
                           onClick={() => void sendMutation.mutateAsync(row.id)}
+                          title="Record the run as sent without emailing (e.g. invoices sent outside CareAdmin)"
                         >
-                          Mark sent
-                        </Button>
-                      ) : null}
-                      {canManage && row.status === 'SENT' ? (
-                        <Button
-                          variant="outline"
-                          size="sm"
-                          disabled={isMutating}
-                          leftIcon={<Send className="h-3.5 w-3.5" />}
-                          onClick={() => void sendMutation.mutateAsync(row.id)}
-                        >
-                          Resend
+                          Record as sent
                         </Button>
                       ) : null}
                     </div>
@@ -419,6 +427,15 @@ export function BillingInvoiceRunsPanel() {
           </table>
         </div>
       )}
+
+      <EmailInvoiceRunDialog
+        open={emailRun !== null}
+        onOpenChange={(open) => {
+          if (!open) setEmailRun(null)
+        }}
+        runId={emailRun?.id ?? null}
+        period={emailRun?.period}
+      />
 
       <ApproveInvoiceRunWithExceptionsDialog
         open={approveWithExceptions !== null}

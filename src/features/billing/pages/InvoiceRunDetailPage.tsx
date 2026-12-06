@@ -9,7 +9,7 @@ import {
   FileText,
   Loader2,
   Lock,
-  Send,
+  Mail,
   Sheet,
   Users,
 } from 'lucide-react'
@@ -31,6 +31,7 @@ import { InvoiceServiceUserHistoryDialog } from '@/features/billing/components/I
 import { RecordFunderPaymentDialog } from '@/features/billing/components/RecordFunderPaymentDialog'
 import { SendServiceUserInvoiceEmailDialog } from '@/features/billing/components/SendServiceUserInvoiceEmailDialog'
 import { ApproveInvoiceRunWithExceptionsDialog } from '@/features/billing/components/ApproveInvoiceRunWithExceptionsDialog'
+import { EmailInvoiceRunDialog } from '@/features/billing/components/EmailInvoiceRunDialog'
 import {
   useApproveInvoiceRun,
   useCalculateInvoiceRun,
@@ -65,9 +66,9 @@ function canAllocatePayment(run: InvoiceRunDetail): boolean {
   )
 }
 
+/** Invoices are issued only once the run is locked (RP-26). */
 function canSendServiceUserInvoice(run: InvoiceRunDetail): boolean {
   return (
-    run.status === 'APPROVED' ||
     run.status === 'LOCKED' ||
     run.status === 'SENT' ||
     run.status === 'PART_PAID' ||
@@ -256,6 +257,7 @@ export default function InvoiceRunDetailPage() {
   const lockMutation = useLockInvoiceRun()
   const sendMutation = useSendInvoiceRun()
   const [approveWithExceptionsOpen, setApproveWithExceptionsOpen] = React.useState(false)
+  const [emailRunOpen, setEmailRunOpen] = React.useState(false)
 
   const run = query.data
   const isMutating =
@@ -438,25 +440,32 @@ export default function InvoiceRunDetailPage() {
                       Lock
                     </Button>
                   )}
+                  {(run.status === 'LOCKED' ||
+                    run.status === 'SENT' ||
+                    run.status === 'PART_PAID' ||
+                    run.status === 'PAID') && (
+                    <Button
+                      size="sm"
+                      variant={run.status === 'LOCKED' ? 'default' : 'outline'}
+                      disabled={isMutating}
+                      leftIcon={<Mail className="h-3.5 w-3.5" />}
+                      onClick={() => setEmailRunOpen(true)}
+                      data-testid="invoice-run-email-invoices"
+                    >
+                      {run.status === 'LOCKED' ? 'Email invoices' : 'Resend invoices'}
+                    </Button>
+                  )}
                   {run.status === 'LOCKED' && (
                     <Button
                       size="sm"
-                      disabled={isMutating}
-                      leftIcon={<Send className="h-3.5 w-3.5" />}
-                      onClick={() => void sendMutation.mutateAsync(run.id)}
-                    >
-                      Mark sent
-                    </Button>
-                  )}
-                  {run.status === 'SENT' && (
-                    <Button
                       variant="outline"
-                      size="sm"
                       disabled={isMutating}
-                      leftIcon={<Send className="h-3.5 w-3.5" />}
+                      leftIcon={<CheckCircle2 className="h-3.5 w-3.5" />}
                       onClick={() => void sendMutation.mutateAsync(run.id)}
+                      title="Record the run as sent without emailing (e.g. invoices sent outside CareAdmin)"
+                      data-testid="invoice-run-record-sent"
                     >
-                      Resend
+                      Record as sent
                     </Button>
                   )}
                 </>
@@ -813,6 +822,13 @@ export default function InvoiceRunDetailPage() {
         runId={emailTarget?.runId ?? null}
         serviceUserId={emailTarget?.serviceUserId ?? null}
         serviceUserName={emailTarget?.serviceUserName}
+      />
+
+      <EmailInvoiceRunDialog
+        open={emailRunOpen}
+        onOpenChange={setEmailRunOpen}
+        runId={run.id}
+        period={run.period}
       />
 
       <ApproveInvoiceRunWithExceptionsDialog

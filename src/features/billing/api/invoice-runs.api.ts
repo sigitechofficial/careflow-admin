@@ -1,4 +1,8 @@
 import { apiJson, ApiError, type ApiEnvelope } from '@/shared/api/api-client'
+import type {
+  EmailInvoiceRunResult,
+  InvoiceRunEmailRecipients,
+} from '@/features/billing/types/invoice-run-email.types'
 import { getApiBaseUrl } from '@/shared/lib/api-base'
 import { useAuthStore } from '@/features/auth/store'
 import type { ExportStatus, InvoiceRunStatus } from '@/features/billing/types/billing.types'
@@ -276,6 +280,29 @@ export async function lockInvoiceRun(id: string): Promise<void> {
   await apiJson(`/billing/invoice-runs/${id}/lock`, { method: 'POST' })
 }
 
+export async function fetchInvoiceRunEmailRecipients(runId: string): Promise<InvoiceRunEmailRecipients> {
+  const res = await apiJson<ApiEnvelope<InvoiceRunEmailRecipients>>(
+    `/billing/invoice-runs/${runId}/email-recipients`,
+  )
+  return res.data!
+}
+
+/** Email (or resend) the run's invoices to all, or the listed, recipients. Each email is audited. */
+export async function emailInvoiceRun(
+  runId: string,
+  body: {
+    recipients?: Array<{ serviceUserId: string; funderId?: string }>
+    markSent?: boolean
+  },
+): Promise<EmailInvoiceRunResult> {
+  const res = await apiJson<ApiEnvelope<EmailInvoiceRunResult>>(
+    `/billing/invoice-runs/${runId}/email-invoices`,
+    { method: 'POST', body: JSON.stringify(body) },
+  )
+  return res.data!
+}
+
+/** Records a Locked run as sent (status only; emails nothing). */
 export async function sendInvoiceRun(id: string): Promise<void> {
   await apiJson(`/billing/invoice-runs/${id}/send`, { method: 'POST' })
 }

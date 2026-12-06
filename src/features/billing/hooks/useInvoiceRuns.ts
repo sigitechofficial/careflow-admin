@@ -10,6 +10,8 @@ import {
   fetchServiceUserInvoices,
   fetchServiceUserInvoicesOverview,
   lockInvoiceRun,
+  emailInvoiceRun,
+  fetchInvoiceRunEmailRecipients,
   sendInvoiceRun,
   emailInvoiceToServiceUser,
 } from '@/features/billing/api/invoice-runs.api'
@@ -103,6 +105,28 @@ export function useSendInvoiceRun() {
   const qc = useQueryClient()
   return useMutation({
     mutationFn: sendInvoiceRun,
+    onSuccess: () => void qc.invalidateQueries({ queryKey: billingKeys.all }),
+  })
+}
+
+/** RP-26: the run's bill-to recipients, loaded while the email dialog is open. */
+export function useInvoiceRunEmailRecipients(runId: string | null, enabled: boolean) {
+  return useQuery({
+    queryKey: billingKeys.invoiceRunEmailRecipients(runId ?? ''),
+    queryFn: () => fetchInvoiceRunEmailRecipients(runId!),
+    enabled: Boolean(runId) && enabled,
+    staleTime: 0,
+  })
+}
+
+export function useEmailInvoiceRun() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: (args: {
+      runId: string
+      recipients?: Array<{ serviceUserId: string; funderId?: string }>
+      markSent?: boolean
+    }) => emailInvoiceRun(args.runId, { recipients: args.recipients, markSent: args.markSent }),
     onSuccess: () => void qc.invalidateQueries({ queryKey: billingKeys.all }),
   })
 }

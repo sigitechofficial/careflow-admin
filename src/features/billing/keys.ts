@@ -1,5 +1,7 @@
 export const billingKeys = {
   all: ['billing'] as const,
+  invoiceRunEmailRecipients: (runId: string) =>
+    [...billingKeys.all, 'invoice-run-email-recipients', runId] as const,
   payCards: (filters?: { search?: string; status?: string; locationId?: string }) =>
     [...billingKeys.all, 'pay-cards', filters ?? {}] as const,
   payCard: (id: string) => [...billingKeys.all, 'pay-card', id] as const,
