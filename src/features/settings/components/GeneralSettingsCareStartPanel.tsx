@@ -27,7 +27,8 @@ export function GeneralSettingsCareStartPanel() {
   const policy = useCareStartPolicy()
   const save = useUpdateCareStartPolicy()
   const can = useAuthStore((s) => s.can)
-  const editable = can('settings.general.update') && isCompanyScoped()
+  // Same permissions as the other General settings.
+  const editable = (can('settings.general.update') || can('lookups.manage')) && isCompanyScoped()
   const [draft, setDraft] = React.useState<CareStartPolicy | null>(null)
   React.useEffect(() => {
     if (policy.data) setDraft(policy.data)
