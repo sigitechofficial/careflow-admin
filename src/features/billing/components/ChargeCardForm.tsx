@@ -11,6 +11,7 @@ import {
   Users,
 } from 'lucide-react'
 import { ApiError } from '@/shared/api/api-client'
+import { toastSuccess } from '@/shared/lib/toast'
 import { Button } from '@/shared/ui/button'
 import { Input } from '@/shared/ui/input'
 import { Combobox } from '@/shared/ui/combobox'
@@ -100,6 +101,9 @@ function keyTargetLabel(level: ChargeCardInput['assignmentLevel']): string {
 /** Full-page create / edit form for a charge card. Remount (via `key`) to load a different card. */
 export function ChargeCardForm({ card, onSaved, onCancel, formId }: ChargeCardFormProps) {
   const isEdit = !!card
+  // RP-07: on a card that is in use (not a draft), new rates are a new version from a date, approved by someone else.
+  const [ratesEffectiveFrom, setRatesEffectiveFrom] = React.useState(new Date().toISOString().slice(0, 10))
+  const [rateChangeNote, setRateChangeNote] = React.useState('')
   const createMutation = useCreateChargeCard()
   const updateMutation = useUpdateChargeCard()
   const lookupsQuery = useEmployeeLookups()
@@ -208,12 +212,19 @@ export function ChargeCardForm({ card, onSaved, onCancel, formId }: ChargeCardFo
       effectiveTo: form.effectiveTo?.trim() || null,
       notes: form.notes?.trim() || undefined,
       rules: serializeChargeCardRulesForApi(form.rules ?? []),
+      ...(isEdit && card?.status !== 'DRAFT'
+        ? { ratesEffectiveFrom: ratesEffectiveFrom || undefined, rateChangeNote: rateChangeNote.trim() || undefined }
+        : {}),
     }
     try {
       const saved =
         isEdit && card
           ? await updateMutation.mutateAsync({ id: card.id, body: payload })
           : await createMutation.mutateAsync(payload)
+      const rateApproval = (saved as { rateApproval?: { outcome: 'APPLIED' | 'PENDING' } | null }).rateApproval
+      if (rateApproval?.outcome === 'PENDING') {
+        toastSuccess('Saved. The new rates are waiting for approval by someone else and take effect only once approved.')
+      }
       onSaved(saved)
     } catch (err) {
       setError(err instanceof ApiError ? err.message : 'Could not save charge card.')
@@ -407,6 +418,23 @@ export function ChargeCardForm({ card, onSaved, onCancel, formId }: ChargeCardFo
         title="Charge rates"
         description="Add at least one rate. Every visit rule needs an amount and From / Until times."
       >
+        {isEdit && card?.status !== 'DRAFT' ? (
+          <div className="mb-4 grid gap-3 rounded-md border border-amber-300/70 bg-amber-50/50 p-3 text-sm dark:bg-amber-950/25 sm:grid-cols-2" data-testid="charge-card-rate-version">
+            <p className="sm:col-span-2 text-muted-foreground">
+              These rates may already have priced visits or invoices, so they are never changed in place. Changing them makes a new
+              version that takes effect from the date below once someone else approves it (Finance › Approvals). Visits before that
+              date keep the current rates.
+            </p>
+            <label className="block">
+              <span className="mb-1 block text-xs font-medium text-muted-foreground">New rates take effect from</span>
+              <DateInput value={ratesEffectiveFrom} onChange={(e) => setRatesEffectiveFrom(e.target.value)} disabled={saving} />
+            </label>
+            <label className="block">
+              <span className="mb-1 block text-xs font-medium text-muted-foreground">Why the rates change</span>
+              <Input value={rateChangeNote} onChange={(e) => setRateChangeNote(e.target.value)} disabled={saving} placeholder="e.g. Annual uplift agreed with the client" />
+            </label>
+          </div>
+        ) : null}
         <BillingCardRulesEditor
           key={editorKey}
           mode="charge"

@@ -19,6 +19,8 @@ import {
   ShieldCheck,
   XCircle,
 } from 'lucide-react'
+import { useApprovals } from '@/features/approvals/useApprovals'
+import { ApprovalStatusPanel } from '@/features/approvals/ApprovalStatusPanel'
 import { Button } from '@/shared/ui/button'
 import { Input } from '@/shared/ui/input'
 import { Textarea } from '@/shared/ui/form-field'
@@ -399,9 +401,9 @@ function ClientPreview({ enquiryId, detail }: { enquiryId: string; detail: Quote
 function nextStep(detail: QuoteVersionDetail): { icon: typeof Mail; title: string; text: string; tone: 'primary' | 'waiting' | 'done' | 'closed' } {
   switch (detail.status) {
     case 'DRAFT':
-      return { icon: ShieldCheck, title: 'Approve this quote', text: 'Approving checks the price, locks this version and makes the PDF. You can then send it.', tone: 'primary' }
+      return { icon: ShieldCheck, title: 'Submit this quote for approval', text: 'Submitting checks the price and locks this version. Someone other than the people who drafted or submitted it approves it; then it can be sent.', tone: 'primary' }
     case 'PENDING_APPROVAL':
-      return { icon: Hourglass, title: 'Waiting for approval', text: 'Approve it, or send it back to draft to make changes.', tone: 'waiting' }
+      return { icon: Hourglass, title: 'Waiting for approval', text: 'Someone other than the people who drafted or submitted it approves it, or sends it back to draft with a reason.', tone: 'waiting' }
     case 'APPROVED':
       return { icon: Send, title: 'Send to the client', text: 'Email it from CareFlow or record that it was sent another way.', tone: 'primary' }
     case 'SENT':
@@ -430,7 +432,11 @@ const TONE_CLASS = {
 }
 
 export function ReviewAndSendPanel({ enquiryId, detail, onOpenVersion, onRecordResponse }: Props & { onRecordResponse?: () => void }) {
-  const canManage = useAuthStore(s => s.can)('crm.manage')
+  const can = useAuthStore(s => s.can)
+  const canManage = can('crm.manage') || can('crm.quotes.approve')
+  // RP-07 / RP-37: the quote's approval requests (who asked, who may decide, earlier decisions).
+  const quoteApprovals = useApprovals({ kind: 'QUOTE', subjectId: detail.id, status: 'ALL' }, canManage)
+  const pendingApproval = quoteApprovals.data?.find((r) => r.status === 'PENDING') ?? null
   const action = useQuoteAction(enquiryId, detail.quotationId, detail.id)
   const pdf = useDownloadQuotePdf(enquiryId, detail.quotationId, detail.id)
   const [note, setNote] = React.useState('')
@@ -440,7 +446,13 @@ export function ReviewAndSendPanel({ enquiryId, detail, onOpenVersion, onRecordR
       { action: a, note: note.trim() || undefined },
       {
         onSuccess: d => {
-          toastSuccess(done)
+          toastSuccess(
+            (a === 'approve' || a === 'submit') && d.status === 'PENDING_APPROVAL'
+              ? 'Waiting for approval by someone other than the people who drafted or submitted this quote'
+              : a === 'submit' && d.status === 'APPROVED'
+                ? 'Approved (no second approver needed under the approval policy)'
+                : done,
+          )
           setNote('')
           if (a === 'revise') onOpenVersion(d.id)
         },
@@ -487,6 +499,9 @@ export function ReviewAndSendPanel({ enquiryId, detail, onOpenVersion, onRecordR
         </div>
       )}
 
+      {quoteApprovals.data?.length ? (
+        <ApprovalStatusPanel pending={s === 'PENDING_APPROVAL' ? pendingApproval : null} history={quoteApprovals.data} />
+      ) : null}
       <div className={`flex flex-col gap-4 rounded-xl border p-5 ${TONE_CLASS[step.tone]}`} data-testid="quote-next-step">
         <div className="flex items-start gap-3">
           <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-background shadow-sm">
@@ -507,14 +522,17 @@ export function ReviewAndSendPanel({ enquiryId, detail, onOpenVersion, onRecordR
         {canManage && (
           <div className="flex flex-wrap items-center justify-between gap-3 text-foreground">
             <div className="flex flex-wrap gap-2">
-              {(s === 'DRAFT' || s === 'PENDING_APPROVAL') && (
-                <Button disabled={busy} onClick={() => run('approve', 'Quotation approved')}>
+              {s === 'DRAFT' && (
+                <Button disabled={busy} onClick={() => run('submit', 'Submitted for approval')}>
                   <ShieldCheck className="mr-1.5 h-4 w-4" aria-hidden />
+                  Submit for approval
+                </Button>
+              )}
+              {s === 'DRAFT' && can('crm.quotes.approve') && (
+                <Button variant="outline" disabled={busy} onClick={() => run('approve', 'Quotation approved')}>
                   Approve
                 </Button>
               )}
-              {s === 'DRAFT' && <Button variant="outline" disabled={busy} onClick={() => run('submit', 'Submitted for approval')}>Submit for approval</Button>}
-              {s === 'PENDING_APPROVAL' && <Button variant="outline" disabled={busy} onClick={() => run('reject-approval', 'Returned to draft')}>Return to draft</Button>}
               {SENDABLE.includes(s) && (
                 <Button variant={s === 'APPROVED' ? 'default' : 'outline'} onClick={() => setSending(v => !v)}>
                   <Send className="mr-1.5 h-4 w-4" aria-hidden />

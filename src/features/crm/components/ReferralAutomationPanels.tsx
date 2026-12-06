@@ -410,6 +410,8 @@ export function ReferralSettingsDialog({ open, onOpenChange }: { open: boolean; 
   const [copies, setCopies] = React.useState('')
   const [trusted, setTrusted] = React.useState('')
   const [blocked, setBlocked] = React.useState('')
+  // RP-07: changed standard rates are a new version from this day (approved by someone else).
+  const [ratesEffectiveFrom, setRatesEffectiveFrom] = React.useState(new Date().toISOString().slice(0, 10))
   React.useEffect(() => {
     if (q.data && open) {
       // Every covered branch gets a rates row (empty until filled in), plus the all-branches row first.
@@ -462,7 +464,7 @@ export function ReferralSettingsDialog({ open, onOpenChange }: { open: boolean; 
           .split(/[,;\s]+/)
           .map(x => x.trim())
           .filter(Boolean),
-        standardRates: s.standardRates.map(r => ({ locationId: r.locationId, hourlyRate: r.hourlyRate, rates: r.rates, notes: r.notes ?? null })),
+        standardRates: s.standardRates.map(r => ({ locationId: r.locationId, hourlyRate: r.hourlyRate, rates: r.rates, notes: r.notes ?? null, effectiveFrom: ratesEffectiveFrom || null })),
         coverage: s.coverage.map(c => ({
           locationId: c.locationId,
           localAuthorities: c.localAuthorities.filter(Boolean),
@@ -726,6 +728,33 @@ export function ReferralSettingsDialog({ open, onOpenChange }: { open: boolean; 
                 <p className="text-xs text-muted-foreground">
                   Rates are per carer. Leave a branch empty to use the all-branches row. Automatic quotations are priced with these rates.
                 </p>
+                <div className="rounded-md border border-amber-300/70 bg-amber-50/50 p-3 text-sm dark:bg-amber-950/25" data-testid="standard-rates-versioning">
+                  <p className="text-muted-foreground">
+                    A change to these rates is a new version: it takes effect from the date below once someone else approves it in
+                    Finance › Approvals. The rates in force stay until then.
+                  </p>
+                  <label className="mt-2 block max-w-xs">
+                    <span className="mb-1 block text-xs font-medium text-muted-foreground">Changed rates take effect from</span>
+                    <input
+                      type="date"
+                      className="h-9 w-full rounded-md border border-input bg-background px-3 text-sm"
+                      value={ratesEffectiveFrom}
+                      onChange={e => setRatesEffectiveFrom(e.target.value)}
+                      disabled={disabled}
+                      aria-label="Changed rates take effect from"
+                    />
+                  </label>
+                  {q.data?.standardRateChanges?.length ? (
+                    <ul className="mt-2 space-y-1 text-xs" data-testid="standard-rate-changes">
+                      {q.data.standardRateChanges.map(c => (
+                        <li key={c.id}>
+                          {c.branchName}: £{c.hourlyRate.toFixed(2)} an hour from {c.effectiveFrom} (version {c.version}) —{' '}
+                          {c.status === 'WAITING_FOR_APPROVAL' ? 'waiting for approval' : 'approved, starts then'}
+                        </li>
+                      ))}
+                    </ul>
+                  ) : null}
+                </div>
               </TabsContent>
 
               <TabsContent value="areas" className="space-y-3">
