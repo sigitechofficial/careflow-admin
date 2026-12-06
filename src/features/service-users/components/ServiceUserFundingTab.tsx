@@ -6,6 +6,7 @@ import type {
   EnterpriseFunderRow,
   EnterpriseServiceUserFundingRow,
 } from '@/features/service-users/types'
+import type { FundingSplitLineBody } from '@/features/service-users/api/service-users.api'
 import {
   DEFAULT_PAYMENT_TERMS,
   PAYMENT_TERMS_OPTIONS,
@@ -18,6 +19,7 @@ import {
   usePatchServiceUserFundingRefs,
   useSetPrimaryServiceUserEnterpriseFunding,
   useUpdateServiceUserEnterpriseFunding,
+  useUpdateServiceUserFundingSplits,
 } from '@/features/service-users/hooks/useServiceUserMutations'
 import {
   useEnterpriseFunders,
@@ -700,6 +702,7 @@ export function ServiceUserFundingTab({
   const createMutation = useCreateServiceUserEnterpriseFunding(serviceUserId)
   const updateMutation = useUpdateServiceUserEnterpriseFunding(serviceUserId)
   const deleteMutation = useDeleteServiceUserEnterpriseFunding(serviceUserId)
+  const splitsMutation = useUpdateServiceUserFundingSplits(serviceUserId)
   const patchRefsMutation = usePatchServiceUserFundingRefs(serviceUserId)
   const setPrimaryMutation = useSetPrimaryServiceUserEnterpriseFunding(serviceUserId)
   const approveMutation = useApproveServiceUserEnterpriseFunding(serviceUserId)
@@ -920,21 +923,31 @@ export function ServiceUserFundingTab({
       }
 
       try {
+        // Splits must total exactly 100% wherever lines overlap (RP-21), so the lines are saved without
+        // their final split first and every split is then set in one transaction.
         if (!editingId) {
           const basePriority = nextSplitPriority(rows)
+          const splitLines: FundingSplitLineBody[] = []
           let shareIndex = 0
           for (const share of form.mixedShares) {
-            await createMutation.mutateAsync(
-              mixedShareToBody(
+            const created = await createMutation.mutateAsync({
+              ...mixedShareToBody(
                 form,
                 share,
                 basePriority + shareIndex,
                 form.isPrimary ? shareIndex === 0 : false,
                 fundingTypeIdForFunder(share.funderId, funders),
               ),
-            )
+              splitPercent: null,
+            })
+            splitLines.push({
+              fundingId: created.id,
+              splitPercent: parseSplitPercentValue(share.splitPercent),
+              splitPriority: basePriority + shareIndex,
+            })
             shareIndex += 1
           }
+          await splitsMutation.mutateAsync(splitLines)
           toastSuccess(
             'Mixed funding created',
             `${form.mixedShares.length} funder lines saved with invoice splits.`,
@@ -946,6 +959,10 @@ export function ServiceUserFundingTab({
               .filter((r) => r.funderId)
               .map((r) => [r.funderId as string, r] as const),
           )
+          // 1. Existing shares take their other changes but keep today's split; 2. new shares join at 0%
+          // (the old split still totals 100%); 3. every split — 0% for lines being removed — in one call;
+          // 4. the removed lines go.
+          const splitLines: FundingSplitLineBody[] = []
           let shareIndex = 0
           for (const share of form.mixedShares) {
             const existing = byFunder.get(share.funderId)
@@ -960,14 +977,33 @@ export function ServiceUserFundingTab({
                 existing?.fundingTypeId,
               ),
             )
+            let fundingId: string
             if (existing) {
-              await updateMutation.mutateAsync({ fundingId: existing.id, body })
+              await updateMutation.mutateAsync({
+                fundingId: existing.id,
+                body: {
+                  ...body,
+                  splitPercent:
+                    existing.splitPercent != null ? Number(existing.splitPercent) : null,
+                },
+              })
               byFunder.delete(share.funderId)
+              fundingId = existing.id
             } else {
-              await createMutation.mutateAsync(body)
+              const created = await createMutation.mutateAsync({ ...body, splitPercent: 0 })
+              fundingId = created.id
             }
+            splitLines.push({
+              fundingId,
+              splitPercent: parseSplitPercentValue(share.splitPercent),
+              splitPriority: shareIndex + 1,
+            })
             shareIndex += 1
           }
+          for (const leftover of byFunder.values()) {
+            splitLines.push({ fundingId: leftover.id, splitPercent: 0 })
+          }
+          await splitsMutation.mutateAsync(splitLines)
           for (const leftover of byFunder.values()) {
             if (canDelete) {
               await deleteMutation.mutateAsync(leftover.id)

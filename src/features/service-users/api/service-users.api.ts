@@ -562,6 +562,27 @@ export async function deleteServiceUserEnterpriseFunding(serviceUserId: string, 
   await apiJson<ApiEnvelope<unknown>>(`/service-users/${serviceUserId}/funding/${fundingId}`, { method: 'DELETE' })
 }
 
+export type FundingSplitLineBody = {
+  fundingId: string
+  /** 0–100 (two decimals); null = no split. */
+  splitPercent: number | null
+  splitPriority?: number
+}
+
+/**
+ * Change several lines' splits in one transaction. Splits must total exactly 100% wherever lines
+ * overlap (RP-21), so a 60/40 → 70/30 change cannot be made one line at a time.
+ */
+export async function updateServiceUserFundingSplits(
+  serviceUserId: string,
+  lines: FundingSplitLineBody[],
+): Promise<void> {
+  await apiJson<ApiEnvelope<unknown>>(`/service-users/${serviceUserId}/funding-splits`, {
+    method: 'PUT',
+    body: JSON.stringify({ lines }),
+  })
+}
+
 export async function setPrimaryServiceUserEnterpriseFunding(
   serviceUserId: string,
   fundingId: string,

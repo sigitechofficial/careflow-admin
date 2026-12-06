@@ -21,6 +21,8 @@ import {
   deleteServiceUserContact,
   deleteServiceUserDolsRecord,
   deleteServiceUserEnterpriseFunding,
+  updateServiceUserFundingSplits,
+  type FundingSplitLineBody,
   deleteServiceUserInventoryItem,
   deleteServiceUserLiveInContract,
   deleteServiceUserLiveInProfile,
@@ -547,6 +549,19 @@ export function useDeleteServiceUserEnterpriseFunding(serviceUserId: string) {
   const qc = useQueryClient()
   return useMutation({
     mutationFn: (fundingId: string) => deleteServiceUserEnterpriseFunding(serviceUserId, fundingId),
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: serviceUserKeys.funding(serviceUserId) })
+      invalidateDetail(qc, serviceUserId)
+      invalidateBillingAfterFundingChange(qc)
+    },
+  })
+}
+
+/** Several lines' split percentages in one transaction (RP-21: overlapping splits total exactly 100%). */
+export function useUpdateServiceUserFundingSplits(serviceUserId: string) {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: (lines: FundingSplitLineBody[]) => updateServiceUserFundingSplits(serviceUserId, lines),
     onSuccess: () => {
       void qc.invalidateQueries({ queryKey: serviceUserKeys.funding(serviceUserId) })
       invalidateDetail(qc, serviceUserId)
