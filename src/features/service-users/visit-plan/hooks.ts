@@ -178,17 +178,21 @@ export function useServiceUserVisitPlanMutations(serviceUserId: string) {
       reactivationReason,
       cancelEndedPlanJobs,
       overrideReason,
+      quotedHoursOverrideReason,
     }: {
       planId: string
       reactivationReason?: string
       cancelEndedPlanJobs?: boolean
       /** RP-12: manager override of unmet care-start checks (recorded and audited). */
       overrideReason?: string
+      /** RP-14: manager reason for activating above the accepted quote's weekly hours (audited). */
+      quotedHoursOverrideReason?: string
     }) =>
       activateServiceUserVisitPlan(serviceUserId, planId, {
         reactivationReason,
         cancelEndedPlanJobs,
         ...(overrideReason ? { overrideReason } : {}),
+        ...(quotedHoursOverrideReason ? { quotedHoursOverrideReason } : {}),
       }),
     onSuccess: invalidate,
   })

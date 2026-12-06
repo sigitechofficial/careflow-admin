@@ -134,6 +134,11 @@ import { DateInput } from '@/shared/ui/date-time-input'
 import { formatOrganisationDay } from '@/shared/lib/organisation-display-format.store'
 import { CareStartBlockedDialog } from '@/features/service-users/care-start/CareStartBlockedDialog'
 import { careStartRefusal, type CareStartRefusal } from '@/features/service-users/care-start/care-start.types'
+import {
+  QuotedHoursExceededDialog,
+  quotedHoursRefusal as quotedHoursRefusal_,
+  type QuotedHoursRefusal,
+} from '@/features/service-users/visit-plan/QuotedHoursExceededDialog'
 function VisitPlanCarePackageInfoIcon() {
   return (
     <TooltipProvider delayDuration={200}>
@@ -311,6 +316,11 @@ export function ServiceUserVisitPlanTab({ serviceUserId, planId, onSelectPlan, o
   const [careStartRefusalState, setCareStartRefusal] = React.useState<{
     refusal: CareStartRefusal
     options: { cancelEndedPlanJobs: boolean; reactivationReason?: string; respectWorkingPatternOnSync: boolean }
+  } | null>(null)
+  // RP-14: activation above the accepted quote's weekly hours, and the options to retry with a reason.
+  const [quotedHoursRefusal, setQuotedHoursRefusal] = React.useState<{
+    refusal: QuotedHoursRefusal
+    options: { cancelEndedPlanJobs: boolean; reactivationReason?: string; respectWorkingPatternOnSync: boolean; overrideReason?: string }
   } | null>(null)
   const [generatePreviewMode, setGeneratePreviewMode] =
     React.useState<VisitPlanScheduleGenerateMode>('generate')
@@ -745,19 +755,22 @@ export function ServiceUserVisitPlanTab({ serviceUserId, planId, onSelectPlan, o
     reactivationReason?: string
     respectWorkingPatternOnSync: boolean
     overrideReason?: string
+    quotedHoursOverrideReason?: string
   }) => {
     if (!workingPlan?.id) return
     const saveReason = resolveSaveReason(workingPlan.status)
     if (!saveReason) return
     try {
-      if (!options.overrideReason) await persistWorkingPlan(saveReason, undefined, options.respectWorkingPatternOnSync)
+      if (!options.overrideReason && !options.quotedHoursOverrideReason) await persistWorkingPlan(saveReason, undefined, options.respectWorkingPatternOnSync)
       const result = await activate.mutateAsync({
         planId: workingPlan.id,
         reactivationReason: options.reactivationReason,
         cancelEndedPlanJobs: options.cancelEndedPlanJobs,
         overrideReason: options.overrideReason,
+        quotedHoursOverrideReason: options.quotedHoursOverrideReason,
       })
       setCareStartRefusal(null)
+      setQuotedHoursRefusal(null)
       setActivateDialogOpen(false)
       setAmendmentReason('')
       const cancelled = result.scheduleImpact?.jobsCancelled ?? 0
@@ -780,6 +793,13 @@ export function ServiceUserVisitPlanTab({ serviceUserId, planId, onSelectPlan, o
       if (refused) {
         setActivateDialogOpen(false)
         setCareStartRefusal({ refusal: refused, options })
+        return
+      }
+      const overQuote = quotedHoursRefusal_(e)
+      if (overQuote) {
+        setActivateDialogOpen(false)
+        setCareStartRefusal(null)
+        setQuotedHoursRefusal({ refusal: overQuote, options })
         return
       }
       toastApiError(e, 'Could not activate visit plan')
@@ -1908,6 +1928,15 @@ export function ServiceUserVisitPlanTab({ serviceUserId, planId, onSelectPlan, o
           careStartRefusalState && void handleConfirmActivate({ ...careStartRefusalState.options, overrideReason: reason })
         }
         onClose={() => setCareStartRefusal(null)}
+      />
+
+      <QuotedHoursExceededDialog
+        refusal={quotedHoursRefusal?.refusal ?? null}
+        pending={activate.isPending}
+        onOverride={reason =>
+          quotedHoursRefusal && void handleConfirmActivate({ ...quotedHoursRefusal.options, quotedHoursOverrideReason: reason })
+        }
+        onClose={() => setQuotedHoursRefusal(null)}
       />
 
       <VisitPlanGeneratePreviewDialog

@@ -476,7 +476,7 @@ export async function clearServiceUserVisitPlansAndRota(
 export async function activateServiceUserVisitPlan(
   serviceUserId: string,
   planId: string,
-  body?: { reactivationReason?: string; cancelEndedPlanJobs?: boolean; overrideReason?: string },
+  body?: { reactivationReason?: string; cancelEndedPlanJobs?: boolean; overrideReason?: string; quotedHoursOverrideReason?: string },
 ) {
   const res = await apiJson<
     ApiEnvelope<ServiceUserVisitPlan> & { meta?: { scheduleImpact?: ScheduleImpactSummary } }
