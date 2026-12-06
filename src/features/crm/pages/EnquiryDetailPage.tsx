@@ -35,6 +35,7 @@ import {
   useMoveEnquiry,
 } from '@/features/crm/hooks/useCrm'
 import { ConvertEnquiryDialog } from '@/features/crm/components/ConvertEnquiryDialog'
+import { ReopenEnquiryDialog, RequestConversionDialog } from '@/features/crm/components/EnquiryStageDialogs'
 import {
   ENQUIRY_TYPE_LABELS,
   LOST_REASON_LABELS,
@@ -494,6 +495,11 @@ function ActionsCard({ enquiry }: { enquiry: Enquiry }) {
   const move = useMoveEnquiry(enquiry.id)
   const navigate = useNavigate()
   const canCreateServiceUser = useAuthStore(s => s.can)('service_users.create')
+  const canReopen = useAuthStore(s => s.can)('crm.enquiries.reopen')
+  const [reopening, setReopening] = React.useState(false)
+  const [requesting, setRequesting] = React.useState(false)
+  // RP-05: Won is terminal (converted); a lost enquiry moves again only when a manager reopens it.
+  const decided = enquiry.stage === 'WON' || enquiry.stage === 'LOST'
   const [nextStage, setNextStage] = React.useState<EnquiryStage | ''>('')
   const [losing, setLosing] = React.useState(false)
   const [winning, setWinning] = React.useState(false)
@@ -510,7 +516,7 @@ function ActionsCard({ enquiry }: { enquiry: Enquiry }) {
           toastSuccess(`Moved to ${STAGE_LABELS[stage]}`)
           onDone?.()
         },
-        onError: e => toastApiError(e, 'Could not move enquiry'),
+        onError: e => toastApiError(e, 'Move refused'),
       },
     )
 
@@ -539,7 +545,22 @@ function ActionsCard({ enquiry }: { enquiry: Enquiry }) {
         <CardTitle className="text-base">Actions</CardTitle>
       </CardHeader>
       <CardContent className="flex flex-col gap-4">
-        <div className="flex flex-col gap-1.5">
+        {enquiry.stage === 'WON' ? (
+          <p className="text-sm text-muted-foreground" data-testid="enquiry-won-terminal">
+            Converted to a service user, so the stage no longer changes. To end their care, discharge the person from their record.
+          </p>
+        ) : null}
+        {enquiry.stage === 'LOST' ? (
+          <div className="flex flex-col gap-2">
+            <p className="text-sm text-muted-foreground">Lost enquiries move again only when a manager reopens them, with a reason.</p>
+            {canReopen ? (
+              <Button variant="outline" size="sm" onClick={() => setReopening(true)} data-testid="enquiry-reopen">
+                Reopen enquiry
+              </Button>
+            ) : null}
+          </div>
+        ) : null}
+        <div className={decided ? 'hidden' : 'flex flex-col gap-1.5'}>
           <label className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
             Change stage
           </label>
@@ -569,18 +590,19 @@ function ActionsCard({ enquiry }: { enquiry: Enquiry }) {
         </div>
 
         <div className="flex flex-col gap-2 border-t border-border pt-4">
-          {enquiry.stage !== 'WON' && (
-            <Button
-              className="w-full justify-start"
-              onClick={() => setWinning(true)}
-              disabled={move.isPending || !canCreateServiceUser}
-              title={canCreateServiceUser ? undefined : 'Converting to a service user (which marks it Won) needs permission to create service users'}
-            >
+          {!decided && canCreateServiceUser && (
+            <Button className="w-full justify-start" onClick={() => setWinning(true)} disabled={move.isPending}>
               <CheckCircle2 className="mr-2 h-4 w-4" aria-hidden />
               Mark as won
             </Button>
           )}
-          {enquiry.stage !== 'LOST' && (
+          {!decided && !canCreateServiceUser && (
+            <Button className="w-full justify-start" variant="outline" onClick={() => setRequesting(true)} data-testid="enquiry-request-conversion">
+              <CheckCircle2 className="mr-2 h-4 w-4" aria-hidden />
+              Request conversion
+            </Button>
+          )}
+          {!decided && (
             <Button
               variant="outline"
               className="w-full justify-start text-red-600 hover:text-red-700"
@@ -615,6 +637,8 @@ function ActionsCard({ enquiry }: { enquiry: Enquiry }) {
         </div>
 
         <ConvertEnquiryDialog enquiry={enquiry} open={winning} onClose={() => setWinning(false)} />
+        <ReopenEnquiryDialog enquiry={reopening ? enquiry : null} onClose={() => setReopening(false)} />
+        <RequestConversionDialog enquiry={requesting ? enquiry : null} onClose={() => setRequesting(false)} />
 
         {losing && (
           <div className="flex flex-col gap-2 rounded-lg border border-red-200 bg-red-50/50 p-3 dark:border-red-900 dark:bg-red-950/30">

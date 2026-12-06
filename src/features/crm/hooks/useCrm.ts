@@ -17,11 +17,14 @@ import {
   getEnquirySummary,
   listEnquiries,
   moveEnquiry,
+  reopenEnquiry,
+  requestEnquiryConversion,
   updateEnquiry,
   type DuplicateQuery,
 } from '@/features/crm/api/crm.api'
 import type {
   CreateEnquiryInput,
+  EnquiryStage,
   ListEnquiriesParams,
   MoveEnquiryInput,
   UpdateEnquiryInput,
@@ -123,6 +126,24 @@ export function useMoveAnyEnquiry() {
   return useMutation({
     mutationFn: ({ id, ...body }: MoveEnquiryInput & { id: string }) => moveEnquiry(id, body),
     onSettled: invalidate,
+  })
+}
+
+/** RP-05: reopen a lost enquiry (managers, with a reason). */
+export function useReopenEnquiry() {
+  const invalidate = useInvalidateAll()
+  return useMutation({
+    mutationFn: ({ id, ...body }: { id: string; stage?: EnquiryStage; reason: string }) => reopenEnquiry(id, body),
+    onSuccess: invalidate,
+  })
+}
+
+/** RP-05: "please convert this enquiry" for people who cannot create service users. */
+export function useRequestEnquiryConversion() {
+  const invalidate = useInvalidateAll()
+  return useMutation({
+    mutationFn: ({ id, note }: { id: string; note?: string }) => requestEnquiryConversion(id, { note }),
+    onSuccess: invalidate,
   })
 }
 

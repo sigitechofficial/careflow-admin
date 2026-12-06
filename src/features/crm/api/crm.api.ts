@@ -5,6 +5,7 @@ import type {
   Enquiry,
   EnquiryDuplicates,
   EnquiryOwner,
+  EnquiryStage,
   FundingTypeOption,
   EnquirySummary,
   QuoteFunderOption,
@@ -120,6 +121,16 @@ export async function updateEnquiry(id: string, body: UpdateEnquiryInput): Promi
 
 export async function moveEnquiry(id: string, body: MoveEnquiryInput): Promise<Enquiry> {
   return data<Enquiry>(`/crm/enquiries/${id}/move`, { method: 'POST', body: JSON.stringify(body) })
+}
+
+/** RP-05: reopen a lost enquiry at an open stage (crm.enquiries.reopen), with a reason. */
+export async function reopenEnquiry(id: string, body: { stage?: EnquiryStage; reason: string }): Promise<Enquiry> {
+  return data<Enquiry>(`/crm/enquiries/${id}/reopen`, { method: 'POST', body: JSON.stringify(body) })
+}
+
+/** RP-05: ask the roles that can convert enquiries to convert this one (raises their tasks). */
+export async function requestEnquiryConversion(id: string, body: { note?: string }): Promise<{ requested: boolean; openTasks: number }> {
+  return data<{ requested: boolean; openTasks: number }>(`/crm/enquiries/${id}/request-conversion`, { method: 'POST', body: JSON.stringify(body) })
 }
 
 export async function addEnquiryNote(id: string, note: string): Promise<Enquiry> {

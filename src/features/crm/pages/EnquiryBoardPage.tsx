@@ -8,11 +8,12 @@ import { Combobox } from '@/shared/ui/combobox'
 import { Dialog, DialogBody, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/shared/ui/dialog'
 import { LoadingSpinner } from '@/shared/ui/page-elements'
 import { useAuthStore } from '@/features/auth/store'
-import { toastApiError, toastError, toastSuccess } from '@/shared/lib/toast'
+import { toastApiError, toastSuccess } from '@/shared/lib/toast'
 import { CrmSectionLayout } from '@/features/crm/components/CrmSectionLayout'
 import { useGlobalLocationScope } from '@/features/locations/hooks/useGlobalLocationScope'
 import { useEnquiries, useEnquiryOwners, useMoveAnyEnquiry } from '@/features/crm/hooks/useCrm'
 import { ConvertEnquiryDialog } from '@/features/crm/components/ConvertEnquiryDialog'
+import { ReopenEnquiryDialog, RequestConversionDialog } from '@/features/crm/components/EnquiryStageDialogs'
 import {
   BOARD_STAGES,
   LOST_REASON_LABELS,
@@ -223,6 +224,9 @@ export default function EnquiryBoardPage() {
   const navigate = useNavigate()
   const canManage = useAuthStore(s => s.can)('crm.manage')
   const canCreateServiceUser = useAuthStore(s => s.can)('service_users.create')
+  const canReopen = useAuthStore(s => s.can)('crm.enquiries.reopen')
+  const [reopening, setReopening] = React.useState<{ enquiry: Enquiry; stage: EnquiryStage } | null>(null)
+  const [requesting, setRequesting] = React.useState<Enquiry | null>(null)
   const { locationId: headerLocationId } = useGlobalLocationScope()
   const { data: enquiries, isLoading } = useEnquiries(headerLocationId ? { locationId: headerLocationId } : undefined)
   const { data: owners = [] } = useEnquiryOwners()
@@ -275,7 +279,8 @@ export default function EnquiryBoardPage() {
           toastSuccess(`${e.firstName} ${e.lastName} moved to ${STAGE_LABELS[body.stage]}`)
           onDone?.()
         },
-        onError: err => toastApiError(err, 'Could not move enquiry'),
+        // RP-05: the server's stage rules decide; its refusal says why (and what to do instead).
+        onError: err => toastApiError(err, 'Move refused'),
         onSettled: () =>
           setPendingMoves(prev => {
             const next = { ...prev }
@@ -290,13 +295,19 @@ export default function EnquiryBoardPage() {
     const e = dragged
     endDrag()
     if (!e || e.stage === stage) return
+    // A won enquiry is converted: its stage never changes (the server refuses with the reason).
+    if (e.stage === 'WON') moveCard(e, { stage })
     // Lost needs a reason, so it is asked for before the move.
-    if (stage === 'LOST') setLosing(e)
-    // RP-10: Won is reached only by converting the enquiry (the same flow as on the enquiry).
+    else if (stage === 'LOST') setLosing(e)
+    // RP-10 / RP-05: Won is reached only by converting the enquiry; without permission to create
+    // people, the drop asks someone who can.
     else if (stage === 'WON') {
       if (canCreateServiceUser) setWinning(e)
-      else toastError('Ask someone who can create service users', 'An enquiry is marked Won by converting it to a service user.')
-    } else moveCard(e, { stage })
+      else setRequesting(e)
+    }
+    // A lost enquiry moves again only when a manager reopens it (with a reason).
+    else if (e.stage === 'LOST' && canReopen) setReopening({ enquiry: e, stage })
+    else moveCard(e, { stage })
   }
 
   const closeLost = () => {
@@ -550,6 +561,8 @@ export default function EnquiryBoardPage() {
       </Dialog>
 
       {winning && <ConvertEnquiryDialog enquiry={winning} open onClose={() => setWinning(null)} />}
+      <ReopenEnquiryDialog enquiry={reopening?.enquiry ?? null} stage={reopening?.stage} onClose={() => setReopening(null)} />
+      <RequestConversionDialog enquiry={requesting} onClose={() => setRequesting(null)} />
     </CrmSectionLayout>
   )
 }
