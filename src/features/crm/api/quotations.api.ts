@@ -71,7 +71,21 @@ export const createServiceUserFromQuote = (
   versionId: string,
   body: { createCarePackage: boolean },
 ) =>
-  data<{ serviceUserId: string; created: boolean; carePackage: { created: boolean; error: string | null } }>(
+  data<{
+    serviceUserId: string;
+    created: boolean;
+    carePackage: { created: boolean; error: string | null };
+    /** RP-19: the quote's payers, rates and extras carried into billing in the same step. */
+    billing?:
+      | { status: "NO_ACCEPTED_QUOTE" }
+      | { status: "OTHER_VERSION_APPLIED"; quotationVersionId: string }
+      | {
+          status: "APPLIED" | "ALREADY_APPLIED";
+          quotationVersionId: string;
+          carryOverId: string;
+          summary: { fundingNotCarried: string | null; issues: string[] };
+        };
+  }>(
     `${version(enquiryId, quotationId, versionId)}/service-user`,
     post(body),
   )

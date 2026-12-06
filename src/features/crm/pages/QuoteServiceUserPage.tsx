@@ -691,6 +691,12 @@ export default function QuoteServiceUserPage() {
               "The draft care package was not made",
               r.carePackage.error,
             );
+          // Funding, quoted rates and extras come across with the person; say what still needs a look.
+          if (r.billing?.status === "APPLIED" || r.billing?.status === "ALREADY_APPLIED") {
+            const first = r.billing.summary.fundingNotCarried ?? r.billing.summary.issues[0];
+            if (first)
+              toastWarning("Check the Funding tab", first);
+          }
           navigate({
             to: "/service-users/$serviceUserId/view",
             params: { serviceUserId: r.serviceUserId },

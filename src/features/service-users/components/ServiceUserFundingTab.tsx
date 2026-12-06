@@ -32,6 +32,7 @@ import { useAuthStore } from '@/features/auth/store'
 import { useServiceUserLookups } from '@/features/service-users/hooks/useServiceUserLookups'
 import { FunderFormDialog } from '@/features/settings/components/FunderFormDialog'
 import { ChargeCardPicker } from '@/features/billing/components/ChargeCardPicker'
+import { QuoteBillingMatchCard } from '@/features/service-users/components/QuoteBillingMatchCard'
 import { Button } from '@/shared/ui/button'
 import { Input } from '@/shared/ui/input'
 import { Switch, Checkbox } from '@/shared/ui/toggle-controls'
@@ -1206,6 +1207,8 @@ export function ServiceUserFundingTab({
           </Button>
         ) : null}
       </div>
+
+      <QuoteBillingMatchCard serviceUserId={serviceUserId} canApply={canCreate} />
 
       <div>
         <div className="flex flex-wrap items-center justify-between gap-3">
