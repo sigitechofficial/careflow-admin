@@ -6,6 +6,8 @@ const SERVICE_USER_ALL: Permission[] = [
   'service_users.update',
   'service_users.delete',
   'service_users.status.update',
+  'service_users.care_start.activate',
+  'service_users.care_start.override',
   'service_users.contacts.read',
   'service_users.contacts.create',
   'service_users.contacts.update',

@@ -32,6 +32,13 @@ export const changeServiceUserStatus = (serviceUserId: string, body: { statusId:
     body: JSON.stringify(body),
   })
 
+/** POST /service-users/:id/activate — make the person Active (care-start checks; needs service_users.care_start.activate). */
+export const activateServiceUser = (serviceUserId: string, body: { reason?: string; overrideReason?: string }) =>
+  data<{ id: string; readiness: CareStartReadiness | null }>(`/service-users/${serviceUserId}/activate`, {
+    method: 'POST',
+    body: JSON.stringify(body),
+  })
+
 export const readmitServiceUser = (serviceUserId: string, body: { reason: string; serviceStartDate?: string }) =>
   data<{ id: string }>(`/service-users/${serviceUserId}/readmit`, { method: 'POST', body: JSON.stringify(body) })
 

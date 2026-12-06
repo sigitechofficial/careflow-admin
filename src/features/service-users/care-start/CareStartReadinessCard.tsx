@@ -11,8 +11,8 @@ import { CareStartGateList } from './CareStartGateList'
 import { CareStartBlockedDialog } from './CareStartBlockedDialog'
 import { careStartRefusal, type CareStartRefusal } from './care-start.types'
 import {
+  useActivateServiceUser,
   useCareStartReadiness,
-  useChangeServiceUserStatus,
   useReadmitServiceUser,
   useRecordCareAgreement,
 } from './useCareStart'
@@ -27,7 +27,7 @@ export function CareStartReadinessCard({ serviceUserId, name }: { serviceUserId:
   const readiness = useCareStartReadiness(serviceUserId)
   const lookups = useServiceUserLookups()
   const can = useAuthStore((s) => s.can)
-  const status = useChangeServiceUserStatus(serviceUserId)
+  const status = useActivateServiceUser(serviceUserId)
   const readmit = useReadmitServiceUser(serviceUserId)
   const agreement = useRecordCareAgreement(serviceUserId)
   const [refusal, setRefusal] = React.useState<CareStartRefusal | null>(null)
@@ -41,14 +41,16 @@ export function CareStartReadinessCard({ serviceUserId, name }: { serviceUserId:
   if (!r) return null
   const code = r.status.code
   const activeId = lookups.data?.statuses.find((s) => s.code === 'ACTIVE')?.id
-  const canMakeActive = code !== 'ACTIVE' && !r.terminal && can('service_users.status.update') && Boolean(activeId)
+  // RP-63: starting care and re-admission are managers' care-start decisions (service_users.care_start.activate).
+  const canStartCare = can('service_users.care_start.activate')
+  const canMakeActive = code !== 'ACTIVE' && !r.terminal && canStartCare && Boolean(activeId)
   const agreementGate = r.gates.find((g) => g.code === 'AGREEMENT')
   const shown = r.gates.filter((g) => g.mode !== 'OFF')
   const established = code === 'ACTIVE' && r.blocking.length === 0 && r.warnings.length === 0
 
   const makeActive = (overrideReason?: string) =>
     status.mutate(
-      { statusId: activeId!, ...(overrideReason ? { overrideReason } : {}) },
+      { ...(overrideReason ? { overrideReason } : {}) },
       {
         onSuccess: () => {
           setRefusal(null)
@@ -91,7 +93,7 @@ export function CareStartReadinessCard({ serviceUserId, name }: { serviceUserId:
               Make active
             </Button>
           ) : null}
-          {code === 'DISCHARGED' && can('service_users.status.update') ? (
+          {code === 'DISCHARGED' && canStartCare ? (
             <Button size="sm" variant="outline" onClick={() => setReadmitOpen((v) => !v)}>
               <RotateCcw className="mr-1.5 h-3.5 w-3.5" aria-hidden />
               Re-admit

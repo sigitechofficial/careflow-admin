@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { serviceUserKeys } from '@/features/service-users/keys'
 import {
+  activateServiceUser,
   changeServiceUserStatus,
   fetchCareStartPolicy,
   fetchCareStartReadiness,
@@ -53,6 +54,15 @@ export function useChangeServiceUserStatus(serviceUserId: string) {
   const invalidate = useInvalidatePerson(serviceUserId)
   return useMutation({
     mutationFn: (body: { statusId: string; reason?: string; overrideReason?: string }) => changeServiceUserStatus(serviceUserId, body),
+    onSuccess: invalidate,
+  })
+}
+
+/** Make the person Active: the managers' care-start action (service_users.care_start.activate). */
+export function useActivateServiceUser(serviceUserId: string) {
+  const invalidate = useInvalidatePerson(serviceUserId)
+  return useMutation({
+    mutationFn: (body: { reason?: string; overrideReason?: string }) => activateServiceUser(serviceUserId, body),
     onSuccess: invalidate,
   })
 }
