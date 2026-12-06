@@ -2,6 +2,7 @@
 import {
   AlertTriangle,
   Bell,
+  ClipboardCheck,
   CalendarClock,
   ClipboardList,
   Home,
@@ -36,11 +37,13 @@ import { GeneralSettingsCriticalInformationPanel } from '@/features/settings/com
 import { GeneralSettingsAppSettingPanel } from '@/features/settings/components/GeneralSettingsAppSettingPanel'
 import { GeneralSettingsPrivacyPanel } from '@/features/settings/components/GeneralSettingsPrivacyPanel'
 import { GeneralSettingsCarerNotificationsPanel } from '@/features/settings/components/GeneralSettingsCarerNotificationsPanel'
+import { GeneralSettingsCareStartPanel } from '@/features/settings/components/GeneralSettingsCareStartPanel'
 
 export type GeneralSettingsTabId =
   | 'general'
   | 'employee'
   | 'service-management'
+  | 'care-start'
   | 'dom-care'
   | 'dom-care-shifts'
   | 'dom-rules'
@@ -59,6 +62,7 @@ const GENERAL_SETTINGS_TABS: { id: GeneralSettingsTabId; label: string; Icon: Lu
   { id: 'general', label: 'General', Icon: Settings },
   { id: 'employee', label: 'Employee Settings', Icon: Users },
   { id: 'service-management', label: 'Service Management', Icon: Workflow },
+  { id: 'care-start', label: 'Care start readiness', Icon: ClipboardCheck },
   { id: 'dom-care', label: 'Dom Care Settings', Icon: Home },
   { id: 'dom-care-shifts', label: 'Dom Care Shifts & Allocation', Icon: ListChecks },
   { id: 'dom-rules', label: 'Dom Rules', Icon: Scale },
@@ -146,6 +150,7 @@ export default function GeneralSettingsPage() {
           {activeTab === 'general' && <GeneralSettingsGeneralPanel />}
           {activeTab === 'employee' && <GeneralSettingsEmployeeSection />}
           {activeTab === 'service-management' && <GeneralSettingsServiceManagementPanel />}
+          {activeTab === 'care-start' && <GeneralSettingsCareStartPanel />}
           {activeTab === 'dom-care' && <GeneralSettingsDomCarePanel />}
           {activeTab === 'dom-care-shifts' && <GeneralSettingsDomCareShiftsPanel />}
           {activeTab === 'dom-rules' && <GeneralSettingsDomRulesPanel />}

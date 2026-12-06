@@ -151,7 +151,30 @@ export type ServiceUserDetailContact = {
   isEmergencyContact: boolean
   canReceiveUpdates: boolean
   notes: string | null
+  /** RP-56: a professional (referrer, GP, social worker) — never family / next of kin. */
+  isProfessional?: boolean
+  organisation?: string | null
+  role?: string | null
+  professionalReference?: string | null
   relationshipType: { id: string; name: string; code: string } | null
+}
+
+/** RP-10: the enquiry the person was converted from, and what agreed their care. */
+export type ServiceUserOriginEnquiry = {
+  id: string
+  reference: string
+  kind: 'ENQUIRY' | 'REFERRAL'
+  stage: string
+  referringOrganisation: string | null
+  acceptedQuote: {
+    quotationId: string
+    versionId: string
+    quotationNumber: string
+    versionNumber: number
+    acceptedAt: string
+    weeklyTotal: number | null
+  } | null
+  commissioning: { reference: string; commissionedBy: string | null; confirmedOn: string | null } | null
 }
 
 export type ServiceUserDetailReference = {
@@ -212,6 +235,8 @@ export type ServiceUserDetailPhoto = {
 
 /** Aligned with Nest `mapServiceUserDetail` JSON shape. */
 export type ServiceUserDetail = {
+  /** RP-10: set when the person came from an enquiry. */
+  originEnquiry?: ServiceUserOriginEnquiry | null
   id: string
   serviceUserNumber: string | null
   residentId: string | null
@@ -2010,6 +2035,12 @@ export type PatchServiceUserAddressPayload = {
 
 /** Payload aligned with Nest `CreateServiceUserDto` (optional fields omitted when empty). */
 export type CreateServiceUserPayload = {
+  /** RP-12 duplicate check: matched with the name against existing people (the address is saved separately). */
+  postcode?: string
+  /** RP-12: create although a person with the same name and date of birth / postcode exists. */
+  confirmDuplicate?: boolean
+  /** RP-12: manager override reason when creating someone as Active before the care-start checks are met. */
+  overrideReason?: string
   firstName: string
   lastName: string
   middleName?: string

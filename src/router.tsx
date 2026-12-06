@@ -2520,6 +2520,7 @@ const GENERAL_SETTINGS_TAB_IDS: GeneralSettingsTabId[] = [
   'general',
   'employee',
   'service-management',
+  'care-start',
   'dom-care',
   'dom-care-shifts',
   'dom-rules',

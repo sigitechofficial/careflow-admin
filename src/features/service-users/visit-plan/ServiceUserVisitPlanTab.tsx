@@ -132,6 +132,8 @@ import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/shar
 
 import { DateInput } from '@/shared/ui/date-time-input'
 import { formatOrganisationDay } from '@/shared/lib/organisation-display-format.store'
+import { CareStartBlockedDialog } from '@/features/service-users/care-start/CareStartBlockedDialog'
+import { careStartRefusal, type CareStartRefusal } from '@/features/service-users/care-start/care-start.api'
 function VisitPlanCarePackageInfoIcon() {
   return (
     <TooltipProvider delayDuration={200}>
@@ -305,6 +307,11 @@ export function ServiceUserVisitPlanTab({ serviceUserId, planId, onSelectPlan, o
   const [endDialogOpen, setEndDialogOpen] = React.useState(false)
   const [reactivateDialogOpen, setReactivateDialogOpen] = React.useState(false)
   const [activateDialogOpen, setActivateDialogOpen] = React.useState(false)
+  // RP-12: a refused activation (care-start checks not met) and the options to retry with an override.
+  const [careStartRefusalState, setCareStartRefusal] = React.useState<{
+    refusal: CareStartRefusal
+    options: { cancelEndedPlanJobs: boolean; reactivationReason?: string; respectWorkingPatternOnSync: boolean }
+  } | null>(null)
   const [generatePreviewMode, setGeneratePreviewMode] =
     React.useState<VisitPlanScheduleGenerateMode>('generate')
   const [generatePreviewOpen, setGeneratePreviewOpen] = React.useState(false)
@@ -737,17 +744,20 @@ export function ServiceUserVisitPlanTab({ serviceUserId, planId, onSelectPlan, o
     cancelEndedPlanJobs: boolean
     reactivationReason?: string
     respectWorkingPatternOnSync: boolean
+    overrideReason?: string
   }) => {
     if (!workingPlan?.id) return
     const saveReason = resolveSaveReason(workingPlan.status)
     if (!saveReason) return
     try {
-      await persistWorkingPlan(saveReason, undefined, options.respectWorkingPatternOnSync)
+      if (!options.overrideReason) await persistWorkingPlan(saveReason, undefined, options.respectWorkingPatternOnSync)
       const result = await activate.mutateAsync({
         planId: workingPlan.id,
         reactivationReason: options.reactivationReason,
         cancelEndedPlanJobs: options.cancelEndedPlanJobs,
+        overrideReason: options.overrideReason,
       })
+      setCareStartRefusal(null)
       setActivateDialogOpen(false)
       setAmendmentReason('')
       const cancelled = result.scheduleImpact?.jobsCancelled ?? 0
@@ -764,6 +774,14 @@ export function ServiceUserVisitPlanTab({ serviceUserId, planId, onSelectPlan, o
         setPostReactivateGenerateOpen(true)
       }
     } catch (e) {
+      // RP-12: activating a care package starts care; unmet checks come back with the gates to fix
+      // (or for a manager to override with a reason).
+      const refused = careStartRefusal(e)
+      if (refused) {
+        setActivateDialogOpen(false)
+        setCareStartRefusal({ refusal: refused, options })
+        return
+      }
       toastApiError(e, 'Could not activate visit plan')
     }
   }
@@ -1879,6 +1897,17 @@ export function ServiceUserVisitPlanTab({ serviceUserId, planId, onSelectPlan, o
         willSaveOnConfirm={workingPlan?.status === 'DRAFT'}
         isPending={isPublishing}
         onConfirm={handleConfirmActivate}
+      />
+
+      <CareStartBlockedDialog
+        refusal={careStartRefusalState?.refusal ?? null}
+        serviceUserId={serviceUserId}
+        action="activate this care package"
+        pending={activate.isPending}
+        onOverride={reason =>
+          careStartRefusalState && void handleConfirmActivate({ ...careStartRefusalState.options, overrideReason: reason })
+        }
+        onClose={() => setCareStartRefusal(null)}
       />
 
       <VisitPlanGeneratePreviewDialog

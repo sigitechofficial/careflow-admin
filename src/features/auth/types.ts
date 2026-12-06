@@ -55,6 +55,8 @@ export type Permission =
   | 'service_users.update'
   | 'service_users.delete'
   | 'service_users.status.update'
+  | 'service_users.care_start.override'
+  | 'settings.general.update'
   | 'service_users.contacts.read'
   | 'service_users.contacts.create'
   | 'service_users.contacts.update'

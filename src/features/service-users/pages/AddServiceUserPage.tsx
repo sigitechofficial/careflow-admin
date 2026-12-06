@@ -27,8 +27,8 @@ import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/shar
 import { ApiError } from '@/shared/api/api-client'
 import { parseApiFieldErrors } from '@/shared/api/api-error-format'
 import { extractApiErrorMessage, toastApiError, toastError, toastSuccess } from '@/shared/lib/toast'
-import { linkEnquiryServiceUser } from '@/features/crm/api/crm.api'
-import { useEnquiry } from '@/features/crm/hooks/useCrm'
+import { CareStartBlockedDialog } from '@/features/service-users/care-start/CareStartBlockedDialog'
+import { careStartRefusal, type CareStartRefusal } from '@/features/service-users/care-start/care-start.api'
 import { getApiBaseUrl } from '@/shared/lib/api-base'
 import { type EmployeeListRow } from '@/features/employees/types'
 import {
@@ -552,37 +552,36 @@ function StringSelect({
   )
 }
 
+/** RP-12: a likely duplicate the server found (in the user's branches; others are only counted). */
+type DuplicateMatch = { id: string; name: string; dateOfBirth: string | null; postcode: string | null; status: string | null }
+
+function duplicateRefusal(e: unknown): { matches: DuplicateMatch[]; otherBranchMatches: number } | null {
+  if (!(e instanceof ApiError) || e.status !== 409 || !e.body || typeof e.body !== 'object') return null
+  const b = e.body as { code?: unknown; matches?: unknown; otherBranchMatches?: unknown }
+  if (b.code !== 'DUPLICATE_SERVICE_USER') return null
+  return {
+    matches: Array.isArray(b.matches) ? (b.matches as DuplicateMatch[]) : [],
+    otherBranchMatches: typeof b.otherBranchMatches === 'number' ? b.otherBranchMatches : 0,
+  }
+}
+
 export default function AddServiceUserPage() {
   const navigate = useNavigate()
   const apiConfigured = Boolean(getApiBaseUrl())
   const createMutation = useCreateServiceUser()
-  // Optional prefill from a CRM enquiry (?firstName=&lastName=&dob=&enquiryId=).
-  const prefill = useSearch({ strict: false }) as {
-    firstName?: string
-    lastName?: string
-    dob?: string
-    enquiryId?: string
-  }
-  const [form, setForm] = React.useState<FormState>(() => ({
-    ...emptyForm,
-    firstName: prefill.firstName ?? emptyForm.firstName,
-    lastName: prefill.lastName ?? emptyForm.lastName,
-    dateOfBirth: prefill.dob ?? emptyForm.dateOfBirth,
-  }))
-  // With only ?enquiryId= (no personal data in the URL), fill the name and date of birth from the enquiry once.
-  const enquiryQuery = useEnquiry(prefill.enquiryId && !prefill.firstName ? prefill.enquiryId : undefined)
-  const enquiryPrefilled = React.useRef(false)
+  // RP-10: a person from an enquiry is created by converting the enquiry (one flow, same fields every time),
+  // never from this form. An old ?enquiryId= link goes back to the enquiry.
+  const prefill = useSearch({ strict: false }) as { enquiryId?: string }
   React.useEffect(() => {
-    const e = enquiryQuery.data
-    if (!e || enquiryPrefilled.current) return
-    enquiryPrefilled.current = true
-    setForm(f => ({
-      ...f,
-      firstName: f.firstName || e.firstName,
-      lastName: f.lastName || e.lastName,
-      dateOfBirth: f.dateOfBirth || (e.dateOfBirth ? e.dateOfBirth.slice(0, 10) : ''),
-    }))
-  }, [enquiryQuery.data])
+    if (!prefill.enquiryId) return
+    toastError('Convert the enquiry instead', 'A service user from an enquiry is created with "Convert to service user" on the enquiry.')
+    void navigate({ to: '/crm/$enquiryId', params: { enquiryId: prefill.enquiryId }, replace: true })
+  }, [prefill.enquiryId, navigate])
+  const [form, setForm] = React.useState<FormState>(() => ({ ...emptyForm }))
+  // RP-12: a likely duplicate (same name + date of birth / postcode) needs confirming; starting care
+  // before the readiness checks are met needs a manager's override reason.
+  const [duplicates, setDuplicates] = React.useState<{ matches: DuplicateMatch[]; otherBranchMatches: number } | null>(null)
+  const [careRefusal, setCareRefusal] = React.useState<CareStartRefusal | null>(null)
   const [submitError, setSubmitError] = React.useState<string | null>(null)
   const [fieldErrors, setFieldErrors] = React.useState<FieldErrors>({})
   const [photoFile, setPhotoFile] = React.useState<File | null>(null)
@@ -592,6 +591,11 @@ export default function AddServiceUserPage() {
   const suLookupsQuery = useServiceUserLookups()
   const empLookupsQuery = useEmployeeLookups()
   const lookups: ServiceUserLookupsBundle | null = suLookupsQuery.data ?? null
+  // RP-12: a new person starts as Pre-admission; they are made Active once care-start readiness is met.
+  React.useEffect(() => {
+    const pre = lookups?.statuses.find(s => s.code === 'PRE_ADMISSION')?.id
+    if (pre) setForm(f => (f.statusId ? f : { ...f, statusId: pre }))
+  }, [lookups])
   const loadError = suLookupsQuery.error
     ? extractApiErrorMessage(suLookupsQuery.error, 'Failed to load lookups')
     : empLookupsQuery.error
@@ -718,8 +722,8 @@ export default function AddServiceUserPage() {
     </>
   )
 
-  async function onSubmit(e: React.FormEvent) {
-    e.preventDefault()
+  async function onSubmit(e: React.FormEvent | null, extra: { confirmDuplicate?: boolean; overrideReason?: string } = {}) {
+    e?.preventDefault()
     setSubmitError(null)
     setFieldErrors({})
     if (!apiConfigured) {
@@ -759,7 +763,12 @@ export default function AddServiceUserPage() {
           return
         }
       }
-      const payload = buildPayload(form)
+      const payload = {
+        ...buildPayload(form),
+        ...(form.postcode.trim() ? { postcode: form.postcode.trim() } : {}),
+        ...(extra.confirmDuplicate ? { confirmDuplicate: true } : {}),
+        ...(extra.overrideReason ? { overrideReason: extra.overrideReason } : {}),
+      }
       const created = await createMutation.mutateAsync({
         payload,
         address: hasAddressData(form) ? buildAddressPayload(form) : undefined,
@@ -850,20 +859,23 @@ export default function AddServiceUserPage() {
           )
         }
       }
-      // Created from a CRM enquiry: link it back (marks the enquiry Won) and return to it.
-      if (prefill.enquiryId) {
-        try {
-          await linkEnquiryServiceUser(prefill.enquiryId, created.id)
-          toastSuccess('Service user created', 'Linked to the enquiry and marked as won.')
-        } catch (linkErr) {
-          toastApiError(linkErr, 'Service user created, but it could not be linked to the enquiry')
-        }
-        await navigate({ to: '/crm/$enquiryId', params: { enquiryId: prefill.enquiryId } })
+      setDuplicates(null)
+      setCareRefusal(null)
+      toastSuccess('Service user created', 'Opening their record.')
+      await navigate({ to: '/service-users/$serviceUserId/view', params: { serviceUserId: created.id } })
+    } catch (err) {
+      const dup = duplicateRefusal(err)
+      if (dup) {
+        setDuplicates(dup)
+        setSubmitError(extractApiErrorMessage(err, 'A person like this already exists'))
         return
       }
-      toastSuccess('Service user created', 'Redirecting to the service user list.')
-      await navigate({ to: '/service-users/all' })
-    } catch (err) {
+      const refused = careStartRefusal(err)
+      if (refused) {
+        setCareRefusal(refused)
+        setSubmitError(refused.message)
+        return
+      }
       const parsed = pickFormFieldErrors(parseApiFieldErrors(err instanceof ApiError ? err.body : err))
       setFieldErrors(parsed)
       setSubmitError(extractApiErrorMessage(err, 'Could not create service user'))
@@ -907,6 +919,38 @@ export default function AddServiceUserPage() {
             {submitError}
           </div>
         )}
+        {duplicates && (
+          <div className="space-y-2 rounded-lg border border-amber-300 bg-amber-50 px-4 py-3 text-sm dark:border-amber-900 dark:bg-amber-950/30" data-testid="service-user-add-duplicates">
+            <p className="font-medium">Is this one of these people?</p>
+            <ul className="space-y-1">
+              {duplicates.matches.map(m => (
+                <li key={m.id}>
+                  <a className="font-medium text-teal-700 hover:underline" href={`/service-users/${m.id}/view`} target="_blank" rel="noreferrer">
+                    {m.name}
+                  </a>
+                  <span className="text-muted-foreground">
+                    {[m.dateOfBirth && `born ${m.dateOfBirth}`, m.postcode, m.status].filter(Boolean).map(v => ` · ${v}`).join('')}
+                  </span>
+                </li>
+              ))}
+              {duplicates.otherBranchMatches > 0 && (
+                <li className="text-muted-foreground">
+                  {duplicates.otherBranchMatches} matching record{duplicates.otherBranchMatches === 1 ? '' : 's'} in another branch (ask a company-wide colleague).
+                </li>
+              )}
+            </ul>
+            <Button type="button" size="sm" variant="outline" disabled={submitting} onClick={() => void onSubmit(null, { confirmDuplicate: true })}>
+              This is a different person — create anyway
+            </Button>
+          </div>
+        )}
+        <CareStartBlockedDialog
+          refusal={careRefusal}
+          action="create this person as active"
+          pending={submitting}
+          onOverride={reason => void onSubmit(null, { confirmDuplicate: Boolean(duplicates), overrideReason: reason })}
+          onClose={() => setCareRefusal(null)}
+        />
 
         {/* Header: Picture + identifiers + Status */}
         <Section>

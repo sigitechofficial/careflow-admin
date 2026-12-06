@@ -52,6 +52,8 @@ import {
   serviceUserProfileCompletion,
 } from '@/features/service-users/dashboard/service-user-missing-items'
 import { serviceUserChecklist } from '@/features/service-users/dashboard/service-user-checklist'
+import { CareStartReadinessCard } from '@/features/service-users/care-start/CareStartReadinessCard'
+import { OriginEnquiryCard } from '@/features/service-users/care-start/OriginEnquiryCard'
 import {
   GetReadyForCare,
   OverviewCard,
@@ -574,6 +576,12 @@ export function ServiceUserDashboardSimple({ serviceUserId }: { serviceUserId: s
             Set VITE_API_BASE_URL to load live dashboard data.
           </p>
         ) : null}
+
+        {/* RP-12 / RP-10: is care ready to start, and where the person came from. */}
+        <div className="grid gap-5 lg:grid-cols-[2fr_1fr]">
+          <CareStartReadinessCard serviceUserId={serviceUserId} name={`${detail.firstName} ${detail.lastName}`.trim()} />
+          <OriginEnquiryCard origin={detail.originEnquiry} />
+        </div>
 
         {/* Status strip */}
         <section aria-label="Status" className="grid gap-3 [grid-template-columns:repeat(auto-fit,minmax(220px,1fr))]">
