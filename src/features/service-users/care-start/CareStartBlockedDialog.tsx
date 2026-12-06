@@ -4,7 +4,7 @@ import { Button } from '@/shared/ui/button'
 import { Dialog, DialogBody, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/shared/ui/dialog'
 import { Textarea } from '@/shared/ui/form-field'
 import { CareStartGateList } from './CareStartGateList'
-import type { CareStartRefusal } from './care-start.api'
+import type { CareStartRefusal } from './care-start.types'
 
 /**
  * RP-12: shown when starting care is refused. Lists the unmet gates (with links to fix them). A

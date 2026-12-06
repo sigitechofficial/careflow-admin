@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from 'vitest'
 import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { ApiError } from '@/shared/api/api-client'
-import { careStartRefusal, type CareStartReadiness } from './care-start.api'
+import { careStartRefusal, type CareStartReadiness } from './care-start.types'
 import { CareStartBlockedDialog } from './CareStartBlockedDialog'
 
 vi.mock('@tanstack/react-router', () => ({

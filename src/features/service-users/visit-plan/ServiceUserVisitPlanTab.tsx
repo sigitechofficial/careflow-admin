@@ -133,7 +133,7 @@ import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/shar
 import { DateInput } from '@/shared/ui/date-time-input'
 import { formatOrganisationDay } from '@/shared/lib/organisation-display-format.store'
 import { CareStartBlockedDialog } from '@/features/service-users/care-start/CareStartBlockedDialog'
-import { careStartRefusal, type CareStartRefusal } from '@/features/service-users/care-start/care-start.api'
+import { careStartRefusal, type CareStartRefusal } from '@/features/service-users/care-start/care-start.types'
 function VisitPlanCarePackageInfoIcon() {
   return (
     <TooltipProvider delayDuration={200}>

@@ -28,7 +28,7 @@ import { ApiError } from '@/shared/api/api-client'
 import { parseApiFieldErrors } from '@/shared/api/api-error-format'
 import { extractApiErrorMessage, toastApiError, toastError, toastSuccess } from '@/shared/lib/toast'
 import { CareStartBlockedDialog } from '@/features/service-users/care-start/CareStartBlockedDialog'
-import { careStartRefusal, type CareStartRefusal } from '@/features/service-users/care-start/care-start.api'
+import { careStartRefusal, type CareStartRefusal } from '@/features/service-users/care-start/care-start.types'
 import { getApiBaseUrl } from '@/shared/lib/api-base'
 import { type EmployeeListRow } from '@/features/employees/types'
 import {

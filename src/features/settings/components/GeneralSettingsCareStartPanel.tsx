@@ -4,9 +4,10 @@ import { useAuthStore } from '@/features/auth/store'
 import { isCompanyScoped } from '@/features/auth/org-scope'
 import { GeneralSettingsCard, SettingsRow } from '@/features/settings/components/GeneralSettingsCard'
 import { useCareStartPolicy, useUpdateCareStartPolicy } from '@/features/service-users/care-start/useCareStart'
-import type { CareStartGateCode, CareStartGateMode, CareStartPolicy } from '@/features/service-users/care-start/care-start.api'
+import type { CareStartGateCode, CareStartGateMode, CareStartPolicy } from '@/features/service-users/care-start/care-start.types'
 import { Button } from '@/shared/ui/button'
 import { Input } from '@/shared/ui/input'
+import { DateInput } from '@/shared/ui/date-time-input'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/shared/ui/select'
 import { toastApiError, toastSuccess } from '@/shared/lib/toast'
 
@@ -92,8 +93,7 @@ export function GeneralSettingsCareStartPanel() {
           label="Checks apply to care that started from"
           helperText="People already active whose care started before this date keep their visits on the rota while their gaps are shown. Leave empty to hold the rota for everyone with a required check not met."
         >
-          <Input
-            type="date"
+          <DateInput
             className="h-9 w-44"
             disabled={!editable}
             value={draft.enforceFrom ?? ''}

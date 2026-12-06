@@ -2,7 +2,7 @@ import { Link } from '@tanstack/react-router'
 import { AlertTriangle, CheckCircle2, MinusCircle, ShieldCheck, XCircle } from 'lucide-react'
 import { cn } from '@/shared/lib/utils'
 import { formatOrganisationDay } from '@/shared/lib/organisation-display-format.store'
-import { GATE_FIX_TAB, type CareStartGate } from './care-start.api'
+import { GATE_FIX_TAB, type CareStartGate } from './care-start.types'
 
 /** One row per care-start gate: met / blocking / warning / off, the detail, a fix link and any override. */
 export function CareStartGateList({ gates, serviceUserId, compact = false }: { gates: CareStartGate[]; serviceUserId?: string; compact?: boolean }) {

@@ -4,11 +4,12 @@ import { useAuthStore } from '@/features/auth/store'
 import { useServiceUserLookups } from '@/features/service-users/hooks/useServiceUserLookups'
 import { Button } from '@/shared/ui/button'
 import { Input } from '@/shared/ui/input'
+import { DateInput } from '@/shared/ui/date-time-input'
 import { Textarea } from '@/shared/ui/form-field'
 import { toastApiError, toastSuccess } from '@/shared/lib/toast'
 import { CareStartGateList } from './CareStartGateList'
 import { CareStartBlockedDialog } from './CareStartBlockedDialog'
-import { careStartRefusal, type CareStartRefusal } from './care-start.api'
+import { careStartRefusal, type CareStartRefusal } from './care-start.types'
 import {
   useCareStartReadiness,
   useChangeServiceUserStatus,
@@ -147,7 +148,7 @@ export function CareStartReadinessCard({ serviceUserId, name }: { serviceUserId:
         <div className="mt-4 grid gap-2 rounded-md border border-border p-3 sm:grid-cols-[10rem_1fr_auto] sm:items-end">
           <label className="text-sm">
             <span className="mb-1 block font-medium">Signed on</span>
-            <Input type="date" value={agreementDate} onChange={(e) => setAgreementDate(e.target.value)} />
+            <DateInput value={agreementDate} onChange={(e) => setAgreementDate(e.target.value)} />
           </label>
           <label className="text-sm">
             <span className="mb-1 block font-medium">Reference or where it is kept</span>
