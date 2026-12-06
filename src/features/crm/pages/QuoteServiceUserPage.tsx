@@ -20,7 +20,7 @@ import { Card } from "@/shared/ui/card";
 import { Input } from "@/shared/ui/input";
 import { LoadingSpinner } from "@/shared/ui/page-elements";
 import { useAuthStore } from "@/features/auth/store";
-import { toastApiError, toastSuccess, toastWarning } from "@/shared/lib/toast";
+import { toastApiError, toastSuccess } from "@/shared/lib/toast";
 import { CrmSectionLayout } from "@/features/crm/components/CrmSectionLayout";
 import { PendingFunding } from "@/features/crm/components/quote-editor/QuoteReviewPanels";
 import { percentShares } from "@/features/crm/components/quote-editor/QuotePricingSections";
@@ -29,7 +29,6 @@ import {
   useEnquiry,
 } from "@/features/crm/hooks/useCrm";
 import {
-  useCreateServiceUserFromQuote,
   useQuoteAction,
   useQuoteVersion,
 } from "@/features/crm/hooks/useQuotations";
@@ -43,18 +42,22 @@ import {
 } from "@/features/crm/components/quote-editor/QuoteBillingReadiness";
 
 import { formatOrganisationDay } from '@/shared/lib/organisation-display-format.store'
+import { ConvertEnquiryDialog } from '@/features/crm/components/ConvertEnquiryDialog'
 type ServiceUserDetailContact = NonNullable<
   ReturnType<typeof useServiceUser>["data"]
 >["contacts"][number];
 
-/** GP and professionals are contacts by relationship; the rest are family and friends (as on the Contacts tab). */
+/**
+ * RP-56: professionals (the referrer, GP, social worker) are never family / next of kin. A contact
+ * is a professional when the record says so, or by a GP / social worker relationship.
+ */
 function splitContacts(contacts: ServiceUserDetailContact[]) {
   const code = (c: ServiceUserDetailContact) => c.relationshipType?.code ?? "";
+  const professional = (c: ServiceUserDetailContact) =>
+    c.isProfessional === true || ["GP", "SOCIAL_WORKER"].includes(code(c));
   return {
     gp: contacts.filter((c) => code(c) === "GP"),
-    personal: contacts.filter(
-      (c) => !["GP", "SOCIAL_WORKER", "OTHER"].includes(code(c)),
-    ),
+    personal: contacts.filter((c) => !professional(c)),
   };
 }
 
@@ -340,14 +343,10 @@ export default function QuoteServiceUserPage() {
     quotationId,
     versionId,
   );
-  const create = useCreateServiceUserFromQuote(
-    enquiryId,
-    quotationId,
-    versionId,
-  );
+  // RP-10: the page launches the one conversion flow (same dialog as the enquiry and the board).
+  const [converting, setConverting] = React.useState(false);
   const agreement = useQuoteAction(enquiryId, quotationId, versionId);
   const [agreementNote, setAgreementNote] = React.useState("");
-  const [withPackage, setWithPackage] = React.useState(true);
   const [missingOnly, setMissingOnly] = React.useState(false);
   const [payerOpen, setPayerOpen] = React.useState(false);
   const [reasonOpen, setReasonOpen] = React.useState(false);
@@ -377,7 +376,9 @@ export default function QuoteServiceUserPage() {
     (f) => f.payerType !== "PRIVATE_CLIENT" && f.status !== "CONFIRMED",
   );
   const preAdmission = Boolean(suId);
-  const alreadyActive = preAdmission && enquiry.stage === "WON";
+  // RP-05/RP-10: converted = Won with its person; active comes from the person's own status, never the stage.
+  const converted = preAdmission && enquiry.stage === "WON";
+  const alreadyActive = converted && enquiry.convertedServiceUser?.statusCode === "ACTIVE";
 
   // Each gap opens the form on its field: the enquiry before there is a service user record,
   // then the record's own profile tab. Saving the enquiry comes back here.
@@ -568,13 +569,14 @@ export default function QuoteServiceUserPage() {
 
   const { gp, personal } = splitContacts(su?.contacts ?? []);
   const emergency = (su?.contacts ?? []).filter((c) => c.isEmergencyContact);
-  const enquiryContact = [
-    enquiry.contactName,
-    enquiry.contactPhone,
-    enquiry.contactEmail,
-  ]
-    .filter(Boolean)
-    .join(" · ");
+  // RP-56: a referral's contact is the referrer (a professional), never the family; before the
+  // record exists only a family enquiry's contact counts as family / next of kin.
+  const enquiryContact =
+    enquiry.kind === "REFERRAL"
+      ? ""
+      : [enquiry.contactName, enquiry.contactPhone, enquiry.contactEmail]
+          .filter(Boolean)
+          .join(" · ");
   const address = su?.address
     ? [
         su.address.addressLine1,
@@ -732,35 +734,6 @@ export default function QuoteServiceUserPage() {
     // What stops this quote becoming the person's billing (the server refuses the same).
     ...(accepted ? (detail.billingReadiness?.blockers ?? []).map((b) => b.message) : []),
   ].filter(Boolean) as string[];
-
-  const submit = () =>
-    create.mutate(
-      { createCarePackage: withPackage && !detail.convertedVisitPlanId },
-      {
-        onSuccess: (r) => {
-          toastSuccess(
-            r.created ? "Service user created" : "Service user made active",
-            `${name} is now an active service user.`,
-          );
-          if (r.carePackage.error)
-            toastWarning(
-              "The draft care package was not made",
-              r.carePackage.error,
-            );
-          // Funding, quoted rates and extras come across with the person; say what still needs a look.
-          if (r.billing?.status === "APPLIED" || r.billing?.status === "ALREADY_APPLIED") {
-            const first = r.billing.summary.fundingNotCarried ?? r.billing.summary.issues[0];
-            if (first)
-              toastWarning("Check the Funding tab", first);
-          }
-          navigate({
-            to: "/service-users/$serviceUserId/view",
-            params: { serviceUserId: r.serviceUserId },
-          });
-        },
-        onError: (e) => toastApiError(e, "Could not create the service user"),
-      },
-    );
 
   return (
     <CrmSectionLayout
@@ -956,16 +929,18 @@ export default function QuoteServiceUserPage() {
               <h3 className="text-base font-semibold">
                 {alreadyActive
                   ? "Service user is active"
-                  : preAdmission
-                    ? "Make service user active"
-                    : "Create service user"}
+                  : converted
+                    ? "Converted — onboarding"
+                    : "Convert to service user"}
               </h3>
               <p className="mt-1 text-sm text-muted-foreground">
                 {alreadyActive
                   ? `${name} was made a service user from this enquiry, and the enquiry is Won.`
-                  : preAdmission
-                    ? `${name} already has a Pre-admission record (made for the initial assessment). It will be made Active and the enquiry marked Won.`
-                    : `A new service user is created for ${name} as Active, and the enquiry is marked Won.`}
+                  : converted
+                    ? `${name} was converted and is ${enquiry.convertedServiceUser?.statusName ?? "Pre-admission"}. Their record shows what is still needed before care starts, and "Make active".`
+                    : preAdmission
+                      ? `${name} already has a Pre-admission record (made for the initial assessment). Converting links this quote, carries it into billing and marks the enquiry Won.`
+                      : `A service user is created for ${name} from this enquiry, the quote is carried into billing and the enquiry is marked Won.`}
               </p>
             </div>
 
@@ -1005,26 +980,13 @@ export default function QuoteServiceUserPage() {
               </ul>
             )}
 
-            {!detail.convertedVisitPlanId ? (
-              !alreadyActive && (
-                <label className="flex items-start gap-2 text-sm">
-                  <input
-                    type="checkbox"
-                    className="mt-0.5"
-                    checked={withPackage}
-                    onChange={(e) => setWithPackage(e.target.checked)}
-                  />
-                  Also create the draft care package from this quote (not
-                  active, no carers assigned)
-                </label>
-              )
-            ) : (
+            {!detail.convertedVisitPlanId ? null : (
               <p className="text-sm text-muted-foreground">
                 The draft care package from this quote already exists.
               </p>
             )}
 
-            {alreadyActive ? (
+            {converted ? (
               <Button
                 variant="outline"
                 className="w-full"
@@ -1041,20 +1003,20 @@ export default function QuoteServiceUserPage() {
             ) : (
               <Button
                 className="w-full"
-                disabled={blockers.length > 0 || create.isPending}
-                onClick={submit}
+                disabled={blockers.length > 0}
+                onClick={() => setConverting(true)}
                 data-testid="su-create-button"
               >
-                {create.isPending ? (
-                  <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden />
-                ) : (
-                  <UserPlus className="mr-2 h-4 w-4" aria-hidden />
-                )}
-                {preAdmission
-                  ? "Make service user active"
-                  : "Create service user"}
+                <UserPlus className="mr-2 h-4 w-4" aria-hidden />
+                Convert to service user
               </Button>
             )}
+            <ConvertEnquiryDialog
+              enquiry={enquiry}
+              open={converting}
+              onClose={() => setConverting(false)}
+              quotationVersionId={versionId}
+            />
           </Card>
         </div>
       </div>

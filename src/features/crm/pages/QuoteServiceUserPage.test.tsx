@@ -3,11 +3,11 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 
-const { navigate, mutate, preAdmit, setPayer, setReason, state } = vi.hoisted(() => ({
+const { navigate, preAdmit, setPayer, setReason, state } = vi.hoisted(() => ({
   setPayer: vi.fn(),
   setReason: vi.fn(),
   navigate: vi.fn(),
-  mutate: vi.fn(),
+
   preAdmit: vi.fn(),
   state: {
     enquiry: {} as Record<string, unknown>,
@@ -47,10 +47,14 @@ vi.mock("@/features/crm/hooks/useCrm", () => ({
 vi.mock("@/features/service-users/hooks/useServiceUser", () => ({
   useServiceUser: () => ({ data: state.su, isLoading: false }),
 }));
+// RP-10: the page launches the one conversion dialog (tested on its own).
+vi.mock("@/features/crm/components/ConvertEnquiryDialog", () => ({
+  ConvertEnquiryDialog: ({ open, quotationVersionId }: { open: boolean; quotationVersionId?: string }) =>
+    open ? <div data-testid="convert-dialog">convert from {quotationVersionId}</div> : null,
+}));
 vi.mock("@/features/crm/hooks/useQuotations", () => ({
   useQuoteVersion: () => ({ data: state.detail, isLoading: false }),
   useQuoteAction: () => ({ mutate: vi.fn(), isPending: false }),
-  useCreateServiceUserFromQuote: () => ({ mutate, isPending: false }),
   useSetQuoteClientPayer: () => ({ mutate: setPayer, isPending: false }),
   useRecordQuoteClientPaysReason: () => ({ mutate: setReason, isPending: false }),
 }));
@@ -115,15 +119,7 @@ describe("QuoteServiceUserPage (accepted quote → active service user)", () => 
     state.su = undefined;
   });
 
-  it("lists what is missing and creates the active service user with the care package", async () => {
-    mutate.mockImplementation(
-      (_: unknown, opts: { onSuccess: (r: unknown) => void }) =>
-        opts.onSuccess({
-          serviceUserId: "su-1",
-          created: true,
-          carePackage: { created: true, error: null },
-        }),
-    );
+  it("lists what is missing and opens the conversion from this accepted version", async () => {
     render(<QuoteServiceUserPage />);
     expect(
       screen.getByRole("heading", { name: "Create service user — Jo Bloggs" }),
@@ -190,17 +186,10 @@ describe("QuoteServiceUserPage (accepted quote → active service user)", () => 
     });
 
     await userEvent.click(screen.getByTestId("su-create-button"));
-    expect(mutate).toHaveBeenCalledWith(
-      { createCarePackage: true },
-      expect.anything(),
-    );
-    expect(navigate).toHaveBeenCalledWith({
-      to: "/service-users/$serviceUserId/view",
-      params: { serviceUserId: "su-1" },
-    });
+    expect(screen.getByTestId("convert-dialog")).toHaveTextContent("convert from v1");
   });
 
-  it("needs a branch first, and makes a Pre-admission record active", () => {
+  it("needs a branch first; a Pre-admission record is converted, not made active here", () => {
     state.enquiry = {
       ...enquiry,
       locationId: null,
@@ -210,7 +199,7 @@ describe("QuoteServiceUserPage (accepted quote → active service user)", () => 
     render(<QuoteServiceUserPage />);
     expect(screen.getByTestId("su-check-branch")).toHaveTextContent("Needed");
     expect(screen.getByTestId("su-create-button")).toHaveTextContent(
-      "Make service user active",
+      "Convert to service user",
     );
     expect(screen.getByTestId("su-create-button")).toBeDisabled();
   });
@@ -289,6 +278,9 @@ describe('QuoteServiceUserPage — who pays and funding type (RP-19 follow-up)',
       },
     };
     render(<QuoteServiceUserPage />);
+    // RP-56: the referrer (the enquiry contact on a referral) is never the family / next of kin.
+    expect(screen.getByTestId('su-check-contact')).toHaveTextContent('Missing');
+    expect(screen.getByTestId('su-check-contact')).not.toHaveTextContent('Priya Shah');
     expect(screen.getByTestId('su-check-payer')).toHaveTextContent('Missing');
     // The referrer is never offered as the payer.
     expect(screen.queryByText(/Use the enquiry contact/)).not.toBeInTheDocument();

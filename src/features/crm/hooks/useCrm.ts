@@ -11,7 +11,8 @@ import {
   fetchQuoteFunders,
   startEnquiryInitialAssessment,
   createEnquiryPreAdmission,
-  activateEnquiryServiceUser,
+  convertEnquiry,
+  type ConvertEnquiryInput,
   getEnquiry,
   getEnquirySummary,
   listEnquiries,
@@ -143,13 +144,14 @@ export function useCreateEnquiryPreAdmission(id: string) {
   })
 }
 
-/** Mark as won + active service user from the enquiry. */
-export function useActivateEnquiryServiceUser(id: string) {
+/** RP-10: convert the enquiry to a service user (the one flow every entry point launches). */
+export function useConvertEnquiry(id: string) {
   const invalidate = useInvalidateAll()
   const qc = useQueryClient()
   return useMutation({
-    mutationFn: () => activateEnquiryServiceUser(id),
-    onSuccess: () => Promise.all([invalidate(), qc.invalidateQueries({ queryKey: serviceUserKeys.all() })]),
+    mutationFn: ({ body, idempotencyKey }: { body: ConvertEnquiryInput; idempotencyKey: string }) => convertEnquiry(id, body, idempotencyKey),
+    onSuccess: () =>
+      Promise.all([invalidate(), qc.invalidateQueries({ queryKey: serviceUserKeys.all() }), qc.invalidateQueries({ queryKey: ['crm', 'quotations'] })]),
   })
 }
 

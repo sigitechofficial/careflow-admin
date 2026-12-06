@@ -46,10 +46,35 @@ export async function fetchEnquiryDuplicates(q: DuplicateQuery): Promise<Enquiry
   return data<EnquiryDuplicates>(`/crm/enquiries/duplicates${buildQuery(q)}`, { method: 'GET' })
 }
 
-export async function linkEnquiryServiceUser(enquiryId: string, serviceUserId: string): Promise<Enquiry> {
-  return data<Enquiry>(`/crm/enquiries/${enquiryId}/link-service-user`, {
+export type ConvertEnquiryInput = {
+  quotationVersionId?: string
+  commissioning?: { reference: string; commissionedBy?: string; confirmedOn?: string; note?: string }
+  serviceStartDate?: string
+  createCarePackage?: boolean
+  activate?: boolean
+  overrideReason?: string
+}
+
+export type ConvertEnquiryResult = {
+  serviceUserId: string
+  created: boolean
+  activated: boolean
+  status: string | null
+  quotationVersionId: string | null
+  billing:
+    | { status: 'NO_ACCEPTED_QUOTE' | 'OTHER_VERSION_APPLIED' }
+    | { status: 'APPLIED' | 'ALREADY_APPLIED'; summary: { fundingNotCarried: string | null; issues: string[] } }
+    | null
+  readiness: import('@/features/service-users/care-start/care-start.types').CareStartReadiness | null
+  carePackage: { visitPlanId: string | null; created: boolean; error: string | null } | null
+}
+
+/** RP-10: the one conversion of an enquiry into a service user (Idempotency-Key makes a retry safe). */
+export async function convertEnquiry(enquiryId: string, body: ConvertEnquiryInput, idempotencyKey: string): Promise<ConvertEnquiryResult> {
+  return data<ConvertEnquiryResult>(`/crm/enquiries/${enquiryId}/convert`, {
     method: 'POST',
-    body: JSON.stringify({ serviceUserId }),
+    body: JSON.stringify(body),
+    headers: { 'Idempotency-Key': idempotencyKey },
   })
 }
 
@@ -63,14 +88,6 @@ export async function createEnquiryPreAdmission(enquiryId: string): Promise<{ se
   return data<{ serviceUserId: string }>(`/crm/enquiries/${enquiryId}/pre-admission`, { method: 'POST' })
 }
 
-/** Mark the enquiry Won and make its person an active service user (created from the enquiry if needed). */
-export async function activateEnquiryServiceUser(
-  enquiryId: string,
-): Promise<{ serviceUserId: string; created: boolean }> {
-  return data<{ serviceUserId: string; created: boolean }>(`/crm/enquiries/${enquiryId}/activate-service-user`, {
-    method: 'POST',
-  })
-}
 
 export async function fetchEnquiryOwners(): Promise<EnquiryOwner[]> {
   return data<EnquiryOwner[]>('/crm/enquiries/owners', { method: 'GET' })

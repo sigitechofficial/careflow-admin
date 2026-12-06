@@ -129,6 +129,10 @@ export type Enquiry = {
   lostReasonCode: EnquiryLostReason | null
   lostReason: string | null
   convertedServiceUserId: string | null
+  /** RP-05/RP-10: the converted person's status (never inferred from the stage). */
+  convertedServiceUser?: { id: string; statusCode: string | null; statusName: string | null } | null
+  /** RP-10: a council / NHS commissioned package converted on the commissioner's confirmation. */
+  commissioning?: { reference: string; commissionedBy: string | null; confirmedOn: string | null; note: string | null; recordedAt: string | null } | null
   /** Latest full initial assessment of the linked service user (archived and cancelled ones left out). */
   initialAssessment: {
     id: string

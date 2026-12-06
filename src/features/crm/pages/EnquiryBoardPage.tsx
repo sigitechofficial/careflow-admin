@@ -8,11 +8,11 @@ import { Combobox } from '@/shared/ui/combobox'
 import { Dialog, DialogBody, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/shared/ui/dialog'
 import { LoadingSpinner } from '@/shared/ui/page-elements'
 import { useAuthStore } from '@/features/auth/store'
-import { toastApiError, toastSuccess } from '@/shared/lib/toast'
+import { toastApiError, toastError, toastSuccess } from '@/shared/lib/toast'
 import { CrmSectionLayout } from '@/features/crm/components/CrmSectionLayout'
 import { useGlobalLocationScope } from '@/features/locations/hooks/useGlobalLocationScope'
 import { useEnquiries, useEnquiryOwners, useMoveAnyEnquiry } from '@/features/crm/hooks/useCrm'
-import { MarkWonDialog } from '@/features/crm/components/MarkWonDialog'
+import { ConvertEnquiryDialog } from '@/features/crm/components/ConvertEnquiryDialog'
 import {
   BOARD_STAGES,
   LOST_REASON_LABELS,
@@ -292,9 +292,11 @@ export default function EnquiryBoardPage() {
     if (!e || e.stage === stage) return
     // Lost needs a reason, so it is asked for before the move.
     if (stage === 'LOST') setLosing(e)
-    // Won offers to create the active service user first (same as "Mark as won" on the enquiry).
-    else if (stage === 'WON' && canCreateServiceUser) setWinning(e)
-    else moveCard(e, { stage })
+    // RP-10: Won is reached only by converting the enquiry (the same flow as on the enquiry).
+    else if (stage === 'WON') {
+      if (canCreateServiceUser) setWinning(e)
+      else toastError('Ask someone who can create service users', 'An enquiry is marked Won by converting it to a service user.')
+    } else moveCard(e, { stage })
   }
 
   const closeLost = () => {
@@ -547,15 +549,7 @@ export default function EnquiryBoardPage() {
         </DialogContent>
       </Dialog>
 
-      {winning && (
-        <MarkWonDialog
-          enquiry={winning}
-          open
-          onClose={() => setWinning(null)}
-          onWonOnly={() => moveCard(winning, { stage: 'WON' }, () => setWinning(null))}
-          movePending={move.isPending}
-        />
-      )}
+      {winning && <ConvertEnquiryDialog enquiry={winning} open onClose={() => setWinning(null)} />}
     </CrmSectionLayout>
   )
 }

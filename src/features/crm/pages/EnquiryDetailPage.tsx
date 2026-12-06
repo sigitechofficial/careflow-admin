@@ -34,7 +34,7 @@ import {
   useEnquiry,
   useMoveEnquiry,
 } from '@/features/crm/hooks/useCrm'
-import { MarkWonDialog } from '@/features/crm/components/MarkWonDialog'
+import { ConvertEnquiryDialog } from '@/features/crm/components/ConvertEnquiryDialog'
 import {
   ENQUIRY_TYPE_LABELS,
   LOST_REASON_LABELS,
@@ -528,12 +528,8 @@ function ActionsCard({ enquiry }: { enquiry: Enquiry }) {
       },
     )
 
-  const createServiceUser = () =>
-    navigate({
-      to: '/service-users/add',
-      // Only the enquiry id goes in the URL; the add page fills the name and date of birth from it.
-      search: { enquiryId: enquiry.id },
-    })
+  // RP-10: "Mark as won" and "Create service user" are the same conversion.
+  const createServiceUser = () => setWinning(true)
 
   const stageOptions = OPEN_STAGES.filter(s => s !== enquiry.stage)
 
@@ -576,8 +572,9 @@ function ActionsCard({ enquiry }: { enquiry: Enquiry }) {
           {enquiry.stage !== 'WON' && (
             <Button
               className="w-full justify-start"
-              onClick={() => (canCreateServiceUser ? setWinning(true) : moveTo('WON'))}
-              disabled={move.isPending}
+              onClick={() => setWinning(true)}
+              disabled={move.isPending || !canCreateServiceUser}
+              title={canCreateServiceUser ? undefined : 'Converting to a service user (which marks it Won) needs permission to create service users'}
             >
               <CheckCircle2 className="mr-2 h-4 w-4" aria-hidden />
               Mark as won
@@ -617,13 +614,7 @@ function ActionsCard({ enquiry }: { enquiry: Enquiry }) {
           )}
         </div>
 
-        <MarkWonDialog
-          enquiry={enquiry}
-          open={winning}
-          onClose={() => setWinning(false)}
-          onWonOnly={() => moveTo('WON', () => setWinning(false))}
-          movePending={move.isPending}
-        />
+        <ConvertEnquiryDialog enquiry={enquiry} open={winning} onClose={() => setWinning(false)} />
 
         {losing && (
           <div className="flex flex-col gap-2 rounded-lg border border-red-200 bg-red-50/50 p-3 dark:border-red-900 dark:bg-red-950/30">
