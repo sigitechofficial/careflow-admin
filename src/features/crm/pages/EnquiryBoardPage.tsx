@@ -170,6 +170,18 @@ function EnquiryCard({
         </span>
       </div>
 
+      {/* RP-16: a won enquiry's person is still onboarding until their care starts. */}
+      {e.stage === 'WON' && e.onboarding ? (
+        <p
+          className={`mt-2 inline-flex items-center gap-1 rounded-md px-2 py-1 text-[11px] font-medium ${
+            e.onboarding.complete ? 'bg-green-50 text-green-700 dark:bg-green-950/50 dark:text-green-300' : 'bg-amber-50 text-amber-800 dark:bg-amber-950/50 dark:text-amber-300'
+          }`}
+          title={e.onboarding.blocker ?? undefined}
+          data-testid={`crm-card-onboarding-${e.id}`}
+        >
+          {e.onboarding.complete ? 'Care started' : `Onboarding: ${e.onboarding.stageLabel} · ${e.onboarding.daysInStage}d`}
+        </p>
+      ) : null}
       {overdue && (
         <p className="mt-2 inline-flex items-center gap-1 rounded-md bg-red-50 px-2 py-1 text-[11px] font-medium text-red-700 dark:bg-red-950/50 dark:text-red-300">
           <AlarmClock className="h-3 w-3" aria-hidden />

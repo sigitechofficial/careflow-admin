@@ -228,6 +228,7 @@ import PayrollEmployeeDetailPage from '@/features/payroll/pages/PayrollEmployeeD
 import OfficeSalariesPage from '@/features/office-salaries/pages/OfficeSalariesPage'
 import SetupChecklistPage from '@/features/setup-checklist/pages/SetupChecklistPage'
 import MyTasksPage from '@/features/role-tasks/pages/MyTasksPage'
+import OnboardingQueuePage from '@/features/service-users/onboarding/OnboardingQueuePage'
 import ScriptsPage from '@/features/scripts/pages/ScriptsPage'
 import VisitCreationPage from '@/features/scripts/pages/VisitCreationPage'
 import VisitCompletionPage from '@/features/scripts/pages/VisitCompletionPage'
@@ -399,6 +400,7 @@ const pageTitles: Record<string, string> = {
   '/service-users': 'Service Users',
   '/service-users/all': 'Service Users',
   '/service-users/hours': 'Service User hours',
+  '/service-users/onboarding': 'Onboarding',
   '/service-users/calendar': 'Calendar',
   '/service-users/initial-assessment': 'Initial Assessment',
   '/service-users/initial-assessment-checklist': 'Initial Assessment (Legacy)',
@@ -1107,6 +1109,14 @@ const serviceUsersAllRoute = createRoute({
     })
   },
   component: ServiceUsersPage,
+})
+
+// RP-16: who is between conversion and the start of their care, and what holds them.
+const serviceUsersOnboardingRoute = createRoute({
+  getParentRoute: () => appShellRoute,
+  path: '/service-users/onboarding',
+  beforeLoad: requirePermission('service_users.read'),
+  component: OnboardingQueuePage,
 })
 
 const serviceUsersHoursRoute = createRoute({
@@ -3380,6 +3390,7 @@ const routeTree = rootRoute.addChildren([
     serviceUsersRoute,
     serviceUsersAllRoute,
     serviceUsersHoursRoute,
+    serviceUsersOnboardingRoute,
     serviceUsersCalendarRoute,
     serviceUsersInitialAssessmentEnterpriseRoute,
     serviceUsersInitialAssessmentRoute,

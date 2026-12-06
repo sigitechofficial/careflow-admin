@@ -53,6 +53,7 @@ import {
 } from '@/features/service-users/dashboard/service-user-missing-items'
 import { serviceUserChecklist } from '@/features/service-users/dashboard/service-user-checklist'
 import { CareStartReadinessCard } from '@/features/service-users/care-start/CareStartReadinessCard'
+import { OnboardingStepper } from '@/features/service-users/onboarding/OnboardingStepper'
 import { OriginEnquiryCard } from '@/features/service-users/care-start/OriginEnquiryCard'
 import {
   GetReadyForCare,
@@ -579,6 +580,7 @@ export function ServiceUserDashboardSimple({ serviceUserId }: { serviceUserId: s
 
         {/* RP-12 / RP-10: is care ready to start, and where the person came from. */}
         <div className="grid gap-5 lg:grid-cols-[2fr_1fr]">
+          <OnboardingStepper serviceUserId={serviceUserId} />
           <CareStartReadinessCard serviceUserId={serviceUserId} name={`${detail.firstName} ${detail.lastName}`.trim()} />
           <OriginEnquiryCard origin={detail.originEnquiry} />
         </div>

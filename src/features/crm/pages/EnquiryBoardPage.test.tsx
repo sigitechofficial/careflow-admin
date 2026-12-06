@@ -7,7 +7,7 @@ const { mutate, requestMutate, reopenMutate, toastApiError, state } = vi.hoisted
   requestMutate: vi.fn(),
   reopenMutate: vi.fn(),
   toastApiError: vi.fn(),
-  state: { denied: new Set<string>(), stage: "NEW" },
+  state: { denied: new Set<string>(), stage: "NEW", onboarding: null as unknown },
 }));
 vi.mock("@tanstack/react-router", () => ({
   useNavigate: () => vi.fn(),
@@ -38,7 +38,7 @@ vi.mock("@/features/locations/hooks/useGlobalLocationScope", () => ({
   useGlobalLocationScope: () => ({ locationId: null }),
 }));
 vi.mock("@/features/crm/hooks/useCrm", () => ({
-  useEnquiries: () => ({ data: [{ ...enquiry, stage: state.stage }], isLoading: false }),
+  useEnquiries: () => ({ data: [{ ...enquiry, stage: state.stage, onboarding: state.onboarding }], isLoading: false }),
   useEnquiryOwners: () => ({ data: [] }),
   useMoveAnyEnquiry: () => ({ mutate, isPending: false }),
   useReopenEnquiry: () => ({ mutate: reopenMutate, isPending: false }),
@@ -137,5 +137,15 @@ describe("EnquiryBoardPage drag and drop", () => {
     fireEvent.change(screen.getByLabelText(/Why is it being reopened/), { target: { value: "Family rang back and wants care" } });
     fireEvent.click(submit);
     expect(reopenMutate).toHaveBeenCalledWith({ id: "e1", stage: "CONTACTED", reason: "Family rang back and wants care" }, expect.anything());
+  });
+
+  it("RP-16: a Won card shows the person's onboarding stage and what holds them", () => {
+    state.stage = "WON";
+    state.onboarding = { stage: "FUNDING", stageLabel: "Funding", complete: false, blocker: "Funding: No funding line", daysInStage: 3 };
+    render(<EnquiryBoardPage />);
+    const chip = screen.getByTestId("crm-card-onboarding-e1");
+    expect(chip).toHaveTextContent("Onboarding: Funding · 3d");
+    expect(chip).toHaveAttribute("title", "Funding: No funding line");
+    state.onboarding = null;
   });
 });

@@ -955,6 +955,13 @@ export const CATALOG_PAGES: CatalogPage[] = [
     ]
   },
   {
+    "path": "/service-users/onboarding",
+    "title": "Onboarding",
+    "permissions": [
+      "service_users.read"
+    ]
+  },
+  {
     "path": "/settings",
     "title": "Settings",
     "permissions": []

@@ -146,6 +146,8 @@ export type Enquiry = {
   assessmentOutcome?: 'ATTENDED' | 'NO_SHOW' | null
   assessmentOutcomeAt?: string | null
   assessmentOutcomeNote?: string | null
+  /** RP-16: the converted person's onboarding stage (Won enquiries only). */
+  onboarding?: { stage: string; stageLabel: string; complete: boolean; blocker: string | null; daysInStage: number } | null
   /** RP-06: the enquiry's one accepted quote version (null until a quote is accepted). */
   acceptedQuotationVersionId?: string | null
   /** Files that came with the referral email(s), kept in storage (0 when none). */

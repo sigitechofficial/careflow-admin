@@ -224,6 +224,8 @@ const navItems: NavItem[] = [
     children: [
       { section: 'People', label: 'All Service Users', icon: <Users className="h-4 w-4" />, href: '/service-users/all', permission: 'service_users.read', navTestId: 'nav-service-users-all' },
       { section: 'People', label: 'Add Service User', icon: <UserRoundPlus className="h-4 w-4" />, href: '/service-users/add', permission: 'service_users.create', navTestId: 'nav-service-users-add' },
+      // RP-16: everyone between conversion and the start of their care, with what holds them.
+      { section: 'People', label: 'Onboarding', icon: <ListChecks className="h-4 w-4" />, href: '/service-users/onboarding', permission: 'service_users.read', navTestId: 'nav-service-users-onboarding' },
       {
         section: 'People',
         label: 'Service User hours',
