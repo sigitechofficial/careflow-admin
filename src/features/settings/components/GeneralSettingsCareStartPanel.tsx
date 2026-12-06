@@ -90,6 +90,9 @@ export function GeneralSettingsCareStartPanel() {
             onChange={(e) => setDraft({ ...draft, overrideValidDays: Number(e.target.value) })}
           />
         </SettingsRow>
+      </GeneralSettingsCard>
+
+      <GeneralSettingsCard title="People already receiving care">
         <SettingsRow
           label="Checks apply to care that started from"
           helperText="People already active whose care started before this date keep their visits on the rota while their gaps are shown. Leave empty to hold the rota for everyone with a required check not met."

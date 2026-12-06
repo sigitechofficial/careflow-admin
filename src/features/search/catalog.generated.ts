@@ -1140,6 +1140,17 @@ export const CATALOG_TABS: CatalogTab[] = [
     ]
   },
   {
+    "label": "Care start readiness",
+    "pageTitle": "General Settings",
+    "path": "/settings/general",
+    "search": {
+      "tab": "care-start"
+    },
+    "permissions": [
+      "lookups.read"
+    ]
+  },
+  {
     "label": "Dom Care Settings",
     "pageTitle": "General Settings",
     "path": "/settings/general",
@@ -2157,6 +2168,45 @@ export const CATALOG_SETTINGS: CatalogSetting[] = [
       "lookups.read"
     ],
     "hint": "This will restrict the 2 RBAC roles from logging into the web system, so they can only log in on the APP"
+  },
+  {
+    "label": "Reason must be at least",
+    "group": "Manager override",
+    "pageTitle": "General Settings",
+    "tabLabel": "Care start readiness",
+    "path": "/settings/general",
+    "search": {
+      "tab": "care-start"
+    },
+    "permissions": [
+      "lookups.read"
+    ]
+  },
+  {
+    "label": "An override lasts",
+    "group": "Manager override",
+    "pageTitle": "General Settings",
+    "tabLabel": "Care start readiness",
+    "path": "/settings/general",
+    "search": {
+      "tab": "care-start"
+    },
+    "permissions": [
+      "lookups.read"
+    ]
+  },
+  {
+    "label": "Checks apply to care that started from",
+    "group": "People already receiving care",
+    "pageTitle": "General Settings",
+    "tabLabel": "Care start readiness",
+    "path": "/settings/general",
+    "search": {
+      "tab": "care-start"
+    },
+    "permissions": [
+      "lookups.read"
+    ]
   },
   {
     "label": "No charge for hospital admission",
