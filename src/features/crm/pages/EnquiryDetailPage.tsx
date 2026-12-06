@@ -36,6 +36,7 @@ import {
 } from '@/features/crm/hooks/useCrm'
 import { ConvertEnquiryDialog } from '@/features/crm/components/ConvertEnquiryDialog'
 import { ReopenEnquiryDialog, RequestConversionDialog } from '@/features/crm/components/EnquiryStageDialogs'
+import { AssessmentVisitOutcome } from '@/features/crm/components/AssessmentVisitOutcome'
 import {
   ENQUIRY_TYPE_LABELS,
   LOST_REASON_LABELS,
@@ -792,7 +793,7 @@ function PlanCard({ enquiry, canManage }: { enquiry: Enquiry; canManage: boolean
           badge={
             booked ? (
               <span className="rounded-full bg-amber-100 px-2 py-0.5 text-[11px] font-semibold text-amber-800 dark:bg-amber-950 dark:text-amber-300">
-                Booked
+                {enquiry.assessmentOutcome === 'ATTENDED' ? 'Visit attended' : enquiry.assessmentOutcome === 'NO_SHOW' ? 'Visit missed' : 'Booked'}
               </span>
             ) : null
           }
@@ -809,6 +810,7 @@ function PlanCard({ enquiry, canManage }: { enquiry: Enquiry; canManage: boolean
           actionLabel={booked ? 'Change assessment visit' : 'Book assessment visit'}
           onAction={edit}
         >
+          <AssessmentVisitOutcome enquiry={enquiry} canManage={canManage} onRebook={edit} />
           <EnquiryInitialAssessment enquiry={enquiry} canManage={canManage} />
         </PlanRow>
         <div className="border-t border-border" />

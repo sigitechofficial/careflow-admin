@@ -123,6 +123,11 @@ export async function moveEnquiry(id: string, body: MoveEnquiryInput): Promise<E
   return data<Enquiry>(`/crm/enquiries/${id}/move`, { method: 'POST', body: JSON.stringify(body) })
 }
 
+/** RP-09: what happened at the booked assessment visit. */
+export async function recordAssessmentOutcome(id: string, body: { outcome: 'ATTENDED' | 'NO_SHOW'; note?: string }): Promise<Enquiry> {
+  return data<Enquiry>(`/crm/enquiries/${id}/assessment-outcome`, { method: 'POST', body: JSON.stringify(body) })
+}
+
 /** RP-05: reopen a lost enquiry at an open stage (crm.enquiries.reopen), with a reason. */
 export async function reopenEnquiry(id: string, body: { stage?: EnquiryStage; reason: string }): Promise<Enquiry> {
   return data<Enquiry>(`/crm/enquiries/${id}/reopen`, { method: 'POST', body: JSON.stringify(body) })

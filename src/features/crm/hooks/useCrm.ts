@@ -17,6 +17,7 @@ import {
   getEnquirySummary,
   listEnquiries,
   moveEnquiry,
+  recordAssessmentOutcome,
   reopenEnquiry,
   requestEnquiryConversion,
   updateEnquiry,
@@ -126,6 +127,15 @@ export function useMoveAnyEnquiry() {
   return useMutation({
     mutationFn: ({ id, ...body }: MoveEnquiryInput & { id: string }) => moveEnquiry(id, body),
     onSettled: invalidate,
+  })
+}
+
+/** RP-09: record the booked assessment visit's outcome (attended / did not happen). */
+export function useRecordAssessmentOutcome(id: string) {
+  const invalidate = useInvalidateAll()
+  return useMutation({
+    mutationFn: (body: { outcome: 'ATTENDED' | 'NO_SHOW'; note?: string }) => recordAssessmentOutcome(id, body),
+    onSuccess: invalidate,
   })
 }
 
