@@ -1,5 +1,7 @@
 import * as React from 'react'
-import { Eye, EyeOff, Loader2, X } from 'lucide-react'
+import { Loader2, X } from 'lucide-react'
+import { KeySafeReveal } from '@/features/service-users/components/KeySafeReveal'
+import { revealServiceUserDomCareDoorCode } from '@/features/service-users/api/service-users.api'
 import { ApiError } from '@/shared/api/api-client'
 import { toastApiError, toastError, toastSuccess } from '@/shared/lib/toast'
 import { resolveMediaUrl } from '@/shared/lib/media-url'
@@ -223,7 +225,6 @@ export function ServiceUserDomCareTab({
 
   const [data, setData] = React.useState<ServiceUserDomCareData | null>(null)
   const [carerMap, setCarerMap] = React.useState<CarerMap>({})
-  const [doorVisible, setDoorVisible] = React.useState(false)
   const fileRef = React.useRef<HTMLInputElement>(null)
 
   const loading = domCareQuery.isLoading
@@ -301,7 +302,7 @@ export function ServiceUserDomCareTab({
     if (!canUpdate) return
     try {
       const d = await patchMutation.mutateAsync({ doorCode: null })
-      setData((prev) => (prev ? { ...prev, doorCode: d.doorCode } : d))
+      setData((prev) => (prev ? { ...prev, hasDoorCode: d.hasDoorCode, doorCodeMasked: d.doorCodeMasked } : d))
       toastSuccess('Old door code cleared')
     } catch (e) {
       toastApiError(e, 'Could not clear the old code')
@@ -374,24 +375,22 @@ export function ServiceUserDomCareTab({
               rows={4}
             />
           </div>
-          {data.doorCode?.trim() ? (
+          {data.hasDoorCode ? (
             <div
               className="grid grid-cols-1 items-start gap-3 md:grid-cols-[minmax(140px,200px)_1fr] md:gap-x-6"
               data-testid="dom-care-old-door-code"
             >
               <div className="flex items-center gap-2 pt-2 text-sm text-muted-foreground">
-                <button
-                  type="button"
-                  className="rounded p-1 text-foreground hover:bg-muted"
-                  title={doorVisible ? 'Hide old door code' : 'Show old door code'}
-                  onClick={() => setDoorVisible((v) => !v)}
-                >
-                  {doorVisible ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
-                </button>
                 <span>Old door code</span>
               </div>
               <div className="space-y-1.5 pt-2 text-sm">
-                <p className="font-mono">{doorVisible ? data.doorCode : '••••••'}</p>
+                {/* Stored encrypted; shown only through the logged reveal (RP-41). */}
+                <KeySafeReveal
+                  serviceUserId={serviceUserId}
+                  hasCode={data.hasDoorCode}
+                  label="Code"
+                  reveal={revealServiceUserDomCareDoorCode}
+                />
                 <p className="text-xs text-muted-foreground">
                   An older code saved here before the key safe code moved to Home &amp; access above. Carers do not
                   see it. Enter the correct code in Home &amp; access, then clear this one.

@@ -2041,6 +2041,24 @@ export async function createServiceUser(body: CreateServiceUserPayload): Promise
   return res.data!
 }
 
+/** The old DOM Care door code in plain text (key-safe reveal permission; logged by the API). */
+export async function revealServiceUserDomCareDoorCode(serviceUserId: string): Promise<string | null> {
+  const res = await apiJson<ApiEnvelope<{ accessCode: string | null }>>(
+    `/service-users/${serviceUserId}/dom-care/door-code/reveal`,
+    { method: 'POST', body: JSON.stringify({}) },
+  )
+  return res.data?.accessCode ?? null
+}
+
+/** The legacy initial assessment door code in plain text (key-safe reveal permission; logged by the API). */
+export async function revealServiceUserInitialAssessmentDoorCode(serviceUserId: string): Promise<string | null> {
+  const res = await apiJson<ApiEnvelope<{ accessCode: string | null }>>(
+    `/service-users/${serviceUserId}/initial-assessment/door-code/reveal`,
+    { method: 'POST', body: JSON.stringify({}) },
+  )
+  return res.data?.accessCode ?? null
+}
+
 /** The key-safe code in plain text (needs service_users.key_safe.reveal; the API logs every reveal). */
 export async function revealServiceUserKeySafe(serviceUserId: string): Promise<string | null> {
   const res = await apiJson<ApiEnvelope<{ keySafeCode: string | null }>>(
@@ -2132,7 +2150,9 @@ export type ServiceUserDomCareData = {
   serviceUserId: string
   accessInstruction: string
   accessRisks: string
-  doorCode: string | null
+  /** The old door code is stored encrypted and never sent (RP-41). */
+  hasDoorCode: boolean
+  doorCodeMasked: string | null
   /** Worked out on the server: the old door code differs from the Home & access key-safe code (RP-41). */
   doorCodeDiffersFromKeySafe?: boolean
   careInstructions: string
@@ -2228,7 +2248,11 @@ export type ServiceUserInitialAssessmentData = {
   serviceUserId: string
   numberOfCarers: number
   likesToBeKnownAs: string | null
-  doorCode: string | null
+  /** Never sent by the API (stored encrypted, RP-41); "••••" when one is saved. */
+  hasDoorCode: boolean
+  doorCodeMasked: string | null
+  /** Local only: a new code typed here (undefined = keep the saved one; null = remove it). */
+  doorCode?: string | null
   accessRisks: string
   accessInstruction: string
   reasonForAdmission: string

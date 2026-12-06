@@ -18,11 +18,14 @@ export function KeySafeReveal({
   hasCode,
   label = 'Code',
   className,
+  reveal: fetchCode = revealServiceUserKeySafe,
 }: {
   serviceUserId: string
   hasCode: boolean
   label?: string
   className?: string
+  /** Which code to fetch (default: the Home & access key-safe code). */
+  reveal?: (serviceUserId: string) => Promise<string | null>
 }) {
   const canReveal = useAuthStore(s => s.can('service_users.key_safe.reveal'))
   const [code, setCode] = React.useState<string | null>(null)
@@ -33,7 +36,7 @@ export function KeySafeReveal({
   async function reveal() {
     setBusy(true)
     try {
-      setCode(await revealServiceUserKeySafe(serviceUserId))
+      setCode(await fetchCode(serviceUserId))
     } catch (e) {
       toastApiError(e, 'Could not show the key safe code')
     } finally {
