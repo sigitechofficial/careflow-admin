@@ -2258,6 +2258,32 @@ export const CATALOG_SETTINGS: CatalogSetting[] = [
     "hint": "Fixed days uses the horizon below. Calendar month generates through the end of the month when To date is left blank."
   },
   {
+    "label": "Allow rota reset",
+    "group": "Automatic rota extension",
+    "pageTitle": "General Settings",
+    "tabLabel": "Dom Care Settings",
+    "path": "/settings/general",
+    "search": {
+      "tab": "dom-care"
+    },
+    "permissions": [
+      "lookups.read"
+    ]
+  },
+  {
+    "label": "Rota reset notice hours",
+    "group": "Automatic rota extension",
+    "pageTitle": "General Settings",
+    "tabLabel": "Dom Care Settings",
+    "path": "/settings/general",
+    "search": {
+      "tab": "dom-care"
+    },
+    "permissions": [
+      "lookups.read"
+    ]
+  },
+  {
     "label": "Global Tolerance Setting (minutes)",
     "group": "Global Settings",
     "pageTitle": "General Settings",

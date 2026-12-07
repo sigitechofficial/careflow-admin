@@ -124,6 +124,9 @@ export type Permission =
   | 'service_users.visit_plan.write'
   | 'service_users.visit_plan.activate'
   | 'scheduling.generate_from_visit_plan'
+  /** RP-90: reset one person's future rota (reason; Settings > Dom Care) and the manager override. */
+  | 'scheduling.rota.reset'
+  | 'scheduling.rota.reset.override'
   | 'schedules.read'
   | 'schedules.create'
   | 'schedules.update'

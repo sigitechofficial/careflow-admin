@@ -65,6 +65,10 @@ const TOOLTIPS = {
   autoExtendRotaRunHour: 'Hour (UK time) when the daily rolling rota extension runs. Default is 12 (noon).',
   maxBackfillDays:
     'Most days back a manager may create visits for with Backfill past visits (visit plan and Bulk generate rota). 0 turns backfill off. The rolling rota never backfills.',
+  rotaReset:
+    "Lets people with the rota reset permission use \"Reset this person's rota\" on a person's Visit plan page. It removes only future visits nobody has worked and draft or unstarted plans, needs a reason, and is audited. While this is off, a manager with the rota reset override permission can still reset by giving an override reason (audited as a reset by override). Only people who can edit General settings can change this.",
+  rotaResetNoticeHours:
+    'A rota reset always keeps visits starting within this many hours from now, so carers on their way are not affected. Past, started, worked, priced and invoiced visits are always kept whatever this is.',
   multiCarerFunderCharge:
     'Controls how double-up / multi-carer visits are charged to the service-user funder. Carer pay is always calculated per carer.',
 } as const
@@ -92,6 +96,8 @@ type DomCareDraft = {
   domRotaHorizonMode: RotaHorizonMode
   domAutoExtendRotaRunHour: number
   domMaxBackfillDays: number
+  domRotaResetEnabled: boolean
+  domRotaResetNoticeHours: number
   domShowWeeklyHours: boolean
   domShowServiceUserName: boolean
   domShowBlockedCarersInSchedule: boolean
@@ -128,6 +134,8 @@ const DEFAULTS: DomCareDraft = {
   domRotaHorizonMode: 'FIXED_DAYS',
   domAutoExtendRotaRunHour: 12,
   domMaxBackfillDays: 14,
+  domRotaResetEnabled: false,
+  domRotaResetNoticeHours: 24,
   domShowWeeklyHours: true,
   domShowServiceUserName: true,
   domShowBlockedCarersInSchedule: false,
@@ -173,6 +181,8 @@ function toDraft(s: OrganisationGeneralSettings, scheduleAreas: ScheduleAreaRow[
     domRotaHorizonMode: s.domRotaHorizonMode ?? 'FIXED_DAYS',
     domAutoExtendRotaRunHour: s.domAutoExtendRotaRunHour ?? 12,
     domMaxBackfillDays: s.domMaxBackfillDays ?? 14,
+    domRotaResetEnabled: s.domRotaResetEnabled ?? false,
+    domRotaResetNoticeHours: s.domRotaResetNoticeHours ?? 24,
     domShowWeeklyHours: s.domShowWeeklyHours,
     domShowServiceUserName: s.domShowServiceUserName,
     domShowBlockedCarersInSchedule: s.domShowBlockedCarersInSchedule ?? false,
@@ -245,6 +255,8 @@ function ZoneAlertBlock({
 
 export function GeneralSettingsDomCarePanel() {
   const canUpdate = useAuthStore(s => s.can('lookups.manage'))
+  // RP-90: the rota reset gate is a safety control; only General settings editors may change it (the API enforces this too).
+  const canEditRotaReset = useAuthStore(s => s.can('settings.general.update'))
   const settingsQuery = useGeneralSettings()
   const areasQuery = useScheduleAreas()
   const employeesQuery = useAllEmployees()
@@ -364,6 +376,7 @@ export function GeneralSettingsDomCarePanel() {
         domRotaHorizonDays: clampInt(draft.domRotaHorizonDays, 1, 90),
         domAutoExtendRotaRunHour: clampInt(draft.domAutoExtendRotaRunHour, 0, 23),
         domMaxBackfillDays: clampInt(draft.domMaxBackfillDays, 0, 31),
+        domRotaResetNoticeHours: clampInt(draft.domRotaResetNoticeHours, 0, 168),
         domLateVisitAlertMinutes: clampInt(draft.domLateVisitAlertMinutes, 1, 240),
         domJobCancellationRules: draft.domJobCancellationRules.map(r => ({
           ...r,
@@ -627,6 +640,38 @@ export function GeneralSettingsDomCarePanel() {
           />
           <span>days back</span>
           <SettingsHint text={TOOLTIPS.maxBackfillDays} />
+        </div>
+        <div className="space-y-2 border-t border-border pt-3" data-testid="dom-care-rota-reset-settings">
+          <SettingsRow label="Allow rota reset" hint={TOOLTIPS.rotaReset}>
+            <SettingsNoYesToggle
+              value={draft.domRotaResetEnabled}
+              onChange={v => setDraft(d => ({ ...d, domRotaResetEnabled: v }))}
+              disabled={!canUpdate || !canEditRotaReset}
+            />
+          </SettingsRow>
+          <div className="flex flex-wrap items-center gap-2 text-sm text-foreground">
+            <span>A reset always keeps visits starting within</span>
+            <Input
+              type="number"
+              min={0}
+              max={168}
+              aria-label="Rota reset notice hours"
+              className="h-9 w-16 text-center tabular-nums"
+              value={draft.domRotaResetNoticeHours}
+              disabled={!canUpdate || !canEditRotaReset}
+              onChange={e =>
+                setDraft(d => ({
+                  ...d,
+                  domRotaResetNoticeHours: Number.parseInt(e.target.value, 10) || 0,
+                }))
+              }
+            />
+            <span>hours from now</span>
+            <SettingsHint text={TOOLTIPS.rotaResetNoticeHours} />
+          </div>
+          {canUpdate && !canEditRotaReset ? (
+            <p className="text-xs text-muted-foreground">Only people who can edit General settings can change rota reset.</p>
+          ) : null}
         </div>
       </GeneralSettingsCard>
 

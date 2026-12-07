@@ -1,6 +1,9 @@
 import type { Permission, RoleId } from '@/features/auth/types'
 
 const SERVICE_USER_ALL: Permission[] = [
+  // RP-90: reset one person's future rota, and the manager override (API: Super Admin, Admin, Registered Manager, Manager).
+  'scheduling.rota.reset',
+  'scheduling.rota.reset.override',
   'service_users.read',
   'service_users.create',
   'service_users.update',
