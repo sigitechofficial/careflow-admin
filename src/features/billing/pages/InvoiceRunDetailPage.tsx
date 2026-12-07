@@ -1,3 +1,4 @@
+import { withRunFeedback } from '@/features/billing/utils/run-action-feedback'
 import * as React from 'react'
 import { Link, useParams } from '@tanstack/react-router'
 import {
@@ -428,7 +429,7 @@ export default function InvoiceRunDetailPage() {
                       }
                       disabled={isMutating}
                       leftIcon={<Calculator className="h-3.5 w-3.5" />}
-                      onClick={() => void calculateMutation.mutateAsync(run.id)}
+                      onClick={() => void withRunFeedback(calculateMutation.mutateAsync(run.id), 'Invoice run calculated', 'Could not calculate the run')}
                       data-testid="invoice-run-calculate"
                     >
                       {isMutating && calculateMutation.isPending
@@ -458,7 +459,7 @@ export default function InvoiceRunDetailPage() {
                       size="sm"
                       disabled={isMutating}
                       leftIcon={<Lock className="h-3.5 w-3.5" />}
-                      onClick={() => void lockMutation.mutateAsync(run.id)}
+                      onClick={() => void withRunFeedback(lockMutation.mutateAsync(run.id), 'Invoice run locked', 'Could not lock the run')}
                       data-testid="invoice-run-lock"
                     >
                       Lock
@@ -485,7 +486,7 @@ export default function InvoiceRunDetailPage() {
                       variant="outline"
                       disabled={isMutating}
                       leftIcon={<CheckCircle2 className="h-3.5 w-3.5" />}
-                      onClick={() => void sendMutation.mutateAsync(run.id)}
+                      onClick={() => void withRunFeedback(sendMutation.mutateAsync(run.id), 'Invoice run recorded as sent', 'Could not record the run as sent')}
                       title="Record the run as sent without emailing (e.g. invoices sent outside CareAdmin)"
                       data-testid="invoice-run-record-sent"
                     >
@@ -731,7 +732,7 @@ export default function InvoiceRunDetailPage() {
               size="sm"
               disabled={isMutating}
               leftIcon={<Calculator className="h-3.5 w-3.5" />}
-              onClick={() => void calculateMutation.mutateAsync(run.id)}
+              onClick={() => void withRunFeedback(calculateMutation.mutateAsync(run.id), 'Invoice run calculated', 'Could not calculate the run')}
             >
               {run.status === 'DRAFT' ? 'Calculate now' : 'Recalculate'}
             </Button>

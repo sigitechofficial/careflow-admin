@@ -145,9 +145,19 @@ export function RecordPaymentDialog({ open, onOpenChange, prefill }: RecordPayme
     }
   }
 
+  const dirty = Boolean(reference.trim() || amount.trim())
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-md">
+      <DialogContent
+        className="sm:max-w-md"
+        // L5: a click outside or Esc never throws away a payment being typed; Cancel closes it.
+        onInteractOutside={(e) => {
+          if (dirty) e.preventDefault()
+        }}
+        onEscapeKeyDown={(e) => {
+          if (dirty && !window.confirm('Discard this payment? What you typed will be lost.')) e.preventDefault()
+        }}
+      >
         <form onSubmit={e => void handleSubmit(e)}>
           <DialogHeader>
             <DialogTitle>Record payment received</DialogTitle>

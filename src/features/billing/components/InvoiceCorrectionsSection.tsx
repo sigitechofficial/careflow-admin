@@ -34,6 +34,13 @@ export type PayerInvoice = {
 type Action = 'void' | 'credit' | 'supplementary' | 'dispute' | 'resolve'
 
 const STATUS_LABEL = { OPEN: 'Open', PART_PAID: 'Part paid', PAID: 'Paid', VOID: 'Void' } as const
+
+/** £1,234.50 from an exact decimal string. */
+function gbp(v: string | null | undefined) {
+  if (v == null) return '—'
+  const [whole, pence = '00'] = v.split('.')
+  return `£${whole!.replace(/\B(?=(\d{3})+(?!\d))/g, ',')}.${pence.padEnd(2, '0')}`
+}
 const ACTION_TITLE: Record<Action, string> = {
   void: 'Void invoice',
   credit: 'Credit note',
@@ -144,11 +151,11 @@ export function InvoiceCorrectionsSection({ runId }: { runId: string }) {
                   {inv.serviceUserName} · {inv.payerName}
                   {inv.creditNotes.map((c) => (
                     <div key={c.id} className="text-[11px] text-muted-foreground">
-                      {c.creditNumber ?? 'Credit note'} £{c.amount} — {c.status === 'ISSUED' ? 'issued' : c.status === 'PENDING_APPROVAL' ? 'waiting for approval' : c.status.toLowerCase()}: {c.reason}
+                      {c.creditNumber ?? 'Credit note'} {gbp(c.amount)} — {c.status === 'ISSUED' ? 'issued' : c.status === 'PENDING_APPROVAL' ? 'waiting for approval' : c.status.toLowerCase()}: {c.reason}
                     </div>
                   ))}
                   {inv.supplementaryCharges.map((x) => (
-                    <div key={x.id} className="text-[11px] text-muted-foreground">Supplementary £{x.amount} ({x.chargeDate}): {x.description}</div>
+                    <div key={x.id} className="text-[11px] text-muted-foreground">Supplementary {gbp(x.amount)} ({x.chargeDate}): {x.description}</div>
                   ))}
                   {inv.voided ? <div className="text-[11px] text-muted-foreground">Voided: {inv.voided.reason}</div> : null}
                   {inv.dispute ? (
@@ -157,10 +164,10 @@ export function InvoiceCorrectionsSection({ runId }: { runId: string }) {
                     </div>
                   ) : null}
                 </td>
-                <td className="py-1 pr-3 text-right tabular-nums">£{inv.total}</td>
-                <td className="py-1 pr-3 text-right tabular-nums">£{inv.paid}</td>
-                <td className="py-1 pr-3 text-right tabular-nums">£{inv.credited}</td>
-                <td className="py-1 pr-3 text-right tabular-nums">£{inv.outstanding}</td>
+                <td className="py-1 pr-3 text-right tabular-nums">{gbp(inv.total)}</td>
+                <td className="py-1 pr-3 text-right tabular-nums">{gbp(inv.paid)}</td>
+                <td className="py-1 pr-3 text-right tabular-nums">{gbp(inv.credited)}</td>
+                <td className="py-1 pr-3 text-right tabular-nums">{gbp(inv.outstanding)}</td>
                 <td className="py-1 pr-3">
                   <Badge variant={inv.status === 'PAID' ? 'success' : inv.status === 'VOID' ? 'destructive' : inv.status === 'PART_PAID' ? 'warning' : 'secondary'}>
                     {STATUS_LABEL[inv.status]}
@@ -207,7 +214,7 @@ export function InvoiceCorrectionsSection({ runId }: { runId: string }) {
           <DialogHeader>
             <DialogTitle>{open ? ACTION_TITLE[open.action] : ''}</DialogTitle>
             <DialogDescription>
-              {open ? `${open.invoice.invoiceNumber} · ${open.invoice.serviceUserName} · ${open.invoice.payerName} · £${open.invoice.outstanding} outstanding` : ''}
+              {open ? `${open.invoice.invoiceNumber} · ${open.invoice.serviceUserName} · ${open.invoice.payerName} · ${gbp(open.invoice.outstanding)} outstanding` : ''}
             </DialogDescription>
           </DialogHeader>
           <DialogBody className="space-y-3">
