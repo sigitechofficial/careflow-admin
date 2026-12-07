@@ -13,17 +13,13 @@ import {
   type RotaResetPreview,
 } from '@/features/service-users/visit-plan/api'
 import { toastApiError, toastSuccess } from '@/shared/lib/toast'
+import { formatOrganisationDate, formatOrganisationDateTime } from '@/shared/lib/organisation-display-format.store'
 
 const MIN = 20
 
+/** Visit start in the organisation's date and time format. */
 function when(iso: string): string {
-  return new Date(iso).toLocaleString('en-GB', {
-    weekday: 'short',
-    day: '2-digit',
-    month: 'short',
-    hour: '2-digit',
-    minute: '2-digit',
-  })
+  return formatOrganisationDateTime(iso)
 }
 
 function plural(n: number, one: string, many = `${one}s`) {
@@ -135,7 +131,7 @@ export function RotaResetDialog({
                   <ul className="mt-2 space-y-0.5 text-xs text-muted-foreground">
                     {preview.kept.plans.map((p) => (
                       <li key={p.planId}>
-                        {p.status.toLowerCase()} plan from {new Date(p.effectiveFrom).toLocaleDateString('en-GB')}: {p.label}
+                        {p.status.toLowerCase()} plan from {formatOrganisationDate(p.effectiveFrom)}: {p.label}
                       </li>
                     ))}
                   </ul>
