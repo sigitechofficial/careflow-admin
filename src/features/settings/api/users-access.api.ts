@@ -164,9 +164,9 @@ export type AssignableRoleActor = { roleKeys?: string[]; permissions: string[]; 
 
 /**
  * Roles the actor may give (QA-V4-001, same rule as the API, which decides): only a Super Admin gives
- * Super Admin, Admin or Master Staff Allocation; a built-in role's rank is never above the actor's; and a
- * role never carries a permission the actor does not hold. Roles are recognised by system key, never by
- * name. Highest rank first, then by name.
+ * Super Admin, Admin or Master Staff Allocation; a built-in role's rank is never above the actor's; a
+ * custom role never carries a permission the actor does not hold. Roles are recognised by system key,
+ * never by name. Highest rank first, then by name.
  */
 export function assignableRolesForActor(
   actor: AssignableRoleActor,
@@ -180,8 +180,9 @@ export function assignableRolesForActor(
     .filter(r => {
       if (actor.isSuperAdmin) return true
       if (r.systemKey && COMPANY_WIDE_ROLE_KEYS.has(r.systemKey)) return false
-      if (rankOf(r) > actorRank) return false
-      return (r.permissions ?? []).every(p => held.has(p.key))
+      if (r.systemKey) return rankOf(r) <= actorRank
+      // A custom role has no rank: it is judged by its permissions (own notifications and *.me aside).
+      return (r.permissions ?? []).every(p => held.has(p.key) || p.key.startsWith('notifications.') || p.key.endsWith('.me'))
     })
     .sort((a, b) => rankOf(b) - rankOf(a) || a.name.localeCompare(b.name))
     .map(r => r.name)

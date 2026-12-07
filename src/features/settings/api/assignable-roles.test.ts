@@ -21,12 +21,13 @@ const ROLES = [
 ]
 
 describe('QA-V4-001: roles offered on Office users follow the API rule (by key and permissions)', () => {
-  it('a Branch Admin is never offered Admin, Super Admin, Master Staff Allocation or a role above its permissions', () => {
+  it('a Branch Admin is never offered Admin, Super Admin, Master Staff Allocation or a custom role above its permissions', () => {
     const offered = assignableRolesForActor(
       { roleKeys: ['BRANCH_ADMIN'], permissions: ['roles.manage', 'service_users.read'], isSuperAdmin: false },
       ROLES,
     )
-    expect(offered).toEqual(['Branch Admin', 'Viewer'])
+    // built-in roles below it by rank are offered whatever permissions they carry; custom ones by permissions
+    expect(offered).toEqual(['Branch Admin', 'Manager', 'Viewer'])
   })
 
   it('a Super Admin is offered every office role (never the carer or reviewer roles)', () => {
