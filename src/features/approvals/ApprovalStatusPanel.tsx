@@ -1,12 +1,8 @@
 import { ShieldCheck } from 'lucide-react'
 import { Badge } from '@/shared/ui/badge'
+import { useOrganisationDisplayFormat } from '@/shared/context/organisation-display-format.context'
 import { APPROVAL_STATUS_LABEL, DECISION_MODE_LABEL, type ApprovalRequest } from './approvals.api'
 import { ApprovalDecisionControls } from './ApprovalDecisionControls'
-
-function when(iso: string | null) {
-  if (!iso) return ''
-  return new Date(iso).toLocaleString('en-GB', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' })
-}
 
 /**
  * RP-37: the approval state of one record (invoice run, funding line, visit charge, quote …): the
@@ -22,6 +18,9 @@ export function ApprovalStatusPanel({
   history: ApprovalRequest[]
   emptyText?: string
 }) {
+  // Dates follow the organisation's display settings.
+  const { formatDate, formatTime } = useOrganisationDisplayFormat()
+  const when = (iso: string | null) => (iso ? `${formatDate(iso)} ${formatTime(iso)}` : '—')
   const earlier = history.filter((h) => h.id !== pending?.id)
   if (!pending && !earlier.length && !emptyText) return null
   return (

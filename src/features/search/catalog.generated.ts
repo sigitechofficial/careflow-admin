@@ -4498,6 +4498,14 @@ export const CATALOG_SETTINGS: CatalogSetting[] = [
     ]
   },
   {
+    "label": "Changed rates take effect from",
+    "pageTitle": "Referral inbox",
+    "path": "/crm/referral-inbox",
+    "permissions": [
+      "crm.read"
+    ]
+  },
+  {
     "label": "Manager",
     "pageTitle": "Referral inbox",
     "path": "/crm/referral-inbox",

@@ -2,6 +2,7 @@ import * as React from 'react'
 import { ShieldCheck } from 'lucide-react'
 import { PageHeader, LoadingSpinner } from '@/shared/ui/page-elements'
 import { Badge } from '@/shared/ui/badge'
+import { useOrganisationDisplayFormat } from '@/shared/context/organisation-display-format.context'
 import { useGlobalLocationScope } from '@/features/locations/hooks/useGlobalLocationScope'
 import {
   APPROVAL_STATUS_LABEL,
@@ -29,10 +30,6 @@ const VIEWS = [
   { value: 'ALL', label: 'History' },
 ] as const
 
-function when(iso: string | null) {
-  if (!iso) return '—'
-  return new Date(iso).toLocaleString('en-GB', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' })
-}
 
 function measureText(r: ApprovalRequest) {
   if (r.unit === 'PERCENT' && r.measure != null) return `${Number(r.measure).toFixed(2)}%`
@@ -46,6 +43,9 @@ function measureText(r: ApprovalRequest) {
  * or who prepared the record, never sees Approve: the reason is shown instead.
  */
 export default function ApprovalsPage() {
+  // Dates follow the organisation's display settings.
+  const { formatDate, formatTime } = useOrganisationDisplayFormat()
+  const when = (iso: string | null) => (iso ? `${formatDate(iso)} ${formatTime(iso)}` : '—')
   const { locationId } = useGlobalLocationScope()
   const [view, setView] = React.useState<(typeof VIEWS)[number]['value']>('PENDING')
   const [kind, setKind] = React.useState<ApprovalKind | ''>('')

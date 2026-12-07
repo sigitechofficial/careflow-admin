@@ -1,37 +1,15 @@
 import * as React from 'react'
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { FileMinus2 } from 'lucide-react'
-import { apiJson, type ApiEnvelope } from '@/shared/api/api-client'
+import type { InvoiceCorrectionAction, PayerInvoice } from '@/features/billing/types/invoice-corrections.types'
+import { useCorrectInvoice, useRunPayerInvoices } from '@/features/billing/hooks/useInvoiceCorrections'
 import { useAuthStore } from '@/features/auth/store'
 import { Badge } from '@/shared/ui/badge'
 import { Button } from '@/shared/ui/button'
 import { Input } from '@/shared/ui/input'
 import { Dialog, DialogBody, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/shared/ui/dialog'
 import { toastApiError, toastSuccess } from '@/shared/lib/toast'
-import { billingKeys } from '@/features/billing/keys'
 
-/** RP-27: one payer's invoice with its corrections (API /billing/invoices). */
-export type PayerInvoice = {
-  invoiceDocumentId: string
-  invoiceNumber: string
-  issuedAsNumber: string | null
-  serviceUserName: string
-  payerName: string
-  status: 'OPEN' | 'PART_PAID' | 'PAID' | 'VOID'
-  total: string
-  paid: string
-  credited: string
-  outstanding: string
-  sent: boolean
-  canVoid: boolean
-  voidRefusal: string | null
-  voided: { at: string; reason: string | null } | null
-  dispute: { at: string; reason: string | null; resolvedAt: string | null; resolution: string | null } | null
-  creditNotes: Array<{ id: string; creditNumber: string | null; kind: string; amount: string; reason: string; status: string; rebillVisits: boolean }>
-  supplementaryCharges: Array<{ id: string; amount: string | null; description: string; chargeDate: string; status: string }>
-}
-
-type Action = 'void' | 'credit' | 'supplementary' | 'dispute' | 'resolve'
+type Action = InvoiceCorrectionAction
 
 const STATUS_LABEL = { OPEN: 'Open', PART_PAID: 'Part paid', PAID: 'Paid', VOID: 'Void' } as const
 
@@ -49,61 +27,47 @@ const ACTION_TITLE: Record<Action, string> = {
   resolve: 'Resolve the dispute',
 }
 
-const post = <T,>(path: string, body: unknown) =>
-  apiJson<ApiEnvelope<T> & { approval?: { outcome: string } }>(path, { method: 'POST', body: JSON.stringify(body) })
-
 /**
  * RP-27: invoice corrections on the run page. A sent invoice is never edited: it is voided (only before
  * it is sent or paid), credited (full or partial; someone else approves; own CN number), topped up with a
  * supplementary charge billed on the next run, or put in dispute with a reason and later resolved.
  */
 export function InvoiceCorrectionsSection({ runId }: { runId: string }) {
-  const qc = useQueryClient()
   const can = useAuthStore((s) => s.can)
   const canCorrect = can('billing.invoices.correct')
-  const q = useQuery({
-    queryKey: [...billingKeys.all, 'invoice-corrections', runId],
-    queryFn: async () => (await apiJson<ApiEnvelope<PayerInvoice[]>>(`/billing/invoices/run/${runId}`, { method: 'GET' })).data ?? [],
-  })
+  const q = useRunPayerInvoices(runId)
   const [open, setOpen] = React.useState<{ action: Action; invoice: PayerInvoice } | null>(null)
   const [reason, setReason] = React.useState('')
   const [amount, setAmount] = React.useState('')
   const [kind, setKind] = React.useState<'FULL' | 'PARTIAL'>('FULL')
   const [rebill, setRebill] = React.useState(false)
-  const run = useMutation({
-    mutationFn: async () => {
-      if (!open) return null
-      const id = open.invoice.invoiceDocumentId
-      if (open.action === 'void') return post(`/billing/invoices/${id}/void`, { reason })
-      if (open.action === 'credit')
-        return post(`/billing/invoices/${id}/credit-notes`, {
-          kind,
-          amount: kind === 'PARTIAL' ? Number(amount) : undefined,
-          reason,
-          rebillVisits: kind === 'FULL' ? rebill : undefined,
-        })
-      if (open.action === 'supplementary') return post(`/billing/invoices/${id}/supplementary-charges`, { amount: Number(amount), description: reason })
-      if (open.action === 'dispute') return post(`/billing/invoices/${id}/dispute`, { reason })
-      return post(`/billing/invoices/${id}/resolve-dispute`, { resolution: reason })
-    },
-    onSuccess: (res) => {
-      toastSuccess(
-        open?.action === 'credit'
-          ? res?.approval?.outcome === 'PENDING'
-            ? 'Credit note waiting for approval by someone else (Finance › Approvals)'
-            : 'Credit note issued'
-          : open?.action === 'void'
-            ? 'Invoice voided'
-            : open?.action === 'supplementary'
-              ? 'Supplementary charge added: it is billed on the next run'
-              : 'Saved',
+  const correct = useCorrectInvoice()
+  const run = {
+    isPending: correct.isPending,
+    mutate: () => {
+      if (!open) return
+      correct.mutate(
+        { action: open.action, invoiceDocumentId: open.invoice.invoiceDocumentId, reason, amount: amount ? Number(amount) : undefined, kind, rebillVisits: rebill },
+        {
+          onSuccess: (res) => {
+            toastSuccess(
+              open.action === 'credit'
+                ? res?.approval?.outcome === 'PENDING'
+                  ? 'Credit note waiting for approval by someone else (Finance › Approvals)'
+                  : 'Credit note issued'
+                : open.action === 'void'
+                  ? 'Invoice voided'
+                  : open.action === 'supplementary'
+                    ? 'Supplementary charge added: it is billed on the next run'
+                    : 'Saved',
+            )
+            setOpen(null)
+          },
+          onError: (e) => toastApiError(e, 'Could not correct the invoice'),
+        },
       )
-      setOpen(null)
-      void qc.invalidateQueries({ queryKey: billingKeys.all })
-      void qc.invalidateQueries({ queryKey: ['approvals'] })
     },
-    onError: (e) => toastApiError(e, 'Could not correct the invoice'),
-  })
+  }
   const invoices = q.data ?? []
   if (!invoices.length) return null
   const start = (action: Action, invoice: PayerInvoice) => {
