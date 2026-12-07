@@ -241,10 +241,21 @@ function tokenPair() {
 /** Same name as the API (careflow-api/src/common/auth/independent-reviewer.ts). */
 export const INDEPENDENT_REVIEWER_ROLE = 'Independent reviewer'
 
-/** Map Nest role names (e.g. "Super Admin") to UI RoleId for default permission merge. */
-export function backendRolesToRoleId(roles: string[], accountKind?: string): RoleId {
+/**
+ * Map the signed-in user's roles to the UI RoleId. With the API's system role keys (QA-V4-001) the mapping
+ * uses only the keys: a custom role whose NAME looks like "Super Admin" or "Admin" gets nothing from it.
+ * The name-based fallback is only for payloads without keys (older API).
+ */
+export function backendRolesToRoleId(roles: string[], accountKind?: string, roleKeys?: string[]): RoleId {
   if (accountKind === 'temporary_inspector') return 'temporary_inspector'
   if (accountKind === 'service_user') return 'service_user'
+  if (roleKeys) {
+    if (roles.length === 1 && roleKeys.includes('INDEPENDENT_REVIEWER')) return 'independent_reviewer'
+    if (roleKeys.includes('SUPER_ADMIN')) return 'super_admin'
+    if (roleKeys.includes('ADMIN')) return 'admin'
+    if (roleKeys.some(k => k === 'BRANCH_ADMIN' || k === 'MANAGER' || k === 'REGISTERED_MANAGER')) return 'manager'
+    return 'staff'
+  }
   // An independent survey reviewer: the account's only role (any other role makes it a staff account).
   if (roles.length && roles.every(r => r === INDEPENDENT_REVIEWER_ROLE)) return 'independent_reviewer'
   const lower = roles.map(r => r.toLowerCase())
@@ -268,7 +279,7 @@ function mergeBackendPermissions(mappedRole: RoleId, apiPermissions: string[]): 
 }
 
 function userFromMe(me: BackendMeUser, prev?: AuthUser | null): AuthUser {
-  const mappedRole = backendRolesToRoleId(me.roles, me.accountKind)
+  const mappedRole = backendRolesToRoleId(me.roles, me.accountKind, me.roleKeys)
   const mergedPerms = mergeBackendPermissions(mappedRole, me.permissions)
   const displayName =
     me.accountKind === 'temporary_inspector'
@@ -296,6 +307,7 @@ function userFromMe(me: BackendMeUser, prev?: AuthUser | null): AuthUser {
     assignedLocations: me.assignedLocations ?? null,
     scopeType: me.scopeType,
     backendRoles: me.roles,
+    backendRoleKeys: me.roleKeys,
   }
 }
 
@@ -404,13 +416,12 @@ export const useAuthStore = create<AuthState>()(
         if (!u) return false
         // Super Admin holds every permission, pay approval and payroll close included (as the API).
         if (u.role === 'super_admin') return true
-        if (u.backendRoles?.includes('Super Admin')) return true
         return checkPerm(u.permissions, p)
       },
 
       makerCheckerUserId: () => {
         const u = get().user
-        if (!u || u.role === 'super_admin' || u.backendRoles?.includes('Super Admin')) return null
+        if (!u || u.role === 'super_admin') return null
         return u.id ?? null
       },
 

@@ -96,6 +96,8 @@ export async function setOfficeUserLocations(userId: string, locationIds: string
  * Roles never offered on Office users. Carer roles come from the RBAC level on the Employment tab;
  * an Independent reviewer account is made only by "Add a reviewer" on a survey.
  */
+export const NON_OFFICE_ROLE_KEYS = new Set(['SENIOR_CARER_NURSE', 'CARER_DOMESTIC', 'INDEPENDENT_REVIEWER'])
+
 export const NON_OFFICE_ROLE_NAMES = new Set([
   'Senior Carer/Nurse',
   'Carer/Domestic',
@@ -137,23 +139,50 @@ export function maxRolePrivilege(roles: string[]): number {
   return max
 }
 
+/** Rank of each built-in role by system key (mirrors the API's SYSTEM_ROLE_RANK). */
+export const SYSTEM_ROLE_RANK: Record<string, number> = {
+  SUPER_ADMIN: 100,
+  ADMIN: 80,
+  MASTER_STAFF_ALLOCATION: 60,
+  BRANCH_ADMIN: 50,
+  REGISTERED_MANAGER: 45,
+  MANAGER: 40,
+  CARE_COORDINATOR: 30,
+  HR: 30,
+  STAFF_ALLOCATION: 20,
+}
+
+const COMPANY_WIDE_ROLE_KEYS = new Set(['SUPER_ADMIN', 'ADMIN', 'MASTER_STAFF_ALLOCATION'])
+
+function keyRank(keys: Array<string | null | undefined>): number {
+  let max = 0
+  for (const k of keys) if (k) max = Math.max(max, SYSTEM_ROLE_RANK[k] ?? 10)
+  return max
+}
+
+export type AssignableRoleActor = { roleKeys?: string[]; permissions: string[]; isSuperAdmin: boolean }
+
 /**
- * Roles the actor may assign, from the active roles in the database (same rank or lower; Super Admin
- * only by Super Admin). Highest rank first, then by name.
+ * Roles the actor may give (QA-V4-001, same rule as the API, which decides): only a Super Admin gives
+ * Super Admin, Admin or Master Staff Allocation; a built-in role's rank is never above the actor's; and a
+ * role never carries a permission the actor does not hold. Roles are recognised by system key, never by
+ * name. Highest rank first, then by name.
  */
 export function assignableRolesForActor(
-  actorRoles: string[],
-  roles: { name: string; isActive: boolean }[],
+  actor: AssignableRoleActor,
+  roles: Array<{ name: string; isActive: boolean; systemKey?: string | null; permissions?: Array<{ key: string }> }>,
 ): string[] {
-  const rank = maxRolePrivilege(actorRoles)
-  const isSuper = actorRoles.includes('Super Admin')
-  const roleRank = (name: string) => ROLE_PRIVILEGE_RANK[name] ?? 10
+  const actorRank = keyRank(actor.roleKeys ?? [])
+  const held = new Set(actor.permissions)
+  const rankOf = (r: { systemKey?: string | null }) => keyRank([r.systemKey])
   return roles
-    .filter(r => r.isActive && !NON_OFFICE_ROLE_NAMES.has(r.name))
-    .map(r => r.name)
-    .filter(name => {
-      if (name === 'Super Admin' && !isSuper) return false
-      return roleRank(name) <= rank
+    .filter(r => r.isActive && !NON_OFFICE_ROLE_KEYS.has(r.systemKey ?? '') && !NON_OFFICE_ROLE_NAMES.has(r.name))
+    .filter(r => {
+      if (actor.isSuperAdmin) return true
+      if (r.systemKey && COMPANY_WIDE_ROLE_KEYS.has(r.systemKey)) return false
+      if (rankOf(r) > actorRank) return false
+      return (r.permissions ?? []).every(p => held.has(p.key))
     })
-    .sort((a, b) => roleRank(b) - roleRank(a) || a.localeCompare(b))
+    .sort((a, b) => rankOf(b) - rankOf(a) || a.name.localeCompare(b.name))
+    .map(r => r.name)
 }

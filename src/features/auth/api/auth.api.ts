@@ -14,6 +14,8 @@ export type BackendMeUser = {
   id: string
   email: string
   roles: string[]
+  /** System keys of the built-in roles held (QA-V4-001): the only role identity used for privilege. */
+  roleKeys?: string[]
   permissions: string[]
   accountKind?: 'user' | 'temporary_inspector' | 'service_user'
   serviceUserId?: string

@@ -419,8 +419,10 @@ export interface AuthUser {
   assignedLocations?: Array<{ id: string; name: string }> | null
   /** Nest org-scope: platform | company | branch */
   scopeType?: 'platform' | 'company' | 'branch'
-  /** Raw Nest identity role names (e.g. "Branch Admin") */
+  /** Raw Nest identity role names (e.g. "Branch Admin"): for display only */
   backendRoles?: string[]
+  /** System keys of the built-in roles held (e.g. SUPER_ADMIN). Privilege follows these, never the names. */
+  backendRoleKeys?: string[]
 }
 
 export interface AuthSession {
