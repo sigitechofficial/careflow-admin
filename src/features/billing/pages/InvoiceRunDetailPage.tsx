@@ -15,6 +15,7 @@ import {
 } from 'lucide-react'
 import { toastApiError, toastSuccess } from '@/shared/lib/toast'
 import { ApprovalStatusPanel } from '@/features/approvals/ApprovalStatusPanel'
+import { InvoiceCorrectionsSection } from '@/features/billing/components/InvoiceCorrectionsSection'
 import {
   downloadInvoiceRunExport,
   type InvoiceRunDetail,
@@ -569,6 +570,7 @@ export default function InvoiceRunDetailPage() {
       ) : null}
 
       <InvoiceRunCadenceNotice exclusions={run.cadenceExclusions} />
+      <InvoiceCorrectionsSection runId={run.id} />
       {approval && (approval.pending || approval.history.length > 0) ? (
         <ApprovalStatusPanel pending={approval.pending} history={approval.history} />
       ) : null}

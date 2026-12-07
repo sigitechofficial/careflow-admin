@@ -350,6 +350,7 @@ export type Permission =
   | 'crm.quotes.approve'
   | 'billing.rates.approve'
   | 'billing.invoices.credit_approve'
+  | 'billing.invoices.correct'
   | 'billing.payments.read'
   | 'billing.payments.manage'
   | 'ecm.read'

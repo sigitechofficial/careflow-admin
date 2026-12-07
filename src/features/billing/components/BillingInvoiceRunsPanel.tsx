@@ -1,3 +1,4 @@
+import { FINANCIAL_TEST_RESET_ENABLED } from '@/features/billing/utils/financial-test-reset'
 import * as React from 'react'
 import { Link } from '@tanstack/react-router'
 import { Loader2, Plus, Mail, Lock, Calculator, Trash2, CheckCircle2 } from 'lucide-react'
@@ -179,7 +180,7 @@ export function BillingInvoiceRunsPanel() {
         action={
           canManage ? (
             <div className="flex flex-wrap gap-2">
-              {rows.length > 0 ? (
+              {rows.length > 0 && FINANCIAL_TEST_RESET_ENABLED ? (
                 <Button
                   variant="outline"
                   size="sm"
