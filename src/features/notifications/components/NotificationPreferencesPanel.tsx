@@ -48,7 +48,7 @@ export function NotificationPreferencesPanel({ enabled = true, onDone, className
     return (
       <div className={cn('flex flex-1 flex-col items-center justify-center gap-2 py-16', className)}>
         <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" aria-hidden />
-        <p className="text-sm text-muted-foreground">Loading preferencesâ€¦</p>
+        <p className="text-sm text-muted-foreground">Loading preferences…</p>
       </div>
     )
   }
@@ -138,7 +138,7 @@ export function NotificationPreferencesPanel({ enabled = true, onDone, className
           {updating ? (
             <>
               <Loader2 className="h-4 w-4 animate-spin" aria-hidden />
-              Savingâ€¦
+              Saving…
             </>
           ) : (
             'Save'

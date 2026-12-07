@@ -38,6 +38,7 @@ import { GeneralSettingsAppSettingPanel } from '@/features/settings/components/G
 import { GeneralSettingsPrivacyPanel } from '@/features/settings/components/GeneralSettingsPrivacyPanel'
 import { GeneralSettingsCarerNotificationsPanel } from '@/features/settings/components/GeneralSettingsCarerNotificationsPanel'
 import { GeneralSettingsCareStartPanel } from '@/features/settings/components/GeneralSettingsCareStartPanel'
+import { GeneralSettingsOfficeAlertsPanel } from '@/features/settings/components/GeneralSettingsOfficeAlertsPanel'
 
 export type GeneralSettingsTabId =
   | 'general'
@@ -159,7 +160,12 @@ export default function GeneralSettingsPage() {
           {activeTab === 'reviews' && <GeneralSettingsReviewsPanel />}
           {activeTab === 'optional' && <GeneralSettingsOptionalPanel />}
           {activeTab === 'pre-assessment' && <GeneralSettingsPreAssessmentPanel />}
-          {activeTab === 'alerts' && <GeneralSettingsAlertsPanel />}
+          {activeTab === 'alerts' && (
+            <div className="space-y-6">
+              <GeneralSettingsAlertsPanel />
+              <GeneralSettingsOfficeAlertsPanel />
+            </div>
+          )}
           {activeTab === 'critical-information' && <GeneralSettingsCriticalInformationPanel />}
           {activeTab === 'app-setting' && <GeneralSettingsAppSettingPanel />}
           {activeTab === 'carer-notifications' && <GeneralSettingsCarerNotificationsPanel />}
