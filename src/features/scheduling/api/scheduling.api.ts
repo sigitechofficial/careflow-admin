@@ -367,6 +367,8 @@ export type VisitTimelineItem = {
   sourceType: string
   /** Stable key of the row, e.g. "arrival:<employeeId>" or "area_lock:<lockId>". */
   sourceId?: string
+  /** JRY-183: set on an earlier delivery's entry that "Reset to planned" superseded (kept as history). */
+  superseded?: { resetId: string; at: string | null }
   /** Notes / handover / concerns / incidents: who wrote it and their role on the visit then. */
   author?: {
     employeeId: string
@@ -568,7 +570,38 @@ export async function reinstateHousekeepingJob(id: string, payload?: { notes?: s
   return res
 }
 
-export async function resetHousekeepingJobDelivery(id: string, payload: { reason: string }) {
+/** JRY-183: what "Reset to planned" would keep as superseded, never change, and what stops it. */
+export type VisitResetPreview = {
+  scheduledJobId: string
+  jobName: string
+  serviceUserName: string
+  plannedStart: string
+  nextAttemptNumber: number
+  previousResets: Array<{ id: string; attemptNumber: number; resetAt: string; reason: string; override: boolean }>
+  requiresOverride: boolean
+  canOverride: boolean
+  canReset: boolean
+  reasonMinLength: number
+  supersede: Array<{ key: string; label: string; count: number }>
+  kept: {
+    safeguardingAlerts: Array<{ id: string; kind: string; lifecycle: string; title: string }>
+    medicationEvents: number
+    observations: number
+    bodyMaps: number
+  }
+  holds: Array<{ code: string; label: string }>
+  blocks: Array<{ code: 'SETTING_OFF' | 'OUTSIDE_WINDOW' | 'OPEN_SAFEGUARDING_ALERT'; label: string }>
+  setting: { enabled: boolean; windowHours: number }
+}
+
+export async function fetchVisitResetPreview(id: string): Promise<VisitResetPreview> {
+  const res = await apiJson<{ data: VisitResetPreview }>(`/scheduled-jobs-housekeeping/jobs/${id}/reset-delivery/preview`, {
+    method: 'GET',
+  })
+  return res.data
+}
+
+export async function resetHousekeepingJobDelivery(id: string, payload: { reason: string; overrideReason?: string }) {
   const res = await apiJson<ApiEnvelope<unknown>>(
     `/scheduled-jobs-housekeeping/jobs/${id}/reset-delivery`,
     {

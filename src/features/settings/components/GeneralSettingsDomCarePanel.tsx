@@ -69,6 +69,10 @@ const TOOLTIPS = {
     "Lets people with the rota reset permission use \"Reset this person's rota\" on a person's Visit plan page. It removes only future visits nobody has worked and draft or unstarted plans, needs a reason, and is audited. While this is off, a manager with the rota reset override permission can still reset by giving an override reason (audited as a reset by override). Only people who can edit General settings can change this.",
   rotaResetNoticeHours:
     'A rota reset always keeps visits starting within this many hours from now, so carers on their way are not affected. Past, started, worked, priced and invoiced visits are always kept whatever this is.',
+  visitReset:
+    'Lets managers with the visit reset permission use "Reset to planned" on one visit, for example when a carer clocked into the wrong visit. Nothing is deleted: the earlier delivery is kept in the visit history, marked superseded, and the visit can be delivered again. Needs a reason and is audited. While this is off, a manager with the visit reset override permission can still reset by giving an override reason. Visits whose pay or charge is in a run, paid or invoiced can never be reset. Only people who can edit General settings can change this.',
+  visitResetWindowHours:
+    'A visit that was planned to start more than this many hours ago needs the manager override (with a reason) to be reset. An open SOS or welfare alert on the visit needs the override too.',
   multiCarerFunderCharge:
     'Controls how double-up / multi-carer visits are charged to the service-user funder. Carer pay is always calculated per carer.',
 } as const
@@ -98,6 +102,8 @@ type DomCareDraft = {
   domMaxBackfillDays: number
   domRotaResetEnabled: boolean
   domRotaResetNoticeHours: number
+  domVisitResetEnabled: boolean
+  domVisitResetWindowHours: number
   domShowWeeklyHours: boolean
   domShowServiceUserName: boolean
   domShowBlockedCarersInSchedule: boolean
@@ -136,6 +142,8 @@ const DEFAULTS: DomCareDraft = {
   domMaxBackfillDays: 14,
   domRotaResetEnabled: false,
   domRotaResetNoticeHours: 24,
+  domVisitResetEnabled: true,
+  domVisitResetWindowHours: 72,
   domShowWeeklyHours: true,
   domShowServiceUserName: true,
   domShowBlockedCarersInSchedule: false,
@@ -183,6 +191,8 @@ function toDraft(s: OrganisationGeneralSettings, scheduleAreas: ScheduleAreaRow[
     domMaxBackfillDays: s.domMaxBackfillDays ?? 14,
     domRotaResetEnabled: s.domRotaResetEnabled ?? false,
     domRotaResetNoticeHours: s.domRotaResetNoticeHours ?? 24,
+    domVisitResetEnabled: s.domVisitResetEnabled ?? true,
+    domVisitResetWindowHours: s.domVisitResetWindowHours ?? 72,
     domShowWeeklyHours: s.domShowWeeklyHours,
     domShowServiceUserName: s.domShowServiceUserName,
     domShowBlockedCarersInSchedule: s.domShowBlockedCarersInSchedule ?? false,
@@ -377,6 +387,7 @@ export function GeneralSettingsDomCarePanel() {
         domAutoExtendRotaRunHour: clampInt(draft.domAutoExtendRotaRunHour, 0, 23),
         domMaxBackfillDays: clampInt(draft.domMaxBackfillDays, 0, 31),
         domRotaResetNoticeHours: clampInt(draft.domRotaResetNoticeHours, 0, 168),
+        domVisitResetWindowHours: clampInt(draft.domVisitResetWindowHours, 1, 720),
         domLateVisitAlertMinutes: clampInt(draft.domLateVisitAlertMinutes, 1, 240),
         domJobCancellationRules: draft.domJobCancellationRules.map(r => ({
           ...r,
@@ -671,6 +682,38 @@ export function GeneralSettingsDomCarePanel() {
           </div>
           {canUpdate && !canEditRotaReset ? (
             <p className="text-xs text-muted-foreground">Only people who can edit General settings can change rota reset.</p>
+          ) : null}
+        </div>
+        <div className="space-y-2 border-t border-border pt-3" data-testid="dom-care-visit-reset-settings">
+          <SettingsRow label="Allow visit reset (Reset to planned)" hint={TOOLTIPS.visitReset}>
+            <SettingsNoYesToggle
+              value={draft.domVisitResetEnabled}
+              onChange={v => setDraft(d => ({ ...d, domVisitResetEnabled: v }))}
+              disabled={!canUpdate || !canEditRotaReset}
+            />
+          </SettingsRow>
+          <div className="flex flex-wrap items-center gap-2 text-sm text-foreground">
+            <span>Visits planned to start more than</span>
+            <Input
+              type="number"
+              min={1}
+              max={720}
+              aria-label="Visit reset window hours"
+              className="h-9 w-16 text-center tabular-nums"
+              value={draft.domVisitResetWindowHours}
+              disabled={!canUpdate || !canEditRotaReset}
+              onChange={e =>
+                setDraft(d => ({
+                  ...d,
+                  domVisitResetWindowHours: Number.parseInt(e.target.value, 10) || 0,
+                }))
+              }
+            />
+            <span>hours ago need the manager override</span>
+            <SettingsHint text={TOOLTIPS.visitResetWindowHours} />
+          </div>
+          {canUpdate && !canEditRotaReset ? (
+            <p className="text-xs text-muted-foreground">Only people who can edit General settings can change visit reset.</p>
           ) : null}
         </div>
       </GeneralSettingsCard>

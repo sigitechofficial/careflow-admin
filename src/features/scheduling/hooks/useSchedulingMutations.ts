@@ -123,8 +123,8 @@ export function useReinstateHousekeepingJob() {
 export function useResetHousekeepingJobDelivery() {
   const qc = useQueryClient()
   return useMutation({
-    mutationFn: ({ jobId, reason }: { jobId: string; reason: string }) =>
-      resetHousekeepingJobDelivery(jobId, { reason }),
+    mutationFn: ({ jobId, reason, overrideReason }: { jobId: string; reason: string; overrideReason?: string }) =>
+      resetHousekeepingJobDelivery(jobId, { reason, ...(overrideReason ? { overrideReason } : {}) }),
     onSuccess: () => {
       void qc.invalidateQueries({ queryKey: schedulingKeys.housekeeping() })
       invalidateSchedulingQueries(qc)

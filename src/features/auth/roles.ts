@@ -4,6 +4,9 @@ const SERVICE_USER_ALL: Permission[] = [
   // RP-90: reset one person's future rota, and the manager override (API: Super Admin, Admin, Registered Manager, Manager).
   'scheduling.rota.reset',
   'scheduling.rota.reset.override',
+  // JRY-183: reset one visit to planned, and the manager override (API: Super Admin, Admin, Registered Manager, Manager).
+  'scheduling.visit.reset',
+  'scheduling.visit.reset.override',
   'service_users.read',
   'service_users.create',
   'service_users.update',

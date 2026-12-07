@@ -127,6 +127,9 @@ export type Permission =
   /** RP-90: reset one person's future rota (reason; Settings > Dom Care) and the manager override. */
   | 'scheduling.rota.reset'
   | 'scheduling.rota.reset.override'
+  /** JRY-183: reset one visit to planned (earlier delivery kept as superseded) and the manager override. */
+  | 'scheduling.visit.reset'
+  | 'scheduling.visit.reset.override'
   | 'schedules.read'
   | 'schedules.create'
   | 'schedules.update'
