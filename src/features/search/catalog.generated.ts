@@ -2284,6 +2284,33 @@ export const CATALOG_SETTINGS: CatalogSetting[] = [
     ]
   },
   {
+    "label": "Allow visit reset (Reset to planned)",
+    "group": "Automatic rota extension",
+    "pageTitle": "General Settings",
+    "tabLabel": "Dom Care Settings",
+    "path": "/settings/general",
+    "search": {
+      "tab": "dom-care"
+    },
+    "permissions": [
+      "lookups.read"
+    ],
+    "hint": "Lets managers with the visit reset permission use \"Reset to planned\" on one visit, for example when a carer clocked into the wrong visit. Nothing is deleted: the earlier delivery is kept in the visit history, marked superseded, and the visit can be delivered again. Needs a reason and is audited. While this is off, a manager with the visit reset override permission can still reset by giving an override reason. Visits whose pay or charge is in a run, paid or invoiced can never be reset. Only people who can edit General settings can change this."
+  },
+  {
+    "label": "Visit reset window hours",
+    "group": "Automatic rota extension",
+    "pageTitle": "General Settings",
+    "tabLabel": "Dom Care Settings",
+    "path": "/settings/general",
+    "search": {
+      "tab": "dom-care"
+    },
+    "permissions": [
+      "lookups.read"
+    ]
+  },
+  {
     "label": "Global Tolerance Setting (minutes)",
     "group": "Global Settings",
     "pageTitle": "General Settings",
