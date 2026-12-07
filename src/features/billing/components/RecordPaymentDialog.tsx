@@ -127,7 +127,7 @@ export function RecordPaymentDialog({ open, onOpenChange, prefill }: RecordPayme
     try {
       const allocations =
         linkNow && invoiceRunId && Number(linkAmount) > 0
-          ? [{ invoiceRunId, amount: Number(linkAmount), notes: notes.trim() || undefined }]
+          ? [{ invoiceDocumentId: invoiceRunId, amount: Number(linkAmount), notes: notes.trim() || undefined }]
           : undefined
 
       await createMutation.mutateAsync({
@@ -237,7 +237,7 @@ export function RecordPaymentDialog({ open, onOpenChange, prefill }: RecordPayme
                         <SelectItem value="__none__">Link later</SelectItem>
                         {outstanding.map(inv => (
                           <SelectItem key={inv.id} value={inv.id}>
-                            {inv.period} — {inv.outstanding} due
+                            {inv.invoiceNumber} · {inv.serviceUserName} · {inv.payerName} — {inv.outstanding} due
                           </SelectItem>
                         ))}
                       </SelectContent>

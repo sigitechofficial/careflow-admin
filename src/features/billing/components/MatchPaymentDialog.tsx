@@ -51,7 +51,7 @@ export function MatchPaymentDialog({ open, onOpenChange, payment }: MatchPayment
 
   const detail = detailQuery.data ?? payment
   const allocations = detailQuery.data?.allocations ?? []
-  const allocatedInvoiceIds = new Set(allocations.filter(a => !a.reversed).map(a => a.invoiceRunId))
+  const allocatedInvoiceIds = new Set(allocations.filter(a => !a.reversed).map(a => a.invoiceDocumentId ?? ''))
   const unmatchedAmount = parseMoney(detail?.unmatched ?? '0')
   const availableInvoices = (outstandingQuery.data ?? []).filter(
     inv => !allocatedInvoiceIds.has(inv.id),
@@ -81,7 +81,7 @@ export function MatchPaymentDialog({ open, onOpenChange, payment }: MatchPayment
     if (!invoiceRunId || amountNum <= 0) return
 
     try {
-      await addMutation.mutateAsync({ paymentId, invoiceRunId, amount: amountNum })
+      await addMutation.mutateAsync({ paymentId, invoiceDocumentId: invoiceRunId, amount: amountNum })
       toastSuccess('Payment linked to invoice')
       setInvoiceRunId('')
       setAmount('')
@@ -114,8 +114,8 @@ export function MatchPaymentDialog({ open, onOpenChange, payment }: MatchPayment
         <DialogHeader>
           <DialogTitle>Link payment to invoice</DialogTitle>
           <DialogDescription>
-            Apply this received payment to a sent invoice. The invoice balance and aged debt update
-            when linked.
+            Apply this received payment to one payer&apos;s invoice (each payer has its own invoice number). That
+            invoice&apos;s balance, the run and aged debt update when linked.
           </DialogDescription>
         </DialogHeader>
 
@@ -158,7 +158,7 @@ export function MatchPaymentDialog({ open, onOpenChange, payment }: MatchPayment
                   >
                     <div className="flex items-center justify-between gap-2">
                       <div className="min-w-0">
-                        <p className="font-medium truncate">{row.period}</p>
+                        <p className="font-medium truncate">{row.invoiceNumber ? `${row.invoiceNumber} · ` : ''}{row.period}</p>
                         <p className="text-xs text-muted-foreground tabular-nums">
                           {row.reversed ? <s>{row.amount}</s> : row.amount}
                           {row.reversed ? ` · reversed: ${row.reversalReason ?? ''}` : ''}
@@ -233,7 +233,7 @@ export function MatchPaymentDialog({ open, onOpenChange, payment }: MatchPayment
                     <SelectContent>
                       {availableInvoices.map(inv => (
                         <SelectItem key={inv.id} value={inv.id}>
-                          {inv.period} — {inv.outstanding} due
+                          {inv.invoiceNumber} · {inv.serviceUserName} · {inv.payerName} — {inv.outstanding} due
                         </SelectItem>
                       ))}
                     </SelectContent>
