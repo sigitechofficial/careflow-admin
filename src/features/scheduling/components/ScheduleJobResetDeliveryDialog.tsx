@@ -158,6 +158,17 @@ export function ScheduleJobResetDeliveryDialog({ open, onOpenChange, job, onRese
                 </p>
               </section>
 
+              {preview.consequences?.length ? (
+                <section className="rounded-md border border-amber-300 bg-amber-50 p-3 dark:border-amber-900 dark:bg-amber-950/30" data-testid="visit-reset-consequences">
+                  <h3 className="text-sm font-semibold text-foreground">After the reset</h3>
+                  <ul className="mt-1 list-disc space-y-0.5 pl-5 text-sm text-muted-foreground">
+                    {preview.consequences.map(c => (
+                      <li key={c.code}>{c.label}</li>
+                    ))}
+                  </ul>
+                </section>
+              ) : null}
+
               {preview.previousResets.length ? (
                 <p className="text-xs text-muted-foreground">
                   Reset before:{' '}

@@ -130,6 +130,8 @@ export type Permission =
   /** JRY-183: reset one visit to planned (earlier delivery kept as superseded) and the manager override. */
   | 'scheduling.visit.reset'
   | 'scheduling.visit.reset.override'
+  /** RP-94: void a visit's consent-to-care record so it is recorded again (the record is kept). */
+  | 'scheduling.visit.consent.void'
   | 'schedules.read'
   | 'schedules.create'
   | 'schedules.update'

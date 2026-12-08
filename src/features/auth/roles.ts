@@ -7,6 +7,8 @@ const SERVICE_USER_ALL: Permission[] = [
   // JRY-183: reset one visit to planned, and the manager override (API: Super Admin, Admin, Registered Manager, Manager).
   'scheduling.visit.reset',
   'scheduling.visit.reset.override',
+  // RP-94: void a visit's consent-to-care record (kept with who, when and why) so it is recorded again.
+  'scheduling.visit.consent.void',
   'service_users.read',
   'service_users.create',
   'service_users.update',
