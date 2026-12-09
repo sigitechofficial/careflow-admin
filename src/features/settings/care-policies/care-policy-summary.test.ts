@@ -131,3 +131,27 @@ describe('choice rules (X18 leaving checks)', () => {
     expect(carePolicyValueSummary(rule, 'OFF')).toBe('Off: not asked')
   })
 })
+
+describe('reason lists (TK7)', () => {
+  it('lists the reasons in use, not the retired ones', () => {
+    const rule: CarePolicyRule = {
+      kind: 'reasonList',
+      key: 'TASK_OUTCOME_REASONS',
+      group: 'CARE_RECORDS',
+      label: 'Reasons a task was partial or declined',
+      description: '',
+      levels: ['ORGANISATION'],
+      decision: 'D22',
+      default: [],
+      maxItems: 30,
+    }
+    expect(
+      carePolicyValueSummary(rule, [
+        { code: 'REFUSED', label: 'Refused by the person', needsNote: false, active: true },
+        { code: 'OLD', label: 'Old reason', needsNote: false, active: false },
+        { code: 'OTHER', label: 'Other', needsNote: true, active: true },
+      ]),
+    ).toBe('Refused by the person, Other')
+    expect(carePolicyValueSummary(rule, [])).toBe('No reasons in use')
+  })
+})

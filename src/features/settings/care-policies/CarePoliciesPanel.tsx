@@ -8,7 +8,9 @@ import {
   type CarePolicyLevel,
   type CarePolicyRow,
   type IncidentLookbackValue,
+  type TaskOutcomeReasonValue,
 } from '@/features/settings/api/care-policies.api'
+import { ReasonListEditor } from '@/features/settings/care-policies/ReasonListEditor'
 import {
   carePolicyValueSummary,
   isTierBelowFloor,
@@ -296,5 +298,17 @@ function RuleEditor({
         </div>
       )
     }
+    case 'reasonList':
+      return (
+        <ReasonListEditor
+          label={rule.label}
+          value={value as TaskOutcomeReasonValue[]}
+          saved={(
+            (row.isSetHere ? row.ownValue : row.inherited.value) as TaskOutcomeReasonValue[]
+          ).map(r => r.code)}
+          maxItems={rule.maxItems}
+          onChange={onChange}
+        />
+      )
   }
 }

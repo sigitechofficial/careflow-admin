@@ -2,6 +2,7 @@ import type {
   CareAlertRouteValue,
   CarePolicyRule,
   IncidentLookbackValue,
+  TaskOutcomeReasonValue,
 } from '@/features/settings/api/care-policies.api'
 
 function label(options: { value: string; label: string }[], value: string): string {
@@ -28,6 +29,10 @@ export function carePolicyValueSummary(rule: CarePolicyRule, value: unknown): st
       return v.mode === 'LAST_DAYS'
         ? `Visits from the last ${v.days} days`
         : label(rule.modeOptions, v.mode)
+    }
+    case 'reasonList': {
+      const inUse = (value as TaskOutcomeReasonValue[]).filter(r => r.active)
+      return inUse.length ? inUse.map(r => r.label).join(', ') : 'No reasons in use'
     }
   }
 }

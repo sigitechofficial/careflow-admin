@@ -17,6 +17,14 @@ export type IncidentLookbackValue = {
   days: number
 }
 
+/** TK7: one reason a task was partial or declined. */
+export type TaskOutcomeReasonValue = {
+  code: string
+  label: string
+  needsNote: boolean
+  active: boolean
+}
+
 type RuleBase = {
   key: string
   group: string
@@ -52,6 +60,11 @@ export type CarePolicyRule =
       kind: 'choice'
       default: string
       options: CarePolicyOption[]
+    })
+  | (RuleBase & {
+      kind: 'reasonList'
+      default: TaskOutcomeReasonValue[]
+      maxItems: number
     })
 
 export type CarePolicyResolved = {

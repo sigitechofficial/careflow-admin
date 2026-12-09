@@ -30,6 +30,13 @@ import {
 } from '@/features/service-users/visit-tasks/visit-task-priority.util'
 import { groupVisual, PlannerIconBadge } from '@/features/service-users/visit-tasks/visit-task-planner-visual.util'
 
+/** TK8: the carer's per-task consent answer. */
+const TASK_CONSENT_LABEL: Record<'GIVEN' | 'DECLINED' | 'NOT_ASKED', string> = {
+  GIVEN: 'Given',
+  DECLINED: 'Refused',
+  NOT_ASKED: 'Not asked (the carer app did not ask)',
+}
+
 type TaskPatch = {
   isCompleted?: boolean
   outcome?: VisitJobTaskOutcome | null
@@ -240,6 +247,12 @@ function VisitJobTaskCarerRecord({
       </div>
       {completedLabel ? (
         <p className="text-xs text-muted-foreground">{completedLabel}</p>
+      ) : null}
+      {outcome !== 'completed' && task.outcomeReasonLabel ? (
+        <CarerField label="Reason" value={task.outcomeReasonLabel} />
+      ) : null}
+      {task.consent ? (
+        <CarerField label="Consent for this task" value={TASK_CONSENT_LABEL[task.consent]} />
       ) : null}
 
       <div className="space-y-2.5">
