@@ -1,4 +1,5 @@
 import * as React from 'react'
+import { useAllergyConflictGate } from './useAllergyConflictGate'
 import { Loader2, Plus, Trash2 } from 'lucide-react'
 import { ApiError } from '@/shared/api/api-client'
 import type {
@@ -114,6 +115,7 @@ export function EditMedicationDialog({
 
   const { byMedicationId } = useMedicationBodyMapSiteIndex(serviceUserId, open && Boolean(medication))
   const updateMutation = useUpdateServiceUserMedication()
+  const allergyGate = useAllergyConflictGate()
   const statusMutation = usePatchServiceUserMedicationStatus()
   const deleteMutation = useDeleteServiceUserMedication()
 
@@ -224,11 +226,14 @@ export function EditMedicationDialog({
     }
     setFormError(null)
     try {
-      await updateMutation.mutateAsync({
-        serviceUserId,
-        medicationId: medication.id,
-        body: buildBody(),
-      })
+      const saved = await allergyGate.run(allergyOverrideReason =>
+        updateMutation.mutateAsync({
+          serviceUserId,
+          medicationId: medication.id,
+          body: { ...buildBody(), ...(allergyOverrideReason ? { allergyOverrideReason } : {}) },
+        }),
+      )
+      if (!saved) return
       toastSuccess('Medication updated')
       onOpenChange(false)
       await onSaved()
@@ -286,6 +291,7 @@ export function EditMedicationDialog({
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent size="lg" className="max-h-[92vh] overflow-y-auto">
+        {allergyGate.dialog}
         <DialogHeader>
           <DialogTitle className="text-teal-800 dark:text-teal-200">Edit medication</DialogTitle>
           <DialogDescription>

@@ -1110,6 +1110,8 @@ export type CreateServiceUserMedicationPayload = {
   status?: 'ACTIVE' | 'ENDED' | 'PAUSED' | 'CANCELLED'
   /** One schedule row per administration time (e.g. 3× daily → 3 rows). */
   schedules?: CreateMedicationScheduleItemPayload[]
+  /** Manager override when the medicine conflicts with a recorded allergy (JRY-134). */
+  allergyOverrideReason?: string
 }
 
 export async function createServiceUserMedication(

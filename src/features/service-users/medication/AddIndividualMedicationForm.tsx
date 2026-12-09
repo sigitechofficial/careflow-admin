@@ -1,4 +1,5 @@
 import * as React from 'react'
+import { useAllergyConflictGate } from './useAllergyConflictGate'
 import { Loader2, Plus } from 'lucide-react'
 import { ApiError } from '@/shared/api/api-client'
 import type { CreateServiceUserMedicationPayload, ServiceUserMedicationRow } from '@/features/service-users/types'
@@ -117,6 +118,7 @@ export function AddIndividualMedicationForm({
         : null
 
   const createMedication = useCreateServiceUserMedication()
+  const allergyGate = useAllergyConflictGate()
 
   const [isPrnMedication, setIsPrnMedication] = React.useState(false)
   const [prnLimits, setPrnLimits] = React.useState<PrnLimitValues>(EMPTY_PRN_LIMITS)
@@ -412,13 +414,17 @@ export function AddIndividualMedicationForm({
     setFormError(null)
 
     try {
-      const res = await createMedication.mutateAsync({
-        serviceUserId,
-        body: {
-          medicationName: name,
-          ...sharedMedicationPayload(schedules),
-        },
-      })
+      const res = await allergyGate.run(allergyOverrideReason =>
+        createMedication.mutateAsync({
+          serviceUserId,
+          body: {
+            medicationName: name,
+            ...sharedMedicationPayload(schedules),
+            ...(allergyOverrideReason ? { allergyOverrideReason } : {}),
+          },
+        }),
+      )
+      if (!res) return
       resetForm()
       await onSaved(res)
       const count = res.schedules?.length ?? schedules?.length ?? 0
@@ -436,6 +442,7 @@ export function AddIndividualMedicationForm({
 
   return (
     <form id={formId} onSubmit={e => void handleSubmit(e)} className="space-y-5">
+      {allergyGate.dialog}
       {lookupsLoading && (
         <div className="flex items-center gap-2 text-sm text-muted-foreground">
           <Loader2 className="h-4 w-4 animate-spin" />
