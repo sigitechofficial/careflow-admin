@@ -692,6 +692,17 @@ function SosActions({ rows }: { rows: EcmExceptionRow[] }) {
   )
 }
 
+/** RC2 / A3: "Office authorised Manual · by X", so the office can tell it from a carer outside the area. */
+export function OfficeAuthorisedBadge({ rows }: { rows: EcmExceptionRow[] }) {
+  const trust = rows.map(r => r.attendanceTrust).find(t => t?.officeAuthorised)
+  if (!trust?.badge) return null
+  return (
+    <Badge variant="info" size="sm" data-testid="ecm-office-authorised-badge" title={trust.headline}>
+      {trust.badge}
+    </Badge>
+  )
+}
+
 function VisitBadges({ rows }: { rows: EcmExceptionRow[] }) {
   const sosRows = rows.filter(isCarerSos)
   const lockRow = rows.find(isLeftVisitArea)
@@ -804,6 +815,7 @@ function VisitBadges({ rows }: { rows: EcmExceptionRow[] }) {
         />
       ))}
       {showMock ? <EcmStatusBadge code="MOCK_LOCATION" kind="generic" /> : null}
+      <OfficeAuthorisedBadge rows={rows} />
       {otherLifecycle ? (
         <EcmStatusBadge code={otherLifecycle} kind="exceptionLifecycle" />
       ) : null}

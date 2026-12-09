@@ -337,6 +337,8 @@ export type EcmVisitDetail = {
     lifecycleStatus: string
     criticality: string
     confidence: string
+    /** RC2 / A8: the confidence in words, with how the visit was clocked in. */
+    attendanceTrust?: EcmAttendanceTrust | null
     missedClassification: string
     operationalExceptionCodes: string[]
     planned: {
@@ -459,6 +461,22 @@ export type EcmCarerReason = {
   notes: string | null
 }
 
+/** RC2 (U1, A3, A8): how far a clock-in can be trusted, worked out by the API in plain English. */
+export type EcmAttendanceTrust = {
+  method: 'GPS' | 'MANUAL' | 'NFC' | 'QR' | 'OFFICE' | 'TELEPHONE' | 'OTHER' | null
+  officeAuthorised: boolean
+  authorisedByName: string | null
+  mockLocation: boolean
+  outsideArea: boolean
+  /** e.g. "Manual, authorised by office (GPS not working)". */
+  headline: string
+  /** e.g. "Office authorised Manual · by Sam Office". */
+  badge: string | null
+  /** The confidence in words, e.g. "Location not trusted: mock location detected". */
+  confidenceLabel: string | null
+  lines: string[]
+}
+
 /** A6 / A12 (D6): how alert email and on-call texts are set up (ECM health). */
 export type EcmAlertChannelStatus = {
   email: { mode: string; configured: boolean; warning: string | null }
@@ -557,6 +575,8 @@ export type EcmExceptionRow = {
     methodLabel?: string | null
   } | null
   sos?: CarerSosAlertDto | null
+  /** RC2 / A3: trust summary of the visit's clock-in (office authorisation, mock location). */
+  attendanceTrust?: EcmAttendanceTrust | null
   checkInMethodRequest?: EcmCheckInMethodGrant | null
 }
 
