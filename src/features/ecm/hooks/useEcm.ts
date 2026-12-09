@@ -1,5 +1,5 @@
 import { useCallback } from 'react'
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import {
   acknowledgeEcmException,
   allowVisitContinue,
@@ -14,6 +14,7 @@ import {
   fetchEcmComplianceReport,
   fetchEcmDailyOpsReport,
   fetchEcmExceptions,
+  fetchEcmExceptionQueue,
   fetchEcmVisitSos,
   fetchEcmGraphDashboard,
   fetchEcmHealth,
@@ -33,6 +34,7 @@ import {
 import { ecmKeys } from '@/features/ecm/keys'
 import type {
   EcmExceptionRow,
+  EcmExceptionQueuePage,
   EcmLiveVisitRow,
   SuVisitBucketKey,
   SuVisitPeriod,
@@ -178,6 +180,29 @@ export function useEcmExceptions(
   })
 }
 
+/** A3: the office queue, one item per visit, paged per visit. */
+export function useEcmExceptionQueue(filters: {
+  page: number
+  limit?: number
+  serviceUserId?: string
+  locationId?: string
+  dateFrom?: string
+  dateTo?: string
+  tag?: string
+  focusJobId?: string
+}) {
+  const params = { ...filters, limit: filters.limit ?? 25 }
+  return useQuery({
+    queryKey: ecmKeys.exceptionQueue(params),
+    queryFn: () => fetchEcmExceptionQueue(params),
+    placeholderData: keepPreviousData,
+    refetchInterval: 60_000,
+    refetchOnMount: 'always',
+    refetchOnWindowFocus: true,
+    staleTime: 0,
+  })
+}
+
 export function useEcmReasonCodes(enabled = true) {
   return useQuery({
     queryKey: ecmKeys.reasonCodes(),
@@ -268,6 +293,7 @@ function useInvalidateEcmExceptions() {
     // Inactive Schedule Jobs observers must refetch too — they use a different
     // exceptions query key (limit) and otherwise keep the unacked SOS popup.
     void qc.invalidateQueries({ queryKey: [...ecmKeys.all, 'exceptions'], refetchType: 'all' })
+    void qc.invalidateQueries({ queryKey: [...ecmKeys.all, 'exception-queue'], refetchType: 'all' })
     void qc.invalidateQueries({ queryKey: ecmKeys.all, refetchType: 'active' })
   }
 }
@@ -280,6 +306,15 @@ function patchExceptionsCache(
     if (!Array.isArray(current)) return current
     return patch(current as EcmExceptionRow[])
   })
+  // A3: the per-visit queue holds the same rows inside each visit.
+  qc.setQueriesData<EcmExceptionQueuePage>({ queryKey: [...ecmKeys.all, 'exception-queue'] }, (current) =>
+    current
+      ? {
+          ...current,
+          visits: current.visits.map((v) => ({ ...v, exceptions: patch(v.exceptions) })),
+        }
+      : current,
+  )
 }
 
 export function useAllowVisitContinue() {

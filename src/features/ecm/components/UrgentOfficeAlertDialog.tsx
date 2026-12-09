@@ -84,7 +84,7 @@ function visitFacts(visit: UrgentOfficeDialogVisit | undefined, rows: EcmExcepti
   }
 }
 
-function sosDisplayList(alerts: UrgentOfficeDialogAlert[], rows: EcmExceptionRow[]) {
+export function sosDisplayList(alerts: UrgentOfficeDialogAlert[], rows: EcmExceptionRow[]) {
   const byId = new Map(rows.map(row => [row.id, row]))
   return alerts.map(alert => {
     const row = byId.get(alert.exceptionId)
@@ -92,7 +92,8 @@ function sosDisplayList(alerts: UrgentOfficeDialogAlert[], rows: EcmExceptionRow
     const carerMessage = row?.sos?.message?.trim()
     return {
       exceptionId: alert.exceptionId,
-      sentAt: formatOpsClockTime(row?.sos?.createdAt ?? row?.createdAt ?? alert.createdAt),
+      // U15: raw timestamp; formatted once where it is shown.
+      sentAt: row?.sos?.createdAt ?? row?.createdAt ?? alert.createdAt,
       message: carerMessage || (row ? 'No message' : 'Waiting for visit details…'),
       href,
     }

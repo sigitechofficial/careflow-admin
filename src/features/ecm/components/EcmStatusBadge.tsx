@@ -254,7 +254,14 @@ const ICON_COLOR_BY_CODE: Record<string, string> = {
   OTHER: ICON_TONE.warning,
 }
 
+/** A10: what the office response-time flag means (not that the visit is late). */
+export const RESPONSE_OVERDUE_HINT =
+  'The office has not responded to this alert within its response target. It is not about the visit being late.'
+
+const BADGE_HINT: Record<string, string> = { OVERDUE: RESPONSE_OVERDUE_HINT }
+
 function humanize(code: string): string {
+  if (code === 'OVERDUE') return 'Response overdue'
   if (code === 'OUTSIDE_AREA_CHECK_IN_REQUEST') return 'Outside area check-in'
   if (code === 'UNABLE_TO_START') return 'Unable to start'
   if (code === 'WELFARE_ON_ARRIVAL') return 'Welfare on arrival'
@@ -334,6 +341,7 @@ export function EcmStatusBadge({
         map[code] ?? GENERIC_CHIP_CLASS[code] ?? 'border-border',
         className,
       )}
+      title={BADGE_HINT[code]}
     >
       <BadgeIcon code={code} />
       {humanize(code)}

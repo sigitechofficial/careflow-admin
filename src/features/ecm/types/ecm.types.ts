@@ -459,6 +459,36 @@ export type EcmCarerReason = {
   notes: string | null
 }
 
+/** A3: one visit in the office queue with every open alert on it. */
+export type EcmExceptionQueueVisit = {
+  scheduledJobId: string
+  openCount: number
+  overdueCount: number
+  tags: string[]
+  topKind: string | null
+  latestAt: string
+  jobName: string | null
+  serviceUserName: string | null
+  exceptions: EcmExceptionRow[]
+}
+
+export type EcmExceptionQueueMeta = {
+  page: number
+  limit: number
+  total: number
+  totalPages: number
+  openAlerts: number
+  /** Visits with open alerts before the tag filter. */
+  totalVisits: number
+  /** Visits per tag across every page. */
+  tagCounts: Record<string, number>
+}
+
+export type EcmExceptionQueuePage = {
+  visits: EcmExceptionQueueVisit[]
+  meta: EcmExceptionQueueMeta
+}
+
 export type EcmExceptionRow = {
   id: string
   scheduledJobId: string

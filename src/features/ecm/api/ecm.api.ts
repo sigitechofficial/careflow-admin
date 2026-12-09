@@ -2,6 +2,9 @@ import { apiJson, type ApiEnvelope } from '@/shared/api/api-client'
 import type {
   CarerSosAlertDto,
   EcmExceptionRow,
+  EcmExceptionQueueMeta,
+  EcmExceptionQueuePage,
+  EcmExceptionQueueVisit,
   EcmLiveDashboardData,
   EcmReasonCode,
   EcmVisitDetail,
@@ -287,6 +290,40 @@ export async function fetchEcmExceptions(params?: {
     { method: 'GET' },
   )
   return res.data
+}
+
+/** A3: open alerts grouped by visit, paged per visit, with tag counts across every page. */
+export async function fetchEcmExceptionQueue(params: {
+  page?: number
+  limit?: number
+  serviceUserId?: string
+  locationId?: string
+  dateFrom?: string
+  dateTo?: string
+  tag?: string
+  focusJobId?: string
+}): Promise<EcmExceptionQueuePage> {
+  const qs = new URLSearchParams()
+  for (const [key, value] of Object.entries(params)) {
+    if (value !== undefined && value !== '') qs.set(key, String(value))
+  }
+  const res = await apiJson<ApiEnvelope<EcmExceptionQueueVisit[]>>(
+    `/ecm/exception-queue?${qs.toString()}`,
+    { method: 'GET' },
+  )
+  const meta = (res.meta ?? {}) as Partial<EcmExceptionQueueMeta>
+  return {
+    visits: res.data ?? [],
+    meta: {
+      page: meta.page ?? 1,
+      limit: meta.limit ?? params.limit ?? 25,
+      total: meta.total ?? 0,
+      totalPages: meta.totalPages ?? 1,
+      openAlerts: meta.openAlerts ?? 0,
+      totalVisits: meta.totalVisits ?? meta.total ?? 0,
+      tagCounts: meta.tagCounts ?? {},
+    },
+  }
 }
 
 export type FcmSendReason =
