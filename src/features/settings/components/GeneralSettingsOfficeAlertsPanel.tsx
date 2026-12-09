@@ -22,6 +22,8 @@ export type NotificationKindSettingRow = {
   reason: string | null
   updatedAt: string | null
   updatedByName: string | null
+  /** Numbers this alert takes (e.g. hours before), with the organisation's values. */
+  params?: Array<{ key: string; label: string; min: number; max: number; value: number }>
 }
 
 const KEY = ['settings', 'notification-kinds'] as const
@@ -32,11 +34,50 @@ async function fetchKinds() {
   return res.data
 }
 
-async function patchKind(kind: string, enabled: boolean, reason?: string) {
+async function patchKind(kind: string, enabled: boolean, reason?: string, config?: Record<string, number>) {
   await apiJson(`/settings/notification-kinds/${encodeURIComponent(kind)}`, {
     method: 'PATCH',
-    body: JSON.stringify({ enabled, ...(reason ? { reason } : {}) }),
+    body: JSON.stringify({ enabled, ...(reason ? { reason } : {}), ...(config ? { config } : {}) }),
   })
+}
+
+/** One number setting of an alert (e.g. "Hours before the visit"), saved on its own. */
+function KindParam({
+  row,
+  param,
+  disabled,
+  onSave,
+}: {
+  row: NotificationKindSettingRow
+  param: NonNullable<NotificationKindSettingRow['params']>[number]
+  disabled: boolean
+  onSave: (value: number) => void
+}) {
+  const [value, setValue] = React.useState(String(param.value))
+  React.useEffect(() => setValue(String(param.value)), [param.value])
+  const n = Number(value)
+  const valid = Number.isFinite(n) && n >= param.min && n <= param.max
+  return (
+    <div className="mt-2 flex flex-wrap items-center gap-2">
+      <label className="text-xs text-muted-foreground" htmlFor={`param-${row.kind}-${param.key}`}>
+        {param.label}
+      </label>
+      <Input
+        id={`param-${row.kind}-${param.key}`}
+        type="number"
+        min={param.min}
+        max={param.max}
+        className="h-8 w-24"
+        value={value}
+        disabled={disabled}
+        onChange={e => setValue(e.target.value)}
+      />
+      <Button size="sm" variant="outline" disabled={disabled || !valid || n === param.value} onClick={() => onSave(n)}>
+        Save
+      </Button>
+      {!valid ? <span className="text-xs text-destructive">Between {param.min} and {param.max}</span> : null}
+    </div>
+  )
 }
 
 const GROUP_ORDER = ['Urgent', 'Visits', 'Safeguarding', 'Approvals', 'People', 'Care records']
@@ -55,12 +96,13 @@ export function GeneralSettingsOfficeAlertsPanel() {
   const [reason, setReason] = React.useState('')
 
   const mutation = useMutation({
-    mutationFn: (v: { kind: string; enabled: boolean; reason?: string }) => patchKind(v.kind, v.enabled, v.reason),
+    mutationFn: (v: { kind: string; enabled: boolean; reason?: string; config?: Record<string, number> }) =>
+      patchKind(v.kind, v.enabled, v.reason, v.config),
     onSuccess: (_d, v) => {
       void qc.invalidateQueries({ queryKey: KEY })
       setPendingOff(null)
       setReason('')
-      toastSuccess(v.enabled ? 'Alert turned on' : 'Alert turned off')
+      toastSuccess(v.config ? 'Alert setting saved' : v.enabled ? 'Alert turned on' : 'Alert turned off')
     },
     onError: e => toastApiError(e, 'Could not change the alert'),
   })
@@ -133,6 +175,15 @@ export function GeneralSettingsOfficeAlertsPanel() {
                   labelOn="ON"
                 />
               </div>
+              {(row.params ?? []).map(param => (
+                <KindParam
+                  key={param.key}
+                  row={row}
+                  param={param}
+                  disabled={!canUpdate || mutation.isPending}
+                  onSave={value => mutation.mutate({ kind: row.kind, enabled: row.enabled, config: { [param.key]: value } })}
+                />
+              ))}
               {pendingOff === row.kind ? (
                 <div className="mt-2 space-y-2 rounded-md bg-muted/40 p-2">
                   <label className="text-xs font-medium" htmlFor={`reason-${row.kind}`}>
