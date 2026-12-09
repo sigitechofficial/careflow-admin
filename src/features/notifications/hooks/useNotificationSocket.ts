@@ -106,6 +106,12 @@ export function useNotificationSocket() {
     socket.on('notification:read', onMutate)
     socket.on('notification:read-all', onMutate)
     socket.on('notification:dismissed', onMutate)
+    // The condition behind an alert no longer holds: it shows as resolved, and the visit pages refresh.
+    const onResolved = () => {
+      onMutate()
+      void qc.invalidateQueries({ queryKey: ecmKeys.all })
+    }
+    socket.on('notification:resolved', onResolved)
 
     return () => {
       socket.off('notification:new', onNew)
@@ -113,6 +119,7 @@ export function useNotificationSocket() {
       socket.off('notification:read', onMutate)
       socket.off('notification:read-all', onMutate)
       socket.off('notification:dismissed', onMutate)
+      socket.off('notification:resolved', onResolved)
       disconnectNotificationSocket()
     }
   }, [token, isAuthed, user?.role, can, qc, tryPlay])

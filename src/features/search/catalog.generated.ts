@@ -2327,6 +2327,103 @@ export const CATALOG_SETTINGS: CatalogSetting[] = [
     ]
   },
   {
+    "label": "Carer must be clocked in to record a dose",
+    "group": "Automatic rota extension",
+    "pageTitle": "General Settings",
+    "tabLabel": "Dom Care Settings",
+    "path": "/settings/general",
+    "search": {
+      "tab": "dom-care"
+    },
+    "permissions": [
+      "lookups.read"
+    ],
+    "hint": "A carer must clock in to the visit before recording a dose, so the MAR shows doses given at the person’s side. Office staff can still record a dose on a carer’s behalf from the MAR with a reason."
+  },
+  {
+    "label": "Dose given outside its window",
+    "group": "Automatic rota extension",
+    "pageTitle": "General Settings",
+    "tabLabel": "Dom Care Settings",
+    "path": "/settings/general",
+    "search": {
+      "tab": "dom-care"
+    },
+    "permissions": [
+      "lookups.read"
+    ],
+    "hint": "What happens when a scheduled dose is recorded as given outside its window. Ask for a reason (recommended): the carer must say why and the office is alerted. Block: the carer cannot record it and the office records it with a reason. Off: no check. A time-critical medicine always uses its own tolerance from the medicine record."
+  },
+  {
+    "label": "Dose window minutes",
+    "group": "Automatic rota extension",
+    "pageTitle": "General Settings",
+    "tabLabel": "Dom Care Settings",
+    "path": "/settings/general",
+    "search": {
+      "tab": "dom-care"
+    },
+    "permissions": [
+      "lookups.read"
+    ]
+  },
+  {
+    "label": "PRN medicines need their prescription limits",
+    "group": "Automatic rota extension",
+    "pageTitle": "General Settings",
+    "tabLabel": "Dom Care Settings",
+    "path": "/settings/general",
+    "search": {
+      "tab": "dom-care"
+    },
+    "permissions": [
+      "lookups.read"
+    ],
+    "hint": "A PRN (as-needed) medicine cannot be saved without the limits from its prescription: when to give it, the minimum gap between doses, the maximum at one time and the maximum in 24 hours. The carer app uses them to warn before an overdose."
+  },
+  {
+    "label": "Medicine matches a recorded allergy",
+    "group": "Automatic rota extension",
+    "pageTitle": "General Settings",
+    "tabLabel": "Dom Care Settings",
+    "path": "/settings/general",
+    "search": {
+      "tab": "dom-care"
+    },
+    "permissions": [
+      "lookups.read"
+    ],
+    "hint": "What happens when a medicine is added that matches a recorded allergy, by name or by drug class (for example Amoxicillin for a penicillin allergy). Block (recommended): it cannot be saved unless a manager with the allergy override permission gives a reason, which is audited. Warn: it is saved with a warning on the record and on the carer app."
+  },
+  {
+    "label": "Stopping a medicine needs a reason and authoriser",
+    "group": "Automatic rota extension",
+    "pageTitle": "General Settings",
+    "tabLabel": "Dom Care Settings",
+    "path": "/settings/general",
+    "search": {
+      "tab": "dom-care"
+    },
+    "permissions": [
+      "lookups.read"
+    ],
+    "hint": "Pausing, stopping, cancelling or restarting a medicine asks for the reason, who authorised it (GP, pharmacist, hospital…) and when it took effect. Each change is kept in the medicine’s history. \"Entered in error\" and \"the person declined\" need no prescriber."
+  },
+  {
+    "label": "Dose time with no visit",
+    "group": "Automatic rota extension",
+    "pageTitle": "General Settings",
+    "tabLabel": "Dom Care Settings",
+    "path": "/settings/general",
+    "search": {
+      "tab": "dom-care"
+    },
+    "permissions": [
+      "lookups.read"
+    ],
+    "hint": "What happens when a regular medicine has a dose time that no visit covers, so no carer would see it. Ask how it will be given (recommended): the medicine is saved only when the user says family or the person gives it, or that a visit will be added, with a note. Warn only: it is saved anyway. Either way the MAR shows those doses as \"No visit\" rather than due."
+  },
+  {
     "label": "Global Tolerance Setting (minutes)",
     "group": "Global Settings",
     "pageTitle": "General Settings",
@@ -3248,6 +3345,34 @@ export const CATALOG_SETTINGS: CatalogSetting[] = [
     ]
   },
   {
+    "label": "Remind the care team about medication reviews",
+    "group": "Medication dashboard",
+    "pageTitle": "General Settings",
+    "tabLabel": "Reviews & reminders",
+    "path": "/settings/general",
+    "search": {
+      "tab": "reviews"
+    },
+    "permissions": [
+      "lookups.read"
+    ],
+    "hint": "Key worker, named nurse and branch managers are told when a medication review is due soon or overdue (Meds › Medication reviews)."
+  },
+  {
+    "label": "Next medication review after",
+    "group": "Medication dashboard",
+    "pageTitle": "General Settings",
+    "tabLabel": "Reviews & reminders",
+    "path": "/settings/general",
+    "search": {
+      "tab": "reviews"
+    },
+    "permissions": [
+      "lookups.read"
+    ],
+    "hint": "Used when a review is recorded without a next review date."
+  },
+  {
     "label": "Integration to external emar system",
     "group": "Medication Management",
     "pageTitle": "General Settings",
@@ -3437,102 +3562,6 @@ export const CATALOG_SETTINGS: CatalogSetting[] = [
       "lookups.read"
     ],
     "hint": "When enabled, care assessments are required as part of the pre-assessment process for service users."
-  },
-  {
-    "label": "Alert when actions are overdue",
-    "group": "Alerts",
-    "pageTitle": "General Settings",
-    "tabLabel": "Alerts",
-    "path": "/settings/general",
-    "search": {
-      "tab": "alerts"
-    },
-    "permissions": [
-      "lookups.read"
-    ],
-    "hint": "Organisation setting for incident follow-up overdue timing. Independent notification behaviour is unchanged."
-  },
-  {
-    "label": "Alert after minutes",
-    "group": "Alerts",
-    "pageTitle": "General Settings",
-    "tabLabel": "Alerts",
-    "path": "/settings/general",
-    "search": {
-      "tab": "alerts"
-    },
-    "permissions": [
-      "lookups.read"
-    ]
-  },
-  {
-    "label": "Alert when required check not ticked off",
-    "group": "Alerts",
-    "pageTitle": "General Settings",
-    "tabLabel": "Alerts",
-    "path": "/settings/general",
-    "search": {
-      "tab": "alerts"
-    },
-    "permissions": [
-      "lookups.read"
-    ],
-    "hint": "Persisted organisation setting. Existing independent notification behaviour is unchanged."
-  },
-  {
-    "label": "Alert if required medication not given",
-    "group": "Alerts",
-    "pageTitle": "General Settings",
-    "tabLabel": "Alerts",
-    "path": "/settings/general",
-    "search": {
-      "tab": "alerts"
-    },
-    "permissions": [
-      "lookups.read"
-    ],
-    "hint": "Persisted organisation setting for medication not-given handling. Existing MAR notifications are unchanged."
-  },
-  {
-    "label": "Get schedule jobs before hours",
-    "group": "Alerts",
-    "pageTitle": "General Settings",
-    "tabLabel": "Alerts",
-    "path": "/settings/general",
-    "search": {
-      "tab": "alerts"
-    },
-    "permissions": [
-      "lookups.read"
-    ]
-  },
-  {
-    "label": "Beep on new alert?",
-    "group": "Alerts",
-    "pageTitle": "General Settings",
-    "tabLabel": "Alerts",
-    "path": "/settings/general",
-    "search": {
-      "tab": "alerts"
-    },
-    "permissions": [
-      "lookups.read"
-    ],
-    "hint": "Persisted setting for operations dashboard sound."
-  },
-  {
-    "label": "Fluid Alerts",
-    "group": "Fluid Alerts",
-    "pageTitle": "General Settings",
-    "tabLabel": "Alerts",
-    "path": "/settings/general",
-    "search": {
-      "tab": "alerts"
-    },
-    "permissions": [
-      "lookups.read"
-    ],
-    "hint": "Persisted organisation setting for fluid-alert preferences."
   },
   {
     "label": "Generate actions",
@@ -4097,7 +4126,15 @@ export const CATALOG_SETTINGS: CatalogSetting[] = [
     ]
   },
   {
-    "label": "Expiry warning (days)",
+    "label": "Course due-soon reminder (days before due)",
+    "pageTitle": "Learning settings",
+    "path": "/learning/settings",
+    "permissions": [
+      "learning.settings.manage"
+    ]
+  },
+  {
+    "label": "Certificate expiry warning (days)",
     "pageTitle": "Learning settings",
     "path": "/learning/settings",
     "permissions": [
