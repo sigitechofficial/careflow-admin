@@ -16,6 +16,8 @@ import { Badge } from '@/shared/ui/badge'
 import { Button } from '@/shared/ui/button'
 import { FormField, Textarea } from '@/shared/ui/form-field'
 import { Input } from '@/shared/ui/input'
+import { DateInput } from '@/shared/ui/date-time-input'
+import { formatOrganisationDate } from '@/shared/lib/organisation-display-format.store'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/shared/ui/select'
 import {
   Dialog,
@@ -27,7 +29,8 @@ import {
 } from '@/shared/ui/dialog'
 
 const todayIso = () => new Date().toISOString().slice(0, 10)
-const day = (iso: string | null) => (iso ? new Date(iso).toLocaleDateString() : '—')
+// Dates follow Settings › General › Time zone & formats.
+const day = (iso: string | null) => formatOrganisationDate(iso)
 
 function nextReviewBadge(iso: string | null) {
   if (!iso) return null
@@ -184,7 +187,7 @@ export function MedicationReviewsTab({ serviceUserId, canEdit }: { serviceUserId
               </FormField>
             </div>
             <FormField label="Review date" htmlFor="med-review-date" required>
-              <Input id="med-review-date" type="date" max={todayIso()} value={reviewDate} onChange={e => setReviewDate(e.target.value)} />
+              <DateInput id="med-review-date" max={todayIso()} value={reviewDate} onChange={e => setReviewDate(e.target.value)} />
             </FormField>
             <FormField label="Purpose" htmlFor="med-review-purpose">
               <Input id="med-review-purpose" maxLength={500} value={purpose} onChange={e => setPurpose(e.target.value)} />
@@ -215,7 +218,7 @@ export function MedicationReviewsTab({ serviceUserId, canEdit }: { serviceUserId
               </fieldset>
             ) : null}
             <FormField label="Next review" htmlFor="med-review-next" hint="Leave blank to use the interval in Settings › Reviews & reminders.">
-              <Input id="med-review-next" type="date" min={todayIso()} value={nextReviewDate} onChange={e => setNextReviewDate(e.target.value)} />
+              <DateInput id="med-review-next" min={todayIso()} value={nextReviewDate} onChange={e => setNextReviewDate(e.target.value)} />
             </FormField>
             {error ? <p className="text-sm text-destructive">{error}</p> : null}
           </DialogBody>

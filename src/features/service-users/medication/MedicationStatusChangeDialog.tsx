@@ -10,6 +10,7 @@ import { serviceUserKeys } from '@/features/service-users/keys'
 import { Button } from '@/shared/ui/button'
 import { FormField, Textarea } from '@/shared/ui/form-field'
 import { Input } from '@/shared/ui/input'
+import { formatOrganisationDateTime } from '@/shared/lib/organisation-display-format.store'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/shared/ui/select'
 import {
   Dialog,
@@ -222,7 +223,7 @@ export function MedicationStatusChangeDialog({
               <p className="font-medium text-foreground">Earlier changes</p>
               {history.data.slice(0, 5).map(h => (
                 <p key={h.id}>
-                  {new Date(h.effectiveAt).toLocaleString()}: {h.fromStatus.toLowerCase()} → {h.toStatus.toLowerCase()}
+                  {formatOrganisationDateTime(h.effectiveAt)}: {h.fromStatus.toLowerCase()} → {h.toStatus.toLowerCase()}
                   {h.reasonLabel ? `, ${h.reasonLabel}` : ''}
                   {h.authorisedByName ? ` (${AUTHORISER_LABELS[h.authorisedByRole ?? ''] ?? h.authorisedByRole} ${h.authorisedByName})` : ''}
                 </p>
