@@ -435,6 +435,8 @@ export interface AuthUser {
   backendRoles?: string[]
   /** System keys of the built-in roles held (e.g. SUPER_ADMIN). Privilege follows these, never the names. */
   backendRoleKeys?: string[]
+  /** Temporary inspector sessions: chosen service users (empty = all) and when the access ends. */
+  inspectorAccess?: { serviceUserIds: string[]; validTo: string } | null
 }
 
 export interface AuthSession {

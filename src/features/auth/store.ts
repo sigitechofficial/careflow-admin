@@ -308,6 +308,7 @@ function userFromMe(me: BackendMeUser, prev?: AuthUser | null): AuthUser {
     scopeType: me.scopeType,
     backendRoles: me.roles,
     backendRoleKeys: me.roleKeys,
+    inspectorAccess: me.inspectorAccess ?? null,
   }
 }
 
