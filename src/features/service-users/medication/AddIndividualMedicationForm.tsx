@@ -1,5 +1,6 @@
 import * as React from 'react'
-import { useAllergyConflictGate } from './useAllergyConflictGate'
+import { useMedicationSaveGates } from './useMedicationSaveGates'
+import { DoseVisitCoverage } from './DoseVisitCoverage'
 import { Loader2, Plus } from 'lucide-react'
 import { ApiError } from '@/shared/api/api-client'
 import type { CreateServiceUserMedicationPayload, ServiceUserMedicationRow } from '@/features/service-users/types'
@@ -118,7 +119,7 @@ export function AddIndividualMedicationForm({
         : null
 
   const createMedication = useCreateServiceUserMedication()
-  const allergyGate = useAllergyConflictGate()
+  const saveGates = useMedicationSaveGates()
 
   const [isPrnMedication, setIsPrnMedication] = React.useState(false)
   const [prnLimits, setPrnLimits] = React.useState<PrnLimitValues>(EMPTY_PRN_LIMITS)
@@ -414,13 +415,13 @@ export function AddIndividualMedicationForm({
     setFormError(null)
 
     try {
-      const res = await allergyGate.run(allergyOverrideReason =>
+      const res = await saveGates.run(extras =>
         createMedication.mutateAsync({
           serviceUserId,
           body: {
             medicationName: name,
             ...sharedMedicationPayload(schedules),
-            ...(allergyOverrideReason ? { allergyOverrideReason } : {}),
+            ...extras,
           },
         }),
       )
@@ -442,7 +443,7 @@ export function AddIndividualMedicationForm({
 
   return (
     <form id={formId} onSubmit={e => void handleSubmit(e)} className="space-y-5">
-      {allergyGate.dialog}
+      {saveGates.dialog}
       {lookupsLoading && (
         <div className="flex items-center gap-2 text-sm text-muted-foreground">
           <Loader2 className="h-4 w-4 animate-spin" />
@@ -825,6 +826,7 @@ export function AddIndividualMedicationForm({
                     ))}
                   </ul>
                 ) : null}
+                <DoseVisitCoverage coverage={schedulePreview.visitCoverage} />
               </div>
             ) : schedulePreviewQuery.isError ? (
               <span className="text-destructive">Could not load schedule preview</span>

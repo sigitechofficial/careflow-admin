@@ -321,6 +321,8 @@ export type OrganisationGeneralSettings = {
   marPrnLimitsRequired?: boolean
   /** JRY-134: a medicine that conflicts with a recorded allergy. BLOCK (default; Manager+ override with a reason) / WARN. */
   marAllergyConflictMode?: MarAllergyConflictMode
+  /** JRY-144: a regular medicine whose dose times no visit covers. BLOCK (default; needs a resolution and note) / WARN. */
+  marUncoveredDoseMode?: 'BLOCK' | 'WARN'
   domShowWeeklyHours: boolean
   domShowServiceUserName: boolean
   domShowBlockedCarersInSchedule: boolean

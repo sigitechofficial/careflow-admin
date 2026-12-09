@@ -79,6 +79,8 @@ const TOOLTIPS = {
     'What happens when a scheduled dose is recorded as given outside its window. Ask for a reason (recommended): the carer must say why and the office is alerted. Block: the carer cannot record it and the office records it with a reason. Off: no check. A time-critical medicine always uses its own tolerance from the medicine record.',
   marPrnLimitsRequired:
     'A PRN (as-needed) medicine cannot be saved without the limits from its prescription: when to give it, the minimum gap between doses, the maximum at one time and the maximum in 24 hours. The carer app uses them to warn before an overdose.',
+  marUncoveredDoseMode:
+    'What happens when a regular medicine has a dose time that no visit covers, so no carer would see it. Ask how it will be given (recommended): the medicine is saved only when the user says family or the person gives it, or that a visit will be added, with a note. Warn only: it is saved anyway. Either way the MAR shows those doses as "No visit" rather than due.',
   marAllergyConflictMode:
     'What happens when a medicine is added that matches a recorded allergy, by name or by drug class (for example Amoxicillin for a penicillin allergy). Block (recommended): it cannot be saved unless a manager with the allergy override permission gives a reason, which is audited. Warn: it is saved with a warning on the record and on the carer app.',
   marDoseWindowMinutes:
@@ -121,6 +123,7 @@ type DomCareDraft = {
   marDoseWindowMinutes: number
   marPrnLimitsRequired: boolean
   marAllergyConflictMode: MarAllergyConflictMode
+  marUncoveredDoseMode: 'BLOCK' | 'WARN'
   domShowWeeklyHours: boolean
   domShowServiceUserName: boolean
   domShowBlockedCarersInSchedule: boolean
@@ -166,6 +169,7 @@ const DEFAULTS: DomCareDraft = {
   marDoseWindowMinutes: 60,
   marPrnLimitsRequired: true,
   marAllergyConflictMode: 'BLOCK',
+  marUncoveredDoseMode: 'BLOCK',
   domShowWeeklyHours: true,
   domShowServiceUserName: true,
   domShowBlockedCarersInSchedule: false,
@@ -220,6 +224,7 @@ function toDraft(s: OrganisationGeneralSettings, scheduleAreas: ScheduleAreaRow[
     marDoseWindowMinutes: s.marDoseWindowMinutes ?? 60,
     marPrnLimitsRequired: s.marPrnLimitsRequired ?? true,
     marAllergyConflictMode: s.marAllergyConflictMode ?? 'BLOCK',
+    marUncoveredDoseMode: s.marUncoveredDoseMode ?? 'BLOCK',
     domShowWeeklyHours: s.domShowWeeklyHours,
     domShowServiceUserName: s.domShowServiceUserName,
     domShowBlockedCarersInSchedule: s.domShowBlockedCarersInSchedule ?? false,
@@ -804,6 +809,21 @@ export function GeneralSettingsDomCarePanel() {
               </SelectTrigger>
               <SelectContent>
                 <SelectItem value="BLOCK">Block; a manager can override with a reason</SelectItem>
+                <SelectItem value="WARN">Warn only</SelectItem>
+              </SelectContent>
+            </Select>
+          </SettingsRow>
+          <SettingsRow label="Dose time with no visit" hint={TOOLTIPS.marUncoveredDoseMode}>
+            <Select
+              value={draft.marUncoveredDoseMode}
+              onValueChange={v => setDraft(d => ({ ...d, marUncoveredDoseMode: v as 'BLOCK' | 'WARN' }))}
+              disabled={!canUpdate}
+            >
+              <SelectTrigger className="w-[260px]" aria-label="Dose time with no visit">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="BLOCK">Ask how it will be given</SelectItem>
                 <SelectItem value="WARN">Warn only</SelectItem>
               </SelectContent>
             </Select>

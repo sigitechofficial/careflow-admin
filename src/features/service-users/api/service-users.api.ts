@@ -1112,6 +1112,9 @@ export type CreateServiceUserMedicationPayload = {
   schedules?: CreateMedicationScheduleItemPayload[]
   /** Manager override when the medicine conflicts with a recorded allergy (JRY-134). */
   allergyOverrideReason?: string
+  /** How dose times that no visit covers will be given (JRY-144), with a note. */
+  doseCoverageResolution?: 'FAMILY_OR_SELF' | 'VISIT_TO_BE_ADDED'
+  doseCoverageNote?: string
 }
 
 export async function createServiceUserMedication(

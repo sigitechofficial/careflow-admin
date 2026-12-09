@@ -31,7 +31,8 @@ export type MedicationSupplySummary = {
 export type MarChartCell = {
   day: number
   date: string
-  cellState: 'due' | 'na' | 'prn' | 'recorded'
+  /** not_on_visit (JRY-144): due, but no visit covers the time that day (NV), or family / self gives it (FS). */
+  cellState: 'due' | 'na' | 'prn' | 'recorded' | 'not_on_visit'
   recordId: string | null
   statusCode: string | null
   statusLabel: string | null
@@ -127,6 +128,8 @@ export type MedicationRegularChartResponse = {
     recorded: number
     missed: number
     reviewToday: number
+    /** JRY-144: doses due today that no visit covers. */
+    notOnVisit?: number
   }
   monthStats?: {
     completionThroughDate: string
