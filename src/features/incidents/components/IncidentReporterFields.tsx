@@ -59,8 +59,19 @@ export function IncidentReporterFields({ value, onChange, error }: Props) {
     [suQuery.data],
   )
 
-  const suggestions = RELATIONSHIP_SUGGESTIONS[type]
-  const listId = `reporter-rel-${type}`
+  // Relationship / role: the usual answers, plus whatever was typed when it isn't one of them.
+  const [relationshipSearch, setRelationshipSearch] = React.useState('')
+  const relationshipOptions: ComboboxOption[] = React.useMemo(() => {
+    const list = RELATIONSHIP_SUGGESTIONS[type] ?? []
+    const opts: ComboboxOption[] = list.map((s) => ({ value: s, label: s }))
+    const has = (v: string) => list.some((s) => s.toLowerCase() === v.toLowerCase())
+    const typed = relationshipSearch.trim().slice(0, 120)
+    if (value.relationship && !has(value.relationship) && value.relationship !== typed) {
+      opts.unshift({ value: value.relationship, label: value.relationship })
+    }
+    if (typed && !has(typed)) opts.unshift({ value: typed, label: typed, description: 'Use what you typed' })
+    return opts
+  }, [type, relationshipSearch, value.relationship])
   const canUpdate = type === 'SERVICE_USER' || type === 'FAMILY' || type === 'PROFESSIONAL' || type === 'PUBLIC'
   const updateBlocked = type === 'PUBLIC' && !value.contact.trim()
 
@@ -150,21 +161,16 @@ export function IncidentReporterFields({ value, onChange, error }: Props) {
             label={type === 'FAMILY' ? 'Relationship to the service user' : 'Their role'}
             htmlFor="reporter-relationship"
           >
-            <Input
+            <Combobox
               id="reporter-relationship"
-              list={listId}
+              options={relationshipOptions}
               value={value.relationship}
-              maxLength={120}
-              placeholder={type === 'FAMILY' ? 'e.g. Daughter' : 'e.g. GP, district nurse'}
-              onChange={(e) => patch({ relationship: e.target.value })}
+              onChange={(v) => patch({ relationship: v })}
+              onSearchChange={setRelationshipSearch}
+              placeholder={type === 'FAMILY' ? 'Select relationship…' : 'Select role…'}
+              searchPlaceholder="Search or type your own…"
+              allowDeselect
             />
-            {suggestions && (
-              <datalist id={listId}>
-                {suggestions.map((s) => (
-                  <option key={s} value={s} />
-                ))}
-              </datalist>
-            )}
           </FormField>
         )}
 

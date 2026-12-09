@@ -44,6 +44,16 @@ describe('IncidentReporterFields', () => {
     expect(screen.getByLabelText('How was it reported?')).toBeInTheDocument()
   })
 
+  it('picks a role from the shared dropdown, or uses one that was typed', async () => {
+    render(<Harness />)
+    await userEvent.click(screen.getByRole('radio', { name: /Professional/ }))
+    await userEvent.click(screen.getByLabelText('Their role'))
+    expect(await screen.findByText('District nurse')).toBeInTheDocument()
+    await userEvent.type(screen.getByPlaceholderText('Search or type your own…'), 'Dentist')
+    await userEvent.click(await screen.findByText('Use what you typed'))
+    expect(screen.getByLabelText('Their role')).toHaveTextContent('Dentist')
+  })
+
   it('keeps nothing about an anonymous reporter and offers no update', async () => {
     render(<Harness />)
     await userEvent.click(screen.getByRole('radio', { name: /Anonymous/ }))
