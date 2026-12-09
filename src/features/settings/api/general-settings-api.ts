@@ -323,6 +323,8 @@ export type OrganisationGeneralSettings = {
   marAllergyConflictMode?: MarAllergyConflictMode
   /** JRY-144: a regular medicine whose dose times no visit covers. BLOCK (default; needs a resolution and note) / WARN. */
   marUncoveredDoseMode?: 'BLOCK' | 'WARN'
+  /** JRY-145: pausing, stopping, cancelling or restarting a medicine needs a reason and who authorised it (default on). */
+  marStatusChangeDetailsRequired?: boolean
   domShowWeeklyHours: boolean
   domShowServiceUserName: boolean
   domShowBlockedCarersInSchedule: boolean

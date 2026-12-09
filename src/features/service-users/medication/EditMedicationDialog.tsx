@@ -1,9 +1,11 @@
 import * as React from 'react'
 import { useMedicationSaveGates } from './useMedicationSaveGates'
+import { MedicationStatusChangeDialog } from './MedicationStatusChangeDialog'
 import { Loader2, Plus, Trash2 } from 'lucide-react'
 import { ApiError } from '@/shared/api/api-client'
 import type {
   MedicationRecordStatusValue,
+  MedicationStatusChangeDetails,
   ServiceUserMedicationRow,
   UpdateServiceUserMedicationPayload,
 } from '@/features/service-users/api/service-users.api'
@@ -243,10 +245,21 @@ export function EditMedicationDialog({
     }
   }
 
-  async function setStatus(status: MedicationRecordStatusValue) {
-    if (!medication) return
+  // JRY-145: every status change goes through the confirmation dialog with reason and authoriser.
+  const [statusTarget, setStatusTarget] = React.useState<MedicationRecordStatusValue | null>(null)
+  const [statusError, setStatusError] = React.useState<string | null>(null)
+
+  function setStatus(status: MedicationRecordStatusValue) {
+    setStatusError(null)
+    setStatusTarget(status)
+  }
+
+  async function confirmStatus(details: MedicationStatusChangeDetails) {
+    if (!medication || !statusTarget) return
+    const status = statusTarget
     try {
-      await statusMutation.mutateAsync({ serviceUserId, medicationId: medication.id, status })
+      await statusMutation.mutateAsync({ serviceUserId, medicationId: medication.id, status, details })
+      setStatusTarget(null)
       toastSuccess(
         status === 'ENDED'
           ? 'Medication stopped'
@@ -259,6 +272,7 @@ export function EditMedicationDialog({
       onOpenChange(false)
       await onSaved()
     } catch (e) {
+      setStatusError(e instanceof ApiError ? e.message : 'Could not update status')
       toastApiError(e, 'Could not update status')
     }
   }
@@ -292,6 +306,19 @@ export function EditMedicationDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent size="lg" className="max-h-[92vh] overflow-y-auto">
         {saveGates.dialog}
+        {medication && statusTarget ? (
+          <MedicationStatusChangeDialog
+            open
+            onOpenChange={o => !o && setStatusTarget(null)}
+            serviceUserId={serviceUserId}
+            medicationId={medication.id}
+            medicationName={medication.medicationName}
+            toStatus={statusTarget}
+            pending={statusMutation.isPending}
+            error={statusError}
+            onConfirm={d => void confirmStatus(d)}
+          />
+        ) : null}
         <DialogHeader>
           <DialogTitle className="text-teal-800 dark:text-teal-200">Edit medication</DialogTitle>
           <DialogDescription>
@@ -659,7 +686,7 @@ export function EditMedicationDialog({
                     size="sm"
                     variant="outline"
                     disabled={disabled}
-                    onClick={() => void setStatus('ACTIVE')}
+                    onClick={() => setStatus('ACTIVE')}
                   >
                     Reactivate
                   </Button>
@@ -670,7 +697,7 @@ export function EditMedicationDialog({
                     size="sm"
                     variant="outline"
                     disabled={disabled}
-                    onClick={() => void setStatus('PAUSED')}
+                    onClick={() => setStatus('PAUSED')}
                   >
                     Pause
                   </Button>
@@ -681,9 +708,9 @@ export function EditMedicationDialog({
                     size="sm"
                     variant="outline"
                     disabled={disabled}
-                    onClick={() => void setStatus('ENDED')}
+                    onClick={() => setStatus('ENDED')}
                   >
-                    Stop (end today)
+                    Stop
                   </Button>
                 )}
                 {medication.status !== 'CANCELLED' && (
@@ -692,7 +719,7 @@ export function EditMedicationDialog({
                     size="sm"
                     variant="outline"
                     disabled={disabled}
-                    onClick={() => void setStatus('CANCELLED')}
+                    onClick={() => setStatus('CANCELLED')}
                   >
                     Cancel prescription
                   </Button>

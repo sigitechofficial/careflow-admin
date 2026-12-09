@@ -79,6 +79,8 @@ const TOOLTIPS = {
     'What happens when a scheduled dose is recorded as given outside its window. Ask for a reason (recommended): the carer must say why and the office is alerted. Block: the carer cannot record it and the office records it with a reason. Off: no check. A time-critical medicine always uses its own tolerance from the medicine record.',
   marPrnLimitsRequired:
     'A PRN (as-needed) medicine cannot be saved without the limits from its prescription: when to give it, the minimum gap between doses, the maximum at one time and the maximum in 24 hours. The carer app uses them to warn before an overdose.',
+  marStatusChangeDetailsRequired:
+    'Pausing, stopping, cancelling or restarting a medicine asks for the reason, who authorised it (GP, pharmacist, hospital…) and when it took effect. Each change is kept in the medicine’s history. "Entered in error" and "the person declined" need no prescriber.',
   marUncoveredDoseMode:
     'What happens when a regular medicine has a dose time that no visit covers, so no carer would see it. Ask how it will be given (recommended): the medicine is saved only when the user says family or the person gives it, or that a visit will be added, with a note. Warn only: it is saved anyway. Either way the MAR shows those doses as "No visit" rather than due.',
   marAllergyConflictMode:
@@ -124,6 +126,7 @@ type DomCareDraft = {
   marPrnLimitsRequired: boolean
   marAllergyConflictMode: MarAllergyConflictMode
   marUncoveredDoseMode: 'BLOCK' | 'WARN'
+  marStatusChangeDetailsRequired: boolean
   domShowWeeklyHours: boolean
   domShowServiceUserName: boolean
   domShowBlockedCarersInSchedule: boolean
@@ -170,6 +173,7 @@ const DEFAULTS: DomCareDraft = {
   marPrnLimitsRequired: true,
   marAllergyConflictMode: 'BLOCK',
   marUncoveredDoseMode: 'BLOCK',
+  marStatusChangeDetailsRequired: true,
   domShowWeeklyHours: true,
   domShowServiceUserName: true,
   domShowBlockedCarersInSchedule: false,
@@ -225,6 +229,7 @@ function toDraft(s: OrganisationGeneralSettings, scheduleAreas: ScheduleAreaRow[
     marPrnLimitsRequired: s.marPrnLimitsRequired ?? true,
     marAllergyConflictMode: s.marAllergyConflictMode ?? 'BLOCK',
     marUncoveredDoseMode: s.marUncoveredDoseMode ?? 'BLOCK',
+    marStatusChangeDetailsRequired: s.marStatusChangeDetailsRequired ?? true,
     domShowWeeklyHours: s.domShowWeeklyHours,
     domShowServiceUserName: s.domShowServiceUserName,
     domShowBlockedCarersInSchedule: s.domShowBlockedCarersInSchedule ?? false,
@@ -812,6 +817,13 @@ export function GeneralSettingsDomCarePanel() {
                 <SelectItem value="WARN">Warn only</SelectItem>
               </SelectContent>
             </Select>
+          </SettingsRow>
+          <SettingsRow label="Stopping a medicine needs a reason and authoriser" hint={TOOLTIPS.marStatusChangeDetailsRequired}>
+            <SettingsNoYesToggle
+              value={draft.marStatusChangeDetailsRequired}
+              onChange={v => setDraft(d => ({ ...d, marStatusChangeDetailsRequired: v }))}
+              disabled={!canUpdate}
+            />
           </SettingsRow>
           <SettingsRow label="Dose time with no visit" hint={TOOLTIPS.marUncoveredDoseMode}>
             <Select
