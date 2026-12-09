@@ -591,7 +591,65 @@ export type VisitResetPreview = {
   }
   holds: Array<{ code: string; label: string }>
   blocks: Array<{ code: 'SETTING_OFF' | 'OUTSIDE_WINDOW' | 'OPEN_SAFEGUARDING_ALERT'; label: string }>
+  /** What follows the reset that the manager should expect (for example a "potential missed visit" alert). */
+  consequences?: Array<{ code: 'POTENTIAL_MISSED_ALERT'; label: string }>
   setting: { enabled: boolean; windowHours: number }
+}
+
+/** RP-93: GET /scheduled-jobs-housekeeping/jobs/:id/tasks/:assignmentId/reset/preview */
+export type VisitTaskResetPreview = {
+  scheduledJobId: string
+  taskKey: string
+  taskName: string
+  jobName: string
+  serviceUserName: string
+  plannedStart: string
+  nextAttemptNumber: number
+  previousResets: Array<{ id: string; attemptNumber: number; resetAt: string; reason: string; override: boolean }>
+  supersede: Array<{ key: string; label: string; count: number }>
+  holds: Array<{ code: string; label: string }>
+  blocks: Array<{ code: 'SETTING_OFF' | 'OUTSIDE_WINDOW'; label: string }>
+  requiresOverride: boolean
+  canOverride: boolean
+  canReset: boolean
+  reasonMinLength: number
+  setting: { enabled: boolean; windowHours: number }
+}
+
+export async function fetchVisitTaskResetPreview(jobId: string, assignmentId: string): Promise<VisitTaskResetPreview> {
+  const res = await apiJson<{ data: VisitTaskResetPreview }>(
+    `/scheduled-jobs-housekeeping/jobs/${jobId}/tasks/${encodeURIComponent(assignmentId)}/reset/preview`,
+    { method: 'GET' },
+  )
+  return res.data
+}
+
+/** RP-94: GET /scheduled-jobs-housekeeping/jobs/:id/care-consents/void/preview */
+export type VisitConsentVoidPreview = {
+  scheduledJobId: string
+  consents: Array<{ id: string; status: 'GRANTED' | 'DECLINED'; reason: string | null; recordedAt: string }>
+  holds: Array<{ code: string; label: string }>
+  blocks: Array<{ code: 'SETTING_OFF' | 'OUTSIDE_WINDOW'; label: string }>
+  requiresOverride: boolean
+  canOverride: boolean
+  canVoid: boolean
+  reasonMinLength: number
+  setting: { enabled: boolean; windowHours: number }
+}
+
+export async function fetchVisitConsentVoidPreview(jobId: string): Promise<VisitConsentVoidPreview> {
+  const res = await apiJson<{ data: VisitConsentVoidPreview }>(
+    `/scheduled-jobs-housekeeping/jobs/${jobId}/care-consents/void/preview`,
+    { method: 'GET' },
+  )
+  return res.data
+}
+
+export async function voidVisitCareConsent(jobId: string, payload: { reason: string; overrideReason?: string }) {
+  return apiJson<ApiEnvelope<{ voidedConsentIds: string[]; override: boolean }>>(
+    `/scheduled-jobs-housekeeping/jobs/${jobId}/care-consents/void`,
+    { method: 'POST', body: JSON.stringify(payload) },
+  )
 }
 
 export async function fetchVisitResetPreview(id: string): Promise<VisitResetPreview> {
@@ -615,7 +673,7 @@ export async function resetHousekeepingJobDelivery(id: string, payload: { reason
 export async function resetHousekeepingJobTask(
   jobId: string,
   assignmentId: string,
-  payload: { reason: string },
+  payload: { reason: string; overrideReason?: string },
 ): Promise<VisitJobTasksResponse> {
   const res = await apiJson<ApiEnvelope<VisitJobTasksResponse>>(
     `/scheduled-jobs-housekeeping/jobs/${jobId}/tasks/${encodeURIComponent(assignmentId)}/reset`,
@@ -755,14 +813,6 @@ export async function fetchVisitCareConsents(jobId: string, init?: RequestInit) 
   const res = await apiJson<ApiEnvelope<VisitCareConsentsPayload>>(
     `/scheduled-jobs/${jobId}/care-consents`,
     { method: 'GET', ...init },
-  )
-  return res.data ?? { required: true, consents: [] }
-}
-
-export async function clearVisitCareConsents(jobId: string) {
-  const res = await apiJson<ApiEnvelope<VisitCareConsentsPayload>>(
-    `/scheduled-jobs/${jobId}/care-consents`,
-    { method: 'DELETE' },
   )
   return res.data ?? { required: true, consents: [] }
 }
