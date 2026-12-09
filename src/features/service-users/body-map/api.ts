@@ -285,6 +285,8 @@ export type BodyMapHandoverPreview = {
     status: string
     bodyPart: string | null
     specificLocation: string | null
+    /** RC16 / BM9: e.g. "Right forearm (front)". */
+    locationLabel?: string | null
     bodyView: string | null
     nextReviewAt: string | null
     reviewOverdue: boolean

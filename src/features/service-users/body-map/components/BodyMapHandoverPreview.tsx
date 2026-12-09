@@ -6,6 +6,7 @@ import { bodyMapKeys } from '@/features/service-users/body-map/keys'
 import { recordTypeLabel } from '@/features/service-users/body-map/catalog/record-types'
 import type { BodyMapRecordTypeCode } from '@/features/service-users/body-map/catalog/record-types'
 import { formatGbDateTime } from '@/features/service-users/medication/medication-event-display'
+import { bodyMapMarkerLocation } from '@/features/service-users/body-map/utils/body-map-location.util'
 
 type Props = {
   serviceUserId: string
@@ -71,7 +72,7 @@ export function BodyMapHandoverPreview({ serviceUserId, compact, refreshOnMount 
             <li key={c.recordId}>
               {recordTypeLabel(c.recordType as BodyMapRecordTypeCode)}
               {c.subType ? ` · ${c.subType}` : ''}
-              {c.bodyPart ? ` — ${c.bodyPart}` : ''}
+              {bodyMapMarkerLocation(c) ? ` — ${bodyMapMarkerLocation(c)}` : ''}
               {c.reviewOverdue ? ' · review overdue' : ''}
             </li>
           ))}
@@ -154,7 +155,7 @@ export function BodyMapHandoverPreview({ serviceUserId, compact, refreshOnMount 
             </p>
             {c.bodyPart ? (
               <p className="mt-0.5">
-                Location: {c.bodyPart}
+                Location: {bodyMapMarkerLocation(c)}
                 {c.specificLocation ? ` — ${c.specificLocation}` : ''}
                 {c.bodyView ? ` · ${c.bodyView.toLowerCase()}` : ''}
               </p>
