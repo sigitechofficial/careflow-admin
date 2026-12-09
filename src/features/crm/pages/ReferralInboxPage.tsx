@@ -700,7 +700,8 @@ export default function ReferralInboxPage() {
   const testMode = Boolean(st?.testMode)
   // Test referrals: everyone who manages CRM while testing; only a Super Admin on the live system (their made-up
   // senders use .test addresses, so replies to them go to the mailbox itself).
-  const isSuperAdmin = useAuthStore(s => s.user?.role === 'super_admin' || Boolean(s.user?.backendRoles?.includes('Super Admin')))
+  // The UI role comes from the API's system role keys (RP-91), never a role's editable name.
+  const isSuperAdmin = useAuthStore(s => s.user?.role === 'super_admin')
   const canAddTest = testMode || isSuperAdmin
   const copyTo = settingsQ.data?.copyRepliesTo ?? []
 

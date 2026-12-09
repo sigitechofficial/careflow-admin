@@ -42,7 +42,8 @@ export function SurveyDeleteDialog({ target, onClose }: { target: DeleteTarget |
   // Same rule as the API: Admin or Super Admin, not limited to branches.
   const companyAdmin = Boolean(
     user &&
-      (user.backendRoles ?? []).some(r => r === 'Admin' || r === 'Super Admin') &&
+      // The UI role comes from the API's system role keys (RP-91), never a role's editable name.
+      (user.role === 'admin' || user.role === 'super_admin') &&
       !Array.isArray(user.assignedLocationIds),
   )
   const [failure, setFailure] = React.useState<string | null>(null)

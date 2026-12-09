@@ -1374,7 +1374,7 @@ const serviceUsersVisitPlanRoute = createRoute({
   validateSearch: (raw: Record<string, unknown>): {
     planId?: string
     view?: 'details'
-    detailsTab?: 'calendar' | 'history' | 'guide' | 'care-pathway' | 'dev-tools'
+    detailsTab?: 'calendar' | 'history' | 'guide' | 'care-pathway'
   } => {
     const planId = raw.planId
     const view = raw.view === 'details' ? 'details' : undefined
@@ -1382,8 +1382,7 @@ const serviceUsersVisitPlanRoute = createRoute({
       raw.detailsTab === 'calendar' ||
       raw.detailsTab === 'history' ||
       raw.detailsTab === 'guide' ||
-      raw.detailsTab === 'care-pathway' ||
-      raw.detailsTab === 'dev-tools'
+      raw.detailsTab === 'care-pathway'
         ? raw.detailsTab
         : undefined
     return {

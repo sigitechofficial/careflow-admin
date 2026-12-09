@@ -1,5 +1,5 @@
 import * as React from 'react'
-import { Plus } from 'lucide-react'
+import { Lock, Plus } from 'lucide-react'
 import { Button } from '@/shared/ui/button'
 import { Input } from '@/shared/ui/input'
 import {
@@ -67,6 +67,10 @@ const QUICK_ACTIONS: { id: PermQuickAction; label: string }[] = [
 export function RolesPanel() {
   const canManageRoles = useAuthStore(s => s.can('roles.manage'))
   const canManagePerms = useAuthStore(s => s.can('permissions.manage'))
+  // QA-V4-001: roles apply to every branch, so only company-wide office users change them (the API refuses
+  // anyone limited to branches whatever permissions they hold).
+  const branchLimited = useAuthStore(s => Array.isArray(s.user?.assignedLocationIds))
+  const canEditDefinitions = canManageRoles && !branchLimited
   const rolesQuery = useIdentityRoles(true)
   const catalogQuery = usePermissionsCatalog(canManagePerms || canManageRoles)
 
@@ -139,7 +143,7 @@ export function RolesPanel() {
               <h2 className="text-sm font-semibold">Roles</h2>
               <p className="text-xs text-muted-foreground">Select a role to edit metadata and permissions.</p>
             </div>
-            {canManageRoles ? (
+            {canEditDefinitions ? (
               <Button type="button" size="sm" onClick={() => { setNewName(''); setNewDescription(''); setCreateOpen(true) }}>
                 <Plus className="mr-1.5 h-4 w-4" aria-hidden />
                 Add role
@@ -161,7 +165,19 @@ export function RolesPanel() {
                       onClick={() => setSelectedId(r.id)}
                       className={`flex w-full flex-col gap-0.5 px-4 py-3 text-left transition-colors hover:bg-muted/60 ${active ? 'bg-muted' : ''}`}
                     >
-                      <span className="text-sm font-medium">{r.name}</span>
+                      <span className="flex items-center gap-1.5 text-sm font-medium">
+                        {r.name}
+                        {r.isSystem ? (
+                          <span
+                            className="inline-flex items-center gap-0.5 rounded bg-muted px-1.5 py-0.5 text-[10px] font-medium uppercase tracking-wide text-muted-foreground"
+                            title={r.lockedReason ?? undefined}
+                            data-testid="role-built-in-badge"
+                          >
+                            <Lock className="h-3 w-3" aria-hidden />
+                            Built-in
+                          </span>
+                        ) : null}
+                      </span>
                       <span className="text-xs text-muted-foreground">
                         {r.permissions.length} permissions · {r.userCount} users
                         {!r.isActive ? ' · inactive' : ''}
@@ -179,15 +195,32 @@ export function RolesPanel() {
             <p className="text-sm text-muted-foreground">Choose a role from the list.</p>
           ) : (
             <>
-              <fieldset disabled={!canManageRoles || updateRole.isPending} className="space-y-3">
+              <fieldset disabled={!canEditDefinitions || updateRole.isPending} className="space-y-3">
                 <legend className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
                   Role details
                 </legend>
+                {selected.isSystem ? (
+                  <p className="flex gap-2 rounded-md border border-border bg-muted/40 px-3 py-2 text-xs text-muted-foreground" data-testid="role-locked-note">
+                    <Lock className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden />
+                    <span>
+                      {selected.lockedReason
+                        ?? 'Built-in role: it cannot be renamed, switched off or deleted.'}{' '}
+                      Only a Super Admin can change the Super Admin, Admin and Master Staff Allocation roles.
+                    </span>
+                  </p>
+                ) : null}
+                {canManageRoles && branchLimited ? (
+                  <p className="text-xs text-muted-foreground" data-testid="role-branch-limited-note">
+                    Roles apply to every branch, so only a company-wide administrator can create or change them. You can
+                    still give roles to people in your branches in Office users.
+                  </p>
+                ) : null}
                 <div className="space-y-1.5">
                   <label htmlFor="role-name" className="text-sm font-medium">Name</label>
                   <Input
                     id="role-name"
                     value={draftName}
+                    disabled={Boolean(selected.isSystem)}
                     onChange={e => setDraftName(e.target.value)}
                   />
                 </div>
@@ -203,23 +236,28 @@ export function RolesPanel() {
                   <input
                     type="checkbox"
                     checked={draftActive}
+                    disabled={Boolean(selected.isSystem)}
                     onChange={e => setDraftActive(e.target.checked)}
                     className="h-4 w-4 rounded border-input"
                   />
                   Active
                 </label>
-                {canManageRoles ? (
+                {canEditDefinitions ? (
                   <Button
                     type="button"
                     size="sm"
                     disabled={updateRole.isPending || !draftName.trim()}
                     onClick={() =>
-                      updateRole.mutate({
-                        roleId: selected.id,
-                        name: draftName.trim(),
-                        description: draftDescription.trim() || undefined,
-                        isActive: draftActive,
-                      })
+                      updateRole.mutate(
+                        selected.isSystem
+                          ? { roleId: selected.id, description: draftDescription.trim() || undefined }
+                          : {
+                              roleId: selected.id,
+                              name: draftName.trim(),
+                              description: draftDescription.trim() || undefined,
+                              isActive: draftActive,
+                            },
+                      )
                     }
                   >
                     Save role
@@ -227,7 +265,7 @@ export function RolesPanel() {
                 ) : null}
               </fieldset>
 
-              <fieldset disabled={!canManagePerms || setPerms.isPending} className="space-y-3">
+              <fieldset disabled={!canManagePerms || branchLimited || setPerms.isPending} className="space-y-3">
                 <legend className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
                   Permissions ({draftKeys.length})
                 </legend>

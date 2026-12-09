@@ -301,6 +301,14 @@ export type OrganisationGeneralSettings = {
   domAutoExtendRotaRunHour: number
   /** Most days back Backfill past visits may create; 0 = backfill off. */
   domMaxBackfillDays: number
+  /** RP-90: allow "Reset this person's rota". Off by default; changing it needs settings.general.update. */
+  domRotaResetEnabled: boolean
+  /** RP-90: a rota reset always keeps visits starting within this many hours (0–168). */
+  domRotaResetNoticeHours: number
+  /** JRY-183: allow "Reset to planned" on one visit. On by default; changing it needs settings.general.update. */
+  domVisitResetEnabled?: boolean
+  /** JRY-183: a visit that started more than this many hours ago needs the manager override (1–720, default 72). */
+  domVisitResetWindowHours?: number
   domShowWeeklyHours: boolean
   domShowServiceUserName: boolean
   domShowBlockedCarersInSchedule: boolean

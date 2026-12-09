@@ -124,6 +124,14 @@ export type Permission =
   | 'service_users.visit_plan.write'
   | 'service_users.visit_plan.activate'
   | 'scheduling.generate_from_visit_plan'
+  /** RP-90: reset one person's future rota (reason; Settings > Dom Care) and the manager override. */
+  | 'scheduling.rota.reset'
+  | 'scheduling.rota.reset.override'
+  /** JRY-183: reset one visit to planned (earlier delivery kept as superseded) and the manager override. */
+  | 'scheduling.visit.reset'
+  | 'scheduling.visit.reset.override'
+  /** RP-94: void a visit's consent-to-care record so it is recorded again (the record is kept). */
+  | 'scheduling.visit.consent.void'
   | 'schedules.read'
   | 'schedules.create'
   | 'schedules.update'
@@ -423,8 +431,10 @@ export interface AuthUser {
   assignedLocations?: Array<{ id: string; name: string }> | null
   /** Nest org-scope: platform | company | branch */
   scopeType?: 'platform' | 'company' | 'branch'
-  /** Raw Nest identity role names (e.g. "Branch Admin") */
+  /** Raw Nest identity role names (e.g. "Branch Admin"): for display only */
   backendRoles?: string[]
+  /** System keys of the built-in roles held (e.g. SUPER_ADMIN). Privilege follows these, never the names. */
+  backendRoleKeys?: string[]
 }
 
 export interface AuthSession {

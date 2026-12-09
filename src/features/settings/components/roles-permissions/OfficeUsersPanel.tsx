@@ -86,15 +86,21 @@ export function OfficeUsersPanel() {
   const canManage = useAuthStore(s => s.can('roles.manage'))
   const canCreate = useAuthStore(s => s.can('users.create'))
   const [editOpen, setEditOpen] = React.useState(false)
-  const actorRoles = useAuthStore(s => s.user?.backendRoles ?? [])
+  const actorRoleKeys = useAuthStore(s => s.user?.backendRoleKeys)
+  const actorPermissions = useAuthStore(s => s.user?.permissions)
+  const actorIsSuper = useAuthStore(s => s.user?.role === 'super_admin')
   const actorBranchScoped = useAuthStore(s => isBranchScoped(s.user))
   const actorBranchIds = useAuthStore(s => accessibleBranchIds(s.user))
   const actorAssignedLocations = useAuthStore(s => s.user?.assignedLocations ?? null)
   // Roles come from the database (only roles.manage may read them, and only it may assign roles).
   const rolesQuery = useIdentityRoles(canManage)
   const assignableRoles = React.useMemo(
-    () => assignableRolesForActor(actorRoles, rolesQuery.data ?? []),
-    [actorRoles, rolesQuery.data],
+    () =>
+      assignableRolesForActor(
+        { roleKeys: actorRoleKeys, permissions: (actorPermissions ?? []) as string[], isSuperAdmin: actorIsSuper },
+        rolesQuery.data ?? [],
+      ),
+    [actorRoleKeys, actorPermissions, actorIsSuper, rolesQuery.data],
   )
   const usersQuery = useOfficeUsers(true)
   const locationsQuery = useQuery({
