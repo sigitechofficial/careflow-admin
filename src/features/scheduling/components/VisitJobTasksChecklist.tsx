@@ -342,8 +342,12 @@ export function VisitJobTasksChecklist({
   const sortedTasks = sortVisitJobTasksForCarer(tasks)
   const requiredTasks = sortedTasks.filter((task) => visitJobTaskIsRequired(task))
   const optionalTasks = sortedTasks.filter((task) => !visitJobTaskIsRequired(task))
-  const addressedCount = sortedTasks.filter((task) => Boolean(inferVisitJobTaskOutcome(task))).length
+  const outcomes = sortedTasks.map((task) => inferVisitJobTaskOutcome(task))
+  const addressedCount = outcomes.filter(Boolean).length
   const remainingCount = sortedTasks.length - addressedCount
+  // "Addressed" includes partial and declined care; say how many of each (TK5).
+  const partialCount = outcomes.filter((o) => o === 'partial').length
+  const declinedCount = outcomes.filter((o) => o === 'declined').length
   const criticalCount = sortedTasks.filter(
     (task) => !task.isExtra && normalizeVisitTaskPriority(task.priority) === 'critical',
   ).length
@@ -417,8 +421,22 @@ export function VisitJobTasksChecklist({
                 Not done · visit cancelled
               </span>
             ) : null}
+            {/* Outcome visible without expanding (TK5): Partial / Declined are not care delivered. */}
             {outcome === 'completed' ? (
-              <CheckSquare className="h-4 w-4 shrink-0 text-teal-600" aria-label="Completed" />
+              <CheckSquare className="h-4 w-4 shrink-0 text-teal-600" aria-hidden />
+            ) : null}
+            {outcome ? (
+              <span
+                className={cn(
+                  'shrink-0 rounded-full px-2 py-0.5 text-[10px] font-semibold',
+                  outcome === 'completed' && 'bg-teal-100 text-teal-900 dark:bg-teal-950 dark:text-teal-100',
+                  outcome === 'partial' && 'bg-amber-100 text-amber-950 dark:bg-amber-950 dark:text-amber-100',
+                  outcome === 'declined' && 'bg-rose-100 text-rose-900 dark:bg-rose-950 dark:text-rose-100',
+                )}
+                data-testid="visit-task-outcome-badge"
+              >
+                {visitJobTaskOutcomeLabel(outcome)}
+              </span>
             ) : null}
             <ChevronDown
               className={cn(
@@ -608,7 +626,9 @@ export function VisitJobTasksChecklist({
             ) : null}
             <span>
               {' '}
-              · {addressedCount} addressed · {remainingCount} remaining
+              · {addressedCount} addressed
+              {partialCount > 0 ? ` (${partialCount} partial)` : ''}
+              {declinedCount > 0 ? ` (${declinedCount} declined)` : ''} · {remainingCount} remaining
               {requiredTasks.length > 0 ? ` · ${requiredTasks.length} required` : ''}
               {optionalTasks.length > 0 ? ` · ${optionalTasks.length} optional` : ''}
             </span>
