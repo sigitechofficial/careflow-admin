@@ -459,6 +459,12 @@ export type EcmCarerReason = {
   notes: string | null
 }
 
+/** A6 / A12 (D6): how alert email and on-call texts are set up (ECM health). */
+export type EcmAlertChannelStatus = {
+  email: { mode: string; configured: boolean; warning: string | null }
+  text: { mode: string; configured: boolean; warning: string | null }
+}
+
 /** A3: one visit in the office queue with every open alert on it. */
 export type EcmExceptionQueueVisit = {
   scheduledJobId: string

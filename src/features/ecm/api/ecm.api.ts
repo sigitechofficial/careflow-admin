@@ -3,6 +3,7 @@ import type {
   CarerSosAlertDto,
   EcmExceptionRow,
   EcmExceptionQueueMeta,
+  EcmAlertChannelStatus,
   EcmExceptionQueuePage,
   EcmExceptionQueueVisit,
   EcmLiveDashboardData,
@@ -54,6 +55,8 @@ export type EcmHealthData = {
     lateAlertLogsLast24h: number
   }
   guidance: string
+  /** A6 / A12 (D6): how alert email and on-call texts are set up. */
+  channels?: EcmAlertChannelStatus | null
 }
 
 export type EcmDailyOpsReportRow = {
