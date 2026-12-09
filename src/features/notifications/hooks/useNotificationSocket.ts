@@ -11,7 +11,7 @@ import type { NotificationNewEvent, NotificationSeverity } from '@/features/noti
 import { useNotificationSound } from '@/features/notifications/hooks/useNotificationSound'
 import { ecmKeys } from '@/features/ecm/keys'
 import { useUrgentOfficeAlertStore } from '@/features/ecm/store/urgent-office-alert.store'
-import { isUrgentOfficeAlertKind, isUrgentOfficeDialogKind } from '@/features/ecm/utils/ecm-urgent-alert.util'
+import { notificationRingsOffice } from '@/features/ecm/utils/ecm-urgent-alert.util'
 import { urgentDialogAlertFromNotification } from '@/features/ecm/utils/ecm-urgent-dialog.util'
 import { schedulingKeys } from '@/features/scheduling/keys'
 import { surveyKeys } from '@/features/surveys/keys'
@@ -63,9 +63,8 @@ export function useNotificationSocket() {
       if (payload.metadata?.eventType === 'SURVEY_CLOSED_AT_END_DATE') {
         void qc.invalidateQueries({ queryKey: surveyKeys.all() })
       }
-      const kind =
-        typeof payload.metadata?.kind === 'string' ? payload.metadata.kind : null
-      const urgent = isUrgentOfficeAlertKind(kind) || isUrgentOfficeDialogKind(kind)
+      // The server decides what rings (metadata.urgent); kind lists only as a fallback.
+      const urgent = notificationRingsOffice(payload.metadata)
       if (urgent) {
         void qc.invalidateQueries({ queryKey: ecmKeys.all })
       }

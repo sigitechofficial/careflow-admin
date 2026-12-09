@@ -27,13 +27,17 @@ import { ecmExceptionQueueSearch } from '@/features/notifications/utils/notifica
 import { formatOpsCalendarDate, formatOpsClockTime } from '@/shared/lib/operational-day.util'
 import type { EcmExceptionRow } from '@/features/ecm/types/ecm.types'
 import {
+  CARE_ALERT_HEADLINE,
   isLiveCarerSos,
   isLiveLeftVisitArea,
   isLiveOutsideAreaCheckIn,
 } from '@/features/ecm/utils/ecm-urgent-alert.util'
 import {
+  careAlertsOnVisit,
   dialogHeadline,
+  dialogKindPriority,
   liveSosAlerts,
+  type CareDialogAlert,
   visitHasLiveSos,
   waitingUrgentOfficeDialogVisits,
   type UrgentOfficeDialogAlert,
@@ -145,6 +149,65 @@ function SosSection({
       </ul>
       <VoiceNoteList voiceNotes={voiceNotes} label="Carer voice notes" />
       {ackAction}
+    </section>
+  )
+}
+
+/**
+ * Care alerts (critical readings, NEWS2, safeguarding body map, urgent handover): what was
+ * recorded, when, and an Acknowledge per alert so the office owns it (RC4). The detail
+ * lives on the ECM exception; "Open visit" goes to the queue.
+ */
+function CareAlertSection({
+  alerts,
+  rows,
+  busy,
+  showHeading,
+  onAcknowledge,
+}: {
+  alerts: CareDialogAlert[]
+  rows: EcmExceptionRow[]
+  busy: boolean
+  showHeading: boolean
+  onAcknowledge: (exceptionId: string) => void
+}) {
+  if (alerts.length === 0) return null
+  const critical = alerts.some(alert => dialogKindPriority(alert.kind) <= 2)
+  return (
+    <section
+      className={
+        critical
+          ? 'space-y-3 rounded-lg border border-destructive/30 bg-destructive/5 p-3'
+          : 'space-y-3 rounded-lg border border-amber-500/40 bg-amber-500/5 p-3'
+      }
+      data-testid="urgent-office-alert-care"
+    >
+      {showHeading ? (
+        <p className="text-xs font-semibold uppercase tracking-wide text-destructive">Care alerts</p>
+      ) : null}
+      <ul className="space-y-3">
+        {alerts.map(alert => {
+          const row = rows.find(item => item.id === alert.exceptionId)
+          return (
+            <li key={alert.exceptionId} className="space-y-1">
+              <p className="text-sm font-medium text-foreground">{CARE_ALERT_HEADLINE[alert.kind]}</p>
+              <p className="text-sm text-foreground">{row?.detail?.trim() || alert.message}</p>
+              <p className="text-xs text-muted-foreground">
+                Sent at {formatOrganisationDateTime(alert.createdAt)}
+              </p>
+              <Button
+                type="button"
+                size="sm"
+                variant="outline"
+                disabled={busy}
+                onClick={() => onAcknowledge(alert.exceptionId)}
+              >
+                Acknowledge
+              </Button>
+            </li>
+          )
+        })}
+      </ul>
     </section>
   )
 }
@@ -328,6 +391,7 @@ export function UrgentOfficeAlertDialog({
   onSelectVisit,
   onLater,
   onRemoveKind,
+  onRemoveException,
   onPickerOpenChange,
 }: {
   state: UrgentOfficeDialogState
@@ -335,6 +399,7 @@ export function UrgentOfficeAlertDialog({
   onSelectVisit: (jobId: string) => void
   onLater: () => void
   onRemoveKind: (kind: 'CARER_SOS' | 'LEFT_VISIT_AREA' | 'OUTSIDE_AREA_CHECK_IN_REQUEST') => void
+  onRemoveException: (exceptionId: string) => void
   onPickerOpenChange: (open: boolean) => void
 }) {
   const navigate = useNavigate()
@@ -349,10 +414,16 @@ export function UrgentOfficeAlertDialog({
   const showSos = visit?.alerts.some(alert => alert.kind === 'CARER_SOS')
   const showLeft = visit?.alerts.some(alert => alert.kind === 'LEFT_VISIT_AREA')
   const showAuth = visit?.alerts.some(alert => alert.kind === 'OUTSIDE_AREA_CHECK_IN_REQUEST')
+  const careAlerts = visit ? careAlertsOnVisit(visit) : []
+  const showCare = careAlerts.length > 0
   const facts = visitFacts(visit, rows)
-  const sectionCount = [showSos, showLeft, showAuth].filter(Boolean).length
+  const sectionCount = [showSos, showCare, showLeft, showAuth].filter(Boolean).length
   const sosAlertList = visit ? liveSosAlerts(visit) : []
-  const sosOnly = Boolean(showSos && !showLeft && !showAuth)
+  const sosOnly = Boolean(showSos && !showLeft && !showAuth && !showCare)
+
+  const acknowledgeCare = (exceptionId: string) => {
+    void acknowledge.acknowledgeAll([exceptionId]).then(() => onRemoveException(exceptionId))
+  }
 
   const acknowledgeSos = () => {
     const liveIds = sosRows.filter(isLiveCarerSos).map(row => row.id)
@@ -403,6 +474,8 @@ export function UrgentOfficeAlertDialog({
             <div className="space-y-1">
               {hasSos ? (
                 <p>A carer sent an emergency alert. Acknowledge so they know the office has seen it.</p>
+              ) : showCare ? (
+                <p>A carer recorded something that needs the office now. Acknowledge to take ownership.</p>
               ) : showLeft ? (
                 <p>This visit is locked until you allow the carer to continue.</p>
               ) : (
@@ -467,6 +540,15 @@ export function UrgentOfficeAlertDialog({
                   </Button>
                 ) : undefined
               }
+            />
+          ) : null}
+          {showCare ? (
+            <CareAlertSection
+              alerts={careAlerts}
+              rows={rows}
+              busy={acknowledge.isPending}
+              showHeading={sectionCount > 1}
+              onAcknowledge={acknowledgeCare}
             />
           ) : null}
           {showLeft ? (

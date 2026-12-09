@@ -1,4 +1,5 @@
 import {
+  isCareAlertKind,
   isUrgentOfficeAlertKind,
   isUrgentOfficeDialogKind,
 } from '@/features/ecm/utils/ecm-urgent-alert.util'
@@ -52,7 +53,8 @@ export function notificationDeepLink(item: NotificationDeepLinkInput): string | 
   if (
     item.recordType === 'EcmException' ||
     isUrgentOfficeAlertKind(kind) ||
-    isUrgentOfficeDialogKind(kind)
+    isUrgentOfficeDialogKind(kind) ||
+    (isCareAlertKind(kind) && jobId)
   ) {
     return ecmExceptionQueueHref(jobId)
   }

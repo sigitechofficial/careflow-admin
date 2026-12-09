@@ -1,5 +1,8 @@
 import {
-  isUrgentOfficeDialogKind,
+  CARE_ALERT_HEADLINE,
+  type CareAlertKind,
+  isCareAlertKind,
+  notificationDialogKind,
   type UrgentOfficeDialogKind,
 } from '@/features/ecm/utils/ecm-urgent-alert.util'
 
@@ -30,19 +33,42 @@ export const emptyUrgentOfficeDialogState = (): UrgentOfficeDialogState => ({
   pickerOpen: false,
 })
 
+/** Which visit the popup shows first: life-threatening, then safety, then carers waiting. */
 export function dialogKindPriority(kind: UrgentOfficeDialogKind): number {
   switch (kind) {
     case 'CARER_SOS':
       return 0
-    case 'LEFT_VISIT_AREA':
+    case 'NEWS2_EMERGENCY':
       return 1
-    case 'OUTSIDE_AREA_CHECK_IN_REQUEST':
+    case 'OBSERVATION_CRITICAL':
+    case 'NEWS2_URGENT':
+    case 'BODY_MAP_SAFEGUARDING':
       return 2
+    case 'LEFT_VISIT_AREA':
+      return 3
+    case 'OUTSIDE_AREA_CHECK_IN_REQUEST':
+      return 4
+    case 'OBSERVATION_WARNING':
+    case 'BODY_MAP_HIGH_RISK':
+    case 'HANDOVER_URGENT':
+      return 5
   }
 }
 
 export function visitHasLiveSos(visit: UrgentOfficeDialogVisit): boolean {
   return visit.alerts.some(alert => alert.kind === 'CARER_SOS')
+}
+
+export type CareDialogAlert = UrgentOfficeDialogAlert & { kind: CareAlertKind }
+
+/** Care alerts on the visit, most serious first, then oldest. */
+export function careAlertsOnVisit(visit: UrgentOfficeDialogVisit): CareDialogAlert[] {
+  return visit.alerts
+    .filter((alert): alert is CareDialogAlert => isCareAlertKind(alert.kind))
+    .sort(
+      (a, b) =>
+        dialogKindPriority(a.kind) - dialogKindPriority(b.kind) || a.createdAt.localeCompare(b.createdAt),
+    )
 }
 
 export function liveSosAlerts(visit: UrgentOfficeDialogVisit): UrgentOfficeDialogAlert[] {
@@ -83,7 +109,8 @@ function upsertAlertOnVisit(
   visit: UrgentOfficeDialogVisit,
   alert: UrgentOfficeDialogAlert,
 ): UrgentOfficeDialogVisit {
-  if (alert.kind === 'CARER_SOS') {
+  // SOS and care alerts: one entry per exception (two critical readings are two alerts).
+  if (alert.kind === 'CARER_SOS' || isCareAlertKind(alert.kind)) {
     const index = visit.alerts.findIndex(row => row.exceptionId === alert.exceptionId)
     if (index >= 0) {
       const alerts = visit.alerts.slice()
@@ -204,11 +231,12 @@ export function urgentDialogAlertFromNotification(payload: {
   recordId?: string | null
   metadata?: Record<string, unknown> | null
 }): UrgentOfficeDialogAlert | null {
-  const kind = payload.metadata?.kind
+  // The server decides whether this opens the popup (metadata.dialog, RC4).
+  const kind = notificationDialogKind(payload.metadata)
   const scheduledJobId =
     typeof payload.metadata?.scheduledJobId === 'string' ? payload.metadata.scheduledJobId.trim() : ''
   const exceptionId = payload.recordId?.trim() ?? ''
-  if (!isUrgentOfficeDialogKind(kind) || !scheduledJobId || !exceptionId) return null
+  if (!kind || !scheduledJobId || !exceptionId) return null
   return {
     exceptionId,
     scheduledJobId,
@@ -222,6 +250,12 @@ export function urgentDialogAlertFromNotification(payload: {
 export function dialogHeadline(visit: UrgentOfficeDialogVisit | undefined): string {
   if (!visit) return 'Office alert'
   if (visitHasLiveSos(visit)) return 'Carer SOS'
+  const care = careAlertsOnVisit(visit)
+  const top = care[0]
+  if (top) {
+    const headline = CARE_ALERT_HEADLINE[top.kind]
+    return care.length > 1 ? `${headline} (+${care.length - 1} more)` : headline
+  }
   if (visit.alerts.some(alert => alert.kind === 'LEFT_VISIT_AREA')) {
     return 'Carer left visit — visit locked'
   }
