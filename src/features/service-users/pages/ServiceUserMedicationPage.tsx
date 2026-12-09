@@ -20,6 +20,7 @@ import { MedicationEventsListTab } from '@/features/service-users/medication/Med
 import { MedicationReviewQueueTab } from '@/features/service-users/medication/MedicationReviewQueueTab'
 import { MedicationMarExportTab } from '@/features/service-users/medication/MedicationMarExportTab'
 import { MedicationActivityTab } from '@/features/service-users/medication/MedicationActivityTab'
+import { MedicationReviewsTab } from '@/features/service-users/medication/MedicationReviewsTab'
 import { MedicationSupportProfileTab } from '@/features/service-users/medication/MedicationSupportProfileTab'
 import { MedicationAllergiesTab } from '@/features/service-users/medication/MedicationAllergiesTab'
 import { RecordDetailDrawer } from '@/features/service-users/medication/RecordDetailDrawer'
@@ -62,6 +63,7 @@ type MedicationView =
   | 'events'
   | 'activity'
   | 'reviews'
+  | 'med-reviews'
   | 'export'
 
 const VIEW_TABS: { id: MedicationView; label: string }[] = [
@@ -73,7 +75,8 @@ const VIEW_TABS: { id: MedicationView; label: string }[] = [
   { id: 'packs', label: 'Blister packs' },
   { id: 'events', label: 'History' },
   { id: 'activity', label: 'Activity log' },
-  { id: 'reviews', label: 'Review queue' },
+  { id: 'med-reviews', label: 'Medication reviews' },
+  { id: 'reviews', label: 'MAR review queue' },
   { id: 'export', label: 'Export MAR' },
 ]
 
@@ -95,6 +98,7 @@ export default function ServiceUserMedicationPage() {
     search.view === 'events' ||
     search.view === 'activity' ||
     search.view === 'reviews' ||
+    search.view === 'med-reviews' ||
     search.view === 'export'
       ? search.view
       : 'records'
@@ -191,6 +195,7 @@ export default function ServiceUserMedicationPage() {
                 | 'events'
                 | 'activity'
                 | 'reviews'
+                | 'med-reviews'
                 | 'export',
             },
       replace: true,
@@ -353,6 +358,14 @@ export default function ServiceUserMedicationPage() {
         )}
         {!error && apiConfigured && view === 'export' && (
           <MedicationMarExportTab serviceUserId={serviceUserId} />
+        )}
+        {!error && apiConfigured && view === 'med-reviews' && (
+          <MedicationReviewsTab
+            serviceUserId={serviceUserId}
+            canEdit={((permissions ?? []) as string[]).some(p =>
+              ['service_users.medications.reviews.create', 'service_users.update'].includes(p),
+            )}
+          />
         )}
         {!error && apiConfigured && view === 'reviews' && (
           <MedicationReviewQueueTab

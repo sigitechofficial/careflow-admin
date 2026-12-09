@@ -236,6 +236,10 @@ export type ReviewSettings = {
   visitPlanSuspensionReviewDays: number
   medicationDueSoonDays: number
   medicationReviewDueSoonDays: number
+  /** JRY-146: hourly medication review reminders (job medication-review-reminders). */
+  medicationReviewRemindersEnabled: boolean
+  /** JRY-146: default days from a medication review to the next one. */
+  medicationReviewIntervalDays: number
 }
 
 export type OrganisationGeneralSettings = {

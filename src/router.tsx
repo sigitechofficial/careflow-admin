@@ -1248,13 +1248,13 @@ const serviceUsersMedicationRoute = createRoute({
   validateSearch: (
     raw: Record<string, unknown>,
   ): {
-    view?: 'calendar' | 'supply' | 'packs' | 'events' | 'reviews' | 'export' | 'support' | 'activity' | 'allergies'
+    view?: 'calendar' | 'supply' | 'packs' | 'events' | 'reviews' | 'med-reviews' | 'export' | 'support' | 'activity' | 'allergies'
     from?: string
     submissionId?: string
   } => {
     const v = raw.view
     const out: {
-      view?: 'calendar' | 'supply' | 'packs' | 'events' | 'reviews' | 'export' | 'support' | 'activity' | 'allergies'
+      view?: 'calendar' | 'supply' | 'packs' | 'events' | 'reviews' | 'med-reviews' | 'export' | 'support' | 'activity' | 'allergies'
       from?: string
       submissionId?: string
     } = {}
@@ -1264,6 +1264,7 @@ const serviceUsersMedicationRoute = createRoute({
       v === 'packs' ||
       v === 'events' ||
       v === 'reviews' ||
+      v === 'med-reviews' ||
       v === 'export' ||
       v === 'support' ||
       v === 'activity' ||
