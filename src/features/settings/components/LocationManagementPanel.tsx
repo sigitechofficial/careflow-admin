@@ -6,11 +6,13 @@ import { LocationServiceUserLocationsPanel } from '@/features/settings/component
 import { LocationEmployeeLocationsPanel } from '@/features/settings/components/location-management/LocationEmployeeLocationsPanel'
 import { LocationManagementHierarchyFilters } from '@/features/settings/components/location-management/LocationManagementHierarchyFilters'
 import { useLocationManagementHierarchyFilters } from '@/features/settings/hooks/useLocationManagementHierarchyFilters'
+import { BranchCarePoliciesPanel } from '@/features/settings/care-policies/BranchCarePoliciesPanel'
 
 const SUB_TABS: { id: LocationManagementSubTab; label: string }[] = [
   { id: 'zones', label: 'Location Management' },
   { id: 'service-users', label: 'Service User Location Management' },
   { id: 'employees', label: 'Employee Locations allocation' },
+  { id: 'care-policies', label: 'Branch care policies' },
 ]
 
 export function LocationManagementPanel() {
@@ -19,7 +21,9 @@ export function LocationManagementPanel() {
     select: s => s.location.search as { sub?: string },
   })
   const activeSub: LocationManagementSubTab =
-    search.sub === 'service-users' || search.sub === 'employees' ? search.sub : 'zones'
+    search.sub === 'service-users' || search.sub === 'employees' || search.sub === 'care-policies'
+      ? search.sub
+      : 'zones'
 
   const filters = useLocationManagementHierarchyFilters()
   const setSub = (sub: LocationManagementSubTab) => {
@@ -72,10 +76,14 @@ export function LocationManagementPanel() {
         </p>
       ) : null}
 
-      <LocationManagementHierarchyFilters
-        filters={filters}
-        areaDisabled={activeSub === 'employees'}
-      />
+      {activeSub === 'care-policies' ? (
+        <BranchCarePoliciesPanel />
+      ) : (
+        <LocationManagementHierarchyFilters
+          filters={filters}
+          areaDisabled={activeSub === 'employees'}
+        />
+      )}
 
       {activeSub === 'zones' && <LocationManagementZonesPanel filters={filters} />}
       {activeSub === 'service-users' && <LocationServiceUserLocationsPanel filters={filters} />}

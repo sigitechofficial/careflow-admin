@@ -13,6 +13,7 @@ import {
   Scale,
   Settings,
   Shield,
+  ShieldCheck,
   Smartphone,
   SlidersHorizontal,
   UserCheck,
@@ -34,6 +35,7 @@ import { GeneralSettingsReviewsPanel } from '@/features/settings/components/Gene
 import { GeneralSettingsOptionalPanel } from '@/features/settings/components/GeneralSettingsOptionalPanel'
 import { GeneralSettingsPreAssessmentPanel } from '@/features/settings/components/GeneralSettingsPreAssessmentPanel'
 import { GeneralSettingsAlertsPanel } from '@/features/settings/components/GeneralSettingsAlertsPanel'
+import { CarePoliciesPanel } from '@/features/settings/care-policies/CarePoliciesPanel'
 import { GeneralSettingsCriticalInformationPanel } from '@/features/settings/components/GeneralSettingsCriticalInformationPanel'
 import { GeneralSettingsAppSettingPanel } from '@/features/settings/components/GeneralSettingsAppSettingPanel'
 import { GeneralSettingsPrivacyPanel } from '@/features/settings/components/GeneralSettingsPrivacyPanel'
@@ -57,6 +59,7 @@ export type GeneralSettingsTabId =
   | 'optional'
   | 'pre-assessment'
   | 'alerts'
+  | 'care-policies'
   | 'critical-information'
   | 'app-setting'
   | 'carer-notifications'
@@ -77,6 +80,7 @@ const GENERAL_SETTINGS_TABS: { id: GeneralSettingsTabId; label: string; Icon: Lu
   { id: 'optional', label: 'Optional Settings', Icon: SlidersHorizontal },
   { id: 'pre-assessment', label: 'Pre Assessment', Icon: ClipboardList },
   { id: 'alerts', label: 'Alerts', Icon: Bell },
+  { id: 'care-policies', label: 'Care policies', Icon: ShieldCheck },
   { id: 'critical-information', label: 'Critical Information', Icon: Info },
   { id: 'app-setting', label: 'App Setting', Icon: Smartphone },
   { id: 'carer-notifications', label: 'Carer Notifications', Icon: Megaphone },
@@ -171,6 +175,7 @@ export default function GeneralSettingsPage() {
               <GeneralSettingsOfficeAlertsPanel />
             </div>
           )}
+          {activeTab === 'care-policies' && <CarePoliciesPanel level="ORGANISATION" />}
           {activeTab === 'critical-information' && <GeneralSettingsCriticalInformationPanel />}
           {activeTab === 'app-setting' && <GeneralSettingsAppSettingPanel />}
           {activeTab === 'carer-notifications' && <GeneralSettingsCarerNotificationsPanel />}
