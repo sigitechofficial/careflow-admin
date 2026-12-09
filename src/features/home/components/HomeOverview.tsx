@@ -21,6 +21,13 @@ import { usePayrollOverview } from '@/features/payroll/hooks/usePayroll'
 import { useSetupChecklist } from '@/features/setup-checklist/hooks'
 import { useMyRoleTasks } from '@/features/role-tasks/hooks'
 import { useUnreadNotificationCount } from '@/features/notifications/hooks/useUnreadNotificationCount'
+import { useSafeguardingSummary, useMissedVisitsForReview } from '@/features/safeguarding/hooks/useSafeguarding'
+import { useFeedbackSummary } from '@/features/complaints/hooks/useComplaints'
+import { useCqcNotificationSummary } from '@/features/cqc-notifications/hooks'
+import { useSupervisionOverview } from '@/features/supervision/hooks'
+import { useMockActionsSummary } from '@/features/cqc-mock-inspection/hooks'
+import { useOpenCarerSuspensions } from '@/features/incidents/hooks/useIncidents'
+import { useOnboardingQueue } from '@/features/service-users/onboarding/useOnboarding'
 import {
   useAppointmentsToday,
   useAssessmentReviewQueue,
@@ -575,6 +582,92 @@ function ExternalTrainingRow({ locationId }: { locationId: string | null }) {
   return <Row illustration="school" label="External training to approve" detail="Courses staff did elsewhere" value={n(q.data?.externalTrainingPending)} to="/learning/external-training" loading={q.isLoading} />
 }
 
+export function SafeguardingDecisionRows({ locationId }: { locationId: string | null }) {
+  const s = useSafeguardingSummary(locationId ?? undefined)
+  const missed = useMissedVisitsForReview(locationId ?? undefined)
+  const d = s.data
+  const referrals = [d?.laPending && `${d.laPending} local authority`, d?.cqcPending && `${d.cqcPending} CQC`].filter(Boolean)
+  return (
+    <>
+      <Row illustration="heart-hands" testId="home-safeguarding-no-lead" label="Safeguarding cases with no lead" detail="Open cases nobody has been allocated to" value={n(d?.noLead)} tone="critical" to="/safeguarding" loading={s.isLoading} />
+      <Row illustration="outbox-tray" testId="home-safeguarding-referrals" label="Safeguarding referrals not sent" detail={referrals.length ? `${referrals.join(' · ')} referral not made yet` : 'Every referral needed has been made'} value={n(d?.laPending) + n(d?.cqcPending)} tone="critical" to="/safeguarding" loading={s.isLoading} />
+      <Row
+        illustration="no-entry"
+        testId="home-safeguarding-missed-visits"
+        label="Missed visits needing a safeguarding decision"
+        detail="Decide whether each one is a safeguarding concern"
+        value={missed.data?.length ?? 0}
+        tone="critical"
+        to="/safeguarding"
+        loading={missed.isLoading}
+        items={(missed.data ?? []).slice(0, 8).map((m) => ({
+          id: m.scheduledJobId,
+          primary: m.serviceUserName ?? 'Service user',
+          secondary: `${m.visitName ?? 'Visit'} · ${dateLabel(m.scheduledStart)}`,
+        }))}
+      />
+    </>
+  )
+}
+
+export function ComplaintsOverdueRow() {
+  const q = useFeedbackSummary()
+  return (
+    <Row illustration="left-speech-bubble" testId="home-complaints-overdue" label="Complaints past their deadline" detail={`Acknowledgement or response overdue · ${plural(n(q.data?.openComplaints), 'open complaint')}`} value={n(q.data?.overdueComplaints)} tone="critical" to="/incidents/feedback" loading={q.isLoading} />
+  )
+}
+
+export function CqcNotificationDecisionRow() {
+  const q = useCqcNotificationSummary()
+  const d = q.data
+  return (
+    <Row illustration="outbox-tray" testId="home-cqc-notifications-overdue" label="CQC notifications overdue" detail={`Must be sent without delay · ${n(d?.ready)} ready to send, ${n(d?.drafts)} drafts`} value={n(d?.overdue)} tone="critical" to="/governance/cqc-notifications" loading={q.isLoading} />
+  )
+}
+
+export function WelfareOnArrivalRow({ locationId }: { locationId: string | null }) {
+  // Same query as the safety tiles, so it costs no extra request.
+  const q = useEcmExceptions({ limit: 200, locationId: locationId ?? undefined })
+  const rows = (q.data ?? []).filter((r) => String(r.kind) === 'WELFARE_ON_ARRIVAL')
+  return (
+    <Row
+      illustration="face-with-thermometer"
+      testId="home-welfare-on-arrival"
+      label="Welfare concerns on arrival"
+      detail="Carer found the person unwell, not seen or asked for a manager"
+      value={rows.length}
+      tone="critical"
+      to="/ecm/live"
+      loading={q.isLoading}
+      items={rows.slice(0, 8).map((r) => ({ id: r.id, primary: r.serviceUserName, secondary: `${r.jobName} · ${formatOrganisationTime(r.createdAt)}`, alert: r.overdue }))}
+    />
+  )
+}
+
+export function CarerSuspensionReviewRow() {
+  const q = useOpenCarerSuspensions()
+  const due = [...(q.data?.values() ?? [])].filter((s) => s.reviewDue)
+  return (
+    <Row
+      illustration="pause-button"
+      testId="home-carer-suspensions"
+      label="Carer suspensions past their end date"
+      detail="Still suspended: lift, extend or continue"
+      value={due.length}
+      to="/incidents/dashboard"
+      loading={q.isLoading}
+      items={due.slice(0, 8).map((s) => ({
+        id: s.employeeId,
+        primary: `Incident ${s.incidentReference}`,
+        secondary: `ended ${dateLabel(s.suspendTo)}`,
+        alert: true,
+        to: '/employee/$employeeId/edit',
+        params: { employeeId: s.employeeId },
+      }))}
+    />
+  )
+}
+
 function Decisions({ locationId }: { locationId: string | null }) {
   const can = useCan()
   return (
@@ -589,6 +682,11 @@ function Decisions({ locationId }: { locationId: string | null }) {
         {can('service_users.visit_plan.read', 'service_users.read') ? <SuspensionReviewRow key="susp" /> : null}
         {can('hours_approvals.read', 'hours_approvals.manage') ? <HoursApprovalRow key="hours" /> : null}
         {can('learning.dashboard.read') ? <ExternalTrainingRow key="ext" locationId={locationId} /> : null}
+        {can('safeguarding.read', 'safeguarding.manage') ? <SafeguardingDecisionRows key="sg" locationId={locationId} /> : null}
+        {can('complaints.read') ? <ComplaintsOverdueRow key="compl" /> : null}
+        {can('cqc_notifications.read') ? <CqcNotificationDecisionRow key="cqcn" /> : null}
+        {can('ecm.read', 'ecm.monitor') ? <WelfareOnArrivalRow key="welfare" locationId={locationId} /> : null}
+        {can('employees.read', 'incidents.read') ? <CarerSuspensionReviewRow key="carer-susp" /> : null}
       </RowList>
     </Section>
   )
@@ -753,6 +851,90 @@ function SurveysToCollectRow() {
   )
 }
 
+export function SafeguardingReviewRow({ locationId }: { locationId: string | null }) {
+  const q = useSafeguardingSummary(locationId ?? undefined)
+  return <Row illustration="heart-hands" testId="home-safeguarding-reviews" label="Safeguarding case reviews overdue" detail={`${plural(n(q.data?.open), 'open case')} in total`} value={n(q.data?.reviewsOverdue)} tone="critical" to="/safeguarding" loading={q.isLoading} />
+}
+
+export function CqcNotificationDueRow() {
+  const q = useCqcNotificationSummary()
+  return <Row illustration="outbox-tray" testId="home-cqc-notifications-due" label="CQC notifications due soon" detail="Drafts and ready ones to send" value={n(q.data?.dueSoon)} to="/governance/cqc-notifications" loading={q.isLoading} />
+}
+
+export function SupervisionRows({ locationId }: { locationId: string | null }) {
+  const q = useSupervisionOverview(locationId)
+  const d = q.data
+  return (
+    <>
+      <Row
+        illustration="handshake"
+        testId="home-supervision"
+        label="Supervisions due"
+        detail={[n(d?.supervision.overdue) ? `${d?.supervision.overdue} already overdue` : 'None overdue', n(d?.supervision.noRecord) ? `${d?.supervision.noRecord} staff never supervised` : null].filter(Boolean).join(' · ')}
+        value={n(d?.supervision.overdue) + n(d?.supervision.dueSoon)}
+        tone={n(d?.supervision.overdue) ? 'critical' : 'warning'}
+        to="/employee/review-status"
+        loading={q.isLoading}
+      />
+      <Row
+        illustration="spiral-notepad"
+        testId="home-other-reviews"
+        label="Appraisals and other staff reviews due"
+        detail={n(d?.otherReviews.overdue) ? `${d?.otherReviews.overdue} already overdue` : 'None overdue'}
+        value={n(d?.otherReviews.overdue) + n(d?.otherReviews.dueSoon)}
+        tone={n(d?.otherReviews.overdue) ? 'critical' : 'warning'}
+        to="/employee/review-status"
+        loading={q.isLoading}
+      />
+    </>
+  )
+}
+
+export function MockActionRow({ locationId }: { locationId: string | null }) {
+  const q = useMockActionsSummary(locationId)
+  const d = q.data
+  const undated = n(d?.noDueDate)
+  return (
+    <Row
+      illustration="glowing-star"
+      testId="home-mock-actions"
+      label="Mock inspection actions due"
+      detail={[n(d?.overdue) ? `${d?.overdue} already overdue` : 'None overdue', undated ? `${undated} with no due date` : null].filter(Boolean).join(' · ')}
+      value={n(d?.overdue) + n(d?.dueSoon)}
+      tone={n(d?.overdue) ? 'critical' : 'warning'}
+      to="/governance/mock-inspections"
+      loading={q.isLoading}
+    />
+  )
+}
+
+/** People in onboarding who have sat at the same stage for a week or more. */
+const ONBOARDING_STUCK_DAYS = 7
+
+export function OnboardingStuckRow({ locationId }: { locationId: string | null }) {
+  const q = useOnboardingQueue({ locationId: locationId ?? undefined })
+  const rows = q.data?.rows ?? []
+  const stuck = rows.filter((r) => r.daysInStage >= ONBOARDING_STUCK_DAYS).sort((a, b) => b.daysInStage - a.daysInStage)
+  return (
+    <Row
+      illustration="hourglass-not-done"
+      testId="home-onboarding-stuck"
+      label={`New service users stuck for ${ONBOARDING_STUCK_DAYS}+ days`}
+      detail={`Same onboarding stage for a week or more · ${plural(rows.length, 'person', 'people')} onboarding`}
+      value={stuck.length}
+      to="/service-users/onboarding"
+      loading={q.isLoading}
+      items={stuck.slice(0, 8).map((r) => ({
+        id: r.serviceUserId,
+        primary: r.name,
+        secondary: `${r.stageLabel} · ${plural(r.daysInStage, 'day')}`,
+        to: '/service-users/$serviceUserId/profile',
+        params: { serviceUserId: r.serviceUserId },
+      }))}
+    />
+  )
+}
+
 function ComingUp({ locationId }: { locationId: string | null }) {
   const can = useCan()
   const canSu = can('service_users.read')
@@ -766,6 +948,11 @@ function ComingUp({ locationId }: { locationId: string | null }) {
         {can('learning.dashboard.read') ? <OverdueTrainingRow key="train" locationId={locationId} /> : null}
         {can('policies.read') ? <PolicyReviewRow key="pol" /> : null}
         {can('surveys.responses.record') ? <SurveysToCollectRow key="surveys" /> : null}
+        {can('safeguarding.read', 'safeguarding.manage') ? <SafeguardingReviewRow key="sg-rev" locationId={locationId} /> : null}
+        {can('cqc_notifications.read') ? <CqcNotificationDueRow key="cqcn-due" /> : null}
+        {can('supervision.read') ? <SupervisionRows key="sup" locationId={locationId} /> : null}
+        {can('cqc_mock_inspection.read') ? <MockActionRow key="mock" locationId={locationId} /> : null}
+        {canSu ? <OnboardingStuckRow key="onb" locationId={locationId} /> : null}
       </RowList>
     </Section>
   )

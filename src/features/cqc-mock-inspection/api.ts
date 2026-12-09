@@ -350,6 +350,15 @@ export async function fetchMockInspectionTemplates(): Promise<MockInspectionTemp
   return res.data
 }
 
+/** Open improvement actions (not on cancelled inspections) for Home: overdue, due in 14 days, undated. */
+export type MockActionsSummary = { open: number; overdue: number; dueSoon: number; noDueDate: number }
+
+export async function fetchMockActionsSummary(locationId?: string | null): Promise<MockActionsSummary> {
+  const q = locationId ? `?locationId=${encodeURIComponent(locationId)}` : ''
+  const res = await apiJson<ApiEnvelope<MockActionsSummary>>(`${BASE}/actions-summary${q}`, { method: 'GET' })
+  return res.data
+}
+
 export async function fetchMockInspection(id: string): Promise<MockInspectionDetail> {
   const res = await apiJson<ApiEnvelope<MockInspectionDetail>>(`${BASE}/${id}`, { method: 'GET' })
   return res.data
