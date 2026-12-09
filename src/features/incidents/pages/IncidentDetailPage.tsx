@@ -4,6 +4,7 @@ import { AlertTriangle, ArrowLeft, Check, Lock, PencilLine, ShieldAlert } from '
 import { PageHeader } from '@/shared/ui/page-elements'
 import { Button } from '@/shared/ui/button'
 import { Badge } from '@/shared/ui/badge'
+import { REPORT_CHANNEL_LABEL, REPORTER_TYPE_LABEL } from '@/features/incidents/incident-reporter'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/shared/ui/tabs'
 import { cn } from '@/shared/lib/utils'
 import { useAuthStore } from '@/features/auth/store'
@@ -64,6 +65,7 @@ import {
   WHO_INFORMED_LABELS,
   incidentLocationLabel,
   isExternalBodyOpen,
+  type IncidentReportedBy,
 } from '@/features/incidents/types'
 import { CarerSuspendedTag } from '@/features/employees/components/CarerSuspendedTag'
 
@@ -84,6 +86,29 @@ function Section({ title, children }: { title: string; children: React.ReactNode
     <div className="rounded-xl border border-border bg-card p-4 shadow-sm sm:p-5">
       <h3 className="mb-3 text-sm font-semibold text-foreground">{title}</h3>
       {children}
+    </div>
+  )
+}
+
+/** Who told us: name, kind of reporter, relationship / organisation, contact, channel, wants an update. */
+function ReportedByValue({ reportedBy }: { reportedBy?: IncidentReportedBy }) {
+  if (!reportedBy) return null
+  const type = reportedBy.type ?? 'STAFF'
+  const extra = [reportedBy.relationship, reportedBy.organisation].filter(Boolean).join(', ')
+  return (
+    <div className="space-y-0.5">
+      <div className="flex flex-wrap items-center gap-1.5">
+        <span>{type === 'ANONYMOUS' ? 'Anonymous' : (reportedBy.name ?? 'Name not given')}</span>
+        {type !== 'STAFF' && type !== 'ANONYMOUS' && <Badge variant="secondary">{REPORTER_TYPE_LABEL[type]}</Badge>}
+        {reportedBy.wantsUpdate && <Badge variant="outline">Wants an update</Badge>}
+      </div>
+      {(extra || reportedBy.contact || reportedBy.channel) && (
+        <div className="text-xs text-muted-foreground">
+          {[extra, reportedBy.contact, reportedBy.channel ? `by ${REPORT_CHANNEL_LABEL[reportedBy.channel].toLowerCase()}` : null]
+            .filter(Boolean)
+            .join(' · ')}
+        </div>
+      )}
     </div>
   )
 }
@@ -375,7 +400,7 @@ export default function IncidentDetailPage() {
               label={locked('Recorded time', SYSTEM_FIELD_LOCK)}
               value={formatOrganisationDateTime(incident.createdAt ?? incident.reportedAt)}
             />
-            <Field label={locked('Reported by', SYSTEM_FIELD_LOCK)} value={incident.reportedBy?.name} />
+            <Field label={locked('Reported by', SYSTEM_FIELD_LOCK)} value={<ReportedByValue reportedBy={incident.reportedBy} />} />
             <Field
               label={locked('Recorded by', SYSTEM_FIELD_LOCK)}
               value={

@@ -1,3 +1,4 @@
+import { INCIDENT_REPORTER_TYPES, type IncidentReporterType } from '@/features/incidents/incident-reporter'
 import type { IncidentSeverity, IncidentStatus } from '@/features/incidents/types'
 
 /** Compact query keys for `/incidents/view` (shareable / survives Back and refresh). */
@@ -14,6 +15,8 @@ export type IncidentsListSearch = {
   emp?: string
   /** Carer who reported it. */
   rep?: string
+  /** Who reported it: STAFF, SERVICE_USER, FAMILY, PROFESSIONAL, PUBLIC or ANONYMOUS. */
+  rt?: string
   /** Closed on or after this day (YYYY-MM-DD). */
   closed?: string
   /** Only incidents with overdue corrective measures. */
@@ -34,6 +37,7 @@ export type IncidentsListUrlState = {
   serviceUserId: string
   employeeId: string
   reporterEmployeeId: string
+  reporterType: IncidentReporterType | ''
   closedFrom: string
   overdueOnly: boolean
   candourOverdueOnly: boolean
@@ -51,6 +55,7 @@ export const EMPTY_INCIDENTS_LIST_URL_STATE: IncidentsListUrlState = {
   serviceUserId: '',
   employeeId: '',
   reporterEmployeeId: '',
+  reporterType: '',
   closedFrom: '',
   overdueOnly: false,
   candourOverdueOnly: false,
@@ -117,6 +122,8 @@ export function validateIncidentsListSearch(raw: Record<string, unknown>): Incid
   if (emp) out.emp = emp
   const rep = asUuid(raw.rep)
   if (rep) out.rep = rep
+  const rt = asString(raw.rt)
+  if (rt && (INCIDENT_REPORTER_TYPES as readonly string[]).includes(rt)) out.rt = rt
   const closed = asIsoDay(raw.closed ?? raw.closedFrom)
   if (closed) out.closed = closed
   const overdue = raw.overdue === true ? 'true' : asString(raw.overdue)
@@ -141,6 +148,7 @@ export function parseIncidentsListSearch(search: IncidentsListSearch): Incidents
     serviceUserId: v.su ?? '',
     employeeId: v.emp ?? '',
     reporterEmployeeId: v.rep ?? '',
+    reporterType: (v.rt as IncidentReporterType | undefined) ?? '',
     closedFrom: v.closed ?? '',
     overdueOnly: v.overdue === true,
     candourOverdueOnly: v.doc === true,
@@ -160,6 +168,7 @@ export function buildIncidentsListSearch(state: IncidentsListUrlState): Incident
     su: state.serviceUserId,
     emp: state.employeeId,
     rep: state.reporterEmployeeId,
+    rt: state.reporterType,
     closed: state.closedFrom,
     overdue: state.overdueOnly ? true : undefined,
     doc: state.candourOverdueOnly ? true : undefined,
@@ -180,6 +189,7 @@ export function hasActiveIncidentsListFilters(state: IncidentsListUrlState): boo
       state.serviceUserId ||
       state.employeeId ||
       state.reporterEmployeeId ||
+      state.reporterType ||
       state.closedFrom ||
       state.overdueOnly ||
       state.candourOverdueOnly,

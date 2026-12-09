@@ -42,6 +42,7 @@ import { ScheduleVisitWorkspaceSheet } from '@/features/scheduling/components/Sc
 import type { TimelineJob } from '@/features/scheduling/types/scheduling.types'
 
 import { DateInput } from '@/shared/ui/date-time-input'
+import { INCIDENT_REPORTER_TYPES, REPORTER_TYPE_LABEL, type IncidentReporterType } from '@/features/incidents/incident-reporter'
 const STATUS_OPTIONS: { value: IncidentStatus | ''; label: string }[] = [
   { value: '', label: 'All statuses' },
   { value: 'REPORTED', label: 'Reported' },
@@ -179,7 +180,7 @@ export default function IncidentsListPage() {
     return options
   }, [employeesQuery.data, selectedEmployeeQuery.data])
 
-  // "Reported by" — the carer who reported it (from the app, or recorded by the office for them).
+  // "Reported by" — the staff member who reported it (from the app, or recorded by the office).
   const [repSearch, setRepSearch] = React.useState('')
   const reportersQuery = useEmployees({ limit: 50, search: repSearch || undefined }, canPickEmployee)
   const selectedReporterQuery = useEmployee(urlState.reporterEmployeeId, canPickEmployee)
@@ -216,6 +217,7 @@ export default function IncidentsListPage() {
     serviceUserId: urlState.serviceUserId || undefined,
     employeeId: urlState.employeeId || undefined,
     reporterEmployeeId: urlState.reporterEmployeeId || undefined,
+    reporterType: urlState.reporterType || undefined,
     closedFrom: urlState.closedFrom || undefined,
     hasOverdueActions: urlState.overdueOnly || undefined,
     candour: urlState.candourOverdueOnly ? 'overdue' : undefined,
@@ -371,6 +373,23 @@ export default function IncidentsListPage() {
               <option key={c.id} value={c.id}>{c.label}</option>
             ))}
           </select>
+          <select
+            className={selectClass}
+            value={urlState.reporterType}
+            onChange={(e) =>
+              patchUrlState({
+                reporterType: e.target.value as IncidentReporterType | '',
+                // A specific carer only makes sense for staff reports.
+                ...(e.target.value && e.target.value !== 'STAFF' ? { reporterEmployeeId: '' } : {}),
+              })
+            }
+            aria-label="Who reported it filter"
+          >
+            <option value="">Reported by anyone</option>
+            {INCIDENT_REPORTER_TYPES.map((t) => (
+              <option key={t} value={t}>{REPORTER_TYPE_LABEL[t]}</option>
+            ))}
+          </select>
           <label className="flex items-center gap-2 px-1 text-sm text-muted-foreground">
             <input
               type="checkbox"
@@ -435,7 +454,7 @@ export default function IncidentsListPage() {
               />
             </div>
           )}
-          {canPickEmployee && (
+          {canPickEmployee && (!urlState.reporterType || urlState.reporterType === 'STAFF') && (
             <div className="w-[230px]">
               <Combobox
                 options={reporterOptions}
@@ -443,9 +462,9 @@ export default function IncidentsListPage() {
                 onChange={(id) => patchUrlState({ reporterEmployeeId: id })}
                 onSearchChange={setRepSearch}
                 loading={reportersQuery.isLoading}
-                placeholder="Reported by anyone"
-                searchPlaceholder="Search carers…"
-                aria-label="Reported by filter"
+                placeholder="Any staff reporter"
+                searchPlaceholder="Search staff…"
+                aria-label="Staff reporter filter"
                 allowDeselect
               />
             </div>
@@ -533,7 +552,11 @@ export default function IncidentsListPage() {
                       {inc.subtype ? <span className="text-muted-foreground"> · {inc.subtype.label}</span> : null}
                     </td>
                     <td className="px-3 py-2.5 text-muted-foreground">{timezoneReady ? formatOrganisationDateTime(inc.occurredAt) : '…'}</td>
-                    <td className="px-3 py-2.5">{inc.reportedBy?.name ?? 'Unknown'}</td>
+                    <td className="px-3 py-2.5">
+                      {inc.reportedBy?.type && inc.reportedBy.type !== 'STAFF'
+                        ? inc.reportedBy.summary
+                        : (inc.reportedBy?.name ?? 'Unknown')}
+                    </td>
                     <td className="px-3 py-2.5 text-muted-foreground">{timezoneReady ? formatOrganisationDateTime(inc.createdAt) : '…'}</td>
                     <td className="px-3 py-2.5">{recordedByLabel(inc.reportedBy)}</td>
                     <td className="px-3 py-2.5">
