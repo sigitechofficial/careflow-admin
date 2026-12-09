@@ -39,7 +39,7 @@ async function patchKind(kind: string, enabled: boolean, reason?: string) {
   })
 }
 
-const GROUP_ORDER = ['Urgent', 'Visits', 'Safeguarding', 'Approvals']
+const GROUP_ORDER = ['Urgent', 'Visits', 'Safeguarding', 'Approvals', 'People', 'Care records']
 
 /**
  * Settings › General › Alerts: which office alerts the organisation receives in the bell.
