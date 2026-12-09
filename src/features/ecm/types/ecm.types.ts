@@ -413,6 +413,16 @@ export type EcmExceptionKind =
   | 'UNABLE_TO_START'
   | 'NFC_TAG_MISMATCH'
   | 'WELFARE_ON_ARRIVAL'
+  // Care alerts (RC4 / RC15 / RC16 / X18), raised through the API care-alert pipeline.
+  | 'OBSERVATION_WARNING'
+  | 'OBSERVATION_CRITICAL'
+  | 'NEWS2_URGENT'
+  | 'NEWS2_EMERGENCY'
+  | 'BODY_MAP_SAFEGUARDING'
+  | 'BODY_MAP_HIGH_RISK'
+  | 'HANDOVER_URGENT'
+  | 'LEAVING_SAFETY_CONCERN'
+  | 'LEAVING_CHECKS_MISSING'
   | 'OTHER'
 
 export type CarerSosAlertDto = {

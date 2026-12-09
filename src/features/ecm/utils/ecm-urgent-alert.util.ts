@@ -31,6 +31,8 @@ export const CARE_ALERT_KINDS = [
   'BODY_MAP_SAFEGUARDING',
   'BODY_MAP_HIGH_RISK',
   'HANDOVER_URGENT',
+  'LEAVING_SAFETY_CONCERN',
+  'LEAVING_CHECKS_MISSING',
 ] as const
 
 export type CareAlertKind = (typeof CARE_ALERT_KINDS)[number]
@@ -43,6 +45,8 @@ export const CARE_ALERT_HEADLINE: Record<CareAlertKind, string> = {
   BODY_MAP_SAFEGUARDING: 'Possible safeguarding concern',
   BODY_MAP_HIGH_RISK: 'High-risk body map entry',
   HANDOVER_URGENT: 'Urgent handover',
+  LEAVING_SAFETY_CONCERN: 'Leaving check answered No',
+  LEAVING_CHECKS_MISSING: 'Clocked out without leaving checks',
 }
 
 export function isCareAlertKind(kind: unknown): kind is CareAlertKind {

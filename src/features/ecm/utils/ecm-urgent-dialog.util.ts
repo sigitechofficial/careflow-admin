@@ -43,6 +43,7 @@ export function dialogKindPriority(kind: UrgentOfficeDialogKind): number {
     case 'OBSERVATION_CRITICAL':
     case 'NEWS2_URGENT':
     case 'BODY_MAP_SAFEGUARDING':
+    case 'LEAVING_SAFETY_CONCERN':
       return 2
     case 'LEFT_VISIT_AREA':
       return 3
@@ -51,6 +52,7 @@ export function dialogKindPriority(kind: UrgentOfficeDialogKind): number {
     case 'OBSERVATION_WARNING':
     case 'BODY_MAP_HIGH_RISK':
     case 'HANDOVER_URGENT':
+    case 'LEAVING_CHECKS_MISSING':
       return 5
   }
 }

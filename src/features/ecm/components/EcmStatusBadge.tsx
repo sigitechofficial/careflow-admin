@@ -42,6 +42,7 @@ import {
 } from 'lucide-react'
 import { Badge } from '@/shared/ui/badge'
 import { cn } from '@/shared/lib/utils'
+import { CARE_ALERT_HEADLINE, isCareAlertKind } from '@/features/ecm/utils/ecm-urgent-alert.util'
 
 const LIFECYCLE_CLASS: Record<string, string> = {
   DRAFT: 'bg-muted text-muted-foreground border-border',
@@ -258,6 +259,7 @@ function humanize(code: string): string {
   if (code === 'UNABLE_TO_START') return 'Unable to start'
   if (code === 'WELFARE_ON_ARRIVAL') return 'Welfare on arrival'
   if (code === 'NFC_TAG_MISMATCH') return 'Wrong NFC tag'
+  if (isCareAlertKind(code)) return CARE_ALERT_HEADLINE[code]
   return code
     .replace(/_/g, ' ')
     .toLowerCase()
