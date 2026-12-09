@@ -27,3 +27,18 @@ describe('SOS popup sent-at time (U15)', () => {
     expect(formatOrganisationDateTime(item.sentAt)).not.toBe('—')
   })
 })
+
+describe('Response overdue tooltip (A10)', () => {
+  it('names the minutes the office had to respond', async () => {
+    const { responseOverdueHint } = await import('./EcmStatusBadge')
+    expect(
+      responseOverdueHint([
+        {
+          createdAt: '2026-12-10T09:00:00Z',
+          escalationDeadlineAt: '2026-12-10T09:20:00Z',
+          overdue: true,
+        },
+      ]),
+    ).toMatch(/^Alert not handled within 20 min of being raised/)
+  })
+})

@@ -55,7 +55,8 @@ const LIFECYCLE_CLASS: Record<string, string> = {
   IN_PROGRESS: 'bg-emerald-500/10 text-emerald-800 border-emerald-500/30 dark:text-emerald-200',
   CHECKED_OUT: 'bg-emerald-500/10 text-emerald-800 border-emerald-500/30 dark:text-emerald-200',
   COMPLETED: 'bg-success/10 text-success border-success/20',
-  COMPLETED_WITH_EXCEPTION: 'bg-orange-500/10 text-orange-800 border-orange-500/30 dark:text-orange-200',
+  COMPLETED_WITH_EXCEPTION:
+    'bg-orange-500/10 text-orange-800 border-orange-500/30 dark:text-orange-200',
   CLOSED: 'bg-muted text-muted-foreground border-border',
 }
 
@@ -70,7 +71,8 @@ const ARRIVAL_CLASS: Record<string, string> = {
   WELFARE_ON_ARRIVAL: 'bg-destructive/10 text-destructive border-destructive/30',
   UNABLE_TO_START: 'bg-amber-500/10 text-amber-800 border-amber-500/30 dark:text-amber-200',
   NFC_TAG_MISMATCH: 'bg-destructive/10 text-destructive border-destructive/30',
-  OUTSIDE_AREA_CHECK_IN_REQUEST: 'bg-amber-500/10 text-amber-800 border-amber-500/30 dark:text-amber-200',
+  OUTSIDE_AREA_CHECK_IN_REQUEST:
+    'bg-amber-500/10 text-amber-800 border-amber-500/30 dark:text-amber-200',
   MOCK_LOCATION: 'bg-violet-500/10 text-violet-800 border-violet-500/30 dark:text-violet-200',
 }
 
@@ -274,13 +276,7 @@ function humanize(code: string): string {
 }
 
 type Kind =
-  | 'lifecycle'
-  | 'arrival'
-  | 'missed'
-  | 'confidence'
-  | 'duration'
-  | 'exceptionLifecycle'
-  | 'generic'
+  'lifecycle' | 'arrival' | 'missed' | 'confidence' | 'duration' | 'exceptionLifecycle' | 'generic'
 
 function BadgeIcon({ code, className }: { code: string; className?: string }) {
   const Icon = ICON_BY_CODE[code]
@@ -294,14 +290,29 @@ function BadgeIcon({ code, className }: { code: string; className?: string }) {
   )
 }
 
+/** A10: "Not handled within 20 min of being raised. This is the office's response time, not the visit." */
+export function responseOverdueHint(
+  rows: Array<{ createdAt: string; escalationDeadlineAt: string | null; overdue: boolean }>,
+): string {
+  const minutes = rows
+    .filter(r => r.overdue && r.escalationDeadlineAt)
+    .map(r => Math.round((Date.parse(r.escalationDeadlineAt!) - Date.parse(r.createdAt)) / 60_000))
+    .filter(m => Number.isFinite(m) && m >= 0)
+  if (!minutes.length) return RESPONSE_OVERDUE_HINT
+  return `Alert not handled within ${Math.min(...minutes)} min of being raised. This is the office's response time, not the visit being late.`
+}
+
 export function EcmStatusBadge({
   code,
   kind = 'generic',
   className,
+  title,
 }: {
   code: string | null | undefined
   kind?: Kind
   className?: string
+  /** Tooltip; defaults to the code's own hint (e.g. Response overdue). */
+  title?: string
 }) {
   if (!code || code === 'NONE' || code === 'NOT_ASSESSED') {
     if (kind === 'missed' && code === 'NONE') return null
@@ -341,7 +352,7 @@ export function EcmStatusBadge({
         map[code] ?? GENERIC_CHIP_CLASS[code] ?? 'border-border',
         className,
       )}
-      title={BADGE_HINT[code]}
+      title={title ?? BADGE_HINT[code]}
     >
       <BadgeIcon code={code} />
       {humanize(code)}

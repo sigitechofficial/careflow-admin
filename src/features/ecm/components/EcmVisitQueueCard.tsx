@@ -16,7 +16,7 @@ import {
 import { Badge } from '@/shared/ui/badge'
 import { Button } from '@/shared/ui/button'
 import { cn } from '@/shared/lib/utils'
-import { EcmStatusBadge } from '@/features/ecm/components/EcmStatusBadge'
+import { EcmStatusBadge, responseOverdueHint } from '@/features/ecm/components/EcmStatusBadge'
 import {
   EcmCarerCapturedLocationList,
   type CapturedGpsPoint,
@@ -793,7 +793,9 @@ function VisitBadges({ rows }: { rows: EcmExceptionRow[] }) {
           Test alert
         </Badge>
       ) : null}
-      {overdue ? <EcmStatusBadge code="OVERDUE" kind="generic" /> : null}
+      {overdue ? (
+        <EcmStatusBadge code="OVERDUE" kind="generic" title={responseOverdueHint(rows)} />
+      ) : null}
       {otherKinds.map(kind => (
         <EcmStatusBadge
           key={kind}
