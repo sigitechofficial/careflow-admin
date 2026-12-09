@@ -163,7 +163,8 @@ export function MarCalendarTab({ serviceUserId }: { serviceUserId: string }) {
   }, [chart?.medications])
 
   const openCell = (row: MarChartMedicationRow, cell: MarChartCell) => {
-    if (cell.cellState === 'due') {
+    // A dose with no visit can still be recorded by the office (e.g. given by family).
+    if (cell.cellState === 'due' || cell.cellState === 'not_on_visit') {
       setRecordTarget({ row, day: cell.day, date: cell.date })
       setRecordOpen(true)
     } else if (cell.cellState === 'prn') {

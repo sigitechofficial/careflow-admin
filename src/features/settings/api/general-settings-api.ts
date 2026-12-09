@@ -191,6 +191,8 @@ export type DomCareAllocationRule = {
 }
 
 export type RotaHorizonMode = 'FIXED_DAYS' | 'CALENDAR_MONTH'
+export type MarDoseWindowMode = 'OFF' | 'REASON' | 'BLOCK'
+export type MarAllergyConflictMode = 'BLOCK' | 'WARN'
 
 export type DomLateVisitZoneAlert = {
   zoneKey: string
@@ -234,6 +236,10 @@ export type ReviewSettings = {
   visitPlanSuspensionReviewDays: number
   medicationDueSoonDays: number
   medicationReviewDueSoonDays: number
+  /** JRY-146: hourly medication review reminders (job medication-review-reminders). */
+  medicationReviewRemindersEnabled: boolean
+  /** JRY-146: default days from a medication review to the next one. */
+  medicationReviewIntervalDays: number
 }
 
 export type OrganisationGeneralSettings = {
@@ -309,6 +315,20 @@ export type OrganisationGeneralSettings = {
   domVisitResetEnabled?: boolean
   /** JRY-183: a visit that started more than this many hours ago needs the manager override (1–720, default 72). */
   domVisitResetWindowHours?: number
+  /** JRY-79: a carer must be clocked in to the visit before recording a dose (default on). */
+  marRequireCheckIn?: boolean
+  /** JRY-79: a scheduled dose given outside its window. OFF / REASON (default) / BLOCK. */
+  marDoseWindowMode?: MarDoseWindowMode
+  /** JRY-79: minutes either side of the due time for a dose that is not time-critical (5–720, default 60). */
+  marDoseWindowMinutes?: number
+  /** JRY-81: a PRN medicine needs its indication, minimum gap and maximums before it can be saved (default on). */
+  marPrnLimitsRequired?: boolean
+  /** JRY-134: a medicine that conflicts with a recorded allergy. BLOCK (default; Manager+ override with a reason) / WARN. */
+  marAllergyConflictMode?: MarAllergyConflictMode
+  /** JRY-144: a regular medicine whose dose times no visit covers. BLOCK (default; needs a resolution and note) / WARN. */
+  marUncoveredDoseMode?: 'BLOCK' | 'WARN'
+  /** JRY-145: pausing, stopping, cancelling or restarting a medicine needs a reason and who authorised it (default on). */
+  marStatusChangeDetailsRequired?: boolean
   domShowWeeklyHours: boolean
   domShowServiceUserName: boolean
   domShowBlockedCarersInSchedule: boolean

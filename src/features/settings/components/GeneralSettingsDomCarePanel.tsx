@@ -7,6 +7,8 @@ import {
   type MultiCarerFunderChargeMode,
   type OrganisationGeneralSettings,
   type RotaHorizonMode,
+  type MarDoseWindowMode,
+  type MarAllergyConflictMode,
 } from '@/features/settings/types'
 import { type EmployeeListRow } from '@/features/employees/types'
 import { useAllEmployees } from '@/features/employees/hooks/useEmployeeTabs'
@@ -71,6 +73,20 @@ const TOOLTIPS = {
     'A rota reset always keeps visits starting within this many hours from now, so carers on their way are not affected. Past, started, worked, priced and invoiced visits are always kept whatever this is.',
   visitReset:
     'Lets managers with the visit reset permission use "Reset to planned" on one visit, for example when a carer clocked into the wrong visit. Nothing is deleted: the earlier delivery is kept in the visit history, marked superseded, and the visit can be delivered again. Needs a reason and is audited. While this is off, a manager with the visit reset override permission can still reset by giving an override reason. Visits whose pay or charge is in a run, paid or invoiced can never be reset. Only people who can edit General settings can change this.',
+  marRequireCheckIn:
+    'A carer must clock in to the visit before recording a dose, so the MAR shows doses given at the person’s side. Office staff can still record a dose on a carer’s behalf from the MAR with a reason.',
+  marDoseWindow:
+    'What happens when a scheduled dose is recorded as given outside its window. Ask for a reason (recommended): the carer must say why and the office is alerted. Block: the carer cannot record it and the office records it with a reason. Off: no check. A time-critical medicine always uses its own tolerance from the medicine record.',
+  marPrnLimitsRequired:
+    'A PRN (as-needed) medicine cannot be saved without the limits from its prescription: when to give it, the minimum gap between doses, the maximum at one time and the maximum in 24 hours. The carer app uses them to warn before an overdose.',
+  marStatusChangeDetailsRequired:
+    'Pausing, stopping, cancelling or restarting a medicine asks for the reason, who authorised it (GP, pharmacist, hospital…) and when it took effect. Each change is kept in the medicine’s history. "Entered in error" and "the person declined" need no prescriber.',
+  marUncoveredDoseMode:
+    'What happens when a regular medicine has a dose time that no visit covers, so no carer would see it. Ask how it will be given (recommended): the medicine is saved only when the user says family or the person gives it, or that a visit will be added, with a note. Warn only: it is saved anyway. Either way the MAR shows those doses as "No visit" rather than due.',
+  marAllergyConflictMode:
+    'What happens when a medicine is added that matches a recorded allergy, by name or by drug class (for example Amoxicillin for a penicillin allergy). Block (recommended): it cannot be saved unless a manager with the allergy override permission gives a reason, which is audited. Warn: it is saved with a warning on the record and on the carer app.',
+  marDoseWindowMinutes:
+    'How far either side of the due time a dose that is not time-critical may be given before it counts as early or late.',
   visitResetWindowHours:
     'A visit that was planned to start more than this many hours ago needs the manager override (with a reason) to be reset. An open SOS or welfare alert on the visit needs the override too.',
   multiCarerFunderCharge:
@@ -104,6 +120,13 @@ type DomCareDraft = {
   domRotaResetNoticeHours: number
   domVisitResetEnabled: boolean
   domVisitResetWindowHours: number
+  marRequireCheckIn: boolean
+  marDoseWindowMode: MarDoseWindowMode
+  marDoseWindowMinutes: number
+  marPrnLimitsRequired: boolean
+  marAllergyConflictMode: MarAllergyConflictMode
+  marUncoveredDoseMode: 'BLOCK' | 'WARN'
+  marStatusChangeDetailsRequired: boolean
   domShowWeeklyHours: boolean
   domShowServiceUserName: boolean
   domShowBlockedCarersInSchedule: boolean
@@ -144,6 +167,13 @@ const DEFAULTS: DomCareDraft = {
   domRotaResetNoticeHours: 24,
   domVisitResetEnabled: true,
   domVisitResetWindowHours: 72,
+  marRequireCheckIn: true,
+  marDoseWindowMode: 'REASON',
+  marDoseWindowMinutes: 60,
+  marPrnLimitsRequired: true,
+  marAllergyConflictMode: 'BLOCK',
+  marUncoveredDoseMode: 'BLOCK',
+  marStatusChangeDetailsRequired: true,
   domShowWeeklyHours: true,
   domShowServiceUserName: true,
   domShowBlockedCarersInSchedule: false,
@@ -193,6 +223,13 @@ function toDraft(s: OrganisationGeneralSettings, scheduleAreas: ScheduleAreaRow[
     domRotaResetNoticeHours: s.domRotaResetNoticeHours ?? 24,
     domVisitResetEnabled: s.domVisitResetEnabled ?? true,
     domVisitResetWindowHours: s.domVisitResetWindowHours ?? 72,
+    marRequireCheckIn: s.marRequireCheckIn ?? true,
+    marDoseWindowMode: s.marDoseWindowMode ?? 'REASON',
+    marDoseWindowMinutes: s.marDoseWindowMinutes ?? 60,
+    marPrnLimitsRequired: s.marPrnLimitsRequired ?? true,
+    marAllergyConflictMode: s.marAllergyConflictMode ?? 'BLOCK',
+    marUncoveredDoseMode: s.marUncoveredDoseMode ?? 'BLOCK',
+    marStatusChangeDetailsRequired: s.marStatusChangeDetailsRequired ?? true,
     domShowWeeklyHours: s.domShowWeeklyHours,
     domShowServiceUserName: s.domShowServiceUserName,
     domShowBlockedCarersInSchedule: s.domShowBlockedCarersInSchedule ?? false,
@@ -388,6 +425,7 @@ export function GeneralSettingsDomCarePanel() {
         domMaxBackfillDays: clampInt(draft.domMaxBackfillDays, 0, 31),
         domRotaResetNoticeHours: clampInt(draft.domRotaResetNoticeHours, 0, 168),
         domVisitResetWindowHours: clampInt(draft.domVisitResetWindowHours, 1, 720),
+        marDoseWindowMinutes: clampInt(draft.marDoseWindowMinutes, 5, 720),
         domLateVisitAlertMinutes: clampInt(draft.domLateVisitAlertMinutes, 1, 240),
         domJobCancellationRules: draft.domJobCancellationRules.map(r => ({
           ...r,
@@ -715,6 +753,93 @@ export function GeneralSettingsDomCarePanel() {
           {canUpdate && !canEditRotaReset ? (
             <p className="text-xs text-muted-foreground">Only people who can edit General settings can change visit reset.</p>
           ) : null}
+        </div>
+        <div className="space-y-2 border-t border-border pt-3" data-testid="dom-care-mar-recording-settings">
+          <p className="text-sm font-medium text-foreground">Medication recording (eMAR)</p>
+          <SettingsRow label="Carer must be clocked in to record a dose" hint={TOOLTIPS.marRequireCheckIn}>
+            <SettingsNoYesToggle
+              value={draft.marRequireCheckIn}
+              onChange={v => setDraft(d => ({ ...d, marRequireCheckIn: v }))}
+              disabled={!canUpdate}
+            />
+          </SettingsRow>
+          <SettingsRow label="Dose given outside its window" hint={TOOLTIPS.marDoseWindow}>
+            <Select
+              value={draft.marDoseWindowMode}
+              onValueChange={v => setDraft(d => ({ ...d, marDoseWindowMode: v as MarDoseWindowMode }))}
+              disabled={!canUpdate}
+            >
+              <SelectTrigger className="w-[260px]" aria-label="Dose given outside its window">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="REASON">Ask for a reason and alert the office</SelectItem>
+                <SelectItem value="BLOCK">Block; the office records it</SelectItem>
+                <SelectItem value="OFF">No check</SelectItem>
+              </SelectContent>
+            </Select>
+          </SettingsRow>
+          <div className="flex flex-wrap items-center gap-2 text-sm text-foreground">
+            <span>A dose that is not time-critical may be given within</span>
+            <Input
+              type="number"
+              min={5}
+              max={720}
+              aria-label="Dose window minutes"
+              className="h-9 w-16 text-center tabular-nums"
+              value={draft.marDoseWindowMinutes}
+              disabled={!canUpdate || draft.marDoseWindowMode === 'OFF'}
+              onChange={e =>
+                setDraft(d => ({ ...d, marDoseWindowMinutes: Number.parseInt(e.target.value, 10) || 0 }))
+              }
+            />
+            <span>minutes of its due time</span>
+            <SettingsHint text={TOOLTIPS.marDoseWindowMinutes} />
+          </div>
+          <SettingsRow label="PRN medicines need their prescription limits" hint={TOOLTIPS.marPrnLimitsRequired}>
+            <SettingsNoYesToggle
+              value={draft.marPrnLimitsRequired}
+              onChange={v => setDraft(d => ({ ...d, marPrnLimitsRequired: v }))}
+              disabled={!canUpdate}
+            />
+          </SettingsRow>
+          <SettingsRow label="Medicine matches a recorded allergy" hint={TOOLTIPS.marAllergyConflictMode}>
+            <Select
+              value={draft.marAllergyConflictMode}
+              onValueChange={v => setDraft(d => ({ ...d, marAllergyConflictMode: v as MarAllergyConflictMode }))}
+              disabled={!canUpdate}
+            >
+              <SelectTrigger className="w-[260px]" aria-label="Medicine matches a recorded allergy">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="BLOCK">Block; a manager can override with a reason</SelectItem>
+                <SelectItem value="WARN">Warn only</SelectItem>
+              </SelectContent>
+            </Select>
+          </SettingsRow>
+          <SettingsRow label="Stopping a medicine needs a reason and authoriser" hint={TOOLTIPS.marStatusChangeDetailsRequired}>
+            <SettingsNoYesToggle
+              value={draft.marStatusChangeDetailsRequired}
+              onChange={v => setDraft(d => ({ ...d, marStatusChangeDetailsRequired: v }))}
+              disabled={!canUpdate}
+            />
+          </SettingsRow>
+          <SettingsRow label="Dose time with no visit" hint={TOOLTIPS.marUncoveredDoseMode}>
+            <Select
+              value={draft.marUncoveredDoseMode}
+              onValueChange={v => setDraft(d => ({ ...d, marUncoveredDoseMode: v as 'BLOCK' | 'WARN' }))}
+              disabled={!canUpdate}
+            >
+              <SelectTrigger className="w-[260px]" aria-label="Dose time with no visit">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="BLOCK">Ask how it will be given</SelectItem>
+                <SelectItem value="WARN">Warn only</SelectItem>
+              </SelectContent>
+            </Select>
+          </SettingsRow>
         </div>
       </GeneralSettingsCard>
 
