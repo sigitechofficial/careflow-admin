@@ -1278,6 +1278,17 @@ export const CATALOG_TABS: CatalogTab[] = [
     ]
   },
   {
+    "label": "Care policies",
+    "pageTitle": "General Settings",
+    "path": "/settings/general",
+    "search": {
+      "tab": "care-policies"
+    },
+    "permissions": [
+      "lookups.read"
+    ]
+  },
+  {
     "label": "Critical Information",
     "pageTitle": "General Settings",
     "path": "/settings/general",
@@ -4806,6 +4817,10 @@ export const CATALOG_RECORD_TABS: CatalogRecordTabs = {
     {
       "id": "learning",
       "label": "Learning"
+    },
+    {
+      "id": "policies",
+      "label": "Policies"
     },
     {
       "id": "suspensions",
