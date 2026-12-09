@@ -46,7 +46,7 @@ async function api<T = unknown>(method: 'GET' | 'POST' | 'PATCH', path: string, 
 
 /** Allocation statuses the app counts as a carer being on the visit. */
 const ACTIVE_ALLOCATION = new Set(['PENDING_CONFIRMATION', 'ALLOCATED', 'CONFIRMED'])
-const DONE_STATUSES = new Set(['COMPLETED', 'CANCELLED', 'CALLED_OFF', 'MISSED'])
+const DONE_STATUSES = new Set(['COMPLETED', 'NOT_DELIVERED', 'CANCELLED', 'CALLED_OFF', 'MISSED'])
 
 type DayJobAllocation = { id: string; employeeId: string; status: string; isLeadCarer?: boolean }
 type DayJob = {

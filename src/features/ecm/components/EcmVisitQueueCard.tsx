@@ -56,7 +56,7 @@ function isVisitOutcomeKind(kind: string): boolean {
 }
 
 function isJobCompleted(status: string | undefined): boolean {
-  return status === 'COMPLETED' || status === 'PARTIALLY_COMPLETED'
+  return status === 'COMPLETED' || status === 'PARTIALLY_COMPLETED' || status === 'NOT_DELIVERED'
 }
 
 function formatVisitWhen(startIso: string | undefined, endIso: string | null | undefined): string {

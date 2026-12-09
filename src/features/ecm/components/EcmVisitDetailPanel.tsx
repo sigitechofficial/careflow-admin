@@ -567,8 +567,10 @@ export function EcmVisitDetailPanel({ jobId }: { jobId: string }) {
   const jobCompleted =
     d.jobStatus === 'COMPLETED' ||
     d.jobStatus === 'PARTIALLY_COMPLETED' ||
+    d.jobStatus === 'NOT_DELIVERED' ||
     d.visit?.status === 'COMPLETED' ||
-    d.visit?.status === 'PARTIALLY_COMPLETED'
+    d.visit?.status === 'PARTIALLY_COMPLETED' ||
+    d.visit?.status === 'NOT_DELIVERED'
   const scheduleDate = (e.planned.localVisitDate || '').slice(0, 10)
 
   const openVisitOutcome = () => {

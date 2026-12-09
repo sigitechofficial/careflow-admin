@@ -36,6 +36,7 @@ const STATUS_TONE: Record<string, string> = {
   NEEDS_ATTENTION: 'bg-warning/10 text-warning border-warning/30',
   UNALLOCATED: 'bg-warning/10 text-warning border-warning/30',
   MISSED: 'bg-destructive/10 text-destructive border-destructive/30',
+  NOT_DELIVERED: 'bg-destructive/10 text-destructive border-destructive/30',
   CANCELLED: 'bg-destructive/10 text-destructive border-destructive/30',
   CALLED_OFF: 'bg-destructive/10 text-destructive border-destructive/30',
   REJECTED: 'bg-destructive/10 text-destructive border-destructive/30',
@@ -141,6 +142,8 @@ type TimeAnalysisRow = {
   scheduledHours: number
   completedHours: number
   missedCount: number
+  /** D1: attended but care not delivered. Older servers omit it. */
+  notDeliveredCount?: number
   cancelledCount: number
 }
 type CapacityRow = {
@@ -407,9 +410,10 @@ export const REPORT_VIEWS: Record<string, ReportView> = {
           scheduled: t.scheduled + r.scheduledHours,
           completed: t.completed + r.completedHours,
           missed: t.missed + r.missedCount,
+          notDelivered: t.notDelivered + (r.notDeliveredCount ?? 0),
           cancelled: t.cancelled + r.cancelledCount,
         }),
-        { visits: 0, scheduled: 0, completed: 0, missed: 0, cancelled: 0 },
+        { visits: 0, scheduled: 0, completed: 0, missed: 0, notDelivered: 0, cancelled: 0 },
       )
       return (
         <div className="space-y-4">
@@ -419,9 +423,10 @@ export const REPORT_VIEWS: Record<string, ReportView> = {
               { label: 'Scheduled hours', value: hours(total.scheduled) },
               { label: 'Completed hours', value: hours(total.completed) },
               { label: 'Missed / cancelled', value: `${total.missed} / ${total.cancelled}` },
+              { label: 'Not delivered', value: total.notDelivered },
             ]}
           />
-          <Table head={['Service user', 'Visits', 'Scheduled h', 'Completed h', 'Completed %', 'Missed', 'Cancelled']} minWidth={720}>
+          <Table head={['Service user', 'Visits', 'Scheduled h', 'Completed h', 'Completed %', 'Missed', 'Not delivered', 'Cancelled']} minWidth={800}>
             {list.map((r) => (
               <tr key={r.serviceUser.id}>
                 <td className={cn(td, 'font-medium')}>{personName(r.serviceUser)}</td>
@@ -434,6 +439,9 @@ export const REPORT_VIEWS: Record<string, ReportView> = {
                 <td className={cn(td, 'tabular-nums', r.missedCount > 0 && 'font-medium text-destructive')}>
                   {r.missedCount}
                 </td>
+                <td className={cn(td, 'tabular-nums', (r.notDeliveredCount ?? 0) > 0 && 'font-medium text-destructive')}>
+                  {r.notDeliveredCount ?? 0}
+                </td>
                 <td className={cn(td, 'tabular-nums')}>{r.cancelledCount}</td>
               </tr>
             ))}
@@ -442,13 +450,14 @@ export const REPORT_VIEWS: Record<string, ReportView> = {
       )
     },
     csv: (rows) => ({
-      header: ['Service user', 'Visits', 'Scheduled hours', 'Completed hours', 'Missed', 'Cancelled'],
+      header: ['Service user', 'Visits', 'Scheduled hours', 'Completed hours', 'Missed', 'Not delivered', 'Cancelled'],
       lines: (rows as TimeAnalysisRow[]).map((r) => [
         personName(r.serviceUser),
         r.visitCount,
         r.scheduledHours,
         r.completedHours,
         r.missedCount,
+        r.notDeliveredCount ?? 0,
         r.cancelledCount,
       ]),
     }),

@@ -116,6 +116,7 @@ function DocumentOpenLink({
 
 function visitStatusLabel(status: string): string {
   if (status === 'PARTIALLY_COMPLETED') return 'Partially completed'
+  if (status === 'NOT_DELIVERED') return 'Not delivered'
   if (status === 'COMPLETED') return 'Completed'
   return status.replace(/_/g, ' ')
 }

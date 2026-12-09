@@ -94,7 +94,7 @@ export async function fetchServiceUserCompletedVisits(
 ) {
   const qs = new URLSearchParams({
     serviceUserId,
-    statuses: (params?.statuses?.length ? params.statuses : ['COMPLETED', 'PARTIALLY_COMPLETED']).join(','),
+    statuses: (params?.statuses?.length ? params.statuses : ['COMPLETED', 'PARTIALLY_COMPLETED', 'NOT_DELIVERED']).join(','),
     sortBy: 'scheduledStartDateTime',
     sortOrder: params?.sortOrder ?? 'desc',
     page: String(params?.page ?? 1),

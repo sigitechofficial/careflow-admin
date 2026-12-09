@@ -75,6 +75,7 @@ export type EcmDashboardBucket =
   | 'completed'
   | 'completedOnTime'
   | 'completedLate'
+  | 'notDelivered'
 
 /** Per-carer timing — set on double-up visits only. */
 export type EcmCarerTiming = {
@@ -174,6 +175,8 @@ export type EcmLiveDashboardSummary = {
   inProgress: number
   potentialMissed: number
   confirmedMissed: number
+  /** Closed as care not delivered (D1); not completed, not outstanding. Older servers omit it. */
+  notDelivered?: number
   missingCheckout: number
   missingCheckIn: number
 }
