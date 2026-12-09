@@ -621,7 +621,7 @@ export function CqcNotificationDecisionRow() {
   const q = useCqcNotificationSummary()
   const d = q.data
   return (
-    <Row illustration="outbox-tray" testId="home-cqc-notifications-overdue" label="CQC notifications overdue" detail={`Must be sent without delay · ${n(d?.ready)} ready to send, ${n(d?.drafts)} drafts`} value={n(d?.overdue)} tone="critical" to="/governance/cqc-notifications" loading={q.isLoading} />
+    <Row illustration="outbox-tray" testId="home-cqc-notifications-overdue" label="CQC notifications overdue" detail={`Must be sent without delay · ${n(d?.ready)} ready to send, ${plural(n(d?.drafts), 'draft')}`} value={n(d?.overdue)} tone="critical" to="/governance/cqc-notifications" loading={q.isLoading} />
   )
 }
 
