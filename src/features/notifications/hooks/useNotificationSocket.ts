@@ -111,6 +111,7 @@ export function useNotificationSocket() {
       void qc.invalidateQueries({ queryKey: ecmKeys.all })
     }
     socket.on('notification:resolved', onResolved)
+    socket.on('notification:handled', onMutate)
 
     return () => {
       socket.off('notification:new', onNew)
@@ -119,6 +120,7 @@ export function useNotificationSocket() {
       socket.off('notification:read-all', onMutate)
       socket.off('notification:dismissed', onMutate)
       socket.off('notification:resolved', onResolved)
+      socket.off('notification:handled', onMutate)
       disconnectNotificationSocket()
     }
   }, [token, isAuthed, user?.role, can, qc, tryPlay])
