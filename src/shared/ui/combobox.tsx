@@ -26,6 +26,10 @@ interface ComboboxProps {
   error?: boolean
   'aria-label'?: string
   'data-testid'?: string
+  /** Shown before the selected value in the box, e.g. "Role:" (filter bars). */
+  prefix?: React.ReactNode
+  /** Extra classes for the open list, e.g. a minimum width wider than a small trigger. */
+  contentClassName?: string
   /** When false, clicking the selected option again does not clear the value */
   allowDeselect?: boolean
 }
@@ -46,6 +50,8 @@ export function Combobox({
   'aria-label': ariaLabel,
   'data-testid': dataTestId,
   allowDeselect = true,
+  prefix,
+  contentClassName,
 }: ComboboxProps) {
   const [open, setOpen] = React.useState(false)
   const [search, setSearch] = React.useState("")
@@ -105,6 +111,7 @@ export function Combobox({
           )}
         >
           <span className="flex items-center gap-2 truncate">
+            {prefix ? <span className="shrink-0 text-muted-foreground">{prefix}</span> : null}
             {selected?.icon && <span className="shrink-0">{selected.icon}</span>}
             {selected ? selected.label : placeholder}
           </span>
@@ -120,6 +127,7 @@ export function Combobox({
             'data-[state=open]:animate-in data-[state=closed]:animate-out',
             'data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0',
             'data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95',
+            contentClassName,
           )}
           align="start"
           sideOffset={4}

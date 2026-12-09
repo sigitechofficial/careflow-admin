@@ -1,7 +1,7 @@
 import * as React from 'react'
 import { Loader2, UserRound } from 'lucide-react'
 import { cn } from '@/shared/lib/utils'
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/shared/ui/select'
+import { Combobox } from '@/shared/ui/combobox'
 import { useAllRoleTasks, useRoleTaskOptions } from '@/features/role-tasks/hooks'
 import { RoleTaskRow } from '@/features/role-tasks/components/RoleTaskRow'
 import type { RoleTask, RoleTaskListStatus } from '@/features/role-tasks/types'
@@ -52,37 +52,47 @@ export function progressSummary(tasks: RoleTask[], status: RoleTaskListStatus) {
     .join(' · ')
 }
 
+/** People who hold the chosen role (everyone when no role is chosen). */
+export function peopleForRole<P extends { roles: string[] }>(people: P[], roleName: string | undefined): P[] {
+  return roleName ? people.filter((p) => p.roles.includes(roleName)) : people
+}
+
+/** A small filter with a search box: "Role: All roles ⌄". */
 function FilterSelect({
   label,
   allLabel,
+  allHint,
   value,
   onChange,
   options,
   testId,
+  searchPlaceholder,
+  emptyText,
 }: {
   label: string
   allLabel: string
+  /** Shown under the "all" option, e.g. "Nobody has this role". */
+  allHint?: string
   value: string
   onChange: (v: string) => void
   options: Array<{ value: string; label: string; hint?: string }>
   testId: string
+  searchPlaceholder: string
+  emptyText: string
 }) {
   return (
-    <Select value={value} onValueChange={onChange}>
-      <SelectTrigger className="h-8 w-auto min-w-36 max-w-72 gap-1 text-xs" aria-label={label} data-testid={testId}>
-        <span className="shrink-0 text-muted-foreground">{label}:</span>
-        <SelectValue>{value === ALL ? allLabel : (options.find((o) => o.value === value)?.label ?? allLabel)}</SelectValue>
-      </SelectTrigger>
-      <SelectContent>
-        <SelectItem value={ALL}>{allLabel}</SelectItem>
-        {options.map((o) => (
-          <SelectItem key={o.value} value={o.value}>
-            {o.label}
-            {o.hint ? <span className="ml-1.5 text-muted-foreground">· {o.hint}</span> : null}
-          </SelectItem>
-        ))}
-      </SelectContent>
-    </Select>
+    <Combobox
+      prefix={`${label}:`}
+      value={value}
+      onChange={(v) => onChange(v || ALL)}
+      options={[{ value: ALL, label: allLabel, description: allHint }, ...options.map((o) => ({ value: o.value, label: o.label, description: o.hint }))]}
+      searchPlaceholder={searchPlaceholder}
+      emptyText={emptyText}
+      aria-label={label}
+      data-testid={testId}
+      className="h-8 w-auto min-w-36 max-w-72 gap-1 px-2.5 text-xs"
+      contentClassName="min-w-64"
+    />
   )
 }
 
@@ -100,6 +110,8 @@ export function RoleTaskProgress() {
   const roles = options.data?.roles ?? []
   const locations = options.data?.locations ?? []
   const people = options.data?.people ?? []
+  const roleName = roles.find((r) => r.id === f.roleId)?.name
+  const rolePeople = peopleForRole(people, roleName)
   const person = people.find((p) => p.id === f.userId)
   const tasks = list.data?.tasks ?? []
   const groups = groupProgressTasks(tasks, f.status)
@@ -136,20 +148,30 @@ export function RoleTaskProgress() {
         </div>
         <span className="mx-1 hidden h-5 w-px bg-border sm:block" aria-hidden />
         <FilterSelect
-          label="Person"
-          allLabel="Everyone"
-          value={f.userId}
-          onChange={(v) => set({ userId: v })}
-          options={people.map((p) => ({ value: p.id, label: p.name, hint: p.roles.join(', ') }))}
-          testId="progress-filter-person"
-        />
-        <FilterSelect
           label="Role"
           allLabel="All roles"
           value={f.roleId}
-          onChange={(v) => set({ roleId: v })}
+          onChange={(v) => {
+            // Keep the person only if they hold the new role.
+            const name = roles.find((r) => r.id === v)?.name
+            const keep = f.userId === ALL || peopleForRole(people, name).some((p) => p.id === f.userId)
+            set({ roleId: v, ...(keep ? {} : { userId: ALL }) })
+          }}
           options={roles.map((r) => ({ value: r.id, label: r.name }))}
           testId="progress-filter-role"
+          searchPlaceholder="Search roles…"
+          emptyText="No role matches."
+        />
+        <FilterSelect
+          label="Person"
+          allLabel={roleName ? `Everyone in ${roleName}` : 'Everyone'}
+          value={f.userId}
+          onChange={(v) => set({ userId: v })}
+          options={rolePeople.map((p) => ({ value: p.id, label: p.name, hint: p.roles.join(', ') }))}
+          testId="progress-filter-person"
+          searchPlaceholder="Search people…"
+          allHint={roleName && !rolePeople.length ? `Nobody has the ${roleName} role` : undefined}
+          emptyText="No person matches."
         />
         <FilterSelect
           label="Branch"
@@ -158,6 +180,8 @@ export function RoleTaskProgress() {
           onChange={(v) => set({ locationId: v })}
           options={locations.map((l) => ({ value: l.id, label: l.name }))}
           testId="progress-filter-branch"
+          searchPlaceholder="Search branches…"
+          emptyText="No branch matches."
         />
         {filtered ? (
           <button
