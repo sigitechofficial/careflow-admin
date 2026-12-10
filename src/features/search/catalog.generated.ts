@@ -1594,7 +1594,16 @@ export const CATALOG_TABS: CatalogTab[] = [
     "permissions": []
   },
   {
-    "label": "Accepted ranges",
+    "label": "Observation ranges",
+    "pageTitle": "Settings",
+    "path": "/settings",
+    "search": {
+      "tab": "observation-ranges"
+    },
+    "permissions": []
+  },
+  {
+    "label": "Assessment reference ranges",
     "pageTitle": "Settings",
     "path": "/settings",
     "search": {
