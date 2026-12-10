@@ -8,6 +8,7 @@ export function PolicyPublishSummary({
   effectiveDate,
   links,
   policyId,
+  hasKeyPoints,
 }: {
   title: string
   reference: string
@@ -15,6 +16,8 @@ export function PolicyPublishSummary({
   links?: Array<PolicyLink | PolicyLinkInput>
   /** When set, shows how many staff will need to read and acknowledge it (if the version requires it). */
   policyId?: string
+  /** False: warn that the version has no key points for staff (publishing is still allowed). */
+  hasKeyPoints?: boolean
 }) {
   const areas =
     links?.length ? links.map(link => summariseLink(link)).join('; ') : 'None'
@@ -39,11 +42,23 @@ export function PolicyPublishSummary({
       </div>
     </dl>
   )
-  if (!policyId) return summary
+  const keyPointsWarning =
+    hasKeyPoints === false ? (
+      <p
+        className="rounded-md border border-amber-300 bg-amber-50 px-3 py-2 text-sm text-amber-900 dark:border-amber-700 dark:bg-amber-950/40 dark:text-amber-200"
+        role="status"
+        data-testid="policy-publish-no-key-points"
+      >
+        This policy has no key points for staff. Carers will see the complete policy first in the app. You can still
+        publish it.
+      </p>
+    ) : null
+  if (!policyId && !keyPointsWarning) return summary
   return (
     <div className="space-y-3">
       {summary}
-      <PolicyPublishAcknowledgementNote policyId={policyId} />
+      {keyPointsWarning}
+      {policyId ? <PolicyPublishAcknowledgementNote policyId={policyId} /> : null}
     </div>
   )
 }

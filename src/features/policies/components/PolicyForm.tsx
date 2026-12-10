@@ -14,6 +14,7 @@ import { PolicyAudienceEditor } from '@/features/policies/components/PolicyAudie
 import { PolicyDocumentUploader } from '@/features/policies/components/PolicyDocumentUploader'
 import { PolicyLinksEditor } from '@/features/policies/components/PolicyLinksEditor'
 import { PolicyTagPicker } from '@/features/policies/components/PolicyTagPicker'
+import { PolicyKeyPointsEditor, keyPointsPayload } from '@/features/policies/components/PolicyKeyPointsEditor'
 import { usePolicyCategories } from '@/features/policies/hooks/usePolicies'
 import { usePolicyLookups } from '@/features/policies/hooks/usePolicyLookups'
 import {
@@ -55,6 +56,9 @@ export type PolicyFormValues = {
   contentMode: PolicyContentMode
   contentHtml: string
   contentJson: Record<string, unknown> | null
+  /** Key points for staff (shown first in the carer app). */
+  keyPointsIntro: string
+  keyPoints: string[]
   uploadedFile: { fileName: string; mimeType: string; fileSize: number } | null
   pendingFileName: string
   tagIds: string[]
@@ -81,6 +85,8 @@ export function emptyPolicyForm(userId: string, organisationWide: boolean): Poli
     contentMode: 'EDITOR',
     contentHtml: '',
     contentJson: null,
+    keyPointsIntro: '',
+    keyPoints: [],
     uploadedFile: null,
     pendingFileName: '',
     tagIds: [],
@@ -111,6 +117,8 @@ export function formFromPolicy(document: PolicyDocument, version: PolicyVersion 
     contentMode: uploaded ? 'UPLOAD' : 'EDITOR',
     contentHtml: editorHtmlFromVersion(current?.contentJson, current?.contentHtml),
     contentJson: isPolicyTiptapDoc(current?.contentJson) ? current.contentJson.doc : null,
+    keyPointsIntro: current?.keyPoints?.intro ?? '',
+    keyPoints: current?.keyPoints?.points ?? [],
     uploadedFile: uploaded,
     pendingFileName: '',
     tagIds: document.tags.map(tag => tag.id),
@@ -161,6 +169,7 @@ export function policyFormToWriteInput(values: PolicyFormValues): PolicyWriteInp
     primaryCategoryId: values.primaryCategoryId,
     source: values.contentMode,
     acknowledgementRequired: values.acknowledgementRequired,
+    keyPoints: keyPointsPayload(values.keyPointsIntro, values.keyPoints),
   }
   if (values.description.trim()) payload.description = values.description.trim()
   if (values.ownerId) payload.ownerId = values.ownerId
@@ -409,6 +418,12 @@ export function PolicyForm({
             <p className="mt-1 text-xs text-muted-foreground">Upload an existing PDF or Word policy.</p>
           </button>
         </div>
+        <PolicyKeyPointsEditor
+          intro={values.keyPointsIntro}
+          points={values.keyPoints}
+          disabled={readOnly}
+          onChange={next => patch({ keyPointsIntro: next.intro, keyPoints: next.points })}
+        />
         {values.contentMode === 'EDITOR' ? (
           <FormField label="Policy text" htmlFor="policy-content" error={errors?.contentHtml}>
             <div data-testid="policy-rich-text-editor">

@@ -8,6 +8,7 @@ import type {
   PaginationMeta,
   PolicyCategory,
   PolicyCategoryInput,
+  EmployeePolicyAcknowledgements,
   PolicyAcknowledgementReport,
   PolicyAcknowledgementStatusResult,
   PolicyAcknowledgementSummaryRow,
@@ -271,6 +272,10 @@ export async function acknowledgePolicy(documentId: string): Promise<PolicyAckno
 
 export async function fetchPolicyAcknowledgementReport(documentId: string): Promise<PolicyAcknowledgementReport> {
   return fetchData<PolicyAcknowledgementReport>(`/policy-acknowledgements/policies/${documentId}`)
+}
+
+export async function fetchEmployeePolicyAcknowledgements(employeeId: string): Promise<EmployeePolicyAcknowledgements> {
+  return fetchData<EmployeePolicyAcknowledgements>(`/policy-acknowledgements/employees/${employeeId}`)
 }
 
 export async function fetchPolicyPublishPreview(documentId: string): Promise<PolicyPublishPreview> {

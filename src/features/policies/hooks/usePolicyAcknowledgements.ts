@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import {
   acknowledgePolicy,
   fetchMyPolicyAcknowledgements,
+  fetchEmployeePolicyAcknowledgements,
   fetchPolicyAcknowledgementReport,
   fetchPolicyAcknowledgementSummary,
   fetchPolicyPublishPreview,
@@ -44,6 +45,15 @@ export function usePolicyAcknowledgementReport(documentId: string | undefined, e
     queryKey: policyKeys.acknowledgementReport(documentId ?? ''),
     queryFn: () => fetchPolicyAcknowledgementReport(documentId!),
     enabled: Boolean(documentId) && enabled,
+  })
+}
+
+/** Carer profile → Policies tab: every policy the carer sees in the app, with status. */
+export function useEmployeePolicyAcknowledgements(employeeId: string | undefined, enabled = true) {
+  return useQuery({
+    queryKey: policyKeys.employeeAcknowledgements(employeeId ?? ''),
+    queryFn: () => fetchEmployeePolicyAcknowledgements(employeeId!),
+    enabled: Boolean(employeeId) && enabled,
   })
 }
 

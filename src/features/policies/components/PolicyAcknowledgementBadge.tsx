@@ -1,15 +1,16 @@
 import { Badge, type BadgeProps } from '@/shared/ui/badge'
 import type { PolicyAcknowledgementStatus } from '@/features/policies/types/policy.types'
 
+/** Two statuses only (10 Dec 2026): opening a policy is still recorded but not shown as a status. */
 export const ACKNOWLEDGEMENT_STATUS_LABEL: Record<PolicyAcknowledgementStatus, string> = {
-  PENDING: 'Not opened',
-  VIEWED: 'Opened, not acknowledged',
+  PENDING: 'Not acknowledged',
+  VIEWED: 'Not acknowledged',
   ACKNOWLEDGED: 'Acknowledged',
 }
 
 const VARIANT: Record<PolicyAcknowledgementStatus, BadgeProps['variant']> = {
   PENDING: 'muted',
-  VIEWED: 'info',
+  VIEWED: 'muted',
   ACKNOWLEDGED: 'success',
 }
 

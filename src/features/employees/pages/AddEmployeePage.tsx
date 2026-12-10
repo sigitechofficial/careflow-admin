@@ -51,6 +51,7 @@ import { EmployeeEditEarningPanel } from '@/features/employees/components/Employ
 import { EmployeeEditVisitsPanel } from '@/features/employees/components/EmployeeEditVisitsPanel'
 import { EmployeeEditSalaryPanel } from '@/features/employees/components/EmployeeEditSalaryPanel'
 import { EmployeeEditLearningPanel } from '@/features/employees/components/EmployeeEditLearningPanel'
+import { EmployeePoliciesPanel } from '@/features/policies/components/EmployeePoliciesPanel'
 import { EmployeeEditSuspensionsPanel } from '@/features/employees/components/EmployeeEditSuspensionsPanel'
 import { EmployeeEditIncidentsPanel } from '@/features/employees/components/EmployeeEditIncidentsPanel'
 import { EmployeeEditAllocationsPanel } from '@/features/employees/components/EmployeeEditAllocationsPanel'
@@ -2440,6 +2441,10 @@ export default function AddEmployeePage({ editEmployeeId }: { editEmployeeId?: s
 
             {isEditMode && editTab === 'learning' && editEmployeeId ? (
               <EmployeeEditLearningPanel employeeId={editEmployeeId} />
+            ) : null}
+
+            {isEditMode && editTab === 'policies' && editEmployeeId ? (
+              <EmployeePoliciesPanel employeeId={editEmployeeId} />
             ) : null}
 
             {isEditMode && editTab === 'suspensions' && editEmployeeId ? (

@@ -311,10 +311,10 @@ describe('PolicyForm staff acknowledgement checkbox', () => {
 })
 
 describe('filterStaffAcknowledgements', () => {
-  it('filters all / not acknowledged / overdue', () => {
+  it('filters all / acknowledged / not acknowledged', () => {
     expect(filterStaffAcknowledgements(report.rows, 'all')).toHaveLength(3)
+    expect(filterStaffAcknowledgements(report.rows, 'acknowledged').map(r => r.name)).toEqual(['Anna Carer'])
     expect(filterStaffAcknowledgements(report.rows, 'outstanding').map(r => r.name)).toEqual(['Ben Carer', 'Cara Carer'])
-    expect(filterStaffAcknowledgements(report.rows, 'overdue').map(r => r.name)).toEqual(['Cara Carer'])
   })
 })
 
@@ -374,17 +374,19 @@ describe('PolicyDetailPage acknowledgement', () => {
     render(<PolicyDetailPage />, { wrapper: wrapper() })
 
     const section = screen.getByTestId('policy-staff-acknowledgements')
-    expect(within(section).getByText('Need to acknowledge')).toBeInTheDocument()
+    // Two statuses only: Acknowledged and Not acknowledged (opened is not shown as a status).
+    expect(within(section).queryByText('Opened only')).not.toBeInTheDocument()
+    expect(within(section).queryByText('Not opened')).not.toBeInTheDocument()
     expect(within(section).getAllByTestId('policy-staff-acknowledgement-row')).toHaveLength(3)
-    expect(within(section).getByText('Overdue', { selector: 'span.inline-flex *' })).toBeInTheDocument()
+    expect(within(section).getAllByText('Not acknowledged', { selector: 'span.inline-flex *' })).toHaveLength(2)
 
     await user.click(within(section).getByRole('combobox', { name: 'Show' }))
-    await user.click(await screen.findByRole('option', { name: 'Overdue' }))
+    await user.click(await screen.findByRole('option', { name: 'Acknowledged' }))
     expect(within(section).getAllByTestId('policy-staff-acknowledgement-row')).toHaveLength(1)
-    expect(within(section).getByText('Cara Carer')).toBeInTheDocument()
+    expect(within(section).getByText('Anna Carer')).toBeInTheDocument()
   })
 
-  it('hides the staff acknowledgements when the published version does not need acknowledging', () => {
+  it('shows the staff acknowledgements for an optional policy too, without a due date', () => {
     signIn(['policies.read', 'policies.acknowledgements.manage'])
     const plain = { ...publishedVersion, acknowledgementRequired: false }
     vi.mocked(usePolicy).mockReturnValue({
@@ -393,8 +395,15 @@ describe('PolicyDetailPage acknowledgement', () => {
       isError: false,
     } as never)
     vi.mocked(usePolicyVersions).mockReturnValue({ data: [plain], isLoading: false } as never)
+    ackState.report = {
+      ...report,
+      acknowledgementRequired: false,
+      rows: report.rows.map(row => ({ ...row, dueAt: null, overdue: false })),
+    }
     render(<PolicyDetailPage />, { wrapper: wrapper() })
-    expect(screen.queryByTestId('policy-staff-acknowledgements')).not.toBeInTheDocument()
+    const section = screen.getByTestId('policy-staff-acknowledgements')
+    expect(within(section).getByText(/Acknowledging is optional/)).toBeInTheDocument()
+    expect(within(section).queryByRole('columnheader', { name: 'Due' })).not.toBeInTheDocument()
   })
 })
 
