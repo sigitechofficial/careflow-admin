@@ -39,3 +39,10 @@ export type CarerMessageRow = {
   sentBy: string | null
   createdAt: string
 }
+
+export type {
+  ObservationRange,
+  ObservationRangeField,
+  ObservationRangeType,
+  SaveObservationRangeBody,
+} from '@/features/settings/api/observation-ranges.api'
