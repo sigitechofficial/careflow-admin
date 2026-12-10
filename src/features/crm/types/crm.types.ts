@@ -122,8 +122,9 @@ export type Enquiry = {
   assessorId: string | null
   assessorName: string | null
   assessmentLocation: string | null
-  quoteWeeklyAmount: number | null
-  quoteHourlyRate: number | null
+  // RP-35: exact pounds and pence from the API (e.g. "540.00").
+  quoteWeeklyAmount: string | null
+  quoteHourlyRate: string | null
   quoteSentAt: string | null
   quoteNotes: string | null
   lostReasonCode: EnquiryLostReason | null

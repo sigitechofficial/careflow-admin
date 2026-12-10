@@ -1,3 +1,4 @@
+import { withRunFeedback } from '@/features/billing/utils/run-action-feedback'
 import * as React from 'react'
 import { Link, useParams } from '@tanstack/react-router'
 import {
@@ -13,7 +14,9 @@ import {
   Sheet,
   Users,
 } from 'lucide-react'
-import { toastApiError } from '@/shared/lib/toast'
+import { toastApiError, toastSuccess } from '@/shared/lib/toast'
+import { ApprovalStatusPanel } from '@/features/approvals/ApprovalStatusPanel'
+import { InvoiceCorrectionsSection } from '@/features/billing/components/InvoiceCorrectionsSection'
 import {
   downloadInvoiceRunExport,
   type InvoiceRunDetail,
@@ -37,6 +40,7 @@ import {
   useApproveInvoiceRun,
   useCalculateInvoiceRun,
   useInvoiceRun,
+  useInvoiceRunApproval,
   useLockInvoiceRun,
   useSendInvoiceRun,
 } from '@/features/billing/hooks/useInvoiceRuns'
@@ -255,6 +259,26 @@ export default function InvoiceRunDetailPage() {
   const query = useInvoiceRun(invoiceRunId, locationId)
   const calculateMutation = useCalculateInvoiceRun()
   const approveMutation = useApproveInvoiceRun()
+  const approvalQuery = useInvoiceRunApproval(invoiceRunId)
+  const approval = approvalQuery.data
+  // RP-37: whoever prepared the run (calculated or created it) only sends it for approval; someone
+  // else with billing.invoice_runs.approve approves it.
+  const approveLabel =
+    approval && (approval.preparedByMe || !approval.canApprovePermission) && approval.policy.requireSecondPerson
+      ? 'Send for approval'
+      : 'Approve'
+  const approveRun = async (args: { id: string; exceptionsReason?: string }) => {
+    try {
+      const res = await approveMutation.mutateAsync(args)
+      toastSuccess(
+        res?.approval?.outcome === 'PENDING'
+          ? 'Sent for approval. Someone other than the people who prepared this run must approve it.'
+          : 'Invoice run approved',
+      )
+    } catch (e) {
+      toastApiError(e, 'Could not approve the run')
+    }
+  }
   const lockMutation = useLockInvoiceRun()
   const sendMutation = useSendInvoiceRun()
   const [approveWithExceptionsOpen, setApproveWithExceptionsOpen] = React.useState(false)
@@ -405,7 +429,7 @@ export default function InvoiceRunDetailPage() {
                       }
                       disabled={isMutating}
                       leftIcon={<Calculator className="h-3.5 w-3.5" />}
-                      onClick={() => void calculateMutation.mutateAsync(run.id)}
+                      onClick={() => void withRunFeedback(calculateMutation.mutateAsync(run.id), 'Invoice run calculated', 'Could not calculate the run')}
                       data-testid="invoice-run-calculate"
                     >
                       {isMutating && calculateMutation.isPending
@@ -415,7 +439,7 @@ export default function InvoiceRunDetailPage() {
                           : 'Recalculate'}
                     </Button>
                   )}
-                  {(run.status === 'READY_FOR_REVIEW' || run.status === 'EXCEPTION_FOUND') && (
+                  {(run.status === 'READY_FOR_REVIEW' || run.status === 'EXCEPTION_FOUND') && !approval?.pending && (
                     <Button
                       size="sm"
                       disabled={isMutating}
@@ -423,11 +447,11 @@ export default function InvoiceRunDetailPage() {
                       onClick={() =>
                         run.exceptions > 0
                           ? setApproveWithExceptionsOpen(true)
-                          : void approveMutation.mutateAsync(run.id)
+                          : void approveRun({ id: run.id })
                       }
                       data-testid="invoice-run-approve"
                     >
-                      Approve
+                      {approveLabel}
                     </Button>
                   )}
                   {run.status === 'APPROVED' && (
@@ -435,7 +459,7 @@ export default function InvoiceRunDetailPage() {
                       size="sm"
                       disabled={isMutating}
                       leftIcon={<Lock className="h-3.5 w-3.5" />}
-                      onClick={() => void lockMutation.mutateAsync(run.id)}
+                      onClick={() => void withRunFeedback(lockMutation.mutateAsync(run.id), 'Invoice run locked', 'Could not lock the run')}
                       data-testid="invoice-run-lock"
                     >
                       Lock
@@ -462,7 +486,7 @@ export default function InvoiceRunDetailPage() {
                       variant="outline"
                       disabled={isMutating}
                       leftIcon={<CheckCircle2 className="h-3.5 w-3.5" />}
-                      onClick={() => void sendMutation.mutateAsync(run.id)}
+                      onClick={() => void withRunFeedback(sendMutation.mutateAsync(run.id), 'Invoice run recorded as sent', 'Could not record the run as sent')}
                       title="Record the run as sent without emailing (e.g. invoices sent outside CareAdmin)"
                       data-testid="invoice-run-record-sent"
                     >
@@ -547,6 +571,10 @@ export default function InvoiceRunDetailPage() {
       ) : null}
 
       <InvoiceRunCadenceNotice exclusions={run.cadenceExclusions} />
+      <InvoiceCorrectionsSection runId={run.id} />
+      {approval && (approval.pending || approval.history.length > 0) ? (
+        <ApprovalStatusPanel pending={approval.pending} history={approval.history} />
+      ) : null}
 
       {hasExceptions ? (
         <div className="flex flex-wrap items-start gap-3 rounded-xl border border-amber-300/70 bg-amber-50/50 px-4 py-3 text-sm dark:border-amber-700/50 dark:bg-amber-950/25">
@@ -704,7 +732,7 @@ export default function InvoiceRunDetailPage() {
               size="sm"
               disabled={isMutating}
               leftIcon={<Calculator className="h-3.5 w-3.5" />}
-              onClick={() => void calculateMutation.mutateAsync(run.id)}
+              onClick={() => void withRunFeedback(calculateMutation.mutateAsync(run.id), 'Invoice run calculated', 'Could not calculate the run')}
             >
               {run.status === 'DRAFT' ? 'Calculate now' : 'Recalculate'}
             </Button>
@@ -840,9 +868,7 @@ export default function InvoiceRunDetailPage() {
         exceptions={run.exceptions}
         period={run.period}
         isPending={approveMutation.isPending}
-        onConfirm={(exceptionsReason) =>
-          approveMutation.mutateAsync({ id: run.id, exceptionsReason })
-        }
+        onConfirm={(exceptionsReason) => approveRun({ id: run.id, exceptionsReason })}
       />
     </div>
   )

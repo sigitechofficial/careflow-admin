@@ -6,16 +6,21 @@ import type { TimelineJob } from '@/features/scheduling/types/scheduling.types'
 import { isScheduleJobDeliveryResettable } from '@/features/scheduling/types/schedule-job-context-actions.types'
 import { ScheduleJobResetDeliveryDialog } from '@/features/scheduling/components/ScheduleJobResetDeliveryDialog'
 import { VisitRefDisplay } from '@/features/scheduling/components/VisitRefDisplay'
+import { useAuthStore } from '@/features/auth/store'
 
 type ButtonProps = {
   job: TimelineJob | null
   className?: string
 }
 
-/** Office reset control — hide when the visit has no delivery to wipe. */
+/**
+ * JRY-183: "Reset to planned" — a manager action (scheduling.visit.reset), shown only when the visit has a
+ * delivery to reset. The API enforces the permission, the settings, the override and branch scope.
+ */
 export function ScheduleVisitResetDeliveryButton({ job, className }: ButtonProps) {
   const [open, setOpen] = React.useState(false)
-  if (!job || !isScheduleJobDeliveryResettable(job)) return null
+  const allowed = useAuthStore(s => s.can('scheduling.visit.reset'))
+  if (!allowed || !job || !isScheduleJobDeliveryResettable(job)) return null
 
   return (
     <>

@@ -781,6 +781,8 @@ export type LearningExternalTrainingInput = {
 export type LearningSettings = {
   id?: string
   defaultExpiryWarningDays?: number
+  /** Days before a course's due date that the carer is told it is due soon. */
+  assignmentDueSoonDays?: number
   defaultAssignmentDueDays?: number
   allowEmployeeExternalTrainingSubmission?: boolean
   requireManagerApprovalForExternalTraining?: boolean

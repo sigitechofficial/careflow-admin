@@ -26,6 +26,7 @@ export function LearningSettingsPanel() {
     const body: Partial<LearningSettings> = {
       defaultExpiryWarningDays: form.defaultExpiryWarningDays,
       defaultAssignmentDueDays: form.defaultAssignmentDueDays,
+      assignmentDueSoonDays: form.assignmentDueSoonDays,
       allowEmployeeExternalTrainingSubmission: form.allowEmployeeExternalTrainingSubmission,
       requireManagerApprovalForExternalTraining: form.requireManagerApprovalForExternalTraining,
       automaticRefresherAssignment: form.automaticRefresherAssignment,
@@ -69,7 +70,18 @@ export function LearningSettingsPanel() {
             }
           />
         </FormField>
-        <FormField label="Expiry warning (days)">
+        <FormField label="Course due-soon reminder (days before due)">
+          <Input
+            type="number"
+            min={0}
+            max={90}
+            value={form.assignmentDueSoonDays ?? ''}
+            onChange={e =>
+              setForm(p => ({ ...p, assignmentDueSoonDays: e.target.value === '' ? undefined : Number(e.target.value) }))
+            }
+          />
+        </FormField>
+        <FormField label="Certificate expiry warning (days)">
           <Input
             type="number"
             value={form.defaultExpiryWarningDays ?? ''}

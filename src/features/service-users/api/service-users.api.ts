@@ -1,3 +1,4 @@
+import type { ApprovalOutcome } from '@/features/approvals/approvals.api'
 import { ApiError, apiJson, type ApiEnvelope } from '@/shared/api/api-client'
 import { getApiBaseUrl } from '@/shared/lib/api-base'
 import { resolveServiceUserIdFromRoute } from '@/features/service-users/service-user-route-id'
@@ -535,7 +536,6 @@ export type CreateEnterpriseServiceUserFundingBody = {
   funderId?: string | null
   /** How this line is funded (a funding route under the funder's type). */
   fundingRouteId?: string | null
-  status?: EnterpriseFundingStatus
   fundingReference?: string | null
   approvalReference?: string | null
   packageName?: string | null
@@ -628,12 +628,45 @@ export async function approveServiceUserEnterpriseFunding(
   serviceUserId: string,
   fundingId: string,
   body?: { approvalReference?: string | null; notes?: string | null },
-): Promise<EnterpriseServiceUserFundingRow> {
-  const res = await apiJson<ApiEnvelope<EnterpriseServiceUserFundingRow>>(
+): Promise<{ row: EnterpriseServiceUserFundingRow; approval?: ApprovalOutcome }> {
+  // RP-37: approved now (by someone who did not set up / last change the line), or sent for approval.
+  const res = await apiJson<ApiEnvelope<EnterpriseServiceUserFundingRow> & { approval?: ApprovalOutcome }>(
     `/service-users/${serviceUserId}/funding/${fundingId}/approve`,
     { method: 'PATCH', body: JSON.stringify(body ?? {}) },
   )
+  return { row: res.data as EnterpriseServiceUserFundingRow, approval: res.approval }
+}
+
+/**
+ * RP-20: a funding line's status changes only through these commands (the API has no "set status").
+ * Reject: Pending / Unknown. Suspend: Approved / Active. Resume: Suspended, through approval (RP-37).
+ */
+export async function rejectServiceUserEnterpriseFunding(serviceUserId: string, fundingId: string, reason: string) {
+  const res = await apiJson<ApiEnvelope<EnterpriseServiceUserFundingRow>>(
+    `/service-users/${serviceUserId}/funding/${fundingId}/reject`,
+    { method: 'PATCH', body: JSON.stringify({ reason }) },
+  )
   return res.data
+}
+
+export async function suspendServiceUserEnterpriseFunding(serviceUserId: string, fundingId: string, reason: string) {
+  const res = await apiJson<ApiEnvelope<EnterpriseServiceUserFundingRow>>(
+    `/service-users/${serviceUserId}/funding/${fundingId}/suspend`,
+    { method: 'PATCH', body: JSON.stringify({ reason }) },
+  )
+  return res.data
+}
+
+export async function resumeServiceUserEnterpriseFunding(
+  serviceUserId: string,
+  fundingId: string,
+  notes?: string,
+): Promise<{ row: EnterpriseServiceUserFundingRow; approval?: ApprovalOutcome }> {
+  const res = await apiJson<ApiEnvelope<EnterpriseServiceUserFundingRow> & { approval?: ApprovalOutcome }>(
+    `/service-users/${serviceUserId}/funding/${fundingId}/resume`,
+    { method: 'PATCH', body: JSON.stringify({ notes: notes || undefined }) },
+  )
+  return { row: res.data as EnterpriseServiceUserFundingRow, approval: res.approval }
 }
 
 export async function endServiceUserEnterpriseFunding(
@@ -1110,6 +1143,11 @@ export type CreateServiceUserMedicationPayload = {
   status?: 'ACTIVE' | 'ENDED' | 'PAUSED' | 'CANCELLED'
   /** One schedule row per administration time (e.g. 3× daily → 3 rows). */
   schedules?: CreateMedicationScheduleItemPayload[]
+  /** Manager override when the medicine conflicts with a recorded allergy (JRY-134). */
+  allergyOverrideReason?: string
+  /** How dose times that no visit covers will be given (JRY-144), with a note. */
+  doseCoverageResolution?: 'FAMILY_OR_SELF' | 'VISIT_TO_BE_ADDED'
+  doseCoverageNote?: string
 }
 
 export async function createServiceUserMedication(
@@ -1158,14 +1196,72 @@ export async function updateServiceUserMedication(
   return res.data
 }
 
+/** JRY-145: why a medicine is paused, stopped, cancelled or restarted, and who authorised it. */
+export type MedicationStatusChangeDetails = {
+  reasonCode?: string
+  reasonNotes?: string
+  authorisedByRole?: string
+  authorisedByName?: string
+  sourceReference?: string
+  /** ISO date-time; now or up to 7 days back. */
+  effectiveAt?: string
+}
+
+export type MedicationStatusImpact = {
+  medicationId: string
+  medicationName: string
+  status: MedicationRecordStatusValue
+  upcomingVisitDoses: Array<{ date: string; dueTime: string }>
+  upcomingVisitDoseCount: number
+  pack: { id: string; name: string } | null
+  recordedToday: number
+  reasons: Array<{ code: string; label: string }>
+  authorisers: string[]
+}
+
+export type MedicationStatusChangeRow = {
+  id: string
+  fromStatus: MedicationRecordStatusValue
+  toStatus: MedicationRecordStatusValue
+  reasonCode: string | null
+  reasonLabel: string | null
+  reasonNotes: string | null
+  authorisedByRole: string | null
+  authorisedByName: string | null
+  sourceReference: string | null
+  effectiveAt: string
+  createdAt: string
+}
+
+export async function getMedicationStatusImpact(
+  serviceUserId: string,
+  medicationId: string,
+): Promise<MedicationStatusImpact> {
+  const res = await apiJson<ApiEnvelope<MedicationStatusImpact>>(
+    `/service-users/${serviceUserId}/medications/${medicationId}/status-impact`,
+  )
+  return res.data
+}
+
+export async function listMedicationStatusChanges(
+  serviceUserId: string,
+  medicationId: string,
+): Promise<MedicationStatusChangeRow[]> {
+  const res = await apiJson<ApiEnvelope<MedicationStatusChangeRow[]>>(
+    `/service-users/${serviceUserId}/medications/${medicationId}/status-changes`,
+  )
+  return res.data
+}
+
 export async function patchServiceUserMedicationStatus(
   serviceUserId: string,
   medicationId: string,
   status: MedicationRecordStatusValue,
+  details: MedicationStatusChangeDetails = {},
 ): Promise<ServiceUserMedicationRow> {
   const res = await apiJson<ApiEnvelope<ServiceUserMedicationRow>>(
     `/service-users/${serviceUserId}/medications/${medicationId}/status`,
-    { method: 'PATCH', body: JSON.stringify({ status }) },
+    { method: 'PATCH', body: JSON.stringify({ status, ...details }) },
   )
   return unwrapMedicationRow(
     res as ApiEnvelope<ServiceUserMedicationRow> | ServiceUserMedicationRow,

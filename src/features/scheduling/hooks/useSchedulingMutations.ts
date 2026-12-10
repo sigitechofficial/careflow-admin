@@ -123,8 +123,8 @@ export function useReinstateHousekeepingJob() {
 export function useResetHousekeepingJobDelivery() {
   const qc = useQueryClient()
   return useMutation({
-    mutationFn: ({ jobId, reason }: { jobId: string; reason: string }) =>
-      resetHousekeepingJobDelivery(jobId, { reason }),
+    mutationFn: ({ jobId, reason, overrideReason }: { jobId: string; reason: string; overrideReason?: string }) =>
+      resetHousekeepingJobDelivery(jobId, { reason, ...(overrideReason ? { overrideReason } : {}) }),
     onSuccess: () => {
       void qc.invalidateQueries({ queryKey: schedulingKeys.housekeeping() })
       invalidateSchedulingQueries(qc)
@@ -140,12 +140,14 @@ export function useResetHousekeepingJobTask() {
       jobId,
       assignmentId,
       reason,
+      overrideReason,
     }: {
       jobId: string
       assignmentId: string
       reason: string
+      overrideReason?: string
       serviceUserId?: string | null
-    }) => resetHousekeepingJobTask(jobId, assignmentId, { reason }),
+    }) => resetHousekeepingJobTask(jobId, assignmentId, { reason, ...(overrideReason ? { overrideReason } : {}) }),
     onSuccess: (_data, variables) => {
       void qc.invalidateQueries({ queryKey: ['visit-job-tasks', variables.jobId] })
       void qc.invalidateQueries({ queryKey: ['visit-observations', variables.jobId] })

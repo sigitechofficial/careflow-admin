@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import {
   approveInvoiceRun,
+  fetchInvoiceRunApproval,
   calculateInvoiceRun,
   createInvoiceRun,
   deleteAllInvoiceRuns,
@@ -90,6 +91,15 @@ export function useApproveInvoiceRun() {
         ? approveInvoiceRun(args)
         : approveInvoiceRun(args.id, { exceptionsReason: args.exceptionsReason }),
     onSuccess: () => void qc.invalidateQueries({ queryKey: billingKeys.all }),
+  })
+}
+
+/** RP-37: approval requests on the run and whether this user may approve it. */
+export function useInvoiceRunApproval(id: string | undefined) {
+  return useQuery({
+    queryKey: billingKeys.invoiceRunApproval(id ?? ''),
+    queryFn: () => fetchInvoiceRunApproval(id as string),
+    enabled: Boolean(id),
   })
 }
 

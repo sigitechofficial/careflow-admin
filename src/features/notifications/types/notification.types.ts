@@ -43,6 +43,20 @@ export type NotificationListItem = {
   createdAt: string
   readAt: string | null
   dismissedAt: string | null
+  /** Event kind from the API's notification kind catalogue (e.g. ecm.potential_missed). */
+  kind?: string | null
+  /** What the alert is about (e.g. ScheduledJob + id): alerts about one visit are grouped. */
+  subjectType?: string | null
+  subjectId?: string | null
+  /** Set when the condition behind the alert no longer holds (checked in, decided, superseded). */
+  resolvedAt?: string | null
+  resolvedReason?: string | null
+}
+
+export type NotificationResolvedEvent = {
+  id: string
+  resolvedAt: string
+  resolvedReason: string
 }
 
 export type NotificationNewEvent = NotificationListItem & {

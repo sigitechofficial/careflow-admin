@@ -1,6 +1,9 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import {
   approveServiceUserEnterpriseFunding,
+  rejectServiceUserEnterpriseFunding,
+  resumeServiceUserEnterpriseFunding,
+  suspendServiceUserEnterpriseFunding,
   addServiceUserLiveInBlockedCarer,
   addServiceUserLiveInPreferredCarer,
   clearServiceUserFlashMessage,
@@ -616,6 +619,24 @@ export function useApproveServiceUserEnterpriseFunding(serviceUserId: string) {
     }) => approveServiceUserEnterpriseFunding(serviceUserId, fundingId, body),
     onSuccess: () => {
       void qc.invalidateQueries({ queryKey: serviceUserKeys.funding(serviceUserId) })
+      invalidateDetail(qc, serviceUserId)
+      invalidateBillingAfterFundingChange(qc)
+    },
+  })
+}
+
+/** RP-20: reject / suspend / resume a funding line (status changes are commands, not edits). */
+export function useFundingStatusCommand(serviceUserId: string) {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: async (input: { fundingId: string; command: 'reject' | 'suspend' | 'resume'; reason?: string }) => {
+      if (input.command === 'reject') return { row: await rejectServiceUserEnterpriseFunding(serviceUserId, input.fundingId, input.reason ?? '') }
+      if (input.command === 'suspend') return { row: await suspendServiceUserEnterpriseFunding(serviceUserId, input.fundingId, input.reason ?? '') }
+      return resumeServiceUserEnterpriseFunding(serviceUserId, input.fundingId, input.reason)
+    },
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: serviceUserKeys.funding(serviceUserId) })
+      void qc.invalidateQueries({ queryKey: ['approvals'] })
       invalidateDetail(qc, serviceUserId)
       invalidateBillingAfterFundingChange(qc)
     },

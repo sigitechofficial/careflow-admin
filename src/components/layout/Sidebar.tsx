@@ -110,6 +110,7 @@ import { portalNavItems } from '@/features/service-user-portal/portal-nav'
 import { NAV_MODULES, moduleLabelForSlug, moduleLandingPath } from '@/components/layout/nav-modules'
 import { ModuleIllustration, PageIllustration } from '@/components/layout/NavIllustration'
 import type { LayoutVariant, NavItem, SubNavItem } from '@/components/layout/sidebar-types'
+import { APPROVALS_QUEUE_PERMISSIONS } from '@/features/approvals/approvals.api'
 
 export type { LayoutVariant, NavItem, SubNavItem } from '@/components/layout/sidebar-types'
 
@@ -182,7 +183,6 @@ const reviewerOnlyNavItems: NavItem[] = [
 ]
 
 const inspectorOnlyNavItems: NavItem[] = [
-  { label: 'Home', icon: <Home className="h-5 w-5" />, href: '/' },
   {
     label: 'Service Users',
     icon: <Users className="h-5 w-5" />,
@@ -195,13 +195,7 @@ const inspectorOnlyNavItems: NavItem[] = [
         permission: 'service_users.read',
         navTestId: 'nav-service-users-all',
       },
-      {
-        label: 'Calendar',
-        icon: <CalendarDays className="h-4 w-4" />,
-        href: '/service-users/calendar',
-        permission: 'service_users.calendar.read',
-        navTestId: 'nav-service-users-calendar',
-      },
+      // No Calendar: the all-service-users calendar covers people outside the inspector's chosen ones.
     ],
   },
 ]
@@ -832,6 +826,15 @@ const navItems: NavItem[] = [
           'billing.payments.read',
         ],
         navTestId: 'nav-billing-management',
+      },
+      {
+        // RP-37: money waiting for a second person's approval.
+        section: 'Billing',
+        label: 'Approvals',
+        icon: <ShieldCheck className="h-4 w-4" />,
+        href: '/billing/approvals',
+        anyPermission: APPROVALS_QUEUE_PERMISSIONS,
+        navTestId: 'nav-billing-approvals',
       },
       {
         section: 'Billing',

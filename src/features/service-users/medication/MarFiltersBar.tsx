@@ -7,6 +7,7 @@ import type { MedicationRegularChartResponse } from '@/features/service-users/ap
 const CELL_TYPES: { id: MarCellTypeFilter; code: string; label: string }[] = [
   { id: 'due', code: 'Due', label: 'Scheduled' },
   { id: 'na', code: 'N/A', label: 'Not scheduled' },
+  { id: 'not_on_visit', code: 'NV', label: 'No visit' },
   { id: 'prn', code: '+', label: 'PRN log' },
   { id: 'recorded', code: '●', label: 'Recorded' },
 ]

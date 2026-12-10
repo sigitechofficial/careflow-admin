@@ -405,72 +405,86 @@ export async function fetchSuspensionReviewsOverdue() {
   return Array.isArray(res.data) ? res.data : []
 }
 
-export type ClearVisitPlansAndRotaCounts = {
-  visitAction: number
-  jobAllocation: number
-  callOffVisit: number
-  scheduledVisit: number
-  scheduledJob: number
-  scheduleRun: number
-  scheduleAreaStatus: number
-  scheduleBatch: number
-  visitPlanAmendment: number
-  visitPlanSlot: number
-  serviceUserVisitPlan: number
+/** RP-90: why a rota reset keeps a visit (the API sends the label too). */
+export type RotaResetKeptReason =
+  | 'IN_THE_PAST'
+  | 'WITHIN_NOTICE_WINDOW'
+  | 'COMPLETED'
+  | 'CHECKED_IN'
+  | 'ALREADY_CANCELLED'
+  | 'MISSED_OR_NEEDS_ATTENTION'
+  | 'CARE_RECORDED'
+  | 'PRICED'
+  | 'CHARGE_LOCKED'
+  | 'ON_INVOICE'
+  | 'PAID'
+  | 'IN_TIMEBANK'
+
+export type RotaResetSummary = {
+  remove: {
+    visits: number
+    jobs: number
+    allocations: number
+    plans: number
+    pendingHoursApprovals: number
+    items: Array<{ scheduledJobId: string; jobName: string; start: string; status: string; carers: number }>
+    plansRemoved: Array<{ planId: string; status: string; effectiveFrom: string }>
+  }
+  kept: {
+    visits: number
+    byReason: Array<{ code: RotaResetKeptReason; label: string; count: number }>
+    items: Array<{ scheduledJobId: string; jobName: string; start: string; status: string; reasons: RotaResetKeptReason[] }>
+    plans: Array<{ planId: string; status: string; effectiveFrom: string; reason: string; label: string }>
+  }
+  listsCapped: boolean
 }
 
-export type ClearVisitPlansAndRotaResult = {
-  dryRun: boolean
-  counts: ClearVisitPlansAndRotaCounts
-  deleted: ClearVisitPlansAndRotaCounts | null
-}
-
-/** Clears all visit plans and rota — same as prisma/scripts/clear-visit-plans-and-rota.ts */
-export async function clearAllVisitPlansAndRota(dryRun: boolean): Promise<ClearVisitPlansAndRotaResult> {
-  const qs = dryRun ? '?dryRun=true' : ''
-  const res = await apiJson<ApiEnvelope<ClearVisitPlansAndRotaResult>>(
-    `/visit-plans/dev/clear-visit-plans-and-rota${qs}`,
-    { method: 'POST' },
-  )
-  if (!res.data) throw new Error('Invalid clear visit plans response from API')
-  return res.data
-}
-
-export type ClearServiceUserVisitsCounts = {
-  scheduledJob: number
-  scheduledVisit: number
-  jobAllocation: number
-  visitAction: number
-  callOffVisit: number
-  scheduledJobCancellation: number
-  serviceUserVisitPlan: number
-  visitPlanSlot: number
-  visitPlanSlotException: number
-  visitPlanAmendment: number
-  visitPlanStatusEvent: number
-  pendingHoursApproval: number
-}
-
-export type ClearServiceUserVisitsResult = {
-  dryRun: boolean
+export type RotaResetPreview = RotaResetSummary & {
   serviceUserId: string
   serviceUserName: string
-  counts: ClearServiceUserVisitsCounts
-  deleted: ClearServiceUserVisitsCounts | null
+  asOf: string
+  setting: { enabled: boolean; noticeHours: number }
+  requiresOverride: boolean
+  canOverride: boolean
+  canReset: boolean
+  reasonMinLength: number
 }
 
-/** Clears one service user's visit plans and rota only — other service users are not touched. */
-export async function clearServiceUserVisitPlansAndRota(
-  serviceUserId: string,
-  dryRun: boolean,
-): Promise<ClearServiceUserVisitsResult> {
-  const qs = dryRun ? '?dryRun=true' : ''
-  const res = await apiJson<ApiEnvelope<ClearServiceUserVisitsResult>>(
-    `/service-users/${serviceUserId}/visit-plans/dev/clear-visit-plans-and-rota${qs}`,
-    { method: 'POST' },
+export type RotaResetResult = {
+  resetId: string
+  serviceUserId: string
+  serviceUserName: string
+  override: boolean
+  setting: { enabled: boolean; noticeHours: number }
+  removed: RotaResetSummary['remove']
+  kept: RotaResetSummary['kept']
+  listsCapped: boolean
+}
+
+/** RP-90: what "Reset this person's rota" would remove and keep now (changes nothing). */
+export async function fetchRotaResetPreview(serviceUserId: string): Promise<RotaResetPreview> {
+  const res = await apiJson<ApiEnvelope<RotaResetPreview>>(
+    `/service-users/${serviceUserId}/visit-plans/rota-reset/preview`,
+    { method: 'GET' },
   )
-  if (!res.data) throw new Error('Invalid clear service user visits response from API')
+  if (!res.data) throw new Error('Invalid rota reset preview response from API')
   return res.data
+}
+
+/**
+ * RP-90: reset one person's rota — removes future, unworked visits and draft or unstarted plans.
+ * overrideReason is required (manager override) while Settings > Dom Care has rota reset turned off.
+ */
+export async function resetServiceUserRota(
+  serviceUserId: string,
+  body: { reason: string; overrideReason?: string },
+): Promise<{ message: string; data: RotaResetResult }> {
+  const res = await apiJson<ApiEnvelope<RotaResetResult> & { message?: string }>(
+    `/service-users/${serviceUserId}/visit-plans/rota-reset`,
+    { method: 'POST', body: JSON.stringify(body) },
+  )
+  if (!res.data) throw new Error('Invalid rota reset response from API')
+  return { message: res.message ?? 'Rota reset', data: res.data }
 }
 
 export async function activateServiceUserVisitPlan(

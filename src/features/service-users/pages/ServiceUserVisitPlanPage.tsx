@@ -10,7 +10,6 @@ import {
   Loader2,
   Pencil,
   Settings2,
-  Trash2,
 } from 'lucide-react'
 import {
   SERVICE_USER_MODULE_CONTENT_WIDE_CLASS,
@@ -31,7 +30,7 @@ import { VisitPlanVersionPicker } from '@/features/service-users/visit-plan/Visi
 import { VisitPlanContextBanner } from '@/features/service-users/visit-plan/VisitPlanContextBanner'
 import { VisitPlanSetupGuide } from '@/features/service-users/visit-plan/VisitPlanSetupGuide'
 import { VisitPlanCarePathwayContextPanel } from '@/features/service-users/visit-plan/VisitPlanCarePathwayContextPanel'
-import { VisitPlanDevClearRotaToolbar } from '@/features/service-users/visit-plan/VisitPlanDevClearRotaToolbar'
+import { VisitPlanRotaResetAction } from '@/features/service-users/visit-plan/VisitPlanRotaResetAction'
 import type { ServiceUserVisitPlan, VisitPlanSlot } from '@/features/service-users/visit-plan/types'
 import { assignedEmployeeIdsFromSlots } from '@/features/service-users/visit-plan/visit-plan-employee-names.util'
 import { sortVisitPlanVersions, resolveEditableVisitPlan } from '@/features/service-users/visit-plan/visit-plan-version.util'
@@ -53,7 +52,6 @@ type VisitPlanPageTab =
   | 'history'
   | 'guide'
   | 'carePathway'
-  | 'devTools'
 
 const PAGE_TABS: {
   id: VisitPlanPageTab
@@ -97,12 +95,6 @@ const PAGE_TABS: {
     hint: 'Assessment and care plan prerequisites before visits go live',
     icon: FileText,
   },
-  {
-    id: 'devTools',
-    label: 'Reset rota',
-    hint: "Dev tool to clear visit plans and scheduling data — this service user's or all service users'",
-    icon: Trash2,
-  },
 ]
 
 function resolvePageTab(search: { view?: string; detailsTab?: string }): VisitPlanPageTab {
@@ -111,16 +103,14 @@ function resolvePageTab(search: { view?: string; detailsTab?: string }): VisitPl
   if (search.detailsTab === 'history') return 'history'
   if (search.detailsTab === 'guide') return 'guide'
   if (search.detailsTab === 'care-pathway') return 'carePathway'
-  if (search.detailsTab === 'dev-tools') return 'devTools'
   return 'summary'
 }
 
-const DETAILS_TAB_BY_PAGE_TAB: Partial<Record<VisitPlanPageTab, 'calendar' | 'history' | 'guide' | 'care-pathway' | 'dev-tools'>> = {
+const DETAILS_TAB_BY_PAGE_TAB: Partial<Record<VisitPlanPageTab, 'calendar' | 'history' | 'guide' | 'care-pathway'>> = {
   calendar: 'calendar',
   history: 'history',
   guide: 'guide',
   carePathway: 'care-pathway',
-  devTools: 'dev-tools',
 }
 
 export default function ServiceUserVisitPlanPage() {
@@ -128,7 +118,7 @@ export default function ServiceUserVisitPlanPage() {
   const search = useSearch({ strict: false }) as {
     planId?: string
     view?: string
-    detailsTab?: 'calendar' | 'history' | 'guide' | 'care-pathway' | 'dev-tools'
+    detailsTab?: 'calendar' | 'history' | 'guide' | 'care-pathway'
   }
   const navigate = useNavigate()
   const serviceUserId = params.serviceUserId ?? ''
@@ -284,12 +274,15 @@ export default function ServiceUserVisitPlanPage() {
         detail={profileQuery.data ?? null}
         shellLayout="wide"
         actions={
-          <Button variant="outline" size="sm" asChild className="shrink-0 gap-1.5">
-            <Link to="/service-users/$serviceUserId/view" params={{ serviceUserId }}>
-              <Pencil className="h-3.5 w-3.5" />
-              Edit profile
-            </Link>
-          </Button>
+          <div className="flex flex-wrap items-center gap-2">
+            {apiConfigured ? <VisitPlanRotaResetAction serviceUserId={serviceUserId} /> : null}
+            <Button variant="outline" size="sm" asChild className="shrink-0 gap-1.5">
+              <Link to="/service-users/$serviceUserId/view" params={{ serviceUserId }}>
+                <Pencil className="h-3.5 w-3.5" />
+                Edit profile
+              </Link>
+            </Button>
+          </div>
         }
       />
 
@@ -351,8 +344,6 @@ export default function ServiceUserVisitPlanPage() {
             slots={carePathwaySlots}
             defaultOpen
           />
-        ) : activeTab === 'devTools' ? (
-          <VisitPlanDevClearRotaToolbar serviceUserId={serviceUserId} />
         ) : !selectedPlan ? (
           <ContentCard className="text-center">
             <h2 className={cn(contentTitleClass, 'inline-flex items-center justify-center gap-2')}>

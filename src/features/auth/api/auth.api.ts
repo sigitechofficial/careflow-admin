@@ -14,6 +14,8 @@ export type BackendMeUser = {
   id: string
   email: string
   roles: string[]
+  /** System keys of the built-in roles held (QA-V4-001): the only role identity used for privilege. */
+  roleKeys?: string[]
   permissions: string[]
   accountKind?: 'user' | 'temporary_inspector' | 'service_user'
   serviceUserId?: string
@@ -28,6 +30,8 @@ export type BackendMeUser = {
   assignedLocations?: Array<{ id: string; name: string }> | null
   /** platform | company | branch — from Nest org-scope */
   scopeType?: 'platform' | 'company' | 'branch'
+  /** Temporary inspector sessions: chosen service users (empty = all) and when the access ends. */
+  inspectorAccess?: { serviceUserIds: string[]; validTo: string } | null
 }
 
 export type LoginHistoryRow = {

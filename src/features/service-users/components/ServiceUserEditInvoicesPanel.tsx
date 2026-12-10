@@ -1,4 +1,5 @@
 import * as React from 'react'
+import { StatementOfAccountCard } from '@/features/billing/components/StatementOfAccountCard'
 import {
   Calendar,
   CalendarRange,
@@ -625,6 +626,8 @@ export function ServiceUserEditInvoicesPanel({ serviceUserId }: { serviceUserId:
         } as React.CSSProperties
       }
     >
+      {/* RP-34: each payer's invoices, payments, credits and balance. */}
+      {canRead ? <StatementOfAccountCard serviceUserId={serviceUserId} /> : null}
       <div className="flex flex-wrap items-center justify-end gap-2">
         {canUpdateProfile ? (
           <Button variant="outline" size="sm" asChild>

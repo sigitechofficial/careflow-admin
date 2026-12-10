@@ -1,3 +1,5 @@
+import { withRunFeedback } from '@/features/billing/utils/run-action-feedback'
+import { FINANCIAL_TEST_RESET_ENABLED } from '@/features/billing/utils/financial-test-reset'
 import * as React from 'react'
 import { Link } from '@tanstack/react-router'
 import { Loader2, Plus, Mail, Lock, Calculator, Trash2, CheckCircle2 } from 'lucide-react'
@@ -68,6 +70,19 @@ export function BillingInvoiceRunsPanel() {
   const createMutation = useCreateInvoiceRun()
   const calculateMutation = useCalculateInvoiceRun()
   const approveMutation = useApproveInvoiceRun()
+  // RP-37: the API approves (someone who did not prepare the run) or sends it for a second person's approval.
+  const approveRun = async (args: string | { id: string; exceptionsReason?: string }) => {
+    try {
+      const res = await approveMutation.mutateAsync(args)
+      toastSuccess(
+        res?.approval?.outcome === 'PENDING'
+          ? 'Sent for approval. Someone other than the people who prepared this run must approve it (Finance › Approvals).'
+          : 'Invoice run approved',
+      )
+    } catch (e) {
+      toastApiError(e, 'Could not approve the run')
+    }
+  }
   const lockMutation = useLockInvoiceRun()
   const sendMutation = useSendInvoiceRun()
   const deleteAllMutation = useDeleteAllInvoiceRuns()
@@ -128,9 +143,10 @@ export function BillingInvoiceRunsPanel() {
     deleteAllMutation.isPending
 
   const handleCreate = async (values: { periodStart: string; periodEnd: string }) => {
-    const created = await createMutation.mutateAsync(values)
+    const created = await withRunFeedback(createMutation.mutateAsync(values), 'Invoice run created', 'Could not create the invoice run')
+    if (!created) return
     setCreateOpen(false)
-    await calculateMutation.mutateAsync(created.id)
+    await withRunFeedback(calculateMutation.mutateAsync(created.id), 'Invoice run calculated', 'Could not calculate the run')
     const tone = periodCadence(values.periodStart, values.periodEnd).tone
     if (tone === 'weekly' || tone === 'monthly') setCadenceTab(tone)
   }
@@ -166,7 +182,7 @@ export function BillingInvoiceRunsPanel() {
         action={
           canManage ? (
             <div className="flex flex-wrap gap-2">
-              {rows.length > 0 ? (
+              {rows.length > 0 && FINANCIAL_TEST_RESET_ENABLED ? (
                 <Button
                   variant="outline"
                   size="sm"
@@ -376,7 +392,7 @@ export function BillingInvoiceRunsPanel() {
                           size="sm"
                           disabled={isMutating}
                           leftIcon={<Calculator className="h-3.5 w-3.5" />}
-                          onClick={() => void calculateMutation.mutateAsync(row.id)}
+                          onClick={() => void withRunFeedback(calculateMutation.mutateAsync(row.id), 'Invoice run calculated', 'Could not calculate the run')}
                         >
                           {row.status === 'DRAFT' ? 'Calculate' : 'Recalculate'}
                         </Button>
@@ -394,7 +410,7 @@ export function BillingInvoiceRunsPanel() {
                                   period: row.period,
                                   exceptions: row.exceptions,
                                 })
-                              : void approveMutation.mutateAsync(row.id)
+                              : void approveRun(row.id)
                           }
                         >
                           Approve
@@ -406,7 +422,7 @@ export function BillingInvoiceRunsPanel() {
                           size="sm"
                           disabled={isMutating}
                           leftIcon={<Lock className="h-3.5 w-3.5" />}
-                          onClick={() => void lockMutation.mutateAsync(row.id)}
+                          onClick={() => void withRunFeedback(lockMutation.mutateAsync(row.id), 'Invoice run locked', 'Could not lock the run')}
                         >
                           Lock
                         </Button>
@@ -433,7 +449,7 @@ export function BillingInvoiceRunsPanel() {
                           size="sm"
                           disabled={isMutating}
                           leftIcon={<CheckCircle2 className="h-3.5 w-3.5" />}
-                          onClick={() => void sendMutation.mutateAsync(row.id)}
+                          onClick={() => void withRunFeedback(sendMutation.mutateAsync(row.id), 'Invoice run recorded as sent', 'Could not record the run as sent')}
                           title="Record the run as sent without emailing (e.g. invoices sent outside CareAdmin)"
                         >
                           Record as sent
@@ -467,7 +483,7 @@ export function BillingInvoiceRunsPanel() {
         isPending={approveMutation.isPending}
         onConfirm={(exceptionsReason) =>
           approveWithExceptions
-            ? approveMutation.mutateAsync({ id: approveWithExceptions.id, exceptionsReason })
+            ? approveRun({ id: approveWithExceptions.id, exceptionsReason })
             : undefined
         }
       />

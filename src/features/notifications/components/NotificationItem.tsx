@@ -80,8 +80,20 @@ type Props = {
   onOpen?: (item: NotificationListItem) => void
 }
 
+/** "Resolved · Checked in at 13:42": the alert is history, kept so the trail reads in one place. */
+function ResolvedLine({ item }: { item: NotificationListItem }) {
+  if (!item.resolvedAt) return null
+  return (
+    <p className="text-[10px] font-medium text-emerald-700 dark:text-emerald-400">
+      Resolved{item.resolvedReason ? ` · ${item.resolvedReason}` : ''}
+    </p>
+  )
+}
+
 export function NotificationItem({ item, onMarkRead, onDismiss, onOpen }: Props) {
-  const unread = !item.readAt
+  const resolved = Boolean(item.resolvedAt)
+  // A resolved alert never needs anyone, read or not.
+  const unread = !item.readAt && !resolved
   const href = notificationDeepLink(item)
 
   return (
@@ -89,9 +101,11 @@ export function NotificationItem({ item, onMarkRead, onDismiss, onOpen }: Props)
       className={cn(
         'flex gap-2 rounded-md border border-transparent px-2 py-2 text-left transition-colors',
         unread ? 'bg-accent/40' : 'hover:bg-accent/30',
+        resolved && 'opacity-70',
       )}
+      data-resolved={resolved ? 'true' : undefined}
     >
-      <div className={cn('mt-1.5 h-2 w-2 shrink-0 rounded-full', severityDot(item.severity))} />
+      <div className={cn('mt-1.5 h-2 w-2 shrink-0 rounded-full', resolved ? 'bg-muted-foreground/40' : severityDot(item.severity))} />
       {href ? (
         <button
           type="button"
@@ -100,6 +114,7 @@ export function NotificationItem({ item, onMarkRead, onDismiss, onOpen }: Props)
         >
           <NotificationTitle item={item} />
           <NotificationBody item={item} />
+          <ResolvedLine item={item} />
           <p className="text-[10px] text-muted-foreground">
             {formatDistanceToNow(new Date(item.createdAt), { addSuffix: true })}
           </p>
@@ -108,6 +123,7 @@ export function NotificationItem({ item, onMarkRead, onDismiss, onOpen }: Props)
         <div className="min-w-0 flex-1 space-y-0.5">
           <NotificationTitle item={item} />
           <NotificationBody item={item} />
+          <ResolvedLine item={item} />
           <p className="text-[10px] text-muted-foreground">
             {formatDistanceToNow(new Date(item.createdAt), { addSuffix: true })}
           </p>

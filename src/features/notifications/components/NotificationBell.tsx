@@ -88,7 +88,7 @@ export function NotificationBell() {
               Notification preferences
             </DialogTitle>
             <DialogDescription className="text-left text-xs leading-relaxed text-muted-foreground sm:text-sm">
-              Email, SMS, and push channels are not configured yet — only in-app delivery and optional sound apply.
+              Choose how each alert reaches you. Email and text apply to visit alerts when your organisation sends them.
             </DialogDescription>
           </DialogHeader>
           <NotificationPreferencesPanel

@@ -229,9 +229,12 @@ import OfficeSalariesPage from '@/features/office-salaries/pages/OfficeSalariesP
 import SetupChecklistPage from '@/features/setup-checklist/pages/SetupChecklistPage'
 import MyTasksPage from '@/features/role-tasks/pages/MyTasksPage'
 import OnboardingQueuePage from '@/features/service-users/onboarding/OnboardingQueuePage'
+import ApprovalsPage from '@/features/approvals/ApprovalsPage'
+import { APPROVALS_QUEUE_PERMISSIONS } from '@/features/approvals/approvals.api'
 import ScriptsPage from '@/features/scripts/pages/ScriptsPage'
 import VisitCreationPage from '@/features/scripts/pages/VisitCreationPage'
 import VisitCompletionPage from '@/features/scripts/pages/VisitCompletionPage'
+import StaffCreationPage from '@/features/scripts/pages/StaffCreationPage'
 import MySurveysPage, { MySurveyAnswerPage } from '@/features/surveys/my-surveys/MySurveysPage'
 import MyCqcActionsPage from '@/features/cqc-mock-inspection/my-actions/MyCqcActionsPage'
 import CarerReportsPage from '@/features/employees/pages/CarerReportsPage'
@@ -401,6 +404,7 @@ const pageTitles: Record<string, string> = {
   '/service-users/all': 'Service Users',
   '/service-users/hours': 'Service User hours',
   '/service-users/onboarding': 'Onboarding',
+  '/billing/approvals': 'Approvals',
   '/service-users/calendar': 'Calendar',
   '/service-users/initial-assessment': 'Initial Assessment',
   '/service-users/initial-assessment-checklist': 'Initial Assessment (Legacy)',
@@ -501,6 +505,7 @@ const pageTitles: Record<string, string> = {
   '/scripts': 'Scripts',
   '/scripts/visit-creation': 'Visit Creation',
   '/scripts/visit-completion': 'Visit Completion',
+  '/scripts/staff-creation': 'Staff Creation',
   '/my-surveys': 'My surveys',
   '/my-cqc-actions': 'My CQC actions',
   '/reports/carers': 'Carer reports',
@@ -1021,6 +1026,8 @@ const indexRoute = createRoute({
   // An independent survey reviewer's account has one page.
   beforeLoad: () => {
     if (useAuthStore.getState().user?.role === 'independent_reviewer') throw redirect({ to: '/survey-reviews' })
+    // A temporary inspector reads their chosen service users only: the office dashboard is not theirs.
+    if (useAuthStore.getState().user?.role === 'temporary_inspector') throw redirect({ to: '/service-users/all' })
   },
   component: HomePage,
 })
@@ -1248,13 +1255,13 @@ const serviceUsersMedicationRoute = createRoute({
   validateSearch: (
     raw: Record<string, unknown>,
   ): {
-    view?: 'calendar' | 'supply' | 'packs' | 'events' | 'reviews' | 'export' | 'support' | 'activity' | 'allergies'
+    view?: 'calendar' | 'supply' | 'packs' | 'events' | 'reviews' | 'med-reviews' | 'export' | 'support' | 'activity' | 'allergies'
     from?: string
     submissionId?: string
   } => {
     const v = raw.view
     const out: {
-      view?: 'calendar' | 'supply' | 'packs' | 'events' | 'reviews' | 'export' | 'support' | 'activity' | 'allergies'
+      view?: 'calendar' | 'supply' | 'packs' | 'events' | 'reviews' | 'med-reviews' | 'export' | 'support' | 'activity' | 'allergies'
       from?: string
       submissionId?: string
     } = {}
@@ -1264,6 +1271,7 @@ const serviceUsersMedicationRoute = createRoute({
       v === 'packs' ||
       v === 'events' ||
       v === 'reviews' ||
+      v === 'med-reviews' ||
       v === 'export' ||
       v === 'support' ||
       v === 'activity' ||
@@ -1371,7 +1379,7 @@ const serviceUsersVisitPlanRoute = createRoute({
   validateSearch: (raw: Record<string, unknown>): {
     planId?: string
     view?: 'details'
-    detailsTab?: 'calendar' | 'history' | 'guide' | 'care-pathway' | 'dev-tools'
+    detailsTab?: 'calendar' | 'history' | 'guide' | 'care-pathway'
   } => {
     const planId = raw.planId
     const view = raw.view === 'details' ? 'details' : undefined
@@ -1379,8 +1387,7 @@ const serviceUsersVisitPlanRoute = createRoute({
       raw.detailsTab === 'calendar' ||
       raw.detailsTab === 'history' ||
       raw.detailsTab === 'guide' ||
-      raw.detailsTab === 'care-pathway' ||
-      raw.detailsTab === 'dev-tools'
+      raw.detailsTab === 'care-pathway'
         ? raw.detailsTab
         : undefined
     return {
@@ -2531,6 +2538,7 @@ const GENERAL_SETTINGS_TAB_IDS: GeneralSettingsTabId[] = [
   'employee',
   'service-management',
   'care-start',
+  'financial-approvals',
   'dom-care',
   'dom-care-shifts',
   'dom-rules',
@@ -2705,6 +2713,14 @@ const employeePayCardChangeRoute = createRoute({
   path: '/employee/$employeeId/pay-card/change',
   beforeLoad: requirePermission('billing.pay_cards.manage'),
   component: EmployeePayCardChangePage,
+})
+
+// RP-37: one queue for every request for a second person's approval on money.
+const billingApprovalsRoute = createRoute({
+  getParentRoute: () => appShellRoute,
+  path: '/billing/approvals',
+  beforeLoad: requireAnyPermission(...APPROVALS_QUEUE_PERMISSIONS),
+  component: ApprovalsPage,
 })
 
 const billingVisitReconciliationRoute = createRoute({
@@ -2928,6 +2944,12 @@ const visitCompletionRoute = createRoute({
   getParentRoute: () => appShellRoute,
   path: '/scripts/visit-completion',
   component: VisitCompletionPage,
+})
+
+const staffCreationRoute = createRoute({
+  getParentRoute: () => appShellRoute,
+  path: '/scripts/staff-creation',
+  component: StaffCreationPage,
 })
 
 // Any office user who is also a member of staff: surveys sent to them (answered here or in the carer app).
@@ -3533,6 +3555,7 @@ const routeTree = rootRoute.addChildren([
     billingWageRecoveriesRoute,
     billingPayItemNewRoute,
     billingVisitReconciliationRoute,
+    billingApprovalsRoute,
     billingPayrollRunsRoute,
     billingSalaryRoute,
     billingEmployeePayoutsRoute,
@@ -3558,6 +3581,7 @@ const routeTree = rootRoute.addChildren([
     scriptsRoute,
     visitCreationRoute,
     visitCompletionRoute,
+    staffCreationRoute,
     mySurveysRoute,
     mySurveyAnswerRoute,
     myCqcActionsRoute,

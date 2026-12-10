@@ -21,9 +21,17 @@ export type PaymentRow = {
 export type PaymentAllocationRow = {
   id: string
   invoiceRunId: string
+  invoiceDocumentId?: string | null
+  invoiceNumber?: string | null
   period: string
   amount: string
   notes: string | null
+  createdAt?: string
+  /** RP-35: a reversed allocation stays on the payment (who, when, why); only live ones count. */
+  reversed?: boolean
+  reversedAt?: string | null
+  reversedById?: string | null
+  reversalReason?: string | null
 }
 
 export type PaymentDetail = PaymentRow & {
@@ -45,19 +53,58 @@ export type PaymentsSummary = {
   agedDebt: AgedDebtBucket[]
 }
 
+/** RP-34: one payer's invoice with money outstanding (id = the invoice document). */
 export type OutstandingInvoiceRun = {
   id: string
+  invoiceDocumentId: string
+  invoiceRunId: string
+  invoiceNumber: string
+  issuedAsNumber?: string | null
+  serviceUserId: string
+  serviceUserName: string
+  funderId: string | null
+  payerName: string
   period: string
   netTotal: string
   paidAmount: string
+  creditedAmount?: string
   outstanding: string
+  status?: 'OPEN' | 'PART_PAID' | 'PAID' | 'VOID'
   dueDate: string
 }
 
 export type PaymentAllocationInput = {
-  invoiceRunId: string
+  /** RP-34: the one payer's invoice this money pays. */
+  invoiceDocumentId: string
   amount: number
   notes?: string
+}
+
+/** RP-34: a person's statement of account (each payer's invoices, payments, credits, balance). */
+export type ServiceUserStatement = {
+  serviceUserId: string
+  balance: string
+  invoices: Array<{
+    invoiceDocumentId: string
+    invoiceNumber: string
+    issuedAsNumber: string | null
+    period: string
+    invoiceDate: string
+    dueDate: string | null
+    payerKey: string
+    payerName: string
+    status: 'OPEN' | 'PART_PAID' | 'PAID' | 'VOID'
+    total: string
+    paid: string
+    credited: string
+    outstanding: string
+    payments: Array<{ allocationId: string; reference: string; receivedDate: string | null; amount: string; reversed: boolean; reversalReason: string | null }>
+  }>
+}
+
+export async function fetchServiceUserStatement(serviceUserId: string): Promise<ServiceUserStatement> {
+  const res = await apiJson<ApiEnvelope<ServiceUserStatement>>(`/billing/payments/statement/${serviceUserId}`, { method: 'GET' })
+  return res.data as ServiceUserStatement
 }
 
 export async function fetchPayments(params?: { locationId?: string }): Promise<PaymentRow[]> {
@@ -129,6 +176,10 @@ export async function addPaymentAllocation(
   return res.data
 }
 
-export async function removePaymentAllocation(paymentId: string, allocationId: string): Promise<void> {
-  await apiJson(`/billing/payments/${paymentId}/allocations/${allocationId}`, { method: 'DELETE' })
+/** RP-35: an allocation is never deleted: it is reversed, with a reason (audited). */
+export async function reversePaymentAllocation(paymentId: string, allocationId: string, reason: string): Promise<void> {
+  await apiJson(`/billing/payments/${paymentId}/allocations/${allocationId}/reverse`, {
+    method: 'POST',
+    body: JSON.stringify({ reason }),
+  })
 }

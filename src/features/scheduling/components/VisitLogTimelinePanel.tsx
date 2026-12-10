@@ -101,7 +101,17 @@ export function VisitLogTimelinePanel({ jobId }: { jobId: string }) {
                 </span>
                 <div className="min-w-0 flex-1 pb-4">
                   <p className="flex flex-wrap items-center gap-1.5 text-sm font-medium text-foreground">
-                    <span>{item.title}</span>
+                    <span className={item.superseded ? 'text-muted-foreground line-through' : undefined}>{item.title}</span>
+                    {item.superseded ? (
+                      <Badge
+                        variant="secondary"
+                        size="sm"
+                        data-testid="visit-log-superseded-tag"
+                        title="Recorded in an earlier delivery of this visit, before it was reset to planned. Kept as history."
+                      >
+                        Superseded by reset
+                      </Badge>
+                    ) : null}
                     {item.actor?.kind === 'office' ? (
                       <Badge variant="warning" size="sm" data-testid="visit-log-office-tag">
                         Office
