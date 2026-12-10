@@ -259,7 +259,7 @@ export function historyColumnsForType(typeCode: string): HistoryColumn[] {
     case 'BLOOD_PRESSURE':
       return [
         ...base,
-        { key: 'bp', label: 'BP (Systolic/Diastolic)' },
+        { key: 'bp', label: 'BP (systolic/diastolic, mmHg)' },
         { key: 'situation', label: 'Situation' },
         { key: 'carer', label: 'Carer' },
         { key: 'notes', label: 'Notes' },
@@ -272,7 +272,7 @@ export function historyColumnsForType(typeCode: string): HistoryColumn[] {
         { key: 'notes', label: 'Notes' },
       ]
     case 'RESPIRATION':
-      return [...base, { key: 'value', label: 'RPM' }, { key: 'carer', label: 'Carer' }, { key: 'notes', label: 'Notes' }]
+      return [...base, { key: 'value', label: 'Breaths / min' }, { key: 'carer', label: 'Carer' }, { key: 'notes', label: 'Notes' }]
     case 'TEMPERATURE':
       return [...base, { key: 'value', label: 'Temp °C' }, { key: 'carer', label: 'Carer' }, { key: 'notes', label: 'Notes' }]
     case 'OXYGEN_SATURATION':
@@ -283,9 +283,9 @@ export function historyColumnsForType(typeCode: string): HistoryColumn[] {
         { key: 'notes', label: 'Notes' },
       ]
     case 'PULSE':
-      return [...base, { key: 'value', label: 'Pulse Rate' }, { key: 'carer', label: 'Carer' }, { key: 'notes', label: 'Notes' }]
+      return [...base, { key: 'value', label: 'Pulse (bpm)' }, { key: 'carer', label: 'Carer' }, { key: 'notes', label: 'Notes' }]
     case 'WEIGHT':
-      return [...base, { key: 'value', label: 'KG' }, { key: 'carer', label: 'Carer' }, { key: 'notes', label: 'Notes' }]
+      return [...base, { key: 'value', label: 'Weight (kg)' }, { key: 'carer', label: 'Carer' }, { key: 'notes', label: 'Notes' }]
     case 'FALLS':
       return [...base, { key: 'value', label: 'Fall' }, { key: 'carer', label: 'Carer' }, { key: 'notes', label: 'Notes' }]
     case 'BOWEL_MOVEMENT':
