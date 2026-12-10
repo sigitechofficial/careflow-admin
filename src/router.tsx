@@ -576,6 +576,7 @@ const SETTINGS_TAB_IDS: SettingsTabId[] = [
   'tasks-planner',
   'vital-ranges',
   'observation-ranges',
+  'minimum-wage',
   'welfare-outcomes',
   'clock-in-arrival-reasons',
   'manual-authorisation-reasons',

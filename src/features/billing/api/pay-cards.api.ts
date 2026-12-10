@@ -85,20 +85,25 @@ export async function fetchPayCard(id: string): Promise<PayCard> {
   return normalizePayCard(res.data)
 }
 
-export async function createPayCard(body: PayCardInput): Promise<PayCard> {
-  const res = await apiJson<ApiEnvelope<PayCard>>('/billing/pay-cards', {
+/** PAY1 (D42): a saved pay card, with any hourly rates below the minimum wage the API warned about. */
+export type SavedPayCard = PayCard & { minimumWageWarnings: string[] }
+
+type SaveEnvelope<T> = ApiEnvelope<T> & { warnings?: string[] }
+
+export async function createPayCard(body: PayCardInput): Promise<SavedPayCard> {
+  const res = await apiJson<SaveEnvelope<PayCard>>('/billing/pay-cards', {
     method: 'POST',
     body: JSON.stringify(body),
   })
-  return normalizePayCard(res.data)
+  return { ...normalizePayCard(res.data), minimumWageWarnings: res.warnings ?? [] }
 }
 
-export async function updatePayCard(id: string, body: Partial<PayCardInput>): Promise<PayCard> {
-  const res = await apiJson<ApiEnvelope<PayCard>>(`/billing/pay-cards/${id}`, {
+export async function updatePayCard(id: string, body: Partial<PayCardInput>): Promise<SavedPayCard> {
+  const res = await apiJson<SaveEnvelope<PayCard>>(`/billing/pay-cards/${id}`, {
     method: 'PATCH',
     body: JSON.stringify(body),
   })
-  return normalizePayCard(res.data)
+  return { ...normalizePayCard(res.data), minimumWageWarnings: res.warnings ?? [] }
 }
 
 export async function fetchPayCardVersions(id: string): Promise<PayCardVersionHistoryItem[]> {
@@ -120,12 +125,12 @@ export async function fetchEmployeePayCardHistory(employeeId: string): Promise<E
 export async function changeEmployeePayCard(
   employeeId: string,
   body: ChangeEmployeePayCardInput,
-): Promise<ChangeEmployeePayCardResult> {
-  const res = await apiJson<ApiEnvelope<ChangeEmployeePayCardResult>>(
+): Promise<ChangeEmployeePayCardResult & { minimumWageWarnings: string[] }> {
+  const res = await apiJson<SaveEnvelope<ChangeEmployeePayCardResult>>(
     `/billing/pay-cards/employee-history/${employeeId}/change`,
     { method: 'POST', body: JSON.stringify(body) },
   )
-  return res.data
+  return { ...res.data, minimumWageWarnings: res.warnings ?? [] }
 }
 
 export async function deletePayCard(id: string): Promise<void> {

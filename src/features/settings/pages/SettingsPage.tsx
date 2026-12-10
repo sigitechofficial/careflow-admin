@@ -57,6 +57,7 @@ import { ClockOutEndReasonsSettingsPanel } from '@/features/settings/components/
 import { VisitOutcomeReasonsSettingsPanel } from '@/features/settings/components/VisitOutcomeReasonsSettingsPanel'
 import { EcmThresholdLookupsSettingsPanel } from '@/features/settings/components/EcmThresholdLookupsSettingsPanel'
 import { ObservationRangesSettingsPanel } from '@/features/settings/components/ObservationRangesSettingsPanel'
+import { MinimumWageRatesSettingsPanel } from '@/features/settings/components/MinimumWageRatesSettingsPanel'
 import { EmergencyProtocolsSettingsPanel } from '@/features/settings/components/EmergencyProtocolsSettingsPanel'
 import { GeneralSettingsEmployeeVisaPanel } from '@/features/settings/components/GeneralSettingsEmployeeVisaPanel'
 import { MedicalConditionsCatalogSettingsPanel } from '@/features/settings/components/MedicalConditionsCatalogSettingsPanel'
@@ -78,6 +79,7 @@ export type SettingsTabId =
   | 'visit-status-reasons'
   | 'review-types'
   | 'travel-payment'
+  | 'minimum-wage'
   | 'medication'
   | 'time-slots'
   | 'care-types'
@@ -119,6 +121,7 @@ const SETTINGS_TABS: { id: SettingsTabId; label: string; Icon: LucideIcon }[] = 
   { id: 'visit-status-reasons', label: 'Visit status reasons', Icon: ListChecks },
   { id: 'review-types', label: 'Review types', Icon: UserCheck },
   { id: 'travel-payment', label: 'Travel payment', Icon: Activity },
+  { id: 'minimum-wage', label: 'Minimum wage rates', Icon: Scale },
   { id: 'medication', label: 'Medication (MAR)', Icon: Pill },
   { id: 'time-slots', label: 'Time slots', Icon: Clock },
   { id: 'tasks-planner', label: 'Tasks planner', Icon: CheckSquare },
@@ -319,6 +322,7 @@ export default function SettingsPage() {
           {activeTab === 'medical-conditions' && <MedicalConditionsCatalogSettingsPanel />}
           {activeTab === 'tasks-planner' && <TaskCatalogueSettingsPanel />}
           {activeTab === 'observation-ranges' && <ObservationRangesSettingsPanel />}
+          {activeTab === 'minimum-wage' && <MinimumWageRatesSettingsPanel />}
           {activeTab === 'vital-ranges' && <VitalAcceptedRangesSettingsPanel />}
           {activeTab === 'welfare-outcomes' && <WelfareOutcomesSettingsPanel />}
           {activeTab === 'clock-in-arrival-reasons' && <ClockInArrivalReasonsSettingsPanel />}

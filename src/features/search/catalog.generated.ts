@@ -1468,6 +1468,15 @@ export const CATALOG_TABS: CatalogTab[] = [
     "permissions": []
   },
   {
+    "label": "Minimum wage rates",
+    "pageTitle": "Settings",
+    "path": "/settings",
+    "search": {
+      "tab": "minimum-wage"
+    },
+    "permissions": []
+  },
+  {
     "label": "Medication (MAR)",
     "pageTitle": "Settings",
     "path": "/settings",
