@@ -21,6 +21,8 @@ export type ObservationRangeType = {
   code: string
   name: string
   unit: string | null
+  /** FL2 (D41): carers can record this more than once in a visit. */
+  allowsMultipleReadings: boolean
   ranges: ObservationRange[]
 }
 
@@ -33,6 +35,18 @@ function unwrap<T>(res: unknown): T {
 
 export async function fetchObservationRanges(): Promise<ObservationRangeType[]> {
   return unwrap<ObservationRangeType[]>(await apiJson('/settings/observation-ranges'))
+}
+
+export async function setObservationMultipleReadings(
+  observationTypeId: string,
+  allowsMultipleReadings: boolean,
+): Promise<{ observationTypeId: string; allowsMultipleReadings: boolean }> {
+  return unwrap(
+    await apiJson(`/settings/observation-ranges/${observationTypeId}/multiple-readings`, {
+      method: 'PUT',
+      body: JSON.stringify({ allowsMultipleReadings }),
+    }),
+  )
 }
 
 export async function saveObservationRange(

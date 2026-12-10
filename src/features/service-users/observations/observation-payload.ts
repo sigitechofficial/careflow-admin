@@ -41,6 +41,8 @@ import {
 } from '@/features/service-users/observations/observation-align-catalog'
 
 import { formatOrganisationTime } from '@/shared/lib/organisation-display-format.store'
+import { dayKeyInTimeZone } from '@/shared/lib/operational-day.util'
+
 export type InfectionPayload = {
   infectionType: string
   infectionCleared?: boolean
@@ -196,10 +198,31 @@ export function formatBloodPressureSituation(row: ServiceUserObservationRow): st
   return bpSituationLabel(String(p.situation))
 }
 
+function mlOf(raw: unknown): number | null {
+  if (typeof raw === 'number') return Number.isFinite(raw) ? raw : null
+  if (typeof raw !== 'string') return null
+  const m = raw.replace(/,/g, '').match(/-?\d+(?:\.\d+)?/)
+  return m ? Number(m[0]) : null
+}
+
+/**
+ * FL1 (D41): in / out of a fluid record. The API stores fluidInMl / fluidOutMl for every writer;
+ * a record saved before that (single amount in value / numericValue) counts as intake.
+ */
+export function fluidInOut(row: ServiceUserObservationRow): { inMl: number | null; outMl: number | null } {
+  const p = payloadRecord(row) as Record<string, unknown>
+  if (p.outcome === 'unable') return { inMl: null, outMl: null }
+  const inMl = mlOf(p.fluidInMl) ?? mlOf(p.intakeMl) ?? mlOf(p.totalMl)
+  const outMl = mlOf(p.fluidOutMl) ?? mlOf(p.outputMl)
+  if (inMl == null && outMl == null) {
+    const single = mlOf(row.numericValue) ?? mlOf(p.value)
+    return { inMl: single, outMl: null }
+  }
+  return { inMl, outMl }
+}
+
 export function formatFluidHistory(row: ServiceUserObservationRow): string {
-  const p = payloadRecord(row) as Partial<FluidMonitorPayload>
-  const out = p.fluidOutMl
-  const inn = p.fluidInMl
+  const { inMl: inn, outMl: out } = fluidInOut(row)
   const parts: string[] = []
   if (out != null && out > 0) parts.push(`Out ${out}`)
   if (inn != null && inn > 0) parts.push(`In ${inn}`)
@@ -687,25 +710,34 @@ function formatTimeLocal(iso: string): string {
   return formatOrganisationTime(iso)
 }
 
-/** Daily fluid balance (ml in − ml out) for records on the given calendar day. */
-export function computeDailyFluidBalance(rows: ServiceUserObservationRow[], day: Date = new Date()): number {
-  const y = day.getFullYear()
-  const m = day.getMonth()
-  const d = day.getDate()
-  let balance = 0
+/** FL1 (D41): the day's fluid in, out and balance, on the organisation's calendar (not the browser's). */
+export function computeDailyFluidTotals(
+  rows: ServiceUserObservationRow[],
+  day: Date = new Date(),
+  timeZone?: string,
+): { inMl: number; outMl: number; balanceMl: number; entries: number } {
+  const key = dayKeyInTimeZone(day, timeZone)
+  let inMl = 0
+  let outMl = 0
+  let entries = 0
   for (const row of rows) {
-    const recorded = new Date(row.recordedAt)
-    if (
-      recorded.getFullYear() !== y ||
-      recorded.getMonth() !== m ||
-      recorded.getDate() !== d
-    ) {
-      continue
-    }
-    const p = payloadRecord(row) as Partial<FluidMonitorPayload>
-    balance += (p.fluidInMl ?? 0) - (p.fluidOutMl ?? 0)
+    if (dayKeyInTimeZone(row.recordedAt, timeZone) !== key) continue
+    const f = fluidInOut(row)
+    if (f.inMl == null && f.outMl == null) continue
+    inMl += f.inMl ?? 0
+    outMl += f.outMl ?? 0
+    entries += 1
   }
-  return balance
+  return { inMl, outMl, balanceMl: inMl - outMl, entries }
+}
+
+/** Daily fluid balance (ml in − ml out) for records on the given organisation calendar day. */
+export function computeDailyFluidBalance(
+  rows: ServiceUserObservationRow[],
+  day: Date = new Date(),
+  timeZone?: string,
+): number {
+  return computeDailyFluidTotals(rows, day, timeZone).balanceMl
 }
 
 export type CompositeDraft = Record<string, string>

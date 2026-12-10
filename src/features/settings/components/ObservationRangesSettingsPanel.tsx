@@ -3,7 +3,12 @@ import { Loader2 } from 'lucide-react'
 import { Button } from '@/shared/ui/button'
 import { Input } from '@/shared/ui/input'
 import { useAuthStore } from '@/features/auth/store'
-import { useObservationRanges, useSaveObservationRange } from '@/features/settings/hooks/useObservationRanges'
+import {
+  useObservationRanges,
+  useSaveObservationRange,
+  useSetObservationMultipleReadings,
+} from '@/features/settings/hooks/useObservationRanges'
+import { SettingsNoYesToggle } from '@/features/settings/components/GeneralSettingsCard'
 import type { ObservationRange, ObservationRangeType } from '@/features/settings/types'
 import { toastApiError, toastSuccess } from '@/shared/lib/toast'
 
@@ -120,7 +125,38 @@ function RangeRow({
   )
 }
 
-/** Settings › Observation ranges (OB-V1 / OB-V2, D40). */
+/** One reading type: "more than once per visit" (FL2) and its ranges. */
+function TypeCard({ type, canManage }: { type: ObservationRangeType; canManage: boolean }) {
+  const setMultiple = useSetObservationMultipleReadings()
+  const onToggle = async (allowed: boolean) => {
+    try {
+      await setMultiple.mutateAsync({ observationTypeId: type.observationTypeId, allowsMultipleReadings: allowed })
+      toastSuccess('Saved', `${type.name}: ${allowed ? 'can' : 'cannot'} be recorded more than once per visit.`)
+    } catch (err) {
+      toastApiError(err, 'Could not save')
+    }
+  }
+  return (
+    <div className="space-y-3 rounded-xl border border-border p-3" data-testid={`observation-type-${type.code}`}>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <p className="text-sm font-semibold text-foreground">{type.name}</p>
+        <div className="flex items-center gap-2">
+          <span className="text-xs text-muted-foreground">More than once per visit</span>
+          <SettingsNoYesToggle
+            value={type.allowsMultipleReadings}
+            disabled={!canManage || setMultiple.isPending}
+            onChange={(v) => void onToggle(v)}
+          />
+        </div>
+      </div>
+      {type.ranges.map((r) => (
+        <RangeRow key={r.id} type={type} range={r} canManage={canManage} />
+      ))}
+    </div>
+  )
+}
+
+/** Settings › Observation ranges (OB-V1 / OB-V2, D40; FL2, D41). */
 export function ObservationRangesSettingsPanel() {
   const canManage = useAuthStore((s) => s.can('settings.general.update') || s.can('lookups.manage'))
   const query = useObservationRanges()
@@ -134,7 +170,8 @@ export function ObservationRangesSettingsPanel() {
           These ranges grade every reading (carer app and office), decide which readings alert the office, and are
           shown to carers as the expected range. A reading outside the possible range is refused as a device or typing
           error; a critical reading is always saved and alerted. A client&apos;s usual range on their record replaces
-          the normal range for that client.
+          the normal range for that client. &quot;More than once per visit&quot; lets carers add each drink, turn or
+          bowel movement as its own entry instead of changing the first one.
         </p>
       </div>
       {query.isLoading ? (
@@ -148,9 +185,9 @@ export function ObservationRangesSettingsPanel() {
         </p>
       ) : (
         <div className="space-y-3">
-          {types.flatMap((t) =>
-            t.ranges.map((r) => <RangeRow key={r.id} type={t} range={r} canManage={canManage} />),
-          )}
+          {types.map((t) => (
+            <TypeCard key={t.observationTypeId} type={t} canManage={canManage} />
+          ))}
         </div>
       )}
     </div>

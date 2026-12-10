@@ -44,6 +44,7 @@ export function dialogKindPriority(kind: UrgentOfficeDialogKind): number {
     case 'NEWS2_URGENT':
     case 'BODY_MAP_SAFEGUARDING':
     case 'BODY_MAP_PRESSURE_DAMAGE':
+    case 'BOWEL_BLOOD':
     case 'LEAVING_SAFETY_CONCERN':
       return 2
     case 'LEFT_VISIT_AREA':
@@ -54,6 +55,9 @@ export function dialogKindPriority(kind: UrgentOfficeDialogKind): number {
     case 'BODY_MAP_HIGH_RISK':
     case 'HANDOVER_URGENT':
     case 'LEAVING_CHECKS_MISSING':
+    case 'BOWEL_LOOSE_STOOLS':
+    case 'BOWEL_NOT_OPENED':
+    case 'FLUID_BELOW_TARGET':
       return 5
   }
 }
