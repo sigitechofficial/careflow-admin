@@ -13,7 +13,6 @@ import {
   Scale,
   Settings,
   Shield,
-  ShieldCheck,
   Smartphone,
   SlidersHorizontal,
   UserCheck,
