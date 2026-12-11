@@ -4,6 +4,8 @@ import { UrgentOfficeAlertDialog } from '@/features/ecm/components/UrgentOfficeA
 import { useEcmExceptions } from '@/features/ecm/hooks/useEcm'
 import { useUrgentOfficeAlertStore } from '@/features/ecm/store/urgent-office-alert.store'
 import {
+  isCareAlertKind,
+  isClosedEcmExceptionLifecycle,
   isLiveCarerSos,
   isLiveLeftVisitArea,
   isLiveOutsideAreaCheckIn,
@@ -63,6 +65,13 @@ export function UrgentOfficeAlertHost() {
         if (alert.kind === 'OUTSIDE_AREA_CHECK_IN_REQUEST' && !isLiveOutsideAreaCheckIn(row)) {
           removeException(alert.exceptionId)
         }
+        // A care alert someone else acknowledged or closed leaves every office popup.
+        if (
+          isCareAlertKind(alert.kind) &&
+          (isClosedEcmExceptionLifecycle(row.lifecycle) || row.lifecycle === 'ACKNOWLEDGED' || row.acknowledgedAt)
+        ) {
+          removeException(alert.exceptionId)
+        }
       }
     }
   }, [exceptionsQuery.data, removeException, visits])
@@ -78,6 +87,7 @@ export function UrgentOfficeAlertHost() {
       onRemoveKind={kind => {
         if (activeJobId) removeKind(activeJobId, kind as UrgentOfficeDialogKind)
       }}
+      onRemoveException={removeException}
       onPickerOpenChange={setPickerOpen}
     />
   )

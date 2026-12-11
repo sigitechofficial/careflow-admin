@@ -537,6 +537,13 @@
   color: #b91c1c;
 }
 
+/* D1: attended, care not delivered. */
+.visit-plan-cal-root .vp-outcome-not-delivered {
+  background: #f3e8ff;
+  border-color: #d8b4fe;
+  color: #7e22ce;
+}
+
 .visit-plan-cal-root .vp-outcome-called-off {
   background: #ffedd5;
   border-color: #fdba74;
@@ -599,6 +606,12 @@
   background: rgb(185 28 28 / 0.25);
   border-color: rgb(248 113 113 / 0.45);
   color: #fca5a5;
+}
+
+.dark .visit-plan-cal-root .vp-outcome-not-delivered {
+  background: rgb(126 34 206 / 0.25);
+  border-color: rgb(192 132 252 / 0.45);
+  color: #d8b4fe;
 }
 
 .dark .visit-plan-cal-root .vp-outcome-called-off {

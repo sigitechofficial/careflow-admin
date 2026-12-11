@@ -1,5 +1,5 @@
 import * as React from 'react'
-import { useNavigate } from '@tanstack/react-router'
+import { Link, useNavigate } from '@tanstack/react-router'
 import { AlertTriangle, CheckCircle2, FileText, MapPin, Pencil, Plus, Trash2, X } from 'lucide-react'
 import { cn } from '@/shared/lib/utils'
 import { PageHeader } from '@/shared/ui/page-elements'
@@ -7,6 +7,8 @@ import { Button } from '@/shared/ui/button'
 import { FormField, Textarea } from '@/shared/ui/form-field'
 import { Input } from '@/shared/ui/input'
 import { Combobox, type ComboboxOption } from '@/shared/ui/combobox'
+import { IncidentReporterFields } from '@/features/incidents/components/IncidentReporterFields'
+import { EMPTY_REPORTER, reporterError, reporterPayload, type ReporterFormState, REPORTER_TYPE_LABEL } from '@/features/incidents/incident-reporter'
 import { Badge } from '@/shared/ui/badge'
 import { InlineConfirm } from '@/shared/ui/inline-confirm'
 import { toastApiError, toastWarning } from '@/shared/lib/toast'
@@ -108,19 +110,11 @@ export default function RaiseIncidentPage() {
 
   const [empSearch, setEmpSearch] = React.useState('')
   const employeesQuery = useEmployees({ limit: 50, search: empSearch || undefined })
-  // Incidents are always reported by a carer; the office only records them on their behalf.
-  const [reporterId, setReporterId] = React.useState('')
-  const [reporterSearch, setReporterSearch] = React.useState('')
-  const reportersQuery = useEmployees({ limit: 50, search: reporterSearch || undefined })
-  const reporterOptions: ComboboxOption[] = React.useMemo(
-    () =>
-      (reportersQuery.data?.rows ?? []).map((r) => ({
-        value: r.id,
-        label: r.fullName || [r.firstName, r.lastName].filter(Boolean).join(' ') || 'Unnamed',
-        description: r.jobTitle?.name ?? undefined,
-      })),
-    [reportersQuery.data],
-  )
+  // Who told us: any staff member, the service user, family, a professional, the public or anonymous.
+  // The office user is only the recorder.
+  const [reporter, setReporter] = React.useState<ReporterFormState>(EMPTY_REPORTER)
+  /** Staff reporter (drives the visit picker and the "(reporter)" chips); '' for anyone else. */
+  const reporterId = reporter.type === 'STAFF' ? reporter.employeeId : ''
   /** '' = not chosen yet, NOT_DURING_VISIT, or a scheduled job id. */
   const [visitChoice, setVisitChoice] = React.useState('')
   const [selectedVisit, setSelectedVisit] = React.useState<IncidentVisitOption | null>(null)
@@ -373,7 +367,8 @@ export default function RaiseIncidentPage() {
 
   function validate(): boolean {
     const next: Record<string, string> = {}
-    if (!reporterId) next.reporterId = 'Select the carer who reported it'
+    const reporterProblem = reporterError(reporter)
+    if (reporterProblem) next.reporterId = reporterProblem
     if (!categoryId) next.categoryId = 'Select what you are reporting'
     const occurredIso = occurredAtLocal ? orgDatetimeLocalToIso(occurredAtLocal) : ''
     if (!occurredIso) next.occurredAt = 'Enter the date and time'
@@ -440,7 +435,7 @@ export default function RaiseIncidentPage() {
       // "Injury: yes" whenever at least one injury was added.
       injuryOccurred: injuries.length > 0,
       severity: severity || undefined,
-      reporterEmployeeId: reporterId,
+      ...reporterPayload(reporter),
       scheduledJobId: visitChoice && visitChoice !== NOT_DURING_VISIT ? visitChoice : undefined,
       categoryDetails: categoryDetailsForSubmit(categoryKey, {
         ...categoryDetails,
@@ -537,6 +532,26 @@ export default function RaiseIncidentPage() {
               </p>
             )}
           </div>
+          {reporter.type !== 'STAFF' && (
+            <div className="mt-4 rounded-lg border border-warning/40 bg-warning/5 p-4 text-left text-sm">
+              <p className="font-medium text-foreground">
+                Reported by {REPORTER_TYPE_LABEL[reporter.type].toLowerCase()}
+                {reporter.wantsUpdate ? ' — they want an update' : ''}
+              </p>
+              <p className="mt-1 text-muted-foreground">
+                If they are unhappy with the care, also log it as a complaint. If someone may be at risk of
+                harm, raise a safeguarding concern.
+              </p>
+              <div className="mt-2 flex flex-wrap gap-3">
+                <Link to="/incidents/feedback" search={{ tab: "complaints" }} className="font-medium text-primary underline-offset-4 hover:underline">
+                  Log a complaint
+                </Link>
+                <Link to="/safeguarding" className="font-medium text-primary underline-offset-4 hover:underline">
+                  Raise a safeguarding concern
+                </Link>
+              </div>
+            </div>
+          )}
         </div>
 
         <div className="mx-auto flex max-w-xl justify-center gap-3">
@@ -564,7 +579,7 @@ export default function RaiseIncidentPage() {
               setWhoInformed([])
               setInjuries([])
               setSeverity('')
-              setReporterId('')
+              setReporter(EMPTY_REPORTER)
               setVisitChoice('')
               setInvolvedStaff([])
               setCategoryDetails({})
@@ -610,28 +625,17 @@ export default function RaiseIncidentPage() {
         <div className="rounded-xl border border-border bg-card p-4 shadow-sm sm:p-5">
           <h3 className="mb-4 text-sm font-semibold text-foreground">Incident details</h3>
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-            <FormField
-              label="Reported by (carer)"
-              required
-              error={errors.reporterId}
-              hint="The carer who reported it — you are recording it on their behalf."
-              className="sm:col-span-2"
-            >
-              <Combobox
-                options={reporterOptions}
-                value={reporterId}
-                onChange={(id) => {
-                  setReporterId(id)
-                  setVisitChoice('')
+            <div className="sm:col-span-2">
+              <IncidentReporterFields
+                value={reporter}
+                onChange={(next) => {
+                  // A different staff reporter can change which visits match.
+                  if (next.type !== reporter.type || next.employeeId !== reporter.employeeId) setVisitChoice('')
+                  setReporter(next)
                 }}
-                onSearchChange={setReporterSearch}
-                loading={reportersQuery.isLoading}
-                error={Boolean(errors.reporterId)}
-                placeholder="Search carer…"
-                searchPlaceholder="Search staff…"
-                className="sm:max-w-md"
+                error={errors.reporterId}
               />
-            </FormField>
+            </div>
 
             <FormField label="Incident category" htmlFor="inc-category" required error={errors.categoryId}>
               <select
@@ -828,7 +832,7 @@ export default function RaiseIncidentPage() {
                 />
               ) : (
                 <p className="text-sm text-muted-foreground">
-                  Select the carer or the person affected to choose a visit.
+                  Select the staff member who reported it, or the person affected, to choose a visit.
                 </p>
               )}
             </FormField>

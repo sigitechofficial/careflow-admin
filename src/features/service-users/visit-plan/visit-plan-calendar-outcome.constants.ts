@@ -7,6 +7,7 @@ export type VisitPlanCalendarOutcomeStatus =
   | 'CANCELLED'
   | 'CALLED_OFF'
   | 'PARTIALLY_COMPLETED'
+  | 'NOT_DELIVERED'
   | 'NEEDS_ATTENTION'
 
 export type VisitPlanCalendarOutcomeMeta = {
@@ -54,6 +55,16 @@ export const VISIT_PLAN_CALENDAR_OUTCOME_OPTIONS: VisitPlanCalendarOutcomeMeta[]
     className: 'vp-outcome-partial',
   },
   {
+    // D1: set by the carer's "Not met" / unable-to-start or the office's Record visit, which
+    // also records the reason. Not offered as a plain outcome choice (see
+    // VISIT_PLAN_CALENDAR_OUTCOME_CHOICES).
+    value: 'NOT_DELIVERED',
+    label: 'Not delivered',
+    shortLabel: 'Not delivered',
+    description: 'Carer attended or tried to, but care was not delivered',
+    className: 'vp-outcome-not-delivered',
+  },
+  {
     value: 'MISSED',
     label: 'Did not attend',
     shortLabel: 'Missed',
@@ -82,6 +93,11 @@ export const VISIT_PLAN_CALENDAR_OUTCOME_OPTIONS: VisitPlanCalendarOutcomeMeta[]
     className: 'vp-outcome-attention',
   },
 ]
+
+/** Outcomes staff can pick directly. Not delivered needs a reason, so it is recorded elsewhere. */
+export const VISIT_PLAN_CALENDAR_OUTCOME_CHOICES = VISIT_PLAN_CALENDAR_OUTCOME_OPTIONS.filter(
+  (option) => option.value !== 'NOT_DELIVERED',
+)
 
 const OUTCOME_META_BY_VALUE = Object.fromEntries(
   VISIT_PLAN_CALENDAR_OUTCOME_OPTIONS.map((option) => [option.value, option]),
@@ -114,6 +130,7 @@ export const VISIT_PLAN_CALENDAR_OUTCOME_LEGEND: VisitPlanCalendarOutcomeStatus[
   'STARTED',
   'COMPLETED',
   'PARTIALLY_COMPLETED',
+  'NOT_DELIVERED',
   'MISSED',
   'CALLED_OFF',
   'CANCELLED',

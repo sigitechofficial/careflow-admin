@@ -47,7 +47,7 @@ import {
   useEcmVisitDetail,
   useRejectCheckInMethodGrant,
 } from '@/features/ecm/hooks/useEcm'
-import type { EcmCheckInMethodGrant } from '@/features/ecm/types/ecm.types'
+import type { EcmAttendanceTrust, EcmCheckInMethodGrant } from '@/features/ecm/types/ecm.types'
 import { useVisitVoiceNotes } from '@/features/scheduling/hooks/useVisitVoiceNotes'
 import { VoiceNoteList } from '@/features/scheduling/components/VoiceNoteList'
 import type { VisitVoiceNote } from '@/features/scheduling/types/visit-voice-note.types'
@@ -567,8 +567,10 @@ export function EcmVisitDetailPanel({ jobId }: { jobId: string }) {
   const jobCompleted =
     d.jobStatus === 'COMPLETED' ||
     d.jobStatus === 'PARTIALLY_COMPLETED' ||
+    d.jobStatus === 'NOT_DELIVERED' ||
     d.visit?.status === 'COMPLETED' ||
-    d.visit?.status === 'PARTIALLY_COMPLETED'
+    d.visit?.status === 'PARTIALLY_COMPLETED' ||
+    d.visit?.status === 'NOT_DELIVERED'
   const scheduleDate = (e.planned.localVisitDate || '').slice(0, 10)
 
   const openVisitOutcome = () => {
@@ -757,8 +759,13 @@ export function EcmVisitDetailPanel({ jobId }: { jobId: string }) {
             <p className="text-base font-semibold leading-snug text-foreground">{situation}</p>
             <div className="mt-2.5 flex flex-wrap items-center gap-1.5">
               <EcmStatusBadge code={problemCode} kind={problemKind} />
-              <EcmStatusBadge code={e.confidence} kind="confidence" />
+              <EcmStatusBadge
+                code={e.confidence}
+                kind="confidence"
+                title={e.attendanceTrust?.confidenceLabel ?? undefined}
+              />
             </div>
+            <AttendanceTrustLines trust={e.attendanceTrust} />
             {thresholdsHelper ? (
               <p
                 className="mt-2 text-xs text-muted-foreground"
@@ -990,5 +997,19 @@ export function EcmVisitDetailPanel({ jobId }: { jobId: string }) {
         Last evaluated {formatWhen(e.evaluatedAt)}
       </p>
     </div>
+  )
+}
+
+/** RC2 / A8: the confidence in words and how the visit was clocked in (never a bare "Rejected"). */
+export function AttendanceTrustLines({ trust }: { trust: EcmAttendanceTrust | null | undefined }) {
+  if (!trust) return null
+  const lines = [trust.confidenceLabel, ...trust.lines].filter((l): l is string => Boolean(l))
+  if (!lines.length) return null
+  return (
+    <ul className="mt-2 space-y-0.5 text-xs text-muted-foreground" data-testid="ecm-attendance-trust">
+      {lines.map(line => (
+        <li key={line}>{line}</li>
+      ))}
+    </ul>
   )
 }

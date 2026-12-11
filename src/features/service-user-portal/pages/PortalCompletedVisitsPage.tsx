@@ -23,6 +23,7 @@ type ViewMode = 'list' | 'cards'
 const STATUS_LABELS: Record<string, string> = {
   COMPLETED: 'Completed',
   PARTIALLY_COMPLETED: 'Partially completed',
+  NOT_DELIVERED: 'Not delivered',
 }
 
 function statusBadgeClass(status: string): string {

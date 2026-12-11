@@ -81,6 +81,7 @@ export async function fetchIncidents(
     serviceUserId: filters.serviceUserId,
     employeeId: filters.employeeId,
     reporterEmployeeId: filters.reporterEmployeeId,
+    reporterType: filters.reporterType,
     candour: filters.candour,
     locationId: filters.locationId,
     openOnly: filters.openOnly,

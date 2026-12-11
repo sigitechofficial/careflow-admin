@@ -4,6 +4,7 @@ import {
   type BodyMapRecordTypeCode,
 } from '@/features/service-users/body-map/catalog/record-types'
 import type { BodyMapRecordRow } from '@/features/service-users/body-map/types'
+import { bodyMapMarkerLocation } from '@/features/service-users/body-map/utils/body-map-location.util'
 
 type Props = {
   records: BodyMapRecordRow[]
@@ -75,7 +76,7 @@ export function BodyMapRecordsTable({ records, selectedRecordId, onSelect }: Pro
                   ) : null}
                 </td>
                 <td className="px-3 py-2.5 text-muted-foreground">
-                  {marker?.bodyPart ?? '—'}
+                  {bodyMapMarkerLocation(marker) ?? '—'}
                 </td>
                 <td className="px-3 py-2.5">
                   <span

@@ -1,4 +1,4 @@
-export type LocationManagementSubTab = 'zones' | 'service-users' | 'employees'
+export type LocationManagementSubTab = 'zones' | 'service-users' | 'employees' | 'care-policies'
 
 export type LocationAuditFields = {
   createdAt?: string | null

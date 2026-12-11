@@ -39,7 +39,7 @@ export default function EcmLiveMonitoringPage() {
     lockedAreaVisitCount > 0 ? `${lockedAreaVisitCount} left visit area` : null,
     unableToStartVisitCount > 0 ? `${unableToStartVisitCount} unable to start` : null,
     checkInRequestVisitCount > 0
-      ? `${checkInRequestVisitCount} outside area check-in`
+      ? `${checkInRequestVisitCount} manual check-in ${checkInRequestVisitCount === 1 ? 'request' : 'requests'}`
       : null,
   ].filter(Boolean)
 
@@ -120,7 +120,8 @@ export default function EcmLiveMonitoringPage() {
                 className="ml-1.5 inline-flex items-center rounded-full bg-amber-600 px-1.5 py-0.5 text-[11px] font-semibold leading-none text-white"
                 data-testid="ecm-exception-queue-check-in-request-flag"
               >
-                Check-in {checkInRequestVisitCount}
+                {/* X10: say what it is */}
+                Manual check-in requests ({checkInRequestVisitCount})
               </span>
             ) : null}
           </TabsTrigger>

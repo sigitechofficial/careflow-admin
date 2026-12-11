@@ -15,7 +15,55 @@ export const URGENT_OFFICE_DIALOG_KINDS = [
   'OUTSIDE_AREA_CHECK_IN_REQUEST',
 ] as const
 
-export type UrgentOfficeDialogKind = (typeof URGENT_OFFICE_DIALOG_KINDS)[number]
+export type FieldDialogKind = (typeof URGENT_OFFICE_DIALOG_KINDS)[number]
+
+/**
+ * Care events raised through the API care-alert pipeline (critical observations, NEWS2,
+ * body-map safeguarding, urgent handovers). Whether one rings or opens the popup is the
+ * server's routing decision (sent as metadata.urgent and metadata.dialog); this list is
+ * only so the popup knows how to show them.
+ */
+export const CARE_ALERT_KINDS = [
+  'OBSERVATION_WARNING',
+  'OBSERVATION_CRITICAL',
+  'NEWS2_URGENT',
+  'NEWS2_EMERGENCY',
+  'BODY_MAP_SAFEGUARDING',
+  'BODY_MAP_HIGH_RISK',
+  'BODY_MAP_PRESSURE_DAMAGE',
+  'BOWEL_LOOSE_STOOLS',
+  'BOWEL_BLOOD',
+  'BOWEL_NOT_OPENED',
+  'FLUID_BELOW_TARGET',
+  'HANDOVER_URGENT',
+  'LEAVING_SAFETY_CONCERN',
+  'LEAVING_CHECKS_MISSING',
+] as const
+
+export type CareAlertKind = (typeof CARE_ALERT_KINDS)[number]
+
+export const CARE_ALERT_HEADLINE: Record<CareAlertKind, string> = {
+  OBSERVATION_WARNING: 'Abnormal reading',
+  OBSERVATION_CRITICAL: 'Critical reading',
+  NEWS2_URGENT: 'NEWS2 urgent',
+  NEWS2_EMERGENCY: 'NEWS2 emergency',
+  BODY_MAP_SAFEGUARDING: 'Possible safeguarding concern',
+  BODY_MAP_HIGH_RISK: 'High-risk body map entry',
+  BODY_MAP_PRESSURE_DAMAGE: 'New pressure damage',
+  BOWEL_LOOSE_STOOLS: 'Loose stools',
+  BOWEL_BLOOD: 'Blood in stool',
+  BOWEL_NOT_OPENED: 'Bowels not opened',
+  FLUID_BELOW_TARGET: 'Below daily fluid target',
+  HANDOVER_URGENT: 'Urgent handover',
+  LEAVING_SAFETY_CONCERN: 'Leaving check answered No',
+  LEAVING_CHECKS_MISSING: 'Clocked out without leaving checks',
+}
+
+export function isCareAlertKind(kind: unknown): kind is CareAlertKind {
+  return typeof kind === 'string' && (CARE_ALERT_KINDS as readonly string[]).includes(kind)
+}
+
+export type UrgentOfficeDialogKind = FieldDialogKind | CareAlertKind
 
 /** Action-needed flags on the ECM Exception queue tab and Schedule Jobs board. */
 export const BOARD_LIVE_OFFICE_ALERT_KINDS = [
@@ -35,11 +83,39 @@ export function isUrgentOfficeAlertKind(kind: unknown): boolean {
   )
 }
 
-export function isUrgentOfficeDialogKind(kind: unknown): kind is UrgentOfficeDialogKind {
+export function isUrgentOfficeDialogKind(kind: unknown): kind is FieldDialogKind {
   return (
     typeof kind === 'string' &&
     (URGENT_OFFICE_DIALOG_KINDS as readonly string[]).includes(kind)
   )
+}
+
+function metadataFlag(metadata: Record<string, unknown> | null | undefined, key: string): boolean | null {
+  const value = metadata?.[key]
+  return typeof value === 'boolean' ? value : null
+}
+
+/**
+ * Whether a notification rings the office. The API decides (metadata.urgent, RC4); the
+ * kind lists are only a fallback for notifications sent before the flag existed.
+ */
+export function notificationRingsOffice(metadata: Record<string, unknown> | null | undefined): boolean {
+  const flag = metadataFlag(metadata, 'urgent')
+  if (flag != null) return flag
+  const kind = metadata?.kind
+  return isUrgentOfficeAlertKind(kind) || isUrgentOfficeDialogKind(kind)
+}
+
+/** The popup kind for a notification, or null when it should not open the popup. */
+export function notificationDialogKind(
+  metadata: Record<string, unknown> | null | undefined,
+): UrgentOfficeDialogKind | null {
+  const kind = metadata?.kind
+  // The popup can only show kinds it has a section for.
+  if (!isUrgentOfficeDialogKind(kind) && !isCareAlertKind(kind)) return null
+  const flag = metadataFlag(metadata, 'dialog')
+  if (flag != null) return flag ? kind : null
+  return isUrgentOfficeDialogKind(kind) ? kind : null
 }
 
 export function isClosedEcmExceptionLifecycle(lifecycle: string): boolean {

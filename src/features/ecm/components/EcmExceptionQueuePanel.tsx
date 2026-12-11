@@ -15,16 +15,15 @@ import { ContentCard } from '@/shared/ui/content-section'
 import { cn } from '@/shared/lib/utils'
 import { useGlobalLocationScope } from '@/features/locations/hooks/useGlobalLocationScope'
 import { VisitQueueCard } from '@/features/ecm/components/EcmVisitQueueCard'
-import {
-  useEcmExceptions,
-} from '@/features/ecm/hooks/useEcm'
+import { RESPONSE_OVERDUE_HINT } from '@/features/ecm/components/EcmStatusBadge'
+import { useEcmExceptionQueue } from '@/features/ecm/hooks/useEcm'
 import type { EcmExceptionRow } from '@/features/ecm/types/ecm.types'
-import {
-  exceptionPlannedDayKey,
-  isDayInPeriod,
-} from '@/features/ecm/utils/ecm-operational-period.util'
+
+/** A3: visits per page in the office queue. */
+const QUEUE_PAGE_SIZE = 25
 
 function humanizeTag(code: string): string {
+  if (code === 'OVERDUE') return 'Response overdue'
   if (code === 'OUTSIDE_AREA_CHECK_IN_REQUEST') return 'Outside area check-in'
   if (code === 'UNABLE_TO_START') return 'Unable to start'
   if (code === 'WELFARE_ON_ARRIVAL') return 'Welfare on arrival'
@@ -33,17 +32,6 @@ function humanizeTag(code: string): string {
     .replace(/_/g, ' ')
     .toLowerCase()
     .replace(/\b\w/g, (c) => c.toUpperCase())
-}
-
-function rowHasMockLocation(row: EcmExceptionRow): boolean {
-  return Boolean(row.hasMockLocation) || row.kind === 'MOCK_LOCATION'
-}
-
-function rowMatchesQueueTag(row: EcmExceptionRow, tag: string): boolean {
-  if (tag === 'all') return true
-  if (tag === 'OVERDUE') return row.overdue
-  if (tag === 'MOCK_LOCATION') return rowHasMockLocation(row)
-  return row.kind === tag
 }
 
 /** Always shown — even when count is 0 — so coordinators can filter an empty period. */
@@ -77,32 +65,22 @@ function visitQueueKey(jobId: string): string {
   return `visit:${jobId}`
 }
 
-function queueTagOptions(visits: VisitQueueGroup[]): {
+/** A13: tag counts are visits per tag across every page, from the server. */
+export function queueTagOptions(
+  tagCounts: Record<string, number>,
+  totalVisits: number,
+): {
   chips: QueueTagOption[]
   catalog: QueueTagOption[]
 } {
-  const counts = new Map<string, number>()
-  const bump = (id: string) => counts.set(id, (counts.get(id) ?? 0) + 1)
-  for (const visit of visits) {
-    const tags = new Set<string>()
-    for (const row of visit.rows) {
-      if (row.kind === 'CARER_SOS') {
-        tags.add('CARER_SOS')
-      } else {
-        tags.add(row.kind)
-      }
-      if (rowHasMockLocation(row)) tags.add('MOCK_LOCATION')
-      if (row.overdue) tags.add('OVERDUE')
-    }
-    for (const tag of tags) bump(tag)
-  }
+  const counts = new Map(Object.entries(tagCounts))
   const extra = [...counts.keys()]
     .filter((id) => !(ALWAYS_QUEUE_TAGS as readonly string[]).includes(id) && id !== 'OTHER')
     .sort((a, b) => humanizeTag(a).localeCompare(humanizeTag(b)))
   const catalog: QueueTagOption[] = ['all', ...ALWAYS_QUEUE_TAGS, ...extra].map((id) => ({
     id,
     label: id === 'all' ? 'All tags' : humanizeTag(id),
-    count: id === 'all' ? visits.length : (counts.get(id) ?? 0),
+    count: id === 'all' ? totalVisits : (counts.get(id) ?? 0),
   }))
   const chips = catalog.filter((opt) => opt.id === 'all' || opt.count > 0)
   return { chips, catalog }
@@ -158,25 +136,6 @@ function visitRowRank(row: EcmExceptionRow): number {
   return 8
 }
 
-function visitGroupRank(rows: EcmExceptionRow[]): number {
-  return rows.reduce((best, row) => Math.min(best, visitRowRank(row)), 99)
-}
-
-function groupQueueItems(rows: EcmExceptionRow[]): VisitQueueGroup[] {
-  const byJob = new Map<string, EcmExceptionRow[]>()
-  for (const row of rows) {
-    const list = byJob.get(row.scheduledJobId) ?? []
-    list.push(row)
-    byJob.set(row.scheduledJobId, list)
-  }
-  const groups: VisitQueueGroup[] = []
-  for (const [jobId, groupRows] of byJob) {
-    groupRows.sort((a, b) => visitRowRank(a) - visitRowRank(b))
-    groups.push({ jobId, rows: groupRows })
-  }
-  groups.sort((a, b) => visitGroupRank(a.rows) - visitGroupRank(b.rows))
-  return groups
-}
 
 
 export function EcmExceptionQueuePanel({
@@ -201,34 +160,54 @@ export function EcmExceptionQueuePanel({
 }) {
   const { locationId: globalLocationId } = useGlobalLocationScope()
   const locationId = serviceUserId ? undefined : (globalLocationId ?? undefined)
-  const exceptions = useEcmExceptions({ limit: 100, serviceUserId, locationId })
   /** `undefined` = auto-open first locked card; `null` = user collapsed all. */
   const [expandedId, setExpandedId] = React.useState<string | null | undefined>(
     undefined,
   )
   const [tagFilter, setTagFilter] = React.useState('all')
+  const [page, setPage] = React.useState(1)
+  // A3: grouped and paged by visit on the server, so no visit's newer alerts fall off a page.
+  const exceptions = useEcmExceptionQueue({
+    page,
+    limit: QUEUE_PAGE_SIZE,
+    serviceUserId,
+    locationId,
+    dateFrom: dateFrom && dateTo ? dateFrom : undefined,
+    dateTo: dateFrom && dateTo ? dateTo : undefined,
+    tag: tagFilter === 'all' ? undefined : tagFilter,
+    focusJobId: focusJobId ?? undefined,
+  })
+
+  // Any filter change starts again at page 1.
+  React.useEffect(() => {
+    setPage(1)
+  }, [serviceUserId, locationId, dateFrom, dateTo, tagFilter, focusJobId])
 
   React.useEffect(() => {
     if (focusJobId) setExpandedId(visitQueueKey(focusJobId))
   }, [focusJobId])
 
-  const allRows = exceptions.data ?? []
-  const periodRows = React.useMemo(() => {
-    if (!dateFrom || !dateTo) return allRows
-    return allRows.filter((row) =>
-      isDayInPeriod(exceptionPlannedDayKey(row), dateFrom, dateTo),
-    )
-  }, [allRows, dateFrom, dateTo])
-
-  const visitGroups = React.useMemo(
-    () => groupQueueItems(periodRows),
-    [periodRows],
+  const meta = exceptions.data?.meta
+  const totalVisits = meta?.totalVisits ?? 0
+  const totalPages = meta?.totalPages ?? 1
+  const visibleVisits: VisitQueueGroup[] = React.useMemo(
+    () =>
+      (exceptions.data?.visits ?? []).map((visit) => ({
+        jobId: visit.scheduledJobId,
+        rows: [...visit.exceptions].sort((a, b) => visitRowRank(a) - visitRowRank(b)),
+      })),
+    [exceptions.data],
   )
 
   const { chips: tagChips, catalog: tagCatalog } = React.useMemo(
-    () => queueTagOptions(visitGroups),
-    [visitGroups],
+    () => queueTagOptions(meta?.tagCounts ?? {}, totalVisits),
+    [meta?.tagCounts, totalVisits],
   )
+
+  // A page emptied by alerts being handled steps back to the last page.
+  React.useEffect(() => {
+    if (page > totalPages) setPage(totalPages)
+  }, [page, totalPages])
 
   React.useEffect(() => {
     if (tagFilter !== 'all' && !tagCatalog.some((opt) => opt.id === tagFilter)) {
@@ -236,15 +215,6 @@ export function EcmExceptionQueuePanel({
     }
   }, [tagFilter, tagCatalog])
 
-  const visibleVisits = React.useMemo(
-    () =>
-      tagFilter === 'all'
-        ? visitGroups
-        : visitGroups.filter((visit) =>
-            visit.rows.some((row) => rowMatchesQueueTag(row, tagFilter)),
-          ),
-    [visitGroups, tagFilter],
-  )
 
   if (exceptions.isLoading) {
     return (
@@ -309,11 +279,10 @@ export function EcmExceptionQueuePanel({
         </div>
         <p className="pl-6 text-sm text-foreground/80">{showingLabel}</p>
         <p className="pl-6 text-xs text-muted-foreground">
-          {visibleVisits.length}
-          {tagFilter !== 'all' || visitGroups.length !== visibleVisits.length
-            ? ` of ${visitGroups.length}`
-            : ''}{' '}
-          {visibleVisits.length === 1 ? 'visit' : 'visits'} · one card per visit
+          {meta?.total ?? 0}
+          {tagFilter !== 'all' ? ` of ${totalVisits}` : ''}{' '}
+          {(meta?.total ?? 0) === 1 ? 'visit' : 'visits'} · one card per visit
+          {totalPages > 1 ? ` · page ${page} of ${totalPages}` : ''}
         </p>
       </header>
       <div className="space-y-2" data-testid="ecm-exception-queue-filters">
@@ -337,7 +306,7 @@ export function EcmExceptionQueuePanel({
                   : (tagCatalog.find((o) => o.id === tagFilter)?.label ?? 'All tags')}
                 <span className="ml-1.5 tabular-nums opacity-80">
                   {tagFilter === 'all' || tagChips.some((c) => c.id === tagFilter)
-                    ? visitGroups.length
+                    ? totalVisits
                     : (tagCatalog.find((o) => o.id === tagFilter)?.count ?? 0)}
                 </span>
               </span>
@@ -363,6 +332,7 @@ export function EcmExceptionQueuePanel({
                   variant={active ? 'default' : 'outline'}
                   className="h-8 rounded-full px-3 text-xs"
                   aria-pressed={active}
+                  title={opt.id === 'OVERDUE' ? RESPONSE_OVERDUE_HINT : undefined}
                   onClick={() => setTagFilter(opt.id)}
                 >
                   {opt.label}
@@ -375,9 +345,9 @@ export function EcmExceptionQueuePanel({
       <div className="grid gap-3">
         {visibleVisits.length === 0 ? (
           <p className="text-sm text-muted-foreground">
-            {visitGroups.length > 0 && tagFilter !== 'all'
+            {totalVisits > 0 && tagFilter !== 'all'
               ? 'No open exceptions match this tag. Choose All tags or another filter.'
-              : allRows.length > 0 && dateFrom && dateTo
+              : dateFrom && dateTo
                 ? 'No open exceptions in this period. Try This month or a wider custom range.'
                 : 'No open ECM exceptions.'}
           </p>
@@ -406,6 +376,34 @@ export function EcmExceptionQueuePanel({
           })
         )}
       </div>
+      {totalPages > 1 ? (
+        <div
+          className="flex items-center justify-between gap-2 pt-1"
+          data-testid="ecm-exception-queue-pager"
+        >
+          <Button
+            type="button"
+            size="sm"
+            variant="outline"
+            disabled={page <= 1 || exceptions.isFetching}
+            onClick={() => setPage((p) => Math.max(1, p - 1))}
+          >
+            Previous
+          </Button>
+          <span className="text-xs tabular-nums text-muted-foreground">
+            Page {page} of {totalPages}
+          </span>
+          <Button
+            type="button"
+            size="sm"
+            variant="outline"
+            disabled={page >= totalPages || exceptions.isFetching}
+            onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
+          >
+            Next
+          </Button>
+        </div>
+      ) : null}
     </ContentCard>
   )
 }

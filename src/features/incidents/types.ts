@@ -1,3 +1,5 @@
+import type { IncidentReportChannel, IncidentReporterType } from './incident-reporter'
+
 export type IncidentStatus =
   | 'REPORTED'
   | 'UNDER_REVIEW'
@@ -34,8 +36,20 @@ export type IncidentReportedBy = {
   source: 'OFFICE' | 'CARER_APP' | null
   /** Office user's role names (empty for carer-app reports). */
   roles: string[]
-  /** Office user who keyed it in on the carer's behalf (null for carer-app reports). */
+  /** Office user who keyed it in on the reporter's behalf (null for carer-app reports). */
   recordedByName?: string | null
+  /** Staff, service user, family, professional, public or anonymous (older APIs: missing = staff). */
+  type?: IncidentReporterType
+  /** One line, e.g. "Family or representative: Sarah Jones (Daughter)". */
+  summary?: string
+  /** Relationship (e.g. Daughter) or job (e.g. GP). */
+  relationship?: string | null
+  organisation?: string | null
+  contact?: string | null
+  channel?: IncidentReportChannel | null
+  /** They asked to hear what happens next. */
+  wantsUpdate?: boolean
+  serviceUserId?: string | null
 }
 
 /** A visit a new incident can be linked to (GET /incidents/visit-options). */
@@ -838,6 +852,8 @@ export type IncidentAnalytics = {
   byReporter: { id: string; name: string; count: number }[]
   /** Reported from the carer app vs recorded by the office. */
   bySource: { carerApp: number; office: number }
+  /** Staff, service users, family, professionals, the public, anonymous (older APIs: missing). */
+  byReporterType?: { type: IncidentReporterType; label: string; count: number }[]
   byTimeOfDay: { key: string; label: string; count: number }[]
   byDayOfWeek: { day: string; count: number }[]
   injuryTypes: { type: string; count: number }[]
@@ -1337,8 +1353,20 @@ export type CreateIncidentInput = {
   primaryPersonKind?: IncidentPersonKind
   primaryPersonName?: string
   affectedPersonKinds?: IncidentPersonKind[]
-  /** Carer who reported it — required; the office only records on their behalf. */
+  /** Who reported it (default STAFF). */
+  reporterType?: IncidentReporterType
+  /** Staff member who reported it — required when reporterType is STAFF. */
   reporterEmployeeId?: string
+  /** Service user who reported it — required when reporterType is SERVICE_USER. */
+  reporterServiceUserId?: string
+  /** Someone outside the organisation: name (required for family and professionals), relationship or job, organisation, phone or email. */
+  reporterName?: string
+  reporterRelationship?: string
+  reporterOrganisation?: string
+  reporterContact?: string
+  /** How it reached us (never CARER_APP from the office). */
+  reportChannel?: IncidentReportChannel
+  reporterWantsUpdate?: boolean
   /** Visit during which it happened or was discovered. */
   scheduledJobId?: string
   /** Category-specific answers (see category-details.ts). */
@@ -1374,6 +1402,8 @@ export type IncidentListFilters = {
   employeeId?: string
   /** Carer who reported it. */
   reporterEmployeeId?: string
+  /** Staff, service user, family, professional, public or anonymous. */
+  reporterType?: IncidentReporterType
   /** Duty of Candour overdue only. */
   candour?: 'overdue'
   locationId?: string

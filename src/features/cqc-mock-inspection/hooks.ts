@@ -5,6 +5,7 @@ import {
   createMockAction,
   createMockInspection,
   fetchMockInspection,
+  fetchMockActionsSummary,
   fetchMockInspectionTemplates,
   fetchStatementSurveys,
   fetchStatementPolicies,
@@ -52,6 +53,17 @@ export const mockInspectionKeys = {
   comparison: (id: string) => [...mockInspectionKeys.all(), 'comparison', id] as const,
   framework: () => [...mockInspectionKeys.all(), 'framework'] as const,
   settings: () => [...mockInspectionKeys.all(), 'settings'] as const,
+  actionsSummary: (locationId: string | null) => [...mockInspectionKeys.all(), 'actions-summary', locationId] as const,
+}
+
+/** Home: open mock inspection actions that are overdue or due soon. */
+export function useMockActionsSummary(locationId: string | null, enabled = true) {
+  return useQuery({
+    queryKey: mockInspectionKeys.actionsSummary(locationId),
+    queryFn: () => fetchMockActionsSummary(locationId),
+    enabled,
+    staleTime: 60_000,
+  })
 }
 
 export function useMockInspectionSettings() {
@@ -185,6 +197,7 @@ function useOnWrite() {
     qc.setQueryData(mockInspectionKeys.detail(detail.id), detail)
     void qc.invalidateQueries({ queryKey: [...mockInspectionKeys.all(), 'list'] })
     void qc.invalidateQueries({ queryKey: mockInspectionKeys.comparison(detail.id) })
+    void qc.invalidateQueries({ queryKey: [...mockInspectionKeys.all(), 'actions-summary'] })
   }
 }
 

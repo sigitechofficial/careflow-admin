@@ -4,6 +4,7 @@ import type {
   RoleTaskList,
   RoleTaskListStatus,
   RoleTaskOptions,
+  RoleTaskProgressQuery,
   RoleTaskStatus,
   RoleTaskTemplate,
   RoleTaskTemplateInput,
@@ -18,11 +19,13 @@ export async function fetchMyRoleTasks(status: RoleTaskListStatus, init?: Reques
 }
 
 export async function fetchAllRoleTasks(
-  params: { status: RoleTaskListStatus; roleId?: string },
+  params: RoleTaskProgressQuery,
   init?: RequestInit,
 ): Promise<RoleTaskList> {
   const qs = new URLSearchParams({ status: params.status })
   if (params.roleId) qs.set('roleId', params.roleId)
+  if (params.locationId) qs.set('locationId', params.locationId)
+  if (params.userId) qs.set('userId', params.userId)
   const res = await apiJson<ApiEnvelope<RoleTaskList>>(`/role-tasks?${qs.toString()}`, {
     method: 'GET',
     ...init,

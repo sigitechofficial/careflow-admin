@@ -1542,7 +1542,21 @@ export function ScheduleJobAllocateDialog({
                 </p>
                 <ul className="mt-2 list-disc space-y-1 pl-4 text-amber-900 dark:text-amber-200">
                   {pendingWarnings.map((w) => (
-                    <li key={`${w.type}-${w.message}`}>{w.message}</li>
+                    <li key={`${w.type}-${w.message}`}>
+                      {w.message}
+                      {w.conflict?.scheduledJobId ? (
+                        <>
+                          {' '}
+                          <Link
+                            to="/scheduling/visits/$jobId"
+                            params={{ jobId: w.conflict.scheduledJobId }}
+                            className="font-medium text-sky-700 underline dark:text-sky-300"
+                          >
+                            Open that visit
+                          </Link>
+                        </>
+                      ) : null}
+                    </li>
                   ))}
                 </ul>
                 {!isDragAllocationHardBlock(pendingWarnings) ? (

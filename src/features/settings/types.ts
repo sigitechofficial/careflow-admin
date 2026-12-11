@@ -39,3 +39,17 @@ export type CarerMessageRow = {
   sentBy: string | null
   createdAt: string
 }
+
+export type {
+  ObservationRange,
+  ObservationRangeField,
+  ObservationRangeType,
+  SaveObservationRangeBody,
+} from '@/features/settings/api/observation-ranges.api'
+export type {
+  MinimumWageCategory,
+  MinimumWageRate,
+  MinimumWageRates,
+  PayCardBelowMinimumWage,
+  SaveMinimumWageRateBody,
+} from '@/features/settings/api/minimum-wage-rates.api'

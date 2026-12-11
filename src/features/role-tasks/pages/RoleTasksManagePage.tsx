@@ -23,13 +23,12 @@ import { toastApiError, toastSuccess } from '@/shared/lib/toast'
 import { operationalTodayIso } from '@/shared/lib/operational-day.util'
 import { useOrganisationDisplayFormat } from '@/shared/context/organisation-display-format.context'
 import {
-  useAllRoleTasks,
   useDeleteRoleTaskTemplate,
   useRoleTaskOptions,
   useRoleTaskTemplates,
   useSaveRoleTaskTemplate,
 } from '@/features/role-tasks/hooks'
-import { RoleTaskRow } from '@/features/role-tasks/components/RoleTaskRow'
+import { RoleTaskProgress } from '@/features/role-tasks/components/RoleTaskProgress'
 import {
   RECURRENCE_LABEL,
   ROLE_TASK_PAGES,
@@ -38,7 +37,6 @@ import {
   repeatLabel,
 } from '@/features/role-tasks/role-task-format'
 import type {
-  RoleTaskListStatus,
   RoleTaskRecurrence,
   RoleTaskTemplate,
   RoleTaskTemplateInput,
@@ -270,15 +268,11 @@ function TemplateDialog({
 export default function RoleTasksManagePage() {
   const { formatDate } = useOrganisationDisplayFormat()
   const [tab, setTab] = React.useState<'definitions' | 'tasks'>('definitions')
-  const [status, setStatus] = React.useState<RoleTaskListStatus>('open')
-  const [roleFilter, setRoleFilter] = React.useState('')
   const [editing, setEditing] = React.useState<RoleTaskTemplate | null>(null)
   const [dialogOpen, setDialogOpen] = React.useState(false)
   const [deleting, setDeleting] = React.useState<RoleTaskTemplate | null>(null)
 
   const templates = useRoleTaskTemplates()
-  const options = useRoleTaskOptions()
-  const all = useAllRoleTasks(status, roleFilter || undefined, tab === 'tasks')
   const remove = useDeleteRoleTaskTemplate()
 
   const openNew = () => {
@@ -409,50 +403,7 @@ export default function RoleTasksManagePage() {
           </div>
         )
       ) : (
-        <div className="space-y-3">
-          <div className="flex flex-wrap items-center gap-2">
-            <select
-              className={`${fieldClass} w-auto min-w-[12rem]`}
-              value={roleFilter}
-              onChange={(e) => setRoleFilter(e.target.value)}
-              aria-label="Role"
-            >
-              <option value="">All roles</option>
-              {(options.data?.roles ?? []).map((r) => (
-                <option key={r.id} value={r.id}>
-                  {r.name}
-                </option>
-              ))}
-            </select>
-            <select
-              className={`${fieldClass} w-auto`}
-              value={status}
-              onChange={(e) => setStatus(e.target.value as RoleTaskListStatus)}
-              aria-label="Status"
-            >
-              <option value="open">To do</option>
-              <option value="done">Done</option>
-              <option value="all">All</option>
-            </select>
-          </div>
-          {all.isLoading ? (
-            <div className="flex items-center gap-2 text-sm text-muted-foreground">
-              <Loader2 className="h-4 w-4 animate-spin" /> Loading…
-            </div>
-          ) : all.isError ? (
-            <p className="text-sm text-destructive">Could not load tasks.</p>
-          ) : (all.data?.tasks ?? []).length === 0 ? (
-            <div className="rounded-xl border border-dashed border-border bg-card p-8 text-center text-sm text-muted-foreground">
-              No tasks here.
-            </div>
-          ) : (
-            <ul className="divide-y divide-border overflow-hidden rounded-xl border border-border bg-card shadow-sm">
-              {(all.data?.tasks ?? []).map((t) => (
-                <RoleTaskRow key={t.id} task={t} />
-              ))}
-            </ul>
-          )}
-        </div>
+        <RoleTaskProgress />
       )}
 
       <TemplateDialog open={dialogOpen} template={editing} onClose={() => setDialogOpen(false)} />

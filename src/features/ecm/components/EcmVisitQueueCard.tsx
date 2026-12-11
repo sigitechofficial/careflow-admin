@@ -16,7 +16,7 @@ import {
 import { Badge } from '@/shared/ui/badge'
 import { Button } from '@/shared/ui/button'
 import { cn } from '@/shared/lib/utils'
-import { EcmStatusBadge } from '@/features/ecm/components/EcmStatusBadge'
+import { EcmStatusBadge, responseOverdueHint } from '@/features/ecm/components/EcmStatusBadge'
 import {
   EcmCarerCapturedLocationList,
   type CapturedGpsPoint,
@@ -56,7 +56,7 @@ function isVisitOutcomeKind(kind: string): boolean {
 }
 
 function isJobCompleted(status: string | undefined): boolean {
-  return status === 'COMPLETED' || status === 'PARTIALLY_COMPLETED'
+  return status === 'COMPLETED' || status === 'PARTIALLY_COMPLETED' || status === 'NOT_DELIVERED'
 }
 
 function formatVisitWhen(startIso: string | undefined, endIso: string | null | undefined): string {
@@ -692,6 +692,17 @@ function SosActions({ rows }: { rows: EcmExceptionRow[] }) {
   )
 }
 
+/** RC2 / A3: "Office authorised Manual · by X", so the office can tell it from a carer outside the area. */
+export function OfficeAuthorisedBadge({ rows }: { rows: EcmExceptionRow[] }) {
+  const trust = rows.map(r => r.attendanceTrust).find(t => t?.officeAuthorised)
+  if (!trust?.badge) return null
+  return (
+    <Badge variant="info" size="sm" data-testid="ecm-office-authorised-badge" title={trust.headline}>
+      {trust.badge}
+    </Badge>
+  )
+}
+
 function VisitBadges({ rows }: { rows: EcmExceptionRow[] }) {
   const sosRows = rows.filter(isCarerSos)
   const lockRow = rows.find(isLeftVisitArea)
@@ -793,7 +804,9 @@ function VisitBadges({ rows }: { rows: EcmExceptionRow[] }) {
           Test alert
         </Badge>
       ) : null}
-      {overdue ? <EcmStatusBadge code="OVERDUE" kind="generic" /> : null}
+      {overdue ? (
+        <EcmStatusBadge code="OVERDUE" kind="generic" title={responseOverdueHint(rows)} />
+      ) : null}
       {otherKinds.map(kind => (
         <EcmStatusBadge
           key={kind}
@@ -802,6 +815,7 @@ function VisitBadges({ rows }: { rows: EcmExceptionRow[] }) {
         />
       ))}
       {showMock ? <EcmStatusBadge code="MOCK_LOCATION" kind="generic" /> : null}
+      <OfficeAuthorisedBadge rows={rows} />
       {otherLifecycle ? (
         <EcmStatusBadge code={otherLifecycle} kind="exceptionLifecycle" />
       ) : null}

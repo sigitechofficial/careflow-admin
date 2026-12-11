@@ -73,6 +73,22 @@ function NotificationBody({ item }: { item: NotificationListItem }) {
   )
 }
 
+const HANDLED_VERB: Record<string, string> = {
+  ACKNOWLEDGED: 'Acknowledged',
+  ACTION_TAKEN: 'Handled',
+  RESOLVED: 'Resolved',
+  MANAGER_REVIEWED: 'Reviewed',
+  CLOSED: 'Closed',
+}
+
+/** A1 / D5: "Acknowledged by Sam Patel · 5 minutes ago". */
+export function notificationHandledLine(item: NotificationListItem): string | null {
+  if (!item.handledAt) return null
+  const verb = (item.handledAction && HANDLED_VERB[item.handledAction]) || 'Handled'
+  const by = item.handledByName?.trim() || 'someone'
+  return `${verb} by ${by} · ${formatDistanceToNow(new Date(item.handledAt), { addSuffix: true })}`
+}
+
 type Props = {
   item: NotificationListItem
   onMarkRead: (id: string) => void
@@ -92,8 +108,10 @@ function ResolvedLine({ item }: { item: NotificationListItem }) {
 
 export function NotificationItem({ item, onMarkRead, onDismiss, onOpen }: Props) {
   const resolved = Boolean(item.resolvedAt)
-  // A resolved alert never needs anyone, read or not.
-  const unread = !item.readAt && !resolved
+  // Handled by someone else: kept as a record, greyed, not unread, nothing left to do (D5).
+  const handledLine = notificationHandledLine(item)
+  // A resolved or handled alert never needs anyone, read or not.
+  const unread = !item.readAt && !resolved && !handledLine
   const href = notificationDeepLink(item)
 
   return (
@@ -102,8 +120,10 @@ export function NotificationItem({ item, onMarkRead, onDismiss, onOpen }: Props)
         'flex gap-2 rounded-md border border-transparent px-2 py-2 text-left transition-colors',
         unread ? 'bg-accent/40' : 'hover:bg-accent/30',
         resolved && 'opacity-70',
+        handledLine && !resolved && 'opacity-60',
       )}
       data-resolved={resolved ? 'true' : undefined}
+      data-handled={handledLine ? 'true' : undefined}
     >
       <div className={cn('mt-1.5 h-2 w-2 shrink-0 rounded-full', resolved ? 'bg-muted-foreground/40' : severityDot(item.severity))} />
       {href ? (
@@ -118,6 +138,9 @@ export function NotificationItem({ item, onMarkRead, onDismiss, onOpen }: Props)
           <p className="text-[10px] text-muted-foreground">
             {formatDistanceToNow(new Date(item.createdAt), { addSuffix: true })}
           </p>
+          {handledLine ? (
+            <p className="text-[10px] font-medium text-muted-foreground">{handledLine}</p>
+          ) : null}
         </button>
       ) : (
         <div className="min-w-0 flex-1 space-y-0.5">
@@ -127,6 +150,9 @@ export function NotificationItem({ item, onMarkRead, onDismiss, onOpen }: Props)
           <p className="text-[10px] text-muted-foreground">
             {formatDistanceToNow(new Date(item.createdAt), { addSuffix: true })}
           </p>
+          {handledLine ? (
+            <p className="text-[10px] font-medium text-muted-foreground">{handledLine}</p>
+          ) : null}
         </div>
       )}
       <div className="flex shrink-0 flex-col gap-0.5">

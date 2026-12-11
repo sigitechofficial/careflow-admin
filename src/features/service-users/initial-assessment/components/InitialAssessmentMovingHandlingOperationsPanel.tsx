@@ -280,15 +280,19 @@ function CapabilityCell({
           {opt.label}
         </label>
       ))}
-      <label className={cn('flex items-center gap-2', IA_OPTION_LABEL_CLASS)}>
-        <span className="shrink-0">Number of Care Professionals I need</span>
+      {/* The text wraps and the box keeps its size, so the box never spills into the next column. */}
+      <label
+        className={cn('flex items-center gap-3 pt-1', IA_OPTION_LABEL_CLASS)}
+        data-testid={`mh-staff-count-${taskId}`}
+      >
+        <span className="min-w-0 flex-1">Number of Care Professionals I need</span>
         <Input
           type="number"
           min={0}
           max={9}
           step={1}
           inputMode="numeric"
-          className="h-9 w-16 text-center font-mono text-sm tabular-nums"
+          className="h-9 w-16 shrink-0 text-center font-mono text-sm tabular-nums"
           disabled={disabled}
           value={staffCount != null ? String(staffCount) : ''}
           onChange={(e) => {

@@ -17,6 +17,7 @@ export type VisitLifecycleStatusCode =
   | 'IN_PROGRESS'
   | 'COMPLETED'
   | 'PARTIALLY_COMPLETED'
+  | 'NOT_DELIVERED'
   | 'MISSED'
   | 'CANCELLED'
   | 'CALLED_OFF'
@@ -93,6 +94,7 @@ const LIFECYCLE_LABELS: Record<VisitLifecycleStatusCode, string> = {
   IN_PROGRESS: 'In progress',
   COMPLETED: 'Completed',
   PARTIALLY_COMPLETED: 'Partially completed',
+  NOT_DELIVERED: 'Not delivered',
   MISSED: 'Missed',
   CANCELLED: 'Cancelled',
   CALLED_OFF: 'Called off',
@@ -192,6 +194,7 @@ function classifyLifecycle(input: VisitDeliveryAssessmentInput): VisitLifecycleS
   if (combined === 'CANCELLED' || job === 'CANCELLED') return 'CANCELLED';
   if (combined === 'CALLED_OFF' || job === 'CALLED_OFF') return 'CALLED_OFF';
   if (combined === 'MISSED' || job === 'MISSED') return 'MISSED';
+  if (combined === 'NOT_DELIVERED' || job === 'NOT_DELIVERED') return 'NOT_DELIVERED';
   if (combined === 'PARTIALLY_COMPLETED' || job === 'PARTIALLY_COMPLETED') {
     return 'PARTIALLY_COMPLETED';
   }
@@ -424,6 +427,22 @@ export function assessVisitDelivery(input: VisitDeliveryAssessmentInput): VisitD
       severity: 'info',
       detail:
         startVarianceMinutes != null ? `Started ${startVarianceMinutes} min` : undefined,
+    });
+  }
+
+  if (lifecycleStatus === 'NOT_DELIVERED') {
+    // D1 (mirrors the API): visit length says nothing about care that did not happen, so no
+    // short / early-end / zero-length verdicts; the not-delivered flag is the exception.
+    const timeOnly = new Set<string>(['ACTUAL_SHORT_VISIT', 'EARLY_END', 'ZERO_DURATION']);
+    const keptExceptions = durationExceptions.filter((code) => !timeOnly.has(code));
+    durationExceptions.splice(0, durationExceptions.length, ...keptExceptions);
+    const keptFlags = flags.filter((flag) => !timeOnly.has(flag.code));
+    flags.splice(0, flags.length, ...keptFlags);
+    flags.unshift({
+      code: 'NOT_DELIVERED',
+      label: LIFECYCLE_LABELS.NOT_DELIVERED,
+      severity: 'critical',
+      detail: 'Carer attended or tried to, but care was not delivered',
     });
   }
 

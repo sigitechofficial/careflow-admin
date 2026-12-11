@@ -19,6 +19,7 @@ import {
   ShieldAlert,
   UserCircle,
   Users,
+  ShieldCheck,
 } from 'lucide-react'
 
 /** Full left-nav from Edit Service User — also used inside the workspace Profile tab. */
@@ -36,6 +37,7 @@ export const SERVICE_USER_PROFILE_TAB_IDS = [
   'privacy',
   'dom',
   'nfc',
+  'care-policies',
   'assessment',
   'referrals',
   'funding',
@@ -70,6 +72,7 @@ export const SERVICE_USER_PROFILE_TABS: {
   { id: 'privacy', label: 'Consent and Privacy', Icon: Shield, iconClassName: 'text-slate-600 dark:text-slate-300' },
   { id: 'dom', label: 'DOM Care', Icon: Home, iconClassName: 'text-emerald-600 dark:text-emerald-400' },
   { id: 'nfc', label: 'NFC tags', Icon: Nfc, iconClassName: 'text-sky-600 dark:text-sky-400' },
+  { id: 'care-policies', label: 'Care policies', Icon: ShieldCheck, iconClassName: 'text-primary' },
   { id: 'assessment', label: 'Initial Assessment', Icon: ClipboardList, iconClassName: 'text-indigo-600 dark:text-indigo-400' },
   { id: 'referrals', label: 'Referral & Quotes', Icon: FileInput, iconClassName: 'text-orange-600 dark:text-orange-400' },
   { id: 'funding', label: 'Funding', Icon: Landmark, iconClassName: 'text-yellow-700 dark:text-yellow-400' },

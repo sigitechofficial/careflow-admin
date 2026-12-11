@@ -11,6 +11,7 @@ import {
 } from '@/features/role-tasks/api'
 import type {
   RoleTaskListStatus,
+  RoleTaskProgressQuery,
   RoleTaskStatus,
   RoleTaskTemplateInput,
 } from '@/features/role-tasks/types'
@@ -18,8 +19,8 @@ import type {
 export const roleTaskKeys = {
   all: () => ['role-tasks'] as const,
   mine: (status: RoleTaskListStatus) => [...roleTaskKeys.all(), 'mine', status] as const,
-  list: (status: RoleTaskListStatus, roleId?: string) =>
-    [...roleTaskKeys.all(), 'list', status, roleId ?? 'all'] as const,
+  list: (q: RoleTaskProgressQuery) =>
+    [...roleTaskKeys.all(), 'list', q.status, q.roleId ?? 'all', q.locationId ?? 'all', q.userId ?? 'all'] as const,
   templates: () => [...roleTaskKeys.all(), 'templates'] as const,
   options: () => [...roleTaskKeys.all(), 'options'] as const,
 }
@@ -31,10 +32,11 @@ export function useMyRoleTasks(status: RoleTaskListStatus) {
   })
 }
 
-export function useAllRoleTasks(status: RoleTaskListStatus, roleId?: string, enabled = true) {
+/** Progress: every role's tasks, optionally for one role, one branch or one person. */
+export function useAllRoleTasks(query: RoleTaskProgressQuery, enabled = true) {
   return useQuery({
-    queryKey: roleTaskKeys.list(status, roleId),
-    queryFn: ({ signal }) => fetchAllRoleTasks({ status, roleId }, { signal }),
+    queryKey: roleTaskKeys.list(query),
+    queryFn: ({ signal }) => fetchAllRoleTasks(query, { signal }),
     enabled,
   })
 }

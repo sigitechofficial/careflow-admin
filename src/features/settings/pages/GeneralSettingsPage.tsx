@@ -1,6 +1,7 @@
 ﻿import type { LucideIcon } from 'lucide-react'
 import {
   AlertTriangle,
+  Pill,
   Bell,
   ClipboardCheck,
   ShieldCheck,
@@ -34,6 +35,7 @@ import { GeneralSettingsReviewsPanel } from '@/features/settings/components/Gene
 import { GeneralSettingsOptionalPanel } from '@/features/settings/components/GeneralSettingsOptionalPanel'
 import { GeneralSettingsPreAssessmentPanel } from '@/features/settings/components/GeneralSettingsPreAssessmentPanel'
 import { GeneralSettingsAlertsPanel } from '@/features/settings/components/GeneralSettingsAlertsPanel'
+import { CarePoliciesPanel } from '@/features/settings/care-policies/CarePoliciesPanel'
 import { GeneralSettingsCriticalInformationPanel } from '@/features/settings/components/GeneralSettingsCriticalInformationPanel'
 import { GeneralSettingsAppSettingPanel } from '@/features/settings/components/GeneralSettingsAppSettingPanel'
 import { GeneralSettingsPrivacyPanel } from '@/features/settings/components/GeneralSettingsPrivacyPanel'
@@ -57,6 +59,8 @@ export type GeneralSettingsTabId =
   | 'optional'
   | 'pre-assessment'
   | 'alerts'
+  | 'care-policies'
+  | 'medication-tasks'
   | 'critical-information'
   | 'app-setting'
   | 'carer-notifications'
@@ -77,6 +81,8 @@ const GENERAL_SETTINGS_TABS: { id: GeneralSettingsTabId; label: string; Icon: Lu
   { id: 'optional', label: 'Optional Settings', Icon: SlidersHorizontal },
   { id: 'pre-assessment', label: 'Pre Assessment', Icon: ClipboardList },
   { id: 'alerts', label: 'Alerts', Icon: Bell },
+  { id: 'care-policies', label: 'Care policies', Icon: ShieldCheck },
+  { id: 'medication-tasks', label: 'Medication Task Settings', Icon: Pill },
   { id: 'critical-information', label: 'Critical Information', Icon: Info },
   { id: 'app-setting', label: 'App Setting', Icon: Smartphone },
   { id: 'carer-notifications', label: 'Carer Notifications', Icon: Megaphone },
@@ -171,9 +177,28 @@ export default function GeneralSettingsPage() {
               <GeneralSettingsOfficeAlertsPanel />
             </div>
           )}
+          {activeTab === 'care-policies' && <CarePoliciesPanel level="ORGANISATION" />}
+          {activeTab === 'medication-tasks' && (
+            <CarePoliciesPanel
+              level="ORGANISATION"
+              ruleKeys={['MEDICATION_PROMPT_TASK']}
+              title="Medication Task Settings"
+              description="How the visit's Medication prompt task is completed in the carer app. Auto-complete from MAR closes it once every dose due on the visit is recorded on the MAR (Partial, naming any dose not given). Require separate sign-off leaves it for the carer to save. A client can have their own setting on their profile's Care policies tab."
+            />
+          )}
           {activeTab === 'critical-information' && <GeneralSettingsCriticalInformationPanel />}
           {activeTab === 'app-setting' && <GeneralSettingsAppSettingPanel />}
-          {activeTab === 'carer-notifications' && <GeneralSettingsCarerNotificationsPanel />}
+          {activeTab === 'carer-notifications' && (
+            <div className="space-y-6">
+              <GeneralSettingsCarerNotificationsPanel />
+              <CarePoliciesPanel
+                level="ORGANISATION"
+                ruleKeys={['CARER_NOTIFICATION_RETENTION_DAYS']}
+                title="Carer notification inbox"
+                description="Every notification sent to a carer is kept in the app's notification list (the bell) for this long, read or not."
+              />
+            </div>
+          )}
           {activeTab === 'privacy' && <GeneralSettingsPrivacyPanel />}
         </div>
       </div>

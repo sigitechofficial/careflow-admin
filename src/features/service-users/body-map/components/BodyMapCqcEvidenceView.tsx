@@ -7,6 +7,7 @@ import { recordTypeLabel } from '@/features/service-users/body-map/catalog/recor
 import { Button } from '@/shared/ui/button'
 import { toastApiError } from '@/shared/lib/toast'
 import { formatGbDateTime, formatGbDate } from '@/features/service-users/medication/medication-event-display'
+import { bodyMapMarkerLocation } from '@/features/service-users/body-map/utils/body-map-location.util'
 
 type ExportPayload = {
   exportedAt: string
@@ -250,8 +251,7 @@ export function BodyMapCqcEvidenceView({ serviceUserId }: Props) {
               <ul className="mt-2 space-y-0.5 text-xs text-muted-foreground">
                 {r.markers.map(m => (
                   <li key={m.id}>
-                    Marker: {m.bodyView} · {m.bodyPart}
-                    {m.specificLocation ? ` (${m.specificLocation})` : ''}
+                    Marker: {bodyMapMarkerLocation(m, { withDetail: true })}
                   </li>
                 ))}
                 {r.nextReviewAt ? (

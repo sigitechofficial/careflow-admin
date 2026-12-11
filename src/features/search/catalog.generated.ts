@@ -1278,6 +1278,17 @@ export const CATALOG_TABS: CatalogTab[] = [
     ]
   },
   {
+    "label": "Care policies",
+    "pageTitle": "General Settings",
+    "path": "/settings/general",
+    "search": {
+      "tab": "care-policies"
+    },
+    "permissions": [
+      "lookups.read"
+    ]
+  },
+  {
     "label": "Critical Information",
     "pageTitle": "General Settings",
     "path": "/settings/general",
@@ -1457,6 +1468,15 @@ export const CATALOG_TABS: CatalogTab[] = [
     "permissions": []
   },
   {
+    "label": "Minimum wage rates",
+    "pageTitle": "Settings",
+    "path": "/settings",
+    "search": {
+      "tab": "minimum-wage"
+    },
+    "permissions": []
+  },
+  {
     "label": "Medication (MAR)",
     "pageTitle": "Settings",
     "path": "/settings",
@@ -1583,7 +1603,16 @@ export const CATALOG_TABS: CatalogTab[] = [
     "permissions": []
   },
   {
-    "label": "Accepted ranges",
+    "label": "Observation ranges",
+    "pageTitle": "Settings",
+    "path": "/settings",
+    "search": {
+      "tab": "observation-ranges"
+    },
+    "permissions": []
+  },
+  {
+    "label": "Assessment reference ranges",
     "pageTitle": "Settings",
     "path": "/settings",
     "search": {
@@ -4806,6 +4835,10 @@ export const CATALOG_RECORD_TABS: CatalogRecordTabs = {
     {
       "id": "learning",
       "label": "Learning"
+    },
+    {
+      "id": "policies",
+      "label": "Policies"
     },
     {
       "id": "suspensions",

@@ -76,6 +76,7 @@ import type { CarerSosAlertDto } from '@/features/ecm/types/ecm.types'
 import { sosActionLabel, sosOutcomeLabel } from '@/features/ecm/utils/sos-outcome.util'
 import { CarerSuspendedTag } from '@/features/employees/components/CarerSuspendedTag'
 import { JobCarerSuspendedTags } from '@/features/scheduling/components/JobCarerSuspendedTags'
+import { bodyMapMarkerLocation } from '@/features/service-users/body-map/utils/body-map-location.util'
 
 export type ScheduleVisitWorkspaceTab =
   | 'overview'
@@ -851,7 +852,7 @@ export function ScheduleVisitWorkspaceContent({
                         <p className="flex items-center gap-1.5 text-sm font-medium text-foreground">
                           <MapPin className="h-3.5 w-3.5 text-emerald-600" aria-hidden />
                           {recordTypeLabel(record.recordType as BodyMapRecordTypeCode)}
-                          {marker?.bodyPart ? ` — ${marker.bodyPart}` : ''}
+                          {bodyMapMarkerLocation(marker) ? ` — ${bodyMapMarkerLocation(marker)}` : ''}
                         </p>
                         <p className="text-xs text-muted-foreground">
                           {formatOrganisationDateTime(record.createdAt)}

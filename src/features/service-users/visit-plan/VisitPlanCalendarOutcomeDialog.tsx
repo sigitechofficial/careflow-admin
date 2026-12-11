@@ -364,17 +364,26 @@ export function VisitPlanCalendarOutcomeDialog({
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
-                    {VISIT_PLAN_CALENDAR_OUTCOME_OPTIONS.filter((o) => o.value !== 'NOT_GENERATED').map(
-                      (option) => (
-                        <SelectItem key={option.value} value={option.value}>
-                          {option.label}
-                        </SelectItem>
-                      ),
-                    )}
+                    {VISIT_PLAN_CALENDAR_OUTCOME_OPTIONS.filter(
+                      (o) =>
+                        o.value !== 'NOT_GENERATED' &&
+                        // Not delivered needs a reason: shown when recorded, set via Record visit.
+                        (o.value !== 'NOT_DELIVERED' || status === 'NOT_DELIVERED'),
+                    ).map((option) => (
+                      <SelectItem
+                        key={option.value}
+                        value={option.value}
+                        disabled={option.value === 'NOT_DELIVERED'}
+                      >
+                        {option.label}
+                      </SelectItem>
+                    ))}
                   </SelectContent>
                 </Select>
                 <p className={cn('mt-1.5', contentHelperClass)}>
-                  {VISIT_PLAN_CALENDAR_OUTCOME_OPTIONS.find((o) => o.value === status)?.description}
+                  {status === 'NOT_DELIVERED'
+                    ? 'Care was not delivered. To change it, open the visit and use Record visit.'
+                    : VISIT_PLAN_CALENDAR_OUTCOME_OPTIONS.find((o) => o.value === status)?.description}
                 </p>
               </div>
 
@@ -403,7 +412,9 @@ export function VisitPlanCalendarOutcomeDialog({
           <Button type="button" variant="outline" onClick={() => onOpenChange(false)} disabled={saving}>
             Close
           </Button>
-          <Button type="button" onClick={() => void handleSave()} disabled={saving || !slot.id}>
+          <Button type="button" onClick={() => void handleSave()}
+            disabled={saving || !slot.id || status === 'NOT_DELIVERED'}
+          >
             {saving ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
             Save visit
           </Button>

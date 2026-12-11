@@ -50,7 +50,7 @@ import {
   compositeDraftFromInfectionRow,
   compositeDraftFromNews2Row,
   compositeDraftFromUrinalysisRow,
-  computeDailyFluidBalance,
+  computeDailyFluidTotals,
   emptyCompositeDraft,
   getObservationFormVariant,
   historyCellValue,
@@ -171,7 +171,7 @@ export default function ServiceUserObservationsPage() {
     [wellbeingScale, averageWellbeingLevels, wellbeingLevels],
   )
   const fluidDailyBalance = React.useMemo(
-    () => (formVariant === 'fluid_monitor' ? computeDailyFluidBalance(history) : 0),
+    () => (formVariant === 'fluid_monitor' ? computeDailyFluidTotals(history) : null),
     [formVariant, history],
   )
   const historyColumns = React.useMemo(
@@ -527,9 +527,17 @@ export default function ServiceUserObservationsPage() {
 
             {formVariant === 'fluid_monitor' && (
               <div className="flex items-center gap-4">
-                <p className="text-sm font-medium text-muted-foreground">Daily fluid balance (today)</p>
+                <div>
+                  <p className="text-sm font-medium text-muted-foreground">Daily fluid balance (today)</p>
+                  {fluidDailyBalance ? (
+                    <p className="mt-1 text-xs text-muted-foreground" data-testid="fluid-daily-in-out">
+                      In {fluidDailyBalance.inMl} ml · Out {fluidDailyBalance.outMl} ml ·{' '}
+                      {fluidDailyBalance.entries} {fluidDailyBalance.entries === 1 ? 'entry' : 'entries'}
+                    </p>
+                  ) : null}
+                </div>
                 <div className="flex h-24 w-24 items-center justify-center rounded-lg bg-sky-100 text-2xl font-bold text-sky-900 dark:bg-sky-950 dark:text-sky-100">
-                  {fluidDailyBalance}
+                  {fluidDailyBalance?.balanceMl ?? 0}
                 </div>
               </div>
             )}

@@ -75,6 +75,7 @@ export type EcmDashboardBucket =
   | 'completed'
   | 'completedOnTime'
   | 'completedLate'
+  | 'notDelivered'
 
 /** Per-carer timing — set on double-up visits only. */
 export type EcmCarerTiming = {
@@ -174,6 +175,8 @@ export type EcmLiveDashboardSummary = {
   inProgress: number
   potentialMissed: number
   confirmedMissed: number
+  /** Closed as care not delivered (D1); not completed, not outstanding. Older servers omit it. */
+  notDelivered?: number
   missingCheckout: number
   missingCheckIn: number
 }
@@ -334,6 +337,8 @@ export type EcmVisitDetail = {
     lifecycleStatus: string
     criticality: string
     confidence: string
+    /** RC2 / A8: the confidence in words, with how the visit was clocked in. */
+    attendanceTrust?: EcmAttendanceTrust | null
     missedClassification: string
     operationalExceptionCodes: string[]
     planned: {
@@ -410,6 +415,21 @@ export type EcmExceptionKind =
   | 'UNABLE_TO_START'
   | 'NFC_TAG_MISMATCH'
   | 'WELFARE_ON_ARRIVAL'
+  // Care alerts (RC4 / RC15 / RC16 / X18), raised through the API care-alert pipeline.
+  | 'OBSERVATION_WARNING'
+  | 'OBSERVATION_CRITICAL'
+  | 'NEWS2_URGENT'
+  | 'NEWS2_EMERGENCY'
+  | 'BODY_MAP_SAFEGUARDING'
+  | 'BODY_MAP_HIGH_RISK'
+  | 'BODY_MAP_PRESSURE_DAMAGE'
+  | 'BOWEL_LOOSE_STOOLS'
+  | 'BOWEL_BLOOD'
+  | 'BOWEL_NOT_OPENED'
+  | 'FLUID_BELOW_TARGET'
+  | 'HANDOVER_URGENT'
+  | 'LEAVING_SAFETY_CONCERN'
+  | 'LEAVING_CHECKS_MISSING'
   | 'OTHER'
 
 export type CarerSosAlertDto = {
@@ -444,6 +464,58 @@ export type EcmCarerReason = {
   kind: 'arrival' | 'clock_out'
   label: string | null
   notes: string | null
+}
+
+/** RC2 (U1, A3, A8): how far a clock-in can be trusted, worked out by the API in plain English. */
+export type EcmAttendanceTrust = {
+  method: 'GPS' | 'MANUAL' | 'NFC' | 'QR' | 'OFFICE' | 'TELEPHONE' | 'OTHER' | null
+  officeAuthorised: boolean
+  authorisedByName: string | null
+  mockLocation: boolean
+  outsideArea: boolean
+  /** e.g. "Manual, authorised by office (GPS not working)". */
+  headline: string
+  /** e.g. "Office authorised Manual · by Sam Office". */
+  badge: string | null
+  /** The confidence in words, e.g. "Location not trusted: mock location detected". */
+  confidenceLabel: string | null
+  lines: string[]
+}
+
+/** A6 / A12 (D6): how alert email and on-call texts are set up (ECM health). */
+export type EcmAlertChannelStatus = {
+  email: { mode: string; configured: boolean; warning: string | null }
+  text: { mode: string; configured: boolean; warning: string | null }
+}
+
+/** A3: one visit in the office queue with every open alert on it. */
+export type EcmExceptionQueueVisit = {
+  scheduledJobId: string
+  openCount: number
+  overdueCount: number
+  tags: string[]
+  topKind: string | null
+  latestAt: string
+  jobName: string | null
+  serviceUserName: string | null
+  exceptions: EcmExceptionRow[]
+}
+
+export type EcmExceptionQueueMeta = {
+  page: number
+  limit: number
+  total: number
+  totalPages: number
+  openAlerts: number
+  /** Visits with open alerts before the tag filter. */
+  totalVisits: number
+  /** Visits per tag across every page. */
+  tagCounts: Record<string, number>
+}
+
+export type EcmExceptionQueuePage = {
+  visits: EcmExceptionQueueVisit[]
+  meta: EcmExceptionQueueMeta
 }
 
 export type EcmExceptionRow = {
@@ -508,6 +580,8 @@ export type EcmExceptionRow = {
     methodLabel?: string | null
   } | null
   sos?: CarerSosAlertDto | null
+  /** RC2 / A3: trust summary of the visit's clock-in (office authorisation, mock location). */
+  attendanceTrust?: EcmAttendanceTrust | null
   checkInMethodRequest?: EcmCheckInMethodGrant | null
 }
 

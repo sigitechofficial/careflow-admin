@@ -30,6 +30,7 @@ import type { BodyMapWoundReviewPayload } from '@/features/service-users/body-ma
 import { useBodyMapSiteMedications } from '@/features/service-users/body-map/hooks/useBodyMapSiteMedications'
 import { canExportBodyMap } from '@/features/service-users/body-map/body-map-permissions'
 import { useAuthStore } from '@/features/auth/store'
+import { bodyMapMarkerLocation } from '@/features/service-users/body-map/utils/body-map-location.util'
 
 type Props = {
   record: BodyMapRecordRow | null
@@ -223,9 +224,7 @@ export function RecordDetailDrawer({
         {record.markers[0] ? (
           <p>
             <span className="font-medium text-muted-foreground">Location: </span>
-            {record.markers[0].bodyPart}
-            {record.markers[0].specificLocation ? ` — ${record.markers[0].specificLocation}` : ''} (
-            {record.markers[0].bodyView.toLowerCase()})
+            {bodyMapMarkerLocation(record.markers[0], { withDetail: true })}
             {record.canvasDisplayNumber != null ? (
               <span className="font-medium text-muted-foreground">
                 {' '}· Pin #{record.canvasDisplayNumber}

@@ -2,6 +2,7 @@ import * as React from 'react'
 import { ChevronLeft, ChevronRight, Loader2, Plus } from 'lucide-react'
 import { getApiBaseUrl } from '@/shared/lib/api-base'
 import { useAuthStore } from '@/features/auth/store'
+import { ApiError } from '@/shared/api/api-client'
 import { Button } from '@/shared/ui/button'
 import {
   Select,
@@ -71,6 +72,7 @@ export function ServiceUserCalendarPage({
   embedded?: boolean
 }) {
   const can = useAuthStore(s => s.can)
+  const isInspector = useAuthStore(s => s.user?.role === 'temporary_inspector')
   const canRead = can('service_users.calendar.read')
   const canCreate = can('service_users.calendar.create')
   const hasApi = !!getApiBaseUrl()
@@ -375,7 +377,14 @@ export function ServiceUserCalendarPage({
           <Loader2 className="h-8 w-8 animate-spin text-teal-600" />
         </div>
       ) : globalQuery.isError ? (
-        <p className="text-sm text-destructive">Failed to load calendar events.</p>
+        // A temporary inspector is refused anything outside their access: say so calmly, not as a failure.
+        isInspector && globalQuery.error instanceof ApiError && [403, 404].includes(globalQuery.error.status) ? (
+          <p className="text-sm text-muted-foreground" data-testid="calendar-not-available">
+            Not available with inspector access.
+          </p>
+        ) : (
+          <p className="text-sm text-destructive">Failed to load calendar events.</p>
+        )
       ) : (
         <div className="grid gap-4 lg:grid-cols-[1fr_280px]">
           <div>
