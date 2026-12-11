@@ -258,6 +258,8 @@ export type LearningCourse = {
   requiresTrainingEvent?: boolean
   passingScore?: number | null
   maximumAttempts?: number | null
+  /** LN4: null = Learning settings default. */
+  failedAttemptFeedback?: LearningFailedAttemptFeedback | null
   certificateEnabled?: boolean
   certificateValidityDays?: number | null
   refresherFrequencyDays?: number | null
@@ -293,6 +295,7 @@ export type LearningCourseInput = {
   requiresTrainingEvent?: boolean
   passingScore?: number
   maximumAttempts?: number
+  failedAttemptFeedback?: LearningFailedAttemptFeedback | null
   certificateEnabled?: boolean
   /** Null = use the Learning settings default (defaultCertificateValidityDays). */
   certificateValidityDays?: number | null
@@ -778,6 +781,19 @@ export type LearningExternalTrainingInput = {
   cpdMinutes?: number
 }
 
+/** LN4: what a carer sees after a failed quiz attempt. */
+export type LearningFailedAttemptFeedback = 'SCORE_ONLY' | 'WRONG_QUESTIONS' | 'CORRECT_ANSWERS'
+
+export const FAILED_ATTEMPT_FEEDBACK_LABEL: Record<LearningFailedAttemptFeedback, string> = {
+  SCORE_ONLY: 'Score only',
+  WRONG_QUESTIONS: 'Which questions were wrong',
+  CORRECT_ANSWERS: 'The correct answers',
+}
+
+export const FAILED_ATTEMPT_FEEDBACK_OPTIONS = (
+  Object.keys(FAILED_ATTEMPT_FEEDBACK_LABEL) as LearningFailedAttemptFeedback[]
+).map(value => ({ value, label: FAILED_ATTEMPT_FEEDBACK_LABEL[value] }))
+
 export type LearningSettings = {
   id?: string
   defaultExpiryWarningDays?: number
@@ -791,6 +807,8 @@ export type LearningSettings = {
   defaultCertificateValidityDays?: number
   allowCourseAccessAfterExpiry?: boolean
   allowCourseRetakeAfterPass?: boolean
+  /** LN4: unless the course sets its own. */
+  defaultFailedAttemptFeedback?: LearningFailedAttemptFeedback
   complianceCalculationMode?: string
   /** Role that gets Learning tasks in My tasks (18 Nov 2026); null = Admin. */
   taskRoleId?: string | null

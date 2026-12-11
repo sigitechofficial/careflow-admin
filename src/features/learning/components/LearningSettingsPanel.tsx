@@ -8,7 +8,11 @@ import { ContentSectionHeader } from '@/shared/ui/content-section'
 import { Combobox } from '@/shared/ui/combobox'
 import { toastApiError, toastSuccess } from '@/shared/lib/toast'
 import { useLearningSettings, useUpdateLearningSettings } from '@/features/learning/hooks/useLearning'
-import type { LearningSettings } from '@/features/learning/types/learning.types'
+import {
+  FAILED_ATTEMPT_FEEDBACK_OPTIONS,
+  type LearningFailedAttemptFeedback,
+  type LearningSettings,
+} from '@/features/learning/types/learning.types'
 import { ApiError } from '@/shared/api/api-client'
 
 export function LearningSettingsPanel() {
@@ -34,6 +38,7 @@ export function LearningSettingsPanel() {
       defaultCertificateValidityDays: form.defaultCertificateValidityDays,
       allowCourseAccessAfterExpiry: form.allowCourseAccessAfterExpiry,
       allowCourseRetakeAfterPass: form.allowCourseRetakeAfterPass,
+      defaultFailedAttemptFeedback: form.defaultFailedAttemptFeedback,
       complianceCalculationMode: form.complianceCalculationMode,
       taskRoleId: form.taskRoleId ?? null,
     }
@@ -109,6 +114,20 @@ export function LearningSettingsPanel() {
             options={(settingsQuery.data?.taskRoleOptions ?? []).map(r => ({ value: r.id, label: r.name }))}
             placeholder="Admin (default)"
             searchPlaceholder="Search roles…"
+          />
+        </FormField>
+        <FormField
+          label="After a failed quiz attempt, show"
+          hint="What carers see in the app when an attempt does not pass. With the correct answers, a carer with attempts left could use them on the retake. Written answers show as waiting for marking. A course can set its own on Finish and certificate."
+        >
+          <Combobox
+            value={form.defaultFailedAttemptFeedback ?? 'SCORE_ONLY'}
+            onChange={v =>
+              setForm(p => ({ ...p, defaultFailedAttemptFeedback: (v || 'SCORE_ONLY') as LearningFailedAttemptFeedback }))
+            }
+            options={FAILED_ATTEMPT_FEEDBACK_OPTIONS}
+            allowDeselect={false}
+            data-testid="learning-failed-attempt-feedback"
           />
         </FormField>
         <FormField label="Compliance calculation mode">
