@@ -33,9 +33,17 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 export function CarePoliciesPanel({
   level,
   scopeId,
+  ruleKeys,
+  title,
+  description,
 }: {
   level: CarePolicyLevel
   scopeId?: string | null
+  /** X22 / NT1: show only these rules (a settings section for one topic); same save, permissions and audit. */
+  ruleKeys?: string[]
+  /** With ruleKeys: one card with this title instead of the rule groups. */
+  title?: string
+  description?: string
 }) {
   const query = useCarePolicies(level, scopeId)
 
@@ -49,12 +57,27 @@ export function CarePoliciesPanel({
   if (query.isError || !query.data) {
     return <p className="text-sm text-destructive">Care policies could not be loaded.</p>
   }
-  const { groups, rules } = query.data
+  const { groups } = query.data
+  const rules = ruleKeys
+    ? query.data.rules.filter(r => ruleKeys.includes(r.rule.key))
+    : query.data.rules
   if (rules.length === 0) {
     return (
       <p className="text-sm text-muted-foreground">
         No care policies can be set at this level yet.
       </p>
+    )
+  }
+  if (ruleKeys && title) {
+    return (
+      <div className="space-y-5" data-testid={`care-policies-section-${ruleKeys.join('-').toLowerCase()}`}>
+        <GeneralSettingsCard title={title}>
+          {description ? <SettingsHint text={description} /> : null}
+          {rules.map(row => (
+            <CarePolicyRuleRow key={row.rule.key} row={row} level={level} scopeId={scopeId} />
+          ))}
+        </GeneralSettingsCard>
+      </div>
     )
   }
   const byGroup = new Map<string, CarePolicyRow[]>()
