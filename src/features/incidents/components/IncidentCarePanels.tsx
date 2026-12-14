@@ -37,6 +37,7 @@ import {
   type IncidentRelatedRecordType,
 } from '@/features/incidents/types'
 import { toastApiError } from '@/shared/lib/toast'
+import { createPortal } from 'react-dom'
 
 const selectClass =
   'h-9 rounded-md border border-border bg-background px-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-ring'
@@ -635,7 +636,8 @@ function AttachmentLightbox({
     return () => window.removeEventListener('keydown', onKey)
   }, [onClose])
 
-  return (
+  // A7: rendered in the overlay layer (body), above the app's top bar, like the other dialogs.
+  return createPortal(
     <div
       className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4"
       onClick={onClose}
@@ -657,7 +659,8 @@ function AttachmentLightbox({
         className="max-h-[90vh] max-w-[90vw] rounded-lg object-contain shadow-2xl"
         onClick={(e) => e.stopPropagation()}
       />
-    </div>
+    </div>,
+    document.body,
   )
 }
 

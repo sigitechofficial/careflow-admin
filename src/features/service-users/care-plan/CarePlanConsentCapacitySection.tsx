@@ -29,6 +29,7 @@ import {
 } from '@/shared/ui/select'
 import { Switch } from '@/shared/ui/toggle-controls'
 import { cn } from '@/shared/lib/utils'
+import { createPortal } from 'react-dom'
 
 function ConsentCategoryPanel({
   category,
@@ -461,7 +462,8 @@ export function CarePlanConsentCapacitySection({
         </div>
       </section>
 
-      {dialogOpen ? (
+      {/* A7: in the overlay layer (body), above the top bar. */}
+      {dialogOpen ? createPortal(
         <div
           className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4"
           role="dialog"
@@ -538,7 +540,8 @@ export function CarePlanConsentCapacitySection({
               </Button>
             </div>
           </div>
-        </div>
+        </div>,
+        document.body,
       ) : null}
     </div>
   )
