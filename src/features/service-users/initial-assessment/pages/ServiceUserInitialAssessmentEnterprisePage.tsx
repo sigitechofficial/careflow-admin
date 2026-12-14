@@ -276,7 +276,7 @@ import { syncHoistFromMovingHandling } from '@/features/service-users/initial-as
 import { draftAnswersEqual } from '@/features/service-users/initial-assessment/utils/draft-answers-equality'
 import {
   getSubmitValidationIssues,
-  isSkippableIncompleteValidationMessage,
+  isSkippableIncompleteBlock,
   type ValidationIssue,
   specialistRequiredBlocks,
 } from '@/features/service-users/initial-assessment/utils/submit-validation'
@@ -319,6 +319,8 @@ import {
   useInitialAssessmentSubmissions,
   useReopenInitialAssessment,
   useReviewInitialAssessment,
+  useReturnInitialAssessmentToAssessor,
+  useInitialAssessmentReviewCheck,
   useSaveInitialAssessmentAnswers,
   useSubmitInitialAssessment,
   useUpdateInitialAssessmentSubmission,
@@ -771,11 +773,18 @@ function InitialAssessmentEnterprisePageContent() {
   const submitMutation = useSubmitInitialAssessment(selectedId, submissionId ?? '')
   const updateSubmissionMutation = useUpdateInitialAssessmentSubmission(selectedId, submissionId ?? '')
   const reviewMutation = useReviewInitialAssessment(selectedId, submissionId ?? '')
+  const returnToAssessorMutation = useReturnInitialAssessmentToAssessor(selectedId, submissionId ?? '')
   const reopenMutation = useReopenInitialAssessment(selectedId, submissionId ?? '')
 
   const submission = React.useMemo(
     () => pickSubmissionFromList(submissionsQuery.data, submissionId),
     [submissionsQuery.data, submissionId],
+  )
+  // A3: what the review needs (missing items, what blocks care, who may review) — while it waits for review.
+  const reviewCheckQuery = useInitialAssessmentReviewCheck(
+    selectedId,
+    submissionId ?? '',
+    canReview && submission?.status === 'SUBMITTED',
   )
 
   const openHtmlExport = React.useCallback(() => {
@@ -1474,9 +1483,9 @@ function InitialAssessmentEnterprisePageContent() {
       dedupeIssuesByQuestion(
         validation.blocks,
         sections,
-        (issue) => !isSkippableIncompleteValidationMessage(issue.message),
+        (issue) => !isSkippableIncompleteBlock(issue, agencySettings.allowSubmitWithoutConsentAndSignOff === true),
       ),
-    [validation.blocks, sections],
+    [validation.blocks, sections, agencySettings.allowSubmitWithoutConsentAndSignOff],
   )
 
   /** First tab (navigation order) that shows each question. */
@@ -1511,10 +1520,10 @@ function InitialAssessmentEnterprisePageContent() {
       } else {
         entry.otherItems.push(validationMessageForDisplay(issue.message, sections))
       }
-      if (!isSkippableIncompleteValidationMessage(issue.message)) entry.hasHardBlock = true
+      if (!isSkippableIncompleteBlock(issue, agencySettings.allowSubmitWithoutConsentAndSignOff === true)) entry.hasHardBlock = true
     }
     return byTab
-  }, [sections, visibleQuestionsBySection, tabIdByQuestionId, displayBlocks])
+  }, [sections, visibleQuestionsBySection, tabIdByQuestionId, displayBlocks, agencySettings.allowSubmitWithoutConsentAndSignOff])
 
   /** Nearest tab after / before the open one (navigation order, wrapping) that still has items. */
   const adjacentTabWithMissing = React.useCallback(
@@ -3606,6 +3615,16 @@ function InitialAssessmentEnterprisePageContent() {
                 canReview={canReview}
                 canReopen={canUpdate}
                 reviewing={reviewMutation.isPending}
+                reviewCheck={reviewCheckQuery.data ?? null}
+                returning={returnToAssessorMutation.isPending}
+                onReturnToAssessor={async (reason) => {
+                  try {
+                    await returnToAssessorMutation.mutateAsync(reason)
+                    toastSuccess('Returned to the assessor', 'The assessment is back In progress with your reason.')
+                  } catch (e) {
+                    toastApiError(e, 'Could not return the assessment')
+                  }
+                }}
                 canExport={canExportAssessment && Boolean(submission?.id)}
                 onExportHtml={openHtmlExport}
                 onExportPdf={() => setPdfModalOpen(true)}
@@ -4364,6 +4383,7 @@ function InitialAssessmentEnterprisePageContent() {
         warnings={validation.warnings}
         canSubmit={validation.canSubmit}
         canSubmitIncomplete={validation.canSubmitIncomplete}
+        allowWithoutConsentAndSignOff={agencySettings.allowSubmitWithoutConsentAndSignOff === true}
         submitting={submitMutation.isPending || submitSaving}
         validating={validateQuery.isLoading}
         flaggedRiskCount={riskQuery.data?.count}

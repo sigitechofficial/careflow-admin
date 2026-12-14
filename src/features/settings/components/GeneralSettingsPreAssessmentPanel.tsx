@@ -28,7 +28,8 @@ import { useAuthStore } from '@/features/auth/store'
 import { cn } from '@/shared/lib/utils'
 
 function toDraft(s: OrganisationGeneralSettings): OrganisationPreAssessmentSettings {
-  return s.preAssessmentSettings ?? DEFAULT_PRE_ASSESSMENT_SETTINGS
+  // Spread over the defaults so an older API response without the A3 fields still gets a full draft.
+  return { ...DEFAULT_PRE_ASSESSMENT_SETTINGS, ...(s.preAssessmentSettings ?? {}) }
 }
 
 function ChecklistSection({
@@ -167,6 +168,26 @@ export function GeneralSettingsPreAssessmentPanel() {
           <SettingsNoYesToggle
             value={draft.careAssessmentRequired}
             onChange={v => patch({ careAssessmentRequired: v })}
+            disabled={!canUpdate}
+          />
+        </SettingsRow>
+        <SettingsRow
+          label="Assessment reviewer must be a different person from the assessor"
+          hint={PRE_ASSESSMENT_TOOLTIPS.reviewerMustDifferFromAssessor}
+        >
+          <SettingsNoYesToggle
+            value={draft.reviewerMustDifferFromAssessor}
+            onChange={v => patch({ reviewerMustDifferFromAssessor: v })}
+            disabled={!canUpdate}
+          />
+        </SettingsRow>
+        <SettingsRow
+          label="Allow submitting an assessment without consent and assessor sign-off"
+          hint={PRE_ASSESSMENT_TOOLTIPS.allowSubmitWithoutConsentAndSignOff}
+        >
+          <SettingsNoYesToggle
+            value={draft.allowSubmitWithoutConsentAndSignOff}
+            onChange={v => patch({ allowSubmitWithoutConsentAndSignOff: v })}
             disabled={!canUpdate}
           />
         </SettingsRow>

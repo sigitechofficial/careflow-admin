@@ -139,6 +139,10 @@ export type OrganisationAlertsSettings = {
 
 export type OrganisationPreAssessmentSettings = {
   careAssessmentRequired: boolean
+  /** A3: the reviewer of an initial assessment must be a different person from whoever submitted it. */
+  reviewerMustDifferFromAssessor: boolean
+  /** A3: allow submitting an initial assessment without consent and assessor sign-off (otherwise both block submission). */
+  allowSubmitWithoutConsentAndSignOff: boolean
   assessmentComponents: PreAssessmentChecklistItem[]
   assessmentForms: PreAssessmentChecklistItem[]
 }
@@ -406,6 +410,8 @@ export type AlertsSettingsUpdatePayload = {
 
 export type PreAssessmentSettingsUpdatePayload = {
   preAssessmentCareRequired?: boolean
+  preAssessmentReviewerMustDiffer?: boolean
+  preAssessmentAllowNoConsentSignOff?: boolean
   preAssessmentComponents?: PreAssessmentChecklistItem[]
   preAssessmentForms?: PreAssessmentChecklistItem[]
 }
