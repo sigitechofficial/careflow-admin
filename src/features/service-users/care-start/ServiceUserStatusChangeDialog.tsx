@@ -10,6 +10,7 @@ import { toastApiError, toastSuccess } from '@/shared/lib/toast'
 import { CareStartBlockedDialog } from './CareStartBlockedDialog'
 import { careStartRefusal, type CareStartRefusal } from './care-start.types'
 import { useActivateServiceUser, useCareStartReadiness, useChangeServiceUserStatus, useReadmitServiceUser } from './useCareStart'
+import { leftCareAppliedMessage } from './left-care'
 
 type CurrentStatus = { id: string; code: string; name: string } | null
 
@@ -87,7 +88,17 @@ export function ServiceUserStatusChangeDialog({
     } else {
       change.mutate(
         { statusId: target.id, reason, ...(overrideReason ? { overrideReason } : {}) },
-        { onSuccess: () => done(`${name} is now ${target.name}`, extra), onError: failed },
+        {
+          // SU-1: with "cancel automatically" the API has already taken them off the rota; with "ask",
+          // the Personal Details tab shows what is left.
+          onSuccess: (res) =>
+            done(
+              `${name} is now ${target.name}`,
+              [extra, res.leftCare?.applied ? leftCareAppliedMessage(res.leftCare.applied) : null].filter(Boolean).join(' ') ||
+                undefined,
+            ),
+          onError: failed,
+        },
       )
     }
   }

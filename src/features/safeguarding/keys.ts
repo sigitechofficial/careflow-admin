@@ -6,6 +6,7 @@ export const safeguardingKeys = {
   list: (params?: ListSafeguardingParams) => [...safeguardingKeys.lists(), params ?? {}] as const,
   summary: (locationId?: string) => [...safeguardingKeys.all, 'summary', locationId ?? 'all'] as const,
   leads: () => [...safeguardingKeys.all, 'leads'] as const,
+  raiseRequirements: () => [...safeguardingKeys.all, 'raise-requirements'] as const,
   details: () => [...safeguardingKeys.all, 'detail'] as const,
   detail: (id: string) => [...safeguardingKeys.details(), id] as const,
   investigation: (id: string) => [...safeguardingKeys.all, 'investigation', id] as const,

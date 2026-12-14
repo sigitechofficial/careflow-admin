@@ -3,6 +3,10 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { toastApiError, toastSuccess } from '@/shared/lib/toast'
 import { incidentKeys } from '@/features/incidents/keys'
 import {
+  fetchIncidentSafeguardingCases,
+  openOrLinkIncidentSafeguardingCase,
+} from '@/features/incidents/api/incidents.api'
+import {
   addIncidentClarification,
   changeIncidentSeverity,
   correctIncident,
@@ -108,6 +112,29 @@ export function useIncident(id: string | undefined) {
     queryKey: incidentKeys.detail(id ?? ''),
     queryFn: ({ signal }) => fetchIncident(id!, { signal }),
     enabled: Boolean(id),
+  })
+}
+
+/** SG-1: open safeguarding cases the incident can be linked to (loaded when `enabled`). */
+export function useIncidentSafeguardingCases(id: string, enabled: boolean) {
+  return useQuery({
+    queryKey: [...incidentKeys.detail(id), 'safeguarding-cases'],
+    queryFn: ({ signal }) => fetchIncidentSafeguardingCases(id, { signal }),
+    enabled,
+  })
+}
+
+/** SG-1: open a safeguarding case for the incident, or link it to an open case. */
+export function useOpenOrLinkIncidentSafeguardingCase(id: string, onDone?: () => void) {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: (caseId?: string) => openOrLinkIncidentSafeguardingCase(id, caseId),
+    onSuccess: (res) => {
+      toastSuccess(res.message || 'Safeguarding case linked')
+      onDone?.()
+      void qc.invalidateQueries({ queryKey: incidentKeys.detail(id) })
+    },
+    onError: (e) => toastApiError(e, 'Could not open the safeguarding case'),
   })
 }
 

@@ -6,6 +6,9 @@ on:
 
 env:
   FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
+  # The type check (tsc -b) needs more than Node 20's default ~2 GB heap. Same value in every
+  # workflow that builds, so this check fails the same way a deploy would.
+  NODE_OPTIONS: --max-old-space-size=6144
 
 jobs:
   build:
@@ -14,7 +17,7 @@ jobs:
       - uses: actions/checkout@v5
       - uses: actions/setup-node@v5
         with:
-          node-version: '25'
+          node-version-file: .nvmrc
           cache: npm
           cache-dependency-path: package-lock.json
       - run: npm ci

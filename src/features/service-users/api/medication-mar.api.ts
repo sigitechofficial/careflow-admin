@@ -164,6 +164,8 @@ export type CreateMedicationEventPayload = {
   isPrn?: boolean
   prnReason?: string
   prnOutcome?: string
+  /** M-6: why a PRN dose over its limits is needed now (PRN_LIMIT_RULE "Allow with a reason"). */
+  prnOverrideReason?: string
   administeredById?: string
   recordOnBehalfOfCarer?: boolean
   /** ScheduledVisit id when recorded from a visit window — adds an office row to that visit Log. */
