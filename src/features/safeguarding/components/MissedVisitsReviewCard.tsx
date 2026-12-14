@@ -15,8 +15,23 @@ import {
   ToneBadge,
   daysAgo,
 } from '@/features/safeguarding/components/SafeguardingListUi'
-import { useDecideMissedVisit, useMissedVisitsForReview } from '@/features/safeguarding/hooks/useSafeguarding'
-import type { MissedVisitForReview } from '@/features/safeguarding/types/safeguarding.types'
+import {
+  useDecideMissedVisit,
+  useMissedVisitsForReview,
+  useSafeguardingRaiseRequirements,
+} from '@/features/safeguarding/hooks/useSafeguarding'
+import { DEFAULT_RAISE_REQUIREMENTS } from '@/features/safeguarding/safeguarding-raise-requirements'
+import {
+  CATEGORY_LABELS,
+  CATEGORY_OPTIONS,
+  RISK_LABELS,
+  RISK_OPTIONS,
+} from '@/features/safeguarding/safeguarding-labels'
+import type {
+  MissedVisitForReview,
+  SafeguardingCategory,
+  SafeguardingRisk,
+} from '@/features/safeguarding/types/safeguarding.types'
 
 /** Rows shown before "Show all" (newest first). */
 const VISIBLE_VISITS = 10
@@ -44,12 +59,25 @@ function addressLines(address: string | null): [string, string | null] {
 function MissedVisitRow({ visit, canManage }: { visit: MissedVisitForReview; canManage: boolean }) {
   const navigate = useNavigate()
   const decide = useDecideMissedVisit()
-  const [dismissing, setDismissing] = React.useState(false)
+  // SG-2: "Raise concern" opens a short confirm form (pre-filled) instead of raising in one click.
+  const [mode, setMode] = React.useState<'raise' | 'dismiss' | null>(null)
+  const dismissing = mode === 'dismiss'
+  const { data: req = DEFAULT_RAISE_REQUIREMENTS } = useSafeguardingRaiseRequirements()
   const [note, setNote] = React.useState('')
+  const [category, setCategory] = React.useState<SafeguardingCategory | ''>('NEGLECT')
+  const [riskLevel, setRiskLevel] = React.useState<SafeguardingRisk | ''>(
+    visit.priority === 'HIGH' || visit.priority === 'URGENT' ? 'HIGH' : 'MEDIUM',
+  )
 
   const raise = () =>
     decide.mutate(
-      { jobId: visit.scheduledJobId, decision: 'RAISE' },
+      {
+        jobId: visit.scheduledJobId,
+        decision: 'RAISE',
+        category: category || undefined,
+        riskLevel: riskLevel || undefined,
+        note: note.trim() || undefined,
+      },
       {
         onSuccess: res => {
           toastSuccess('Safeguarding concern raised')
@@ -142,12 +170,12 @@ function MissedVisitRow({ visit, canManage }: { visit: MissedVisitForReview; can
           )}
         </td>
         <td className="whitespace-nowrap px-5 py-4 text-right">
-          {canManage && !dismissing ? (
+          {canManage && !mode ? (
             <div className="inline-flex gap-2">
-              <Button size="sm" variant="outline" onClick={() => setDismissing(true)} disabled={decide.isPending}>
+              <Button size="sm" variant="outline" onClick={() => setMode('dismiss')} disabled={decide.isPending}>
                 No concern
               </Button>
-              <Button size="sm" onClick={raise} disabled={decide.isPending}>
+              <Button size="sm" onClick={() => setMode('raise')} disabled={decide.isPending}>
                 <Plus className="h-4 w-4" aria-hidden /> Raise concern
               </Button>
             </div>
@@ -170,7 +198,62 @@ function MissedVisitRow({ visit, canManage }: { visit: MissedVisitForReview; can
               <Button size="sm" onClick={dismiss} disabled={decide.isPending}>
                 Confirm
               </Button>
-              <Button size="sm" variant="ghost" onClick={() => setDismissing(false)} disabled={decide.isPending}>
+              <Button size="sm" variant="ghost" onClick={() => setMode(null)} disabled={decide.isPending}>
+                Cancel
+              </Button>
+            </div>
+          </td>
+        </tr>
+      )}
+      {mode === 'raise' && (
+        <tr className="bg-muted/30" data-testid="missed-visit-raise-form">
+          <td colSpan={COLUMNS.length} className="px-5 py-3">
+            <div className="flex flex-wrap items-end justify-end gap-2">
+              <label className="flex flex-col gap-1 text-xs font-medium">
+                Category
+                <select
+                  className="h-9 rounded-md border border-input bg-background px-3 text-sm font-normal"
+                  value={category}
+                  onChange={e => setCategory(e.target.value as SafeguardingCategory | '')}
+                >
+                  <option value="">Choose a category…</option>
+                  {CATEGORY_OPTIONS.map(c => (
+                    <option key={c} value={c}>
+                      {CATEGORY_LABELS[c]}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <label className="flex flex-col gap-1 text-xs font-medium">
+                Risk level
+                <select
+                  className="h-9 rounded-md border border-input bg-background px-3 text-sm font-normal"
+                  value={riskLevel}
+                  onChange={e => setRiskLevel(e.target.value as SafeguardingRisk | '')}
+                >
+                  <option value="">Choose a risk level…</option>
+                  {RISK_OPTIONS.map(r => (
+                    <option key={r} value={r}>
+                      {RISK_LABELS[r]}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <Input
+                className="max-w-md"
+                value={note}
+                onChange={e => setNote(e.target.value)}
+                placeholder="Note for the case (optional)"
+                aria-label="Note for the safeguarding case"
+              />
+              <Button
+                size="sm"
+                onClick={raise}
+                disabled={decide.isPending || (req.category && !category) || (req.riskLevel && !riskLevel)}
+              >
+                {decide.isPending ? 'Raising…' : 'Raise concern'}
+              </Button>
+              <Button size="sm" variant="ghost" onClick={() => setMode(null)} disabled={decide.isPending}>
                 Cancel
               </Button>
             </div>

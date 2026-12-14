@@ -8,6 +8,7 @@ import type {
   SafeguardingCase,
   SafeguardingInvestigation,
   SafeguardingLead,
+  SafeguardingRaiseRequirements,
   SafeguardingSummary,
   TransitionInput,
   UpdateSafeguardingInput,
@@ -34,6 +35,10 @@ export async function listSafeguarding(params?: ListSafeguardingParams): Promise
 
 export async function getSafeguardingSummary(locationId?: string): Promise<SafeguardingSummary> {
   return data<SafeguardingSummary>(`/safeguarding/summary${buildQuery({ locationId })}`, { method: 'GET' })
+}
+
+export async function getSafeguardingRaiseRequirements(): Promise<SafeguardingRaiseRequirements> {
+  return data<SafeguardingRaiseRequirements>('/safeguarding/raise-requirements', { method: 'GET' })
 }
 
 export async function listSafeguardingLeads(): Promise<SafeguardingLead[]> {

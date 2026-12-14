@@ -140,8 +140,16 @@ export type ListSafeguardingParams = {
   search?: string
 }
 
+/** SG-2: what must be filled in to raise a concern (Settings › Care policies). */
+export type SafeguardingRaiseRequirements = {
+  rule: 'PERSON_CATEGORY_RISK' | 'CATEGORY_RISK' | 'DESCRIPTION_ONLY'
+  person: boolean
+  category: boolean
+  riskLevel: boolean
+}
+
 export type CreateSafeguardingInput = {
-  category: SafeguardingCategory
+  category?: SafeguardingCategory
   riskLevel?: SafeguardingRisk
   aboutServiceUserId?: string
   personDescription?: string
@@ -223,6 +231,9 @@ export type MissedVisitForReview = {
 
 export type MissedVisitDecisionInput = {
   decision: 'RAISE' | 'NOT_REQUIRED'
+  /** SG-2 (RAISE): chosen in the confirm form. */
+  category?: SafeguardingCategory
+  riskLevel?: SafeguardingRisk
   note?: string
 }
 
