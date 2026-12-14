@@ -186,6 +186,11 @@ export function ConvertEnquiryDialog({
                 </>
               ) : alreadyCommissioned ? (
                 <p className="text-muted-foreground">Commissioning confirmed: {enquiry.commissioning!.reference}.</p>
+              ) : enquiry.commissioningAllowed === false ? (
+                <p className="mt-1 text-muted-foreground" data-testid="convert-needs-quote">
+                  {enquiry.fundingTypeName ?? 'This funding type'} is paid by the person or their family, so it is won from
+                  their accepted quote. Accept a quote on the Quotes tab first.
+                </p>
               ) : (
                 <div className="mt-2 space-y-2" data-testid="convert-commissioning">
                   <p className="text-muted-foreground">

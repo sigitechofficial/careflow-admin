@@ -164,6 +164,8 @@ export type Enquiry = {
   acceptedQuotationVersionId?: string | null
   /** Files that came with the referral email(s), kept in storage (0 when none). */
   attachmentCount?: number
+  /** C7: false for a self- or family-funded enquiry: it is won from an accepted quote, not a commissioner's reference. */
+  commissioningAllowed?: boolean
   createdAt: string
   updatedAt: string
   events: EnquiryEvent[]

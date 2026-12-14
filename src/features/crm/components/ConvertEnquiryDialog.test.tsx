@@ -69,6 +69,14 @@ describe('RP-10 ConvertEnquiryDialog — the one conversion flow', () => {
     expect(navigate).toHaveBeenCalledWith({ to: '/service-users/$serviceUserId/view', params: { serviceUserId: 'su-1' } })
   })
 
+  it('C7: a self-funded enquiry without an accepted quote is not offered the commissioner\'s reference', () => {
+    const selfFunded = { ...enquiry, kind: 'ENQUIRY', fundingTypeName: 'Self-funded — full cost', commissioningAllowed: false } as Enquiry
+    render(<ConvertEnquiryDialog enquiry={selfFunded} open onClose={() => undefined} />)
+    expect(screen.queryByTestId('convert-commissioning')).toBeNull()
+    expect(screen.getByTestId('convert-needs-quote')).toHaveTextContent('Accept a quote on the Quotes tab first')
+    expect(screen.getByTestId('convert-submit')).toBeDisabled()
+  })
+
   it('with an accepted quote converts from that version, with the care package and "make active" when chosen', async () => {
     quotations.data = accepted
     render(<ConvertEnquiryDialog enquiry={enquiry} open onClose={() => undefined} quotationVersionId="v2" />)
