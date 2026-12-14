@@ -58,6 +58,7 @@ type FormState = {
   dateOfBirth: string
   addressLine: string
   postcode: string
+  nhsNumber: string
   /** Set when an address is picked from Google Places; cleared when the address is typed. */
   latitude: number | null
   longitude: number | null
@@ -98,6 +99,7 @@ function initialState(e?: Enquiry, defaultLocationId?: string | null, defaultKin
     dateOfBirth: toDateInput(e?.dateOfBirth ?? null),
     addressLine: e?.addressLine ?? '',
     postcode: e?.postcode ?? '',
+    nhsNumber: e?.nhsNumber ?? '',
     latitude: e?.latitude ?? null,
     longitude: e?.longitude ?? null,
     needs: e?.needs ?? '',
@@ -138,6 +140,7 @@ function toPayload(f: FormState): EnquiryWriteInput {
     dateOfBirth: dateOrNull(f.dateOfBirth),
     addressLine: textOrNull(f.addressLine),
     postcode: textOrNull(f.postcode),
+    nhsNumber: textOrNull(f.nhsNumber),
     latitude: f.latitude,
     longitude: f.longitude,
     needs: textOrNull(f.needs),
@@ -357,6 +360,19 @@ export function EnquiryForm({
         <Field label="Date of birth">
           <DateInput value={f.dateOfBirth} onChange={set('dateOfBirth')} />
         </Field>
+        <Field
+          label="NHS number"
+          hint="Optional. 10 digits; spaces are fine. Used to spot someone already on the system."
+        >
+          <Input
+            value={f.nhsNumber}
+            onChange={set('nhsNumber')}
+            inputMode="numeric"
+            autoComplete="off"
+            placeholder="e.g. 943 476 5919"
+            data-testid="enquiry-nhs-number"
+          />
+        </Field>
         <Field label="Receiving branch" required hint="The branch that received the enquiry. Its staff will see and manage it.">
           {branchOptions.length > 6 ? (
             <Combobox
@@ -441,6 +457,7 @@ export function EnquiryForm({
           lastName={f.lastName}
           dateOfBirth={f.dateOfBirth}
           phone={f.contactPhone}
+          nhsNumber={f.nhsNumber}
           excludeId={initial?.id}
         />
       )}

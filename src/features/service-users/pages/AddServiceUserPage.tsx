@@ -88,6 +88,8 @@ import {
 import { DateInput, DateTimeInput } from '@/shared/ui/date-time-input'
 import { CarerSuspendedTag } from '@/features/employees/components/CarerSuspendedTag'
 import { duplicatePersonRefusal, type DuplicatePersonMatch } from '@/features/service-users/utils/duplicate-person'
+import { DuplicateMatchReason } from '@/features/service-users/components/DuplicateMatchReason'
+import { formatOrganisationIsoDate } from '@/shared/lib/organisation-display-format.store'
 /** Fixed Standard / Complex care-level options. */
 const CARE_LEVEL_OPTIONS = [
   { id: 'STANDARD', name: 'Standard care' },
@@ -921,8 +923,9 @@ export default function AddServiceUserPage() {
                     {m.name}
                   </a>
                   <span className="text-muted-foreground">
-                    {[m.dateOfBirth && `born ${m.dateOfBirth}`, m.postcode, m.status].filter(Boolean).map(v => ` · ${v}`).join('')}
+                    {[m.dateOfBirth && `born ${formatOrganisationIsoDate(m.dateOfBirth)}`, m.postcode, m.status].filter(Boolean).map(v => ` · ${v}`).join('')}
                   </span>
+                  <DuplicateMatchReason m={m} />
                 </li>
               ))}
               {duplicates.otherBranchMatches > 0 && (

@@ -11,6 +11,7 @@ import {
   type DuplicatePersonMatch,
   type DuplicatePersonRefusal,
 } from '@/features/service-users/utils/duplicate-person'
+import { DuplicateMatchReason } from '@/features/service-users/components/DuplicateMatchReason'
 
 /**
  * A4: a new enquiry or referral for someone already on the system. Every path that makes a person
@@ -26,6 +27,7 @@ function MatchDetails({ m }: { m: DuplicatePersonMatch }) {
         {m.name}
       </a>
       {bits.length ? <span className="text-muted-foreground"> · {bits.join(' · ')}</span> : null}
+      <DuplicateMatchReason m={m} />
     </span>
   )
 }

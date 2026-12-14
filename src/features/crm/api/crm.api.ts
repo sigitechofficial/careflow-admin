@@ -40,6 +40,7 @@ export type DuplicateQuery = {
   lastName?: string
   dateOfBirth?: string
   phone?: string
+  nhsNumber?: string
   excludeId?: string
 }
 
@@ -104,7 +105,7 @@ export async function createEnquiryPreAdmission(enquiryId: string, body: Enquiry
 export type EnquiryPossiblePeople = {
   matches: import('@/features/service-users/utils/duplicate-person').DuplicatePersonMatch[]
   otherBranchMatches: number
-  basis: 'date of birth' | 'postcode' | null
+  basis: 'NHS number' | 'date of birth' | 'postcode' | null
 }
 
 export async function fetchEnquiryPossiblePeople(enquiryId: string): Promise<EnquiryPossiblePeople> {

@@ -10,8 +10,19 @@ type Props = {
   lastName: string
   dateOfBirth: string
   phone: string
+  /** A4: the same NHS number is a strong match on its own. */
+  nhsNumber?: string
   /** Enquiry being edited, so it doesn't match itself. */
   excludeId?: string
+}
+
+/** A4: a strong match ("Same NHS number"), even when the name or date of birth differs. */
+function MatchBadge({ label }: { label: string }) {
+  return (
+    <span className="ml-1.5 rounded bg-amber-200 px-1.5 py-0.5 text-[11px] font-semibold text-amber-950 dark:bg-amber-800 dark:text-amber-50">
+      {label} (strong match)
+    </span>
+  )
 }
 
 function useDebounced<T>(value: T, ms: number): T {
@@ -24,18 +35,23 @@ function useDebounced<T>(value: T, ms: number): T {
 }
 
 /** Non-blocking warning when the person may already exist as an enquiry or service user. */
-export function DuplicateWarning({ firstName, lastName, dateOfBirth, phone, excludeId }: Props) {
+export function DuplicateWarning({ firstName, lastName, dateOfBirth, phone, nhsNumber = '', excludeId }: Props) {
   const q = useDebounced(
     {
       firstName: firstName.trim() || undefined,
       lastName: lastName.trim() || undefined,
       dateOfBirth: dateOfBirth || undefined,
       phone: phone.trim() || undefined,
+      nhsNumber: nhsNumber.replace(/[\s-]/g, '') || undefined,
       excludeId,
     },
     500,
   )
-  const enoughToMatch = Boolean((q.firstName && q.lastName) || (q.phone && q.phone.replace(/\D/g, '').length >= 7))
+  const enoughToMatch = Boolean(
+    (q.firstName && q.lastName) ||
+      (q.phone && q.phone.replace(/\D/g, '').length >= 7) ||
+      (q.nhsNumber && /^\d{10}$/.test(q.nhsNumber)),
+  )
   const { data } = useEnquiryDuplicates(q, enoughToMatch)
 
   const enquiries = data?.enquiries ?? []
@@ -61,6 +77,7 @@ export function DuplicateWarning({ firstName, lastName, dateOfBirth, phone, excl
                     {e.referenceNumber} · {e.name}
                   </Link>{' '}
                   <span className="opacity-80">({STAGE_LABELS[e.stage]})</span>
+                  {e.match ? <MatchBadge label={e.match} /> : null}
                 </li>
               ))}
             </ul>
@@ -83,6 +100,7 @@ export function DuplicateWarning({ firstName, lastName, dateOfBirth, phone, excl
                   {s.dateOfBirth && (
                     <span className="opacity-80"> · born {formatOrganisationDate(s.dateOfBirth)}</span>
                   )}
+                  {s.match ? <MatchBadge label={s.match} /> : null}
                 </li>
               ))}
             </ul>

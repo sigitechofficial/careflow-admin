@@ -46,9 +46,10 @@ export type EnquiryLostReason =
   | 'FUNDING_DECLINED'
   | 'OTHER'
 
+/** A4: `match` says why a record matched when it is a strong match ("Same NHS number"). */
 export type EnquiryDuplicates = {
-  enquiries: { id: string; referenceNumber: string; name: string; stage: EnquiryStage }[]
-  serviceUsers: { id: string; name: string; dateOfBirth: string | null }[]
+  enquiries: { id: string; referenceNumber: string; name: string; stage: EnquiryStage; match?: string; strong?: boolean }[]
+  serviceUsers: { id: string; name: string; dateOfBirth: string | null; match?: string; strong?: boolean }[]
 }
 
 /** A published care plan (Settings → Care pathway) that an enquiry can list under care needs. */
@@ -105,6 +106,8 @@ export type Enquiry = {
   receivedAt: string | null
   addressLine: string | null
   postcode: string | null
+  /** A4: NHS number (10 digits), optional. */
+  nhsNumber?: string | null
   /** Map position of the address (from Google Places). */
   latitude: number | null
   longitude: number | null
@@ -195,6 +198,7 @@ export type EnquiryWriteInput = {
   dateOfBirth?: string | null
   addressLine?: string | null
   postcode?: string | null
+  nhsNumber?: string | null
   latitude?: number | null
   longitude?: number | null
   contactName?: string | null

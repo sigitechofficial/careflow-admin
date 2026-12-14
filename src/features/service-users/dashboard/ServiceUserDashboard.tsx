@@ -70,6 +70,7 @@ import {
 } from '@/features/service-users/dashboard/ServiceUserOverviewParts'
 import { useResolveServiceUserChargeCard } from '@/features/billing/hooks/useChargeCards'
 import { operationalTodayIso } from '@/shared/lib/operational-day.util'
+import { ReferralHistoryCard } from '@/features/service-users/care-start/ReferralHistoryCard'
 type AttentionSeverity = 'red' | 'amber' | 'blue'
 
 type AttentionItem = {
@@ -585,6 +586,7 @@ export function ServiceUserDashboardSimple({ serviceUserId }: { serviceUserId: s
           <OnboardingStepper serviceUserId={serviceUserId} />
           <CareStartReadinessCard serviceUserId={serviceUserId} name={`${detail.firstName} ${detail.lastName}`.trim()} />
           <OriginEnquiryCard origin={detail.originEnquiry} />
+          <ReferralHistoryCard referrals={detail.referralHistory} />
         </div>
 
         {/* Status strip */}

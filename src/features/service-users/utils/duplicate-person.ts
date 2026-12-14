@@ -12,6 +12,21 @@ export type DuplicatePersonMatch = {
   dateOfBirth: string | null
   postcode: string | null
   status: string | null
+  /** A4: why it matched. NHS_NUMBER is a strong match even when the name or date of birth differs. */
+  reasons?: Array<'NHS_NUMBER' | 'DATE_OF_BIRTH' | 'POSTCODE'>
+  strong?: boolean
+}
+
+const REASON_LABEL = {
+  NHS_NUMBER: 'Same NHS number',
+  DATE_OF_BIRTH: 'Same name and date of birth',
+  POSTCODE: 'Same name and postcode',
+} as const
+
+/** A4: "Same NHS number · Same name and date of birth", strongest first. */
+export function duplicateMatchReason(m: DuplicatePersonMatch): string | null {
+  const labels = (m.reasons ?? []).map(r => REASON_LABEL[r]).filter(Boolean)
+  return labels.length ? labels.join(' · ') : null
 }
 
 export type DuplicatePersonRefusal = { matches: DuplicatePersonMatch[]; otherBranchMatches: number; message: string }
