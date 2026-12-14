@@ -20,6 +20,8 @@ import {
 } from '@/features/service-users/components/ServiceUserCarerPreferencesSection'
 import { useAuthStore } from '@/features/auth/store'
 import { ServiceUserStatusChangeDialog } from '@/features/service-users/care-start/ServiceUserStatusChangeDialog'
+import { LeftCareVisitsCard } from '@/features/service-users/care-start/LeftCareVisitsCard'
+import { leftCareAppliedMessage } from '@/features/service-users/care-start/left-care'
 import { Button } from '@/shared/ui/button'
 import { Input } from '@/shared/ui/input'
 import {
@@ -681,7 +683,7 @@ export function ServiceUserPersonalDetailsForm({
       // Address, service location and home-access are edited on the DOM Care tab
       // (ServiceUserHomeAndAccessSection). Do not send them here to avoid
       // overwriting fresher values with this form's loaded state.
-      await updateMutation.mutateAsync({
+      const saved = await updateMutation.mutateAsync({
         body: payload,
       })
 
@@ -691,7 +693,12 @@ export function ServiceUserPersonalDetailsForm({
 
       onSaved(detail)
       setSaveOk(true)
-      toastSuccess('Personal details saved', 'Your changes were applied successfully.')
+      toastSuccess(
+        'Personal details saved',
+        saved.leftCare?.applied
+          ? leftCareAppliedMessage(saved.leftCare.applied)
+          : 'Your changes were applied successfully.',
+      )
       window.setTimeout(() => setSaveOk(false), 4000)
     } catch (err) {
       setSaveError(extractApiErrorMessage(err, 'Save failed'))
@@ -709,6 +716,10 @@ export function ServiceUserPersonalDetailsForm({
       current={detail.status}
     />
     <form className="space-y-8" onSubmit={onSave}>
+      <LeftCareVisitsCard
+        serviceUserId={serviceUserId}
+        name={`${detail.firstName ?? ''} ${detail.lastName ?? ''}`.trim() || 'This person'}
+      />
       {saveError && (
         <div className="rounded-lg border border-destructive/40 bg-destructive/10 px-4 py-3 text-sm text-destructive">
           {saveError}

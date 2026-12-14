@@ -32,6 +32,7 @@ import { ServiceUserIncidentHistoryPanel } from '@/features/incidents/components
 import { IncidentCategoryDetailsView } from '@/features/incidents/components/IncidentCategoryDetailsView'
 import { IncidentNextStepBar } from '@/features/incidents/components/IncidentNextStepBar'
 import { IncidentSafeguardingCaseCard } from '@/features/incidents/components/IncidentSafeguardingCaseCard'
+import { IncidentDeathRotaCard } from '@/features/incidents/components/IncidentDeathRotaCard'
 import { externalBodyDisplayName } from '@/features/incidents/components/IncidentExternalBodiesCard'
 import { IncidentCorrectionDialog } from '@/features/incidents/components/IncidentCorrectionDialog'
 import {
@@ -318,6 +319,8 @@ export default function IncidentDetailPage() {
         incident={incident}
         canManage={canReview && can('safeguarding.manage')}
       />
+
+      <IncidentDeathRotaCard incident={incident} />
 
       <IncidentNextStepBar
         incidentId={incident.id}

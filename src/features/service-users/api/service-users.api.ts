@@ -1,3 +1,4 @@
+import type { LeftCareOutcome } from '@/features/service-users/care-start/left-care'
 import type { ApprovalOutcome } from '@/features/approvals/approvals.api'
 import { ApiError, apiJson, type ApiEnvelope } from '@/shared/api/api-client'
 import { getApiBaseUrl } from '@/shared/lib/api-base'
@@ -2018,8 +2019,12 @@ export type UpdateServiceUserPayload = {
   references?: ServiceUserReferenceItemPayload[]
 }
 
-export async function updateServiceUser(id: string, body: UpdateServiceUserPayload): Promise<{ id: string }> {
-  const res = await apiJson<ApiEnvelope<{ id: string }>>(`/service-users/${id}`, {
+export async function updateServiceUser(
+  id: string,
+  body: UpdateServiceUserPayload,
+): Promise<{ id: string; leftCare?: LeftCareOutcome }> {
+  // SU-1: `leftCare` when a date of death made the person Deceased (what happened to the rota).
+  const res = await apiJson<ApiEnvelope<{ id: string; leftCare?: LeftCareOutcome }>>(`/service-users/${id}`, {
     method: 'PATCH',
     body: JSON.stringify(body),
   })
