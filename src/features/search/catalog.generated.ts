@@ -1289,6 +1289,17 @@ export const CATALOG_TABS: CatalogTab[] = [
     ]
   },
   {
+    "label": "Medication Task Settings",
+    "pageTitle": "General Settings",
+    "path": "/settings/general",
+    "search": {
+      "tab": "medication-tasks"
+    },
+    "permissions": [
+      "lookups.read"
+    ]
+  },
+  {
     "label": "Critical Information",
     "pageTitle": "General Settings",
     "path": "/settings/general",
@@ -3598,6 +3609,34 @@ export const CATALOG_SETTINGS: CatalogSetting[] = [
     "hint": "When enabled, care assessments are required as part of the pre-assessment process for service users."
   },
   {
+    "label": "Assessment reviewer must be a different person from the assessor",
+    "group": "Care Assessment",
+    "pageTitle": "General Settings",
+    "tabLabel": "Pre Assessment",
+    "path": "/settings/general",
+    "search": {
+      "tab": "pre-assessment"
+    },
+    "permissions": [
+      "lookups.read"
+    ],
+    "hint": "When enabled, the person who reviews and approves an initial assessment must be a different person from the assessor who submitted it."
+  },
+  {
+    "label": "Allow submitting an assessment without consent and assessor sign-off",
+    "group": "Care Assessment",
+    "pageTitle": "General Settings",
+    "tabLabel": "Pre Assessment",
+    "path": "/settings/general",
+    "search": {
+      "tab": "pre-assessment"
+    },
+    "permissions": [
+      "lookups.read"
+    ],
+    "hint": "When enabled, an initial assessment can be submitted without recorded consent and assessor sign-off; the reviewer sees what is missing. When disabled, both are required before it can be submitted."
+  },
+  {
     "label": "Generate actions",
     "group": "Core Operation",
     "pageTitle": "General Settings",
@@ -3762,71 +3801,6 @@ export const CATALOG_SETTINGS: CatalogSetting[] = [
       "lookups.read"
     ],
     "hint": "Yes lets the same carer be signed in on more than one phone. No allows one phone: signing in on another phone signs the first one out."
-  },
-  {
-    "label": "Send to",
-    "group": "Send a notification",
-    "pageTitle": "General Settings",
-    "tabLabel": "Carer Notifications",
-    "path": "/settings/general",
-    "search": {
-      "tab": "carer-notifications"
-    },
-    "permissions": [
-      "lookups.read"
-    ]
-  },
-  {
-    "label": "Branches",
-    "group": "Send a notification",
-    "pageTitle": "General Settings",
-    "tabLabel": "Carer Notifications",
-    "path": "/settings/general",
-    "search": {
-      "tab": "carer-notifications"
-    },
-    "permissions": [
-      "lookups.read"
-    ]
-  },
-  {
-    "label": "Carers",
-    "group": "Send a notification",
-    "pageTitle": "General Settings",
-    "tabLabel": "Carer Notifications",
-    "path": "/settings/general",
-    "search": {
-      "tab": "carer-notifications"
-    },
-    "permissions": [
-      "lookups.read"
-    ]
-  },
-  {
-    "label": "Title",
-    "group": "Send a notification",
-    "pageTitle": "General Settings",
-    "tabLabel": "Carer Notifications",
-    "path": "/settings/general",
-    "search": {
-      "tab": "carer-notifications"
-    },
-    "permissions": [
-      "lookups.read"
-    ]
-  },
-  {
-    "label": "Message",
-    "group": "Send a notification",
-    "pageTitle": "General Settings",
-    "tabLabel": "Carer Notifications",
-    "path": "/settings/general",
-    "search": {
-      "tab": "carer-notifications"
-    },
-    "permissions": [
-      "lookups.read"
-    ]
   },
   {
     "label": "Days to access non-active service users",
@@ -4191,6 +4165,15 @@ export const CATALOG_SETTINGS: CatalogSetting[] = [
       "learning.settings.manage"
     ],
     "hint": "Role that sees Learning work in My tasks (outcomes, overdue, late reviews, certificates)."
+  },
+  {
+    "label": "After a failed quiz attempt, show",
+    "pageTitle": "Learning settings",
+    "path": "/learning/settings",
+    "permissions": [
+      "learning.settings.manage"
+    ],
+    "hint": "What carers see in the app when an attempt does not pass. With the correct answers, a carer with attempts left could use them on the retake. Written answers show as waiting for marking. A course can set its own on Finish and certificate."
   },
   {
     "label": "Compliance calculation mode",
