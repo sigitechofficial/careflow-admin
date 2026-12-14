@@ -74,8 +74,12 @@ const personName = (e: ReferralExtraction | null) =>
   e ? [e.person.firstName, e.person.lastName].filter(Boolean).join(' ') : ''
 
 /** What the row and the header say about where an email stands. */
-function stateOf(r: ReferralEmail): { label: string; tone: 'muted' | 'warning' | 'destructive' | 'success' | 'info' } {
-  if (r.status === 'RECEIVED') return { label: 'Claude is reading…', tone: 'muted' }
+function stateOf(
+  r: ReferralEmail,
+  /** B8: false when the referral reader (AI_API_KEY) is not set up: a received email waits, it is not being read. */
+  readerReady = true,
+): { label: string; tone: 'muted' | 'warning' | 'destructive' | 'success' | 'info' } {
+  if (r.status === 'RECEIVED') return readerReady ? { label: 'Claude is reading…', tone: 'muted' } : { label: 'Waiting to be read', tone: 'warning' }
   if (r.status === 'FAILED') return { label: 'Could not read', tone: 'destructive' }
   if (r.status === 'DISMISSED') return { label: 'Dismissed', tone: 'muted' }
   if (r.status === 'FOLLOW_UP') return { label: 'Reply from referrer', tone: 'info' }
@@ -234,6 +238,7 @@ function EmailDetail({
     // Keep checking while Claude reads it.
     refetchInterval: query => (query.state.data?.status === 'RECEIVED' ? 4000 : false),
   })
+  const readerReady = useQuery({ queryKey: keys.mailbox, queryFn: fetchReferralMailbox }).data?.aiConfigured !== false
   const m = q.data
   const [tab, setTab] = React.useState('overview')
   React.useEffect(() => {
@@ -297,7 +302,7 @@ function EmailDetail({
     )
   }
   const e = m.extraction
-  const state = stateOf(m)
+  const state = stateOf(m, readerReady)
   const d = m.decision ? DECISION[m.decision] : null
   const name = personName(e)
   // Complaints, safeguarding, follow-ups…: for staff to act on, never an enquiry or a referral decision.
@@ -457,7 +462,18 @@ function EmailDetail({
         ) : null}
       </div>
 
-      {m.status === 'RECEIVED' ? (
+      {m.status === 'RECEIVED' && !readerReady ? (
+        // B8: saved, but nothing can read it here: say so and show the email itself.
+        <div className="space-y-3 p-4 text-sm" data-testid="referral-waiting-to-be-read">
+          <p className="rounded-md border border-amber-300 bg-amber-50 px-3 py-2 text-amber-900 dark:border-amber-900 dark:bg-amber-950/40 dark:text-amber-100">
+            Waiting to be read: the referral reader (AI) is not set up on this system, so this email is not read
+            automatically. It is read once AI_API_KEY is set on the server.
+          </p>
+          <pre className="max-h-[480px] overflow-auto whitespace-pre-wrap rounded-md border border-border bg-muted/20 p-4 font-sans">
+            {m.bodyText || '(no text)'}
+          </pre>
+        </div>
+      ) : m.status === 'RECEIVED' ? (
         <div className="flex items-center gap-2 p-6 text-sm text-muted-foreground">
           <Loader2 className="h-4 w-4 animate-spin" /> Claude is reading the email and its attachments…
         </div>
@@ -536,10 +552,13 @@ function TestReferralDialog({
   open,
   onOpenChange,
   mailboxes,
+  onAdded,
 }: {
   open: boolean
   onOpenChange: (v: boolean) => void
   mailboxes: ReferralMailboxStatus['mailboxes']
+  /** B8: the new email, to open it in the list (null when it shows only after the mailbox check). */
+  onAdded?: (emailId: string | null) => void
 }) {
   const qc = useQueryClient()
   const scenarios = useQuery({ queryKey: ['referral-inbox', 'test-scenarios'], queryFn: fetchTestScenarios, enabled: open })
@@ -549,13 +568,19 @@ function TestReferralDialog({
   const target = usable.find(m => m.id === mailboxId) ?? usable[0]
   const add = async (indexes: number[]) => {
     try {
-      for (const i of indexes) await insertTestReferral(i, target?.id)
+      // B8: the server says where each one is now (in the inbox and being read, or waiting to be read).
+      const results: Array<{ message: string; emailId: string | null }> = []
+      for (const i of indexes) {
+        const res = await insertTestReferral(i, target?.id)
+        results.push({ message: res.data?.message ?? res.message, emailId: res.data?.emailId ?? null })
+      }
       if (target && target.provider !== 'INBOUND_WEBHOOK') await checkOneMailbox(target.id)
       toastSuccess(
         indexes.length === 1 ? 'Test referral added' : `${indexes.length} test referrals added`,
-        target?.provider === 'GMAIL' ? 'Claude is reading them now; a copy of each went to the reply-copy addresses.' : 'Claude is reading them now.',
+        results.length === 1 ? results[0]?.message : results.map(r => r.message).join('\n'),
       )
-      void qc.invalidateQueries({ queryKey: ['referral-inbox'] })
+      await qc.invalidateQueries({ queryKey: ['referral-inbox'] })
+      onAdded?.(results.find(r => r.emailId)?.emailId ?? null)
       onOpenChange(false)
     } catch (err) {
       toastApiError(err, 'Could not add the test referral')
@@ -827,7 +852,7 @@ export default function ReferralInboxPage() {
             ) : (
               <ul className="flex-1 divide-y divide-border overflow-y-auto" data-testid="referral-list">
                 {rows.map(r => {
-                  const s = stateOf(r)
+                  const s = stateOf(r, st?.aiConfigured !== false)
                   const name = personName(r.extraction)
                   const dc = r.decision ? DECISION[r.decision] : null
                   return (
@@ -890,7 +915,16 @@ export default function ReferralInboxPage() {
         </div>
       </div>
       {canManage ? <ReferralSettingsDialog open={settingsOpen} onOpenChange={setSettingsOpen} /> : null}
-      {mb && canAddTest ? <TestReferralDialog open={testOpen} onOpenChange={setTestOpen} mailboxes={mailboxes} /> : null}
+      {mb && canAddTest ? <TestReferralDialog
+          open={testOpen}
+          onOpenChange={setTestOpen}
+          mailboxes={mailboxes}
+          onAdded={emailId => {
+            if (!emailId) return
+            setFolder('all')
+            setSelectedId(emailId)
+          }}
+        /> : null}
       {canManageMailboxes ? <ReferralMailboxesDialog open={mailboxesOpen} onOpenChange={setMailboxesOpen} status={st} /> : null}
     </CrmSectionLayout>
   )

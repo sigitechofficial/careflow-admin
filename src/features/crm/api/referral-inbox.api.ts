@@ -287,7 +287,7 @@ export const disconnectReferralMailbox = () => apiJson('/referral-mailbox', { me
 export const checkReferralMailbox = () =>
   data<{ saved: number; read: number; busy: boolean; errors?: string[] }>('/referral-mailbox/check', { method: 'POST' })
 export const insertTestReferral = (scenario: number, mailboxId?: string) =>
-  apiJson<{ message: string }>(
+  apiJson<{ message: string; data?: { message: string; emailId: string | null; readerReady: boolean } }>(
     `/referral-mailbox/test-email?scenario=${scenario}${mailboxId ? `&mailboxId=${encodeURIComponent(mailboxId)}` : ''}`,
     { method: 'POST' },
   )
