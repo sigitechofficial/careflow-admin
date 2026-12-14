@@ -895,6 +895,12 @@ export type IncidentDetail = IncidentListItem & {
   relatedCareRecords: IncidentRelatedCareRecord[]
   attachmentCount: number
   relatedIncidentCount: number
+  /** SG-1: the Safeguarding register case this incident opened or was linked to. */
+  safeguardingCase?: { id: string; referenceNumber: string; status: string } | null
+  /** SG-1: Settings › Care policies › "When an incident is a safeguarding concern". */
+  safeguardingCaseRule?: 'AUTO' | 'ASK' | 'NONE'
+  /** SG-1: a safeguarding concern with no case: the manager is asked to open or link one. */
+  safeguardingCasePrompt?: boolean
   closedAt: string | null
   closedById: string | null
   /** Readable visit ref (VIS-…) for scheduledJobId. */

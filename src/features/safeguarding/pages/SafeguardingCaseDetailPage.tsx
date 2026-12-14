@@ -10,6 +10,7 @@ import { toastApiError, toastSuccess } from '@/shared/lib/toast'
 import { SafeguardingSectionLayout } from '@/features/safeguarding/components/SafeguardingSectionLayout'
 import { SafeguardingInvestigationCard } from '@/features/safeguarding/components/SafeguardingInvestigationCard'
 import { SourceVisitCard } from '@/features/safeguarding/components/SourceVisitCard'
+import { SourceIncidentsCard } from '@/features/safeguarding/components/SourceIncidentsCard'
 import { CqcNotificationsPanel } from '@/features/cqc-notifications/components/CqcNotificationsPanel'
 import {
   AlertList,
@@ -576,6 +577,7 @@ export default function SafeguardingCaseDetailPage() {
   const sections = [
     { id: 'concern', label: 'Concern' },
     ...(caseData.sourceVisit ? [{ id: 'source-visit', label: 'Missed visit' }] : []),
+    ...(caseData.incidents?.length ? [{ id: 'source-incidents', label: 'Incidents' }] : []),
     { id: 'safeguarding-safety-card', label: 'Immediate safety' },
     ...(investigationShown ? [{ id: 'investigation', label: 'Investigation' }] : []),
     { id: 'referrals', label: 'Risk & referrals' },
@@ -704,6 +706,7 @@ export default function SafeguardingCaseDetailPage() {
           </SectionCard>
 
           {caseData.sourceVisit && <SourceVisitCard visit={caseData.sourceVisit} />}
+          {caseData.incidents?.length ? <SourceIncidentsCard incidents={caseData.incidents} /> : null}
 
           <ImmediateSafetyCard caseData={caseData} />
           <SafeguardingInvestigationCard caseData={caseData} />

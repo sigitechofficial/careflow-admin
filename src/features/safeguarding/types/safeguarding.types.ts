@@ -98,6 +98,8 @@ export type SafeguardingCase = {
   events: SafeguardingEvent[]
   /** The missed visit this case was raised from (only on the case detail). */
   sourceVisit?: MissedVisitForReview | null
+  /** SG-1: incidents this case was opened from or linked to (only on the case detail). */
+  incidents?: Array<{ id: string; referenceNumber: string; status: string; occurredAt: string }>
 }
 
 export type SafeguardingSummary = {
