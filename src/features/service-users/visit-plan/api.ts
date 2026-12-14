@@ -296,6 +296,10 @@ export type VisitPlanWeeklyHoursResult = {
   /** Today and the last day counted (the rota horizon). */
   today?: string
   edge?: string
+  /** C4: first day counted (today, or the care start when the plan starts later). */
+  countedFrom?: string
+  /** C4: visits already on the rota in the counted days; 0 = counted from the plan alone. */
+  rotaVisits?: number
 }
 
 

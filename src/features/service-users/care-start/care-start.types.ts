@@ -47,11 +47,13 @@ export type CareStartRefusal = {
   readiness: CareStartReadiness | null
   canOverride: boolean
   reasons: string[]
+  /** CARE_START_STATUS: the person's status code (e.g. PRE_ADMISSION). */
+  statusCode?: string | null
 }
 
 export function careStartRefusal(e: unknown): CareStartRefusal | null {
   if (!(e instanceof ApiError) || e.status !== 409 || !e.body || typeof e.body !== 'object') return null
-  const b = e.body as { code?: unknown; message?: unknown; readiness?: unknown; canOverride?: unknown; reasons?: unknown }
+  const b = e.body as { code?: unknown; message?: unknown; readiness?: unknown; canOverride?: unknown; reasons?: unknown; statusCode?: unknown }
   if (b.code !== 'CARE_START_NOT_READY' && b.code !== 'CARE_START_TERMINAL_STATUS' && b.code !== 'CARE_START_STATUS') return null
   return {
     code: b.code,
@@ -59,6 +61,7 @@ export function careStartRefusal(e: unknown): CareStartRefusal | null {
     readiness: b.readiness && typeof b.readiness === 'object' ? (b.readiness as CareStartReadiness) : null,
     canOverride: b.canOverride === true,
     reasons: Array.isArray(b.reasons) ? (b.reasons as string[]) : [],
+    statusCode: typeof b.statusCode === 'string' ? b.statusCode : null,
   }
 }
 

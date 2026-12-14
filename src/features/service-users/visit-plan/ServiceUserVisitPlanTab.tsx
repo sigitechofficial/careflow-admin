@@ -270,6 +270,7 @@ export function ServiceUserVisitPlanTab({ serviceUserId, planId, onSelectPlan, o
   const domWeeklyHours = domCareQuery.data?.weeklyContractedHours ?? ''
   const hoursFromDomCare = parseWeeklyContractedHours(domWeeklyHours) !== null
   const generalSettingsQuery = useGeneralSettings()
+  const defaultVisitMinutes = generalSettingsQuery.data?.domDefaultVisitMinutes ?? 60
   const rotaHorizonOptions = React.useMemo(
     () => buildGenerateRotaHorizonOptions(generalSettingsQuery.data),
     [generalSettingsQuery.data],
@@ -462,30 +463,43 @@ export function ServiceUserVisitPlanTab({ serviceUserId, planId, onSelectPlan, o
     // A removed visit keeps its row, so adding again brings its settings back.
     const reusable = rows.find((s) => !s.isEnabled)
     if (reusable) {
-      // A row that was never set up has times but no duration yet — show the length they imply.
-      const durationMinutes =
-        reusable.durationMinutes ??
-        visitDurationMinutes(
-          normalizeTimeForInput(reusable.plannedStartTime),
-          normalizeTimeForInput(reusable.plannedEndTime),
-        )
-      setVisitDialog({ mode: 'add', visit: { ...reusable, isEnabled: true, durationMinutes } })
+      // A row that was set up keeps its length; one that never was gets the organisation's default
+      // visit length from its start (C6), not the whole time band.
+      if (reusable.durationMinutes != null) {
+        setVisitDialog({ mode: 'add', visit: { ...reusable, isEnabled: true } })
+        return
+      }
+      const start = normalizeTimeForInput(reusable.plannedStartTime)
+      const end = visitPlanEndTimeFromStartAndDuration(start, defaultVisitMinutes)
+      setVisitDialog({
+        mode: 'add',
+        visit: end
+          ? { ...reusable, isEnabled: true, plannedEndTime: end, durationMinutes: defaultVisitMinutes }
+          : {
+              ...reusable,
+              isEnabled: true,
+              durationMinutes: visitDurationMinutes(start, normalizeTimeForInput(reusable.plannedEndTime)),
+            },
+      })
       return
     }
     const fresh = newVisitPlanSlotForRound(round, nextAdditionalVisitSlotCode(roundCode, slots), {
       defaultRequiredCarers: careContext.loneWorkerTwoCarerRequired ? 2 : numberOfCarers,
     })
-    // Start the next visit where the slot's last one ends, for an hour.
+    // Start at the band's start (or where the slot's last visit ends) for the organisation's default
+    // visit length (C6: Settings › General › Dom Care Settings › "Default visit length (minutes)"), not the whole band.
     const lastEnd = rows
       .filter((s) => s.isEnabled)
       .map((s) => s.plannedEndTime)
       .sort()
       .pop()
     const start = lastEnd ?? fresh.plannedStartTime
-    const end = lastEnd ? visitPlanEndTimeFromStartAndDuration(start, 60) : null
+    const end = visitPlanEndTimeFromStartAndDuration(start, defaultVisitMinutes)
     setVisitDialog({
       mode: 'add',
-      visit: end ? { ...fresh, plannedStartTime: start, plannedEndTime: end, durationMinutes: 60 } : fresh,
+      visit: end
+        ? { ...fresh, plannedStartTime: start, plannedEndTime: end, durationMinutes: defaultVisitMinutes }
+        : fresh,
     })
   }
 
@@ -1860,7 +1874,8 @@ export function ServiceUserVisitPlanTab({ serviceUserId, planId, onSelectPlan, o
         visit={visitDialog?.visit ?? null}
         otherSlots={slots}
         serviceUserId={serviceUserId}
-        planEffectiveFrom={workingPlan?.effectiveFrom}
+        // C6: a new visit starts on the care start (later of the plan start and the Service Start Date).
+        planEffectiveFrom={workingPlan?.careStartsOn ?? workingPlan?.effectiveFrom}
         acceptedCarePlans={careContext.acceptedCarePlans}
         employeeNameById={employeeNameById}
         onDone={applyVisit}
