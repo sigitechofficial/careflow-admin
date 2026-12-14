@@ -139,6 +139,8 @@ import {
   quotedHoursRefusal as quotedHoursRefusal_,
   type QuotedHoursRefusal,
 } from '@/features/service-users/visit-plan/QuotedHoursExceededDialog'
+import { laterIsoDay } from '@/features/service-users/visit-plan/visit-plan-care-start.util'
+
 function VisitPlanCarePackageInfoIcon() {
   return (
     <TooltipProvider delayDuration={200}>
@@ -290,6 +292,11 @@ export function ServiceUserVisitPlanTab({ serviceUserId, planId, onSelectPlan, o
   const [notes, setNotes] = React.useState('')
   const [amendmentReason, setAmendmentReason] = React.useState('')
   const [generateFrom, setGenerateFrom] = React.useState(todayIsoDate)
+  // "From" never starts before care does: it defaults to the later of today and the care start.
+  const careStartsOn = workingPlan?.status === 'ACTIVE' ? workingPlan.careStartsOn : undefined
+  React.useEffect(() => {
+    if (careStartsOn) setGenerateFrom((from) => laterIsoDay(from, careStartsOn))
+  }, [careStartsOn])
   const [generateTo, setGenerateTo] = React.useState('')
   const [backfillDays, setBackfillDays] = React.useState(6)
   const [scheduleAreaId, setScheduleAreaId] = React.useState<string>('')
@@ -756,6 +763,7 @@ export function ServiceUserVisitPlanTab({ serviceUserId, planId, onSelectPlan, o
     respectWorkingPatternOnSync: boolean
     overrideReason?: string
     quotedHoursOverrideReason?: string
+    careStartsOn?: string
   }) => {
     if (!workingPlan?.id) return
     const saveReason = resolveSaveReason(workingPlan.status)
@@ -768,6 +776,7 @@ export function ServiceUserVisitPlanTab({ serviceUserId, planId, onSelectPlan, o
         cancelEndedPlanJobs: options.cancelEndedPlanJobs,
         overrideReason: options.overrideReason,
         quotedHoursOverrideReason: options.quotedHoursOverrideReason,
+        careStartsOn: options.careStartsOn,
       })
       setCareStartRefusal(null)
       setQuotedHoursRefusal(null)
@@ -1994,7 +2003,7 @@ export function ServiceUserVisitPlanTab({ serviceUserId, planId, onSelectPlan, o
         cancelLabel="Later"
         isPending={generateSchedule.isPending}
         onConfirm={async () => {
-          const from = addDaysToIsoDate(todayIsoDate(), 1)
+          const from = laterIsoDay(addDaysToIsoDate(todayIsoDate(), 1), careStartsOn)
           setGenerateFrom(from)
           setGenerateTo('')
           setPostReactivateGenerateOpen(false)

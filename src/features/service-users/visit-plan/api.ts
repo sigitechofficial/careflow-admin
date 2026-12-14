@@ -490,7 +490,14 @@ export async function resetServiceUserRota(
 export async function activateServiceUserVisitPlan(
   serviceUserId: string,
   planId: string,
-  body?: { reactivationReason?: string; cancelEndedPlanJobs?: boolean; overrideReason?: string; quotedHoursOverrideReason?: string },
+  body?: {
+    reactivationReason?: string
+    cancelEndedPlanJobs?: boolean
+    overrideReason?: string
+    quotedHoursOverrideReason?: string
+    /** Draft only: the day care starts (YYYY-MM-DD). Left out = the API's default (see the preview). */
+    careStartsOn?: string
+  },
 ) {
   const res = await apiJson<
     ApiEnvelope<ServiceUserVisitPlan> & { meta?: { scheduleImpact?: ScheduleImpactSummary } }
