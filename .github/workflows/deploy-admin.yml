@@ -26,6 +26,8 @@ jobs:
       VPS_USER: ${{ secrets.VPS_USER }}
       ADMIN_DEPLOY_PATH: ${{ secrets.ADMIN_DEPLOY_PATH }}
       ADMIN_APP_URL: ${{ secrets.ADMIN_APP_URL }}
+      # The type check (tsc -b) needs more than Node 20's default ~2 GB heap; same value in ci.yml.
+      NODE_OPTIONS: --max-old-space-size=6144
 
     steps:
       # Built in this job: the release package stays on this runner, so no GitHub
@@ -36,7 +38,7 @@ jobs:
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version-file: .nvmrc
           cache: npm
 
       - name: Install dependencies

@@ -19,6 +19,8 @@ concurrency:
 env:
   RG: rg-careflow-prod
   SWA: swa-careflow-prod
+  # The type check (tsc -b) needs more than Node 20's default ~2 GB heap; same value in ci.yml.
+  NODE_OPTIONS: --max-old-space-size=6144
 
 jobs:
   deploy:
@@ -29,7 +31,7 @@ jobs:
 
       - uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version-file: .nvmrc
           cache: npm
 
       - run: npm ci
