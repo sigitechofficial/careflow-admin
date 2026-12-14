@@ -25,6 +25,11 @@ import { formatMinutes } from '@/features/timebank/timebank-format'
 
 import { DateTimeInput } from '@/shared/ui/date-time-input'
 import { orgDatetimeLocalToIso } from '@/shared/lib/operational-day.util'
+import { allocationWarningsSummary } from '@/features/scheduling/utils/allocate-job-warnings.util'
+import {
+  checkResultFromError,
+  type SpecialVisitCheckResult as CheckResult,
+} from '../special-visit-allocation-check'
 /** A5: organisation wall time → ISO string (was treated as UTC: an hour out in British Summer Time). */
 function localInputToIso(value: string): string | null {
   return orgDatetimeLocalToIso(value) || null
@@ -70,18 +75,23 @@ export function SpecialVisitFormDialog({
   const [error, setError] = React.useState<string | null>(null)
   const [serviceUserSearch, setServiceUserSearch] = React.useState('')
   const [selectedServiceUserName, setSelectedServiceUserName] = React.useState('')
+  const [check, setCheck] = React.useState<CheckResult | null>(null)
 
   React.useEffect(() => {
     if (open) {
       setDraft(defaultDraft())
       setError(null)
+      setCheck(null)
       setServiceUserSearch('')
       setSelectedServiceUserName('')
     }
   }, [open, defaultDraft])
 
-  const set = <K extends keyof Draft>(key: K, value: Draft[K]) =>
+  const set = <K extends keyof Draft>(key: K, value: Draft[K]) => {
+    // A changed visit is checked again.
+    setCheck(null)
     setDraft(d => ({ ...d, [key]: value }))
+  }
 
   const serviceUsersQuery = useServiceUsers(
     { limit: 50, search: serviceUserSearch.trim() || undefined },
@@ -121,6 +131,11 @@ export function SpecialVisitFormDialog({
             .filter(Boolean)
             .join(' '),
         )
+      } else if (result.allocationWarnings?.length) {
+        toastWarning(
+          'Special visit added — with allocation warnings',
+          allocationWarningsSummary(result.allocationWarnings),
+        )
       } else if (result.fromTimebankMinutes) {
         toastSuccess(
           'Special visit added',
@@ -131,7 +146,11 @@ export function SpecialVisitFormDialog({
       }
       onClose()
     },
-    onError: e => toastApiError(e, 'Could not add the special visit'),
+    onError: e => {
+      const result = checkResultFromError(e)
+      if (result) setCheck(result)
+      else toastApiError(e, 'Could not add the special visit')
+    },
   })
 
   const startIso = localInputToIso(draft.start)
@@ -146,7 +165,7 @@ export function SpecialVisitFormDialog({
     remainingHours != null &&
     durationHours > remainingHours
 
-  const handleSave = () => {
+  const handleSave = (force = false) => {
     setError(null)
     if (!draft.serviceUserId) {
       setError('Select a service user.')
@@ -171,6 +190,7 @@ export function SpecialVisitFormDialog({
       endDateTime: endIso,
       title: draft.title.trim(),
       notes: draft.notes.trim() || undefined,
+      ...(force ? { force: true } : {}),
     })
   }
 
@@ -260,16 +280,51 @@ export function SpecialVisitFormDialog({
           </div>
 
           {error ? <p className="mt-3 text-sm text-destructive">{error}</p> : null}
+          {check ? (
+            <div
+              className={
+                check.canForce
+                  ? 'mt-3 space-y-1.5 rounded-md border border-amber-300 bg-amber-50 p-3 text-sm text-amber-950 dark:border-amber-900 dark:bg-amber-950/40 dark:text-amber-100'
+                  : 'mt-3 space-y-1.5 rounded-md border border-destructive/40 bg-destructive/5 p-3 text-sm text-destructive'
+              }
+              role="alert"
+              data-testid="special-visit-allocation-check"
+            >
+              <p className="font-medium">{check.message}</p>
+              <ul className="list-disc space-y-0.5 pl-5">
+                {check.warnings.map((w, i) => (
+                  <li key={`${w.type}-${i}`}>{w.message}</li>
+                ))}
+              </ul>
+              {check.canForce ? (
+                <p className="text-xs">
+                  The same checks as the rota (Settings › Dom Rules › Allocation rules). Adding it anyway
+                  puts these warnings on the carer’s booking.
+                </p>
+              ) : null}
+            </div>
+          ) : null}
         </DialogBody>
 
         <DialogFooter>
           <Button type="button" variant="outline" onClick={onClose}>
             Cancel
           </Button>
+          {check?.canForce ? (
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => handleSave(true)}
+              disabled={createMutation.isPending}
+              data-testid="special-visit-save-anyway"
+            >
+              Add anyway
+            </Button>
+          ) : null}
           <Button
             type="button"
-            onClick={handleSave}
-            disabled={createMutation.isPending}
+            onClick={() => handleSave()}
+            disabled={createMutation.isPending || (check != null && !check.canForce)}
             data-testid="special-visit-save"
           >
             {createMutation.isPending ? (
