@@ -131,6 +131,7 @@ export type VisitPlanSlotInput = {
   requiredCarers?: number
   isEnabled?: boolean
   medicationRoundCode?: string | null
+  visitName?: string | null
   notes?: string
   scheduleFrequency?: VisitPlanSlot['scheduleFrequency']
   repeatEvery?: number

@@ -217,6 +217,7 @@ function toSlotInput(slots: VisitPlanSlot[]) {
       requiredCarers: s.requiredCarers,
       isEnabled: s.isEnabled,
       medicationRoundCode: s.medicationRoundCode,
+      visitName: s.visitName ?? null,
       notes: s.notes,
       scheduleFrequency: s.scheduleFrequency,
       repeatEvery: s.repeatEvery,

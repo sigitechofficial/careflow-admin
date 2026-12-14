@@ -11,6 +11,9 @@ import { visitPlanSlotRoundCode } from '@/features/service-users/visit-plan/visi
 import { formatVisitPlanWeekdays } from '@/features/service-users/visit-plan/visit-plan-visit-overlap.util'
 import { roundVisual } from '@/features/service-users/visit-tasks/visit-task-planner-visual.util'
 
+/** The group for visits that belong to no current time slot. */
+export const OTHER_VISITS_GROUP_CODE = '__OTHER_VISITS__'
+
 type Props = {
   rounds: MedicationRoundRow[]
   slots: VisitPlanSlot[]
@@ -82,6 +85,38 @@ export function VisitPlanSlotGroups({
     return map
   }, [slots])
 
+  /**
+   * One group per time slot, then "Other visits" for any visit that belongs to no current time
+   * slot (e.g. a time slot was switched off, or no window covered the visit's start), so a visit
+   * on the plan (and on the rota) is never hidden from the editor.
+   */
+  const groups = React.useMemo(() => {
+    const known = new Set(sortedRounds.map((r) => r.code))
+    const list = sortedRounds.map((round) => ({
+      code: round.code,
+      name: round.name,
+      windowStart: round.windowStart,
+      windowEnd: round.windowEnd,
+      canAdd: true,
+      visits: visitsByRound.get(round.code) ?? [],
+    }))
+    const other = [...visitsByRound.entries()]
+      .filter(([code]) => !known.has(code))
+      .flatMap(([, visits]) => visits)
+      .sort((a, b) => a.plannedStartTime.localeCompare(b.plannedStartTime))
+    if (other.length) {
+      list.push({
+        code: OTHER_VISITS_GROUP_CODE,
+        name: 'Other visits',
+        windowStart: null,
+        windowEnd: null,
+        canAdd: false,
+        visits: other,
+      })
+    }
+    return list
+  }, [sortedRounds, visitsByRound])
+
   const toggle = (code: string) =>
     setCollapsed((prev) => {
       const next = new Set(prev)
@@ -92,8 +127,8 @@ export function VisitPlanSlotGroups({
 
   return (
     <div className="space-y-3" data-testid="visit-plan-slot-groups">
-      {sortedRounds.map((round) => {
-        const visits = visitsByRound.get(round.code) ?? []
+      {groups.map((round) => {
+        const visits = round.visits
         const isCollapsed = collapsed.has(round.code)
         const windowLabel = round.windowStart && round.windowEnd ? `${round.windowStart}–${round.windowEnd}` : null
         // Same icon and colour per time slot as the Tasks planner.
@@ -149,16 +184,22 @@ export function VisitPlanSlotGroups({
                   </p>
                 </div>
               </button>
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                className="shrink-0 gap-1 rounded-lg border-primary/30 bg-primary/5 text-primary hover:bg-primary/10 hover:text-primary"
-                onClick={() => onAddVisit(round.code)}
-              >
-                <Plus className="h-3.5 w-3.5" />
-                Add visit
-              </Button>
+              {round.canAdd ? (
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  className="shrink-0 gap-1 rounded-lg border-primary/30 bg-primary/5 text-primary hover:bg-primary/10 hover:text-primary"
+                  onClick={() => onAddVisit(round.code)}
+                >
+                  <Plus className="h-3.5 w-3.5" />
+                  Add visit
+                </Button>
+              ) : (
+                <span className="shrink-0 text-xs text-muted-foreground">
+                  Not in a time slot. Edit each visit to move it into one.
+                </span>
+              )}
             </div>
 
             {!isCollapsed ? (
@@ -192,6 +233,11 @@ export function VisitPlanSlotGroups({
                         data-testid={`visit-plan-visit-${slot.slotCode}`}
                       >
                         <div className="w-32 shrink-0">
+                          {slot.visitName ? (
+                            <p className="truncate text-xs font-medium text-foreground" title={slot.visitName}>
+                              {slot.visitName}
+                            </p>
+                          ) : null}
                           <p className="text-sm font-semibold tabular-nums text-foreground">
                             {slot.plannedStartTime}–{slot.plannedEndTime}
                           </p>
@@ -235,7 +281,7 @@ export function VisitPlanSlotGroups({
                             variant="ghost"
                             size="sm"
                             className="h-8 text-destructive hover:text-destructive"
-                            aria-label={`Remove ${round.name} visit at ${slot.plannedStartTime}`}
+                            aria-label={`Remove ${slot.visitName || round.name} visit at ${slot.plannedStartTime}`}
                             onClick={() => onRemoveVisit(slot.slotCode)}
                           >
                             <Trash2 className="h-3.5 w-3.5" />

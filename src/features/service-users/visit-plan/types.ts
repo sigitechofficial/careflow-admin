@@ -144,6 +144,8 @@ export type VisitPlanSlot = {
   id?: string
   slotCode: VisitPlanSlotCode
   label: string
+  /** The visit's own name (e.g. "Morning call" from the accepted quote); empty = the time slot's name. */
+  visitName?: string | null
   daysOfWeek: number[]
   plannedStartTime: string
   plannedEndTime: string
