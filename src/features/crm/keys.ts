@@ -8,6 +8,7 @@ export const crmKeys = {
   duplicates: (q: Record<string, string | undefined>) => [...crmKeys.all, 'duplicates', q] as const,
   possiblePeople: (id: string) => [...crmKeys.all, 'possible-people', id] as const,
   owners: () => [...crmKeys.all, 'owners'] as const,
+  myAssessmentVisits: () => [...crmKeys.all, 'my-assessment-visits'] as const,
   fundingTypes: () => [...crmKeys.all, 'funding-types'] as const,
   funders: () => [...crmKeys.all, 'funders'] as const,
   carePlans: () => [...crmKeys.all, 'care-plans'] as const,

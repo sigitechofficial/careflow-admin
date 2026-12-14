@@ -289,6 +289,12 @@ export type OrganisationGeneralSettings = {
   preventCarerWebLogin: boolean
   shiftAccessMinutesBefore: number
   shiftAccessMinutesAfter: number
+  /** B4: answered fields a care plan needs before it can be published; 0 = no minimum. */
+  carePlanMinFieldsToPublish?: number
+  /** B2: an assessment visit booked in the past is warned about (WARN) or refused (BLOCK). */
+  assessmentBookingInPast?: 'WARN' | 'BLOCK'
+  /** C6: a new visit plan visit starts at this length (minutes). */
+  domDefaultVisitMinutes?: number
   domJobCancellationRules: DomJobCancellationRule[]
   domGlobalToleranceMinutes: number
   domGeofenceDistanceMeters: number

@@ -145,12 +145,40 @@ export async function getEnquiry(id: string): Promise<Enquiry> {
   return data<Enquiry>(`/crm/enquiries/${id}`, { method: 'GET' })
 }
 
-export async function createEnquiry(body: CreateEnquiryInput): Promise<Enquiry> {
-  return data<Enquiry>('/crm/enquiries', { method: 'POST', body: JSON.stringify(body) })
+/** B2: a save the server allowed but warns about (an assessment visit booked in the past). */
+export type EnquirySaveResult = { enquiry: Enquiry; warning: string | null }
+
+export async function createEnquiry(body: CreateEnquiryInput): Promise<EnquirySaveResult> {
+  const res = await apiJson<ApiEnvelope<Enquiry> & { meta?: { warning?: string } }>('/crm/enquiries', {
+    method: 'POST',
+    body: JSON.stringify(body),
+  })
+  return { enquiry: res.data, warning: res.meta?.warning ?? null }
 }
 
-export async function updateEnquiry(id: string, body: UpdateEnquiryInput): Promise<Enquiry> {
-  return data<Enquiry>(`/crm/enquiries/${id}`, { method: 'PATCH', body: JSON.stringify(body) })
+export async function updateEnquiry(id: string, body: UpdateEnquiryInput): Promise<EnquirySaveResult> {
+  const res = await apiJson<ApiEnvelope<Enquiry> & { meta?: { warning?: string } }>(`/crm/enquiries/${id}`, {
+    method: 'PATCH',
+    body: JSON.stringify(body),
+  })
+  return { enquiry: res.data, warning: res.meta?.warning ?? null }
+}
+
+/** B2: an assessment visit the signed-in user is the assessor for (My tasks). */
+export type MyAssessmentVisit = {
+  enquiryId: string
+  referenceNumber: string
+  name: string
+  assessmentAt: string
+  location: string | null
+  postcode: string | null
+  stage: string
+  /** The visit time has passed and "Record what happened" is still to do. */
+  needsOutcome: boolean
+}
+
+export async function fetchMyAssessmentVisits(): Promise<MyAssessmentVisit[]> {
+  return data<MyAssessmentVisit[]>('/crm/enquiries/my-assessment-visits', { method: 'GET' })
 }
 
 export async function moveEnquiry(id: string, body: MoveEnquiryInput): Promise<Enquiry> {

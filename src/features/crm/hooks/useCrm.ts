@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { crmKeys } from '@/features/crm/keys'
 import { serviceUserKeys } from '@/features/service-users/keys'
+import { toastWarning } from '@/shared/lib/toast'
 import {
   addFurtherReferral,
   getPossibleDuplicates,
@@ -27,6 +28,7 @@ import {
   reopenEnquiry,
   requestEnquiryConversion,
   updateEnquiry,
+  fetchMyAssessmentVisits,
   type DuplicateQuery,
 } from '@/features/crm/api/crm.api'
 import type { FurtherReferralInput } from '@/features/crm/open-enquiry'
@@ -104,10 +106,19 @@ function useInvalidateAll() {
   return () => qc.invalidateQueries({ queryKey: crmKeys.all })
 }
 
+/** B2: a save the server allowed with a warning (assessment booked in the past) says so once it is through. */
+function showSaveWarning(warning: string | null) {
+  if (warning) toastWarning('Saved, with a warning', warning)
+}
+
 export function useCreateEnquiry() {
   const invalidate = useInvalidateAll()
   return useMutation({
-    mutationFn: (body: CreateEnquiryInput) => createEnquiry(body),
+    mutationFn: async (body: CreateEnquiryInput) => {
+      const { enquiry, warning } = await createEnquiry(body)
+      showSaveWarning(warning)
+      return enquiry
+    },
     onSuccess: invalidate,
   })
 }
@@ -115,8 +126,21 @@ export function useCreateEnquiry() {
 export function useUpdateEnquiry(id: string) {
   const invalidate = useInvalidateAll()
   return useMutation({
-    mutationFn: (body: UpdateEnquiryInput) => updateEnquiry(id, body),
+    mutationFn: async (body: UpdateEnquiryInput) => {
+      const { enquiry, warning } = await updateEnquiry(id, body)
+      showSaveWarning(warning)
+      return enquiry
+    },
     onSuccess: invalidate,
+  })
+}
+
+/** B2: my booked assessment visits (My tasks). */
+export function useMyAssessmentVisits(enabled = true) {
+  return useQuery({
+    queryKey: crmKeys.myAssessmentVisits(),
+    queryFn: fetchMyAssessmentVisits,
+    enabled,
   })
 }
 

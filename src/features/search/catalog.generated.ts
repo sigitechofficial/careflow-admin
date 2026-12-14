@@ -2238,6 +2238,34 @@ export const CATALOG_SETTINGS: CatalogSetting[] = [
     "hint": "This will restrict the 2 RBAC roles from logging into the web system, so they can only log in on the APP"
   },
   {
+    "label": "Allow booking an assessment in the past",
+    "group": "Enquiries and care plans",
+    "pageTitle": "General Settings",
+    "tabLabel": "Service Management",
+    "path": "/settings/general",
+    "search": {
+      "tab": "service-management"
+    },
+    "permissions": [
+      "lookups.read"
+    ],
+    "hint": "Warn: an assessment visit can be booked with a time in the past (for example, recording one booked by phone earlier); the office is warned. Block: the time must be from now on. Either way, the assessor is told and it shows on their My tasks."
+  },
+  {
+    "label": "Minimum fields to publish a care plan",
+    "group": "Enquiries and care plans",
+    "pageTitle": "General Settings",
+    "tabLabel": "Service Management",
+    "path": "/settings/general",
+    "search": {
+      "tab": "service-management"
+    },
+    "permissions": [
+      "lookups.read"
+    ],
+    "hint": "A care plan can only be published once it has at least this many answered fields. 0 means no minimum. The next review date must always be after today."
+  },
+  {
     "label": "Reason must be at least",
     "group": "Manager override",
     "pageTitle": "General Settings",
@@ -2481,6 +2509,20 @@ export const CATALOG_SETTINGS: CatalogSetting[] = [
       "lookups.read"
     ],
     "hint": "Tolerance in minutes applied when determining if a visit is late or outside the allowed window."
+  },
+  {
+    "label": "Default visit length (minutes)",
+    "group": "Global Settings",
+    "pageTitle": "General Settings",
+    "tabLabel": "Dom Care Settings",
+    "path": "/settings/general",
+    "search": {
+      "tab": "dom-care"
+    },
+    "permissions": [
+      "lookups.read"
+    ],
+    "hint": "How long a new visit on a visit plan is when it is added (it starts at the time band's start). Staff can change it on the visit."
   },
   {
     "label": "Geofence Distance Setting (meters)",

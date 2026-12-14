@@ -94,7 +94,12 @@ import { Switch } from '@/shared/ui/toggle-controls'
 import { cn } from '@/shared/lib/utils'
 
 import { formatOrganisationDay } from '@/shared/lib/organisation-display-format.store'
-import { localDateFromIsoDay, localCalendarDayIso } from '@/shared/lib/operational-day.util'
+import {
+  addDaysToOperationalIso,
+  localCalendarDayIso,
+  localDateFromIsoDay,
+  operationalTodayIso,
+} from '@/shared/lib/operational-day.util'
 function FieldLabel({
   htmlFor,
   required,
@@ -304,6 +309,8 @@ function ReviewSummarySection({
         <FieldLabel required>Next review date:</FieldLabel>
         <DatePicker
           value={localDateFromIsoDay(nextReviewDate)}
+          // B4: the next review is after today (the server refuses to publish otherwise).
+          minDate={localDateFromIsoDay(addDaysToOperationalIso(operationalTodayIso(), 1))}
           disabled={disabled}
           onChange={(d) =>
             onChange(
@@ -315,6 +322,11 @@ function ReviewSummarySection({
             )
           }
         />
+        {nextReviewDate && nextReviewDate <= operationalTodayIso() ? (
+          <p className="mt-1 text-xs text-destructive" data-testid="care-plan-review-date-past">
+            The next review date must be after today. Choose a later date before publishing.
+          </p>
+        ) : null}
       </div>
     </div>
   )
