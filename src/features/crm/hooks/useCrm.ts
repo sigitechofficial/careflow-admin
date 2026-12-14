@@ -10,6 +10,9 @@ import {
   fetchEnquiryOwners,
   fetchQuoteFunders,
   startEnquiryInitialAssessment,
+  fetchEnquiryPossiblePeople,
+  linkEnquiryServiceUser,
+  type EnquiryPersonChoice,
   createEnquiryPreAdmission,
   convertEnquiry,
   type ConvertEnquiryInput,
@@ -160,7 +163,7 @@ export function useRequestEnquiryConversion() {
 export function useStartEnquiryInitialAssessment(id: string) {
   const invalidate = useInvalidateAll()
   return useMutation({
-    mutationFn: () => startEnquiryInitialAssessment(id),
+    mutationFn: (body: EnquiryPersonChoice | void) => startEnquiryInitialAssessment(id, body ?? {}),
     onSuccess: invalidate,
   })
 }
@@ -169,8 +172,27 @@ export function useCreateEnquiryPreAdmission(id: string) {
   const invalidate = useInvalidateAll()
   const qc = useQueryClient()
   return useMutation({
-    mutationFn: () => createEnquiryPreAdmission(id),
+    mutationFn: (body: EnquiryPersonChoice | void) => createEnquiryPreAdmission(id, body ?? {}),
     // A new service user: the service user lists refresh too.
+    onSuccess: () => Promise.all([invalidate(), qc.invalidateQueries({ queryKey: serviceUserKeys.all() })]),
+  })
+}
+
+/** A4: existing people this enquiry is likely about (shown on the enquiry until it is linked). */
+export function useEnquiryPossiblePeople(id: string, enabled: boolean) {
+  return useQuery({
+    queryKey: crmKeys.possiblePeople(id),
+    queryFn: () => fetchEnquiryPossiblePeople(id),
+    enabled: enabled && Boolean(id),
+  })
+}
+
+/** A4: "Link to existing person". */
+export function useLinkEnquiryServiceUser(id: string) {
+  const invalidate = useInvalidateAll()
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: (serviceUserId: string) => linkEnquiryServiceUser(id, serviceUserId),
     onSuccess: () => Promise.all([invalidate(), qc.invalidateQueries({ queryKey: serviceUserKeys.all() })]),
   })
 }

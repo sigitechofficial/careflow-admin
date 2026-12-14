@@ -87,6 +87,7 @@ import {
 
 import { DateInput, DateTimeInput } from '@/shared/ui/date-time-input'
 import { CarerSuspendedTag } from '@/features/employees/components/CarerSuspendedTag'
+import { duplicatePersonRefusal, type DuplicatePersonMatch } from '@/features/service-users/utils/duplicate-person'
 /** Fixed Standard / Complex care-level options. */
 const CARE_LEVEL_OPTIONS = [
   { id: 'STANDARD', name: 'Standard care' },
@@ -553,17 +554,8 @@ function StringSelect({
 }
 
 /** RP-12: a likely duplicate the server found (in the user's branches; others are only counted). */
-type DuplicateMatch = { id: string; name: string; dateOfBirth: string | null; postcode: string | null; status: string | null }
-
-function duplicateRefusal(e: unknown): { matches: DuplicateMatch[]; otherBranchMatches: number } | null {
-  if (!(e instanceof ApiError) || e.status !== 409 || !e.body || typeof e.body !== 'object') return null
-  const b = e.body as { code?: unknown; matches?: unknown; otherBranchMatches?: unknown }
-  if (b.code !== 'DUPLICATE_SERVICE_USER') return null
-  return {
-    matches: Array.isArray(b.matches) ? (b.matches as DuplicateMatch[]) : [],
-    otherBranchMatches: typeof b.otherBranchMatches === 'number' ? b.otherBranchMatches : 0,
-  }
-}
+type DuplicateMatch = DuplicatePersonMatch
+const duplicateRefusal = duplicatePersonRefusal
 
 export default function AddServiceUserPage() {
   const navigate = useNavigate()

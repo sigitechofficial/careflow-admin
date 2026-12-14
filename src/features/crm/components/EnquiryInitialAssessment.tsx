@@ -7,6 +7,7 @@ import { useStartEnquiryInitialAssessment } from '@/features/crm/hooks/useCrm'
 import type { Enquiry } from '@/features/crm/types/crm.types'
 
 import { formatOrganisationDateTime } from '@/shared/lib/organisation-display-format.store'
+import { useEnquiryDuplicatePrompt } from '@/features/crm/components/EnquiryDuplicatePerson'
 const fmtDateTime = (iso: string) => formatOrganisationDateTime(iso)
 
 const IA_STATUS: Record<NonNullable<Enquiry['initialAssessment']>['status'], { label: string; className: string }> = {
@@ -21,6 +22,8 @@ export function useInitialAssessmentAction(enquiry: Enquiry, canManage: boolean)
   const navigate = useNavigate()
   const can = useAuthStore(s => s.can)
   const start = useStartEnquiryInitialAssessment(enquiry.id)
+  // A4: a likely existing person is offered for linking before a second record is made.
+  const duplicates = useEnquiryDuplicatePrompt(enquiry.id)
   const ia = enquiry.initialAssessment
   const serviceUserId = enquiry.convertedServiceUserId
   const canOpen = Boolean(serviceUserId) && (can('service_users.initial_assessment.read') || can('service_users.read'))
@@ -36,10 +39,15 @@ export function useInitialAssessmentAction(enquiry: Enquiry, canManage: boolean)
       void open(serviceUserId)
       return
     }
-    start.mutate(undefined, {
-      onSuccess: res => void open(res.serviceUserId),
-      onError: err => toastApiError(err, 'Could not start the initial assessment'),
-    })
+    const run = (confirmDuplicate: boolean) =>
+      start.mutate(confirmDuplicate ? { confirmDuplicate: true } : undefined, {
+        onSuccess: res => void open(res.serviceUserId),
+        onError: err => {
+          if (duplicates.handle(err, run)) return
+          toastApiError(err, 'Could not start the initial assessment')
+        },
+      })
+    run(false)
   }
 
   const label = !ia
@@ -50,7 +58,7 @@ export function useInitialAssessmentAction(enquiry: Enquiry, canManage: boolean)
       ? 'Continue initial assessment'
       : 'View initial assessment'
 
-  return { visible: canOpen || canStart, label, pending: start.isPending, onClick }
+  return { visible: canOpen || canStart, label, pending: start.isPending, onClick, prompt: duplicates.prompt }
 }
 
 /**
@@ -58,7 +66,7 @@ export function useInitialAssessmentAction(enquiry: Enquiry, canManage: boolean)
  * an enquiry without one first gets a Pre-admission service user made from its details.
  */
 export function EnquiryInitialAssessment({ enquiry, canManage }: { enquiry: Enquiry; canManage: boolean }) {
-  const { visible, label, pending, onClick } = useInitialAssessmentAction(enquiry, canManage)
+  const { visible, label, pending, onClick, prompt } = useInitialAssessmentAction(enquiry, canManage)
   const ia = enquiry.initialAssessment
   const serviceUserId = enquiry.convertedServiceUserId
 
@@ -88,6 +96,7 @@ export function EnquiryInitialAssessment({ enquiry, canManage }: { enquiry: Enqu
           {label}
         </Button>
       ) : null}
+      {prompt}
     </div>
   )
 }

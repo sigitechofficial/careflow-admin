@@ -54,6 +54,8 @@ export type ConvertEnquiryInput = {
   createCarePackage?: boolean
   activate?: boolean
   overrideReason?: string
+  /** A4: create a new person even though a likely duplicate exists. */
+  confirmDuplicate?: boolean
 }
 
 export type ConvertEnquiryResult = {
@@ -79,14 +81,42 @@ export async function convertEnquiry(enquiryId: string, body: ConvertEnquiryInpu
   })
 }
 
+/** A4: when the enquiry's person would be a likely duplicate, the server refuses unless this is sent. */
+export type EnquiryPersonChoice = { confirmDuplicate?: boolean }
+
 /** Link a Pre-admission service user (made from the enquiry if needed) for the full initial assessment. */
-export async function startEnquiryInitialAssessment(enquiryId: string): Promise<{ serviceUserId: string }> {
-  return data<{ serviceUserId: string }>(`/crm/enquiries/${enquiryId}/initial-assessment`, { method: 'POST' })
+export async function startEnquiryInitialAssessment(enquiryId: string, body: EnquiryPersonChoice = {}): Promise<{ serviceUserId: string }> {
+  return data<{ serviceUserId: string }>(`/crm/enquiries/${enquiryId}/initial-assessment`, {
+    method: 'POST',
+    body: JSON.stringify(body),
+  })
 }
 
 /** Link a Pre-admission service user made from the enquiry (no assessment), to add its details. */
-export async function createEnquiryPreAdmission(enquiryId: string): Promise<{ serviceUserId: string }> {
-  return data<{ serviceUserId: string }>(`/crm/enquiries/${enquiryId}/pre-admission`, { method: 'POST' })
+export async function createEnquiryPreAdmission(enquiryId: string, body: EnquiryPersonChoice = {}): Promise<{ serviceUserId: string }> {
+  return data<{ serviceUserId: string }>(`/crm/enquiries/${enquiryId}/pre-admission`, {
+    method: 'POST',
+    body: JSON.stringify(body),
+  })
+}
+
+/** A4: existing people this enquiry is likely about (the same check the server runs before making one). */
+export type EnquiryPossiblePeople = {
+  matches: import('@/features/service-users/utils/duplicate-person').DuplicatePersonMatch[]
+  otherBranchMatches: number
+  basis: 'date of birth' | 'postcode' | null
+}
+
+export async function fetchEnquiryPossiblePeople(enquiryId: string): Promise<EnquiryPossiblePeople> {
+  return data<EnquiryPossiblePeople>(`/crm/enquiries/${enquiryId}/possible-people`, { method: 'GET' })
+}
+
+/** A4: "Link to existing person" — the enquiry is about someone already on the system. */
+export async function linkEnquiryServiceUser(enquiryId: string, serviceUserId: string): Promise<{ serviceUserId: string; linked: boolean }> {
+  return data<{ serviceUserId: string; linked: boolean }>(`/crm/enquiries/${enquiryId}/link-service-user`, {
+    method: 'POST',
+    body: JSON.stringify({ serviceUserId }),
+  })
 }
 
 

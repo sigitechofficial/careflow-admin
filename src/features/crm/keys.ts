@@ -6,6 +6,7 @@ export const crmKeys = {
   list: (params?: ListEnquiriesParams) => [...crmKeys.lists(), params ?? {}] as const,
   summary: (locationId?: string) => [...crmKeys.all, 'summary', locationId ?? 'all'] as const,
   duplicates: (q: Record<string, string | undefined>) => [...crmKeys.all, 'duplicates', q] as const,
+  possiblePeople: (id: string) => [...crmKeys.all, 'possible-people', id] as const,
   owners: () => [...crmKeys.all, 'owners'] as const,
   fundingTypes: () => [...crmKeys.all, 'funding-types'] as const,
   funders: () => [...crmKeys.all, 'funders'] as const,

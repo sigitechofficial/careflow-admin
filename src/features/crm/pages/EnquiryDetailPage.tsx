@@ -52,6 +52,7 @@ import {
 import type { Enquiry, EnquiryLostReason, EnquiryStage } from '@/features/crm/types/crm.types'
 
 import { formatOrganisationDate, formatOrganisationDateTime } from '@/shared/lib/organisation-display-format.store'
+import { EnquiryPossiblePeople } from '@/features/crm/components/EnquiryDuplicatePerson'
 const fmtDateTime = (iso: string | null) => (iso ? formatOrganisationDateTime(iso) : '—')
 const fmtDate = (iso: string | null) => (iso ? formatOrganisationDate(iso) : '—')
 
@@ -179,6 +180,7 @@ function HeaderShortcuts({ enquiry, canManage }: { enquiry: Enquiry; canManage: 
           {assessment.label}
         </Button>
       )}
+      {assessment.prompt}
       {/* With a quotation, its actions sit in the quote bar below. */}
       {!current &&
         canManage &&
@@ -812,6 +814,7 @@ function PlanCard({ enquiry, canManage }: { enquiry: Enquiry; canManage: boolean
         >
           <AssessmentVisitOutcome enquiry={enquiry} canManage={canManage} onRebook={edit} />
           <EnquiryInitialAssessment enquiry={enquiry} canManage={canManage} />
+          <EnquiryPossiblePeople enquiryId={enquiry.id} linked={Boolean(enquiry.convertedServiceUserId)} />
         </PlanRow>
         <div className="border-t border-border" />
         <QuoteSummary enquiry={enquiry} canManage={canManage} />

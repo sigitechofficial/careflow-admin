@@ -13,6 +13,7 @@ import { useEnquiryQuotations } from '@/features/crm/hooks/useQuotations'
 import { CareStartBlockedDialog } from '@/features/service-users/care-start/CareStartBlockedDialog'
 import { careStartRefusal, type CareStartRefusal } from '@/features/service-users/care-start/care-start.types'
 import type { Enquiry } from '@/features/crm/types/crm.types'
+import { useEnquiryDuplicatePrompt } from '@/features/crm/components/EnquiryDuplicatePerson'
 
 const fmtDate = (iso: string | null) => (iso ? formatOrganisationDate(iso) : '—')
 const newKey = () => (globalThis.crypto?.randomUUID?.() ?? `${Date.now()}-${Math.random()}`)
@@ -70,7 +71,13 @@ export function ConvertEnquiryDialog({
   const linked = Boolean(enquiry.convertedServiceUserId)
   const blocked = missingBranch || (needsCommissioning && reference.trim().length < 3) || quotations.isLoading
 
-  const submit = (overrideReason?: string) =>
+  // A4: a likely existing person is offered for linking before a second record is made.
+  const duplicates = useEnquiryDuplicatePrompt(enquiry.id)
+  const [confirmedDuplicate, setConfirmedDuplicate] = React.useState(false)
+  React.useEffect(() => {
+    if (open) setConfirmedDuplicate(false)
+  }, [open])
+  const submit = (overrideReason?: string, confirmDuplicate = confirmedDuplicate) =>
     convert.mutate(
       {
         body: {
@@ -86,6 +93,7 @@ export function ConvertEnquiryDialog({
             : {}),
           activate,
           ...(overrideReason ? { overrideReason } : {}),
+          ...(confirmDuplicate ? { confirmDuplicate: true } : {}),
         },
         idempotencyKey: overrideReason ? newKey() : key,
       },
@@ -108,6 +116,13 @@ export function ConvertEnquiryDialog({
         onError: (e) => {
           const refused = careStartRefusal(e)
           if (refused) return setRefusal(refused)
+          if (
+            duplicates.handle(e, (confirm) => {
+              if (confirm) setConfirmedDuplicate(true)
+              submit(overrideReason, confirm)
+            })
+          )
+            return
           if (e instanceof ApiError && e.status === 409) setKey(newKey())
           toastApiError(e, 'Could not convert the enquiry')
         },
@@ -135,7 +150,7 @@ export function ConvertEnquiryDialog({
 
   return (
     <>
-      <Dialog open={open && !refusal} onOpenChange={(o) => !o && !convert.isPending && onClose()}>
+      <Dialog open={open && !refusal && !duplicates.open} onOpenChange={(o) => !o && !convert.isPending && onClose()}>
         <DialogContent size="lg" data-testid="convert-enquiry-dialog">
           <DialogHeader>
             <DialogTitle>Convert to service user</DialogTitle>
@@ -229,6 +244,7 @@ export function ConvertEnquiryDialog({
         onOverride={(reason) => submit(reason)}
         onClose={() => setRefusal(null)}
       />
+      {duplicates.prompt}
     </>
   )
 }

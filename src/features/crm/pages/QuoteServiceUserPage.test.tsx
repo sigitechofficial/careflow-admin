@@ -43,6 +43,8 @@ vi.mock("@/features/crm/components/quote-editor/QuoteReviewPanels", () => ({
 vi.mock("@/features/crm/hooks/useCrm", () => ({
   useEnquiry: () => ({ data: state.enquiry, isLoading: false }),
   useCreateEnquiryPreAdmission: () => ({ mutate: preAdmit, isPending: false }),
+  useLinkEnquiryServiceUser: () => ({ mutate: vi.fn(), isPending: false }),
+  useEnquiryPossiblePeople: () => ({ data: undefined }),
 }));
 vi.mock("@/features/service-users/hooks/useServiceUser", () => ({
   useServiceUser: () => ({ data: state.su, isLoading: false }),

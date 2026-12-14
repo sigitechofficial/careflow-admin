@@ -9,7 +9,11 @@ const { navigate, mutate, quotations } = vi.hoisted(() => ({
   quotations: { data: undefined as unknown, isLoading: false },
 }))
 vi.mock('@tanstack/react-router', () => ({ useNavigate: () => navigate, Link: () => null }))
-vi.mock('@/features/crm/hooks/useCrm', () => ({ useConvertEnquiry: () => ({ mutate, isPending: false }) }))
+vi.mock('@/features/crm/hooks/useCrm', () => ({
+  useConvertEnquiry: () => ({ mutate, isPending: false }),
+  useLinkEnquiryServiceUser: () => ({ mutate: vi.fn(), isPending: false }),
+  useEnquiryPossiblePeople: () => ({ data: undefined }),
+}))
 vi.mock('@/features/crm/hooks/useQuotations', () => ({ useEnquiryQuotations: () => quotations }))
 
 import { ConvertEnquiryDialog } from './ConvertEnquiryDialog'

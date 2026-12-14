@@ -43,6 +43,7 @@ import {
 
 import { formatOrganisationDay } from '@/shared/lib/organisation-display-format.store'
 import { ConvertEnquiryDialog } from '@/features/crm/components/ConvertEnquiryDialog'
+import { useEnquiryDuplicatePrompt } from '@/features/crm/components/EnquiryDuplicatePerson'
 type ServiceUserDetailContact = NonNullable<
   ReturnType<typeof useServiceUser>["data"]
 >["contacts"][number];
@@ -352,6 +353,7 @@ export default function QuoteServiceUserPage() {
   const [reasonOpen, setReasonOpen] = React.useState(false);
   const suId = enquiry?.convertedServiceUserId ?? null;
   const preAdmit = useCreateEnquiryPreAdmission(enquiryId);
+  const duplicates = useEnquiryDuplicatePrompt(enquiryId);
   const { data: su, isLoading: suLoading } = useServiceUser(
     suId ?? "",
     Boolean(suId) && can("service_users.read"),
@@ -412,11 +414,16 @@ export default function QuoteServiceUserPage() {
             label: "Add on profile",
             onClick: () => {
               if (preAdmit.isPending) return;
-              preAdmit.mutate(undefined, {
-                onSuccess: (r) => void openProfile(r.serviceUserId, tab, field),
-                onError: (e) =>
-                  toastApiError(e, "Could not make the Pre-admission record"),
-              });
+              // A4: a likely existing person is offered for linking first.
+              const run = (confirmDuplicate: boolean) =>
+                preAdmit.mutate(confirmDuplicate ? { confirmDuplicate: true } : undefined, {
+                  onSuccess: (r) => void openProfile(r.serviceUserId, tab, field),
+                  onError: (e) => {
+                    if (duplicates.handle(e, run)) return;
+                    toastApiError(e, "Could not make the Pre-admission record");
+                  },
+                });
+              run(false);
             },
           }
         : undefined;
@@ -763,6 +770,7 @@ export default function QuoteServiceUserPage() {
       ]}
     >
       <div className="flex flex-col gap-5">
+        {duplicates.prompt}
         <Button
           variant="ghost"
           size="sm"

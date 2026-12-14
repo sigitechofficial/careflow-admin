@@ -94,7 +94,7 @@ export const createServiceUserFromQuote = (
   enquiryId: string,
   quotationId: string,
   versionId: string,
-  body: { createCarePackage: boolean },
+  body: { createCarePackage: boolean; confirmDuplicate?: boolean },
 ) =>
   data<{
     serviceUserId: string;
