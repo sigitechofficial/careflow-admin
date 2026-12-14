@@ -53,6 +53,7 @@ import type { Enquiry, EnquiryLostReason, EnquiryStage } from '@/features/crm/ty
 
 import { formatOrganisationDate, formatOrganisationDateTime } from '@/shared/lib/organisation-display-format.store'
 import { EnquiryPossiblePeople } from '@/features/crm/components/EnquiryDuplicatePerson'
+import { FurtherReferralsCard, MergedIntoBanner, PossibleDuplicateBanner } from '@/features/crm/components/EnquiryMergeParts'
 const fmtDateTime = (iso: string | null) => (iso ? formatOrganisationDateTime(iso) : '—')
 const fmtDate = (iso: string | null) => (iso ? formatOrganisationDate(iso) : '—')
 
@@ -553,7 +554,11 @@ function ActionsCard({ enquiry }: { enquiry: Enquiry }) {
             Converted to a service user, so the stage no longer changes. To end their care, discharge the person from their record.
           </p>
         ) : null}
-        {enquiry.stage === 'LOST' ? (
+        {enquiry.stage === 'LOST' && enquiry.lostReasonCode === 'MERGED' ? (
+          <p className="text-sm text-muted-foreground" data-testid="enquiry-merged-terminal">
+            Merged into another enquiry, so it stays closed. Continue on {enquiry.mergedInto?.referenceNumber ?? 'the kept enquiry'}.
+          </p>
+        ) : enquiry.stage === 'LOST' ? (
           <div className="flex flex-col gap-2">
             <p className="text-sm text-muted-foreground">Lost enquiries move again only when a manager reopens them, with a reason.</p>
             {canReopen ? (
@@ -841,7 +846,12 @@ function OutcomeCard({ enquiry }: { enquiry: Enquiry }) {
             View linked service user →
           </Link>
         )}
-        {lost && (
+        {lost && enquiry.lostReasonCode === 'MERGED' ? (
+          <p>
+            <span className="text-muted-foreground">Closed: </span>
+            {enquiry.lostReason ?? 'Merged into another enquiry'} (not counted as lost)
+          </p>
+        ) : lost && (
           <p>
             <span className="text-muted-foreground">Lost reason: </span>
             {[enquiry.lostReasonCode ? LOST_REASON_LABELS[enquiry.lostReasonCode] : null, enquiry.lostReason]
@@ -992,11 +1002,14 @@ export default function EnquiryDetailPage() {
     >
       <div className="flex flex-col gap-4">
         {backButton}
+        <MergedIntoBanner enquiry={enquiry} />
+        <PossibleDuplicateBanner enquiry={enquiry} canManage={canManage} />
         <EnquiryHeader enquiry={enquiry} canManage={canManage} />
 
         <div className="grid items-start gap-6 lg:grid-cols-3">
           <div className="flex flex-col gap-6 lg:col-span-2">
             <DetailsCard enquiry={enquiry} canManage={canManage} />
+            <FurtherReferralsCard enquiry={enquiry} />
             <EnquiryReferralEmailCard enquiryId={enquiry.id} />
             <ActivityCard enquiry={enquiry} />
           </div>

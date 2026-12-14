@@ -45,6 +45,8 @@ export type EnquiryLostReason =
   | 'NO_RESPONSE'
   | 'FUNDING_DECLINED'
   | 'OTHER'
+  /** A4b: merged into another open enquiry for the same person (not a genuine loss). */
+  | 'MERGED'
 
 /** A4: `match` says why a record matched when it is a strong match ("Same NHS number"). */
 export type EnquiryDuplicates = {
@@ -132,6 +134,12 @@ export type Enquiry = {
   quoteNotes: string | null
   lostReasonCode: EnquiryLostReason | null
   lostReason: string | null
+  /** A4b: set when this enquiry was merged into another. */
+  mergedIntoEnquiryId?: string | null
+  mergedAt?: string | null
+  mergedInto?: { id: string; referenceNumber: string } | null
+  mergedFrom?: { id: string; referenceNumber: string; mergedAt: string | null }[]
+  furtherReferrals?: EnquiryFurtherReferral[]
   convertedServiceUserId: string | null
   /** RP-05/RP-10: the converted person's status (never inferred from the stage). */
   convertedServiceUser?: { id: string; statusCode: string | null; statusName: string | null } | null
@@ -232,7 +240,10 @@ export type EnquiryWriteInput = {
   quoteNotes?: string | null
 }
 
-export type CreateEnquiryInput = EnquiryWriteInput
+export type CreateEnquiryInput = EnquiryWriteInput & {
+  /** A4b: the person matches an open enquiry and staff confirm this is someone else. */
+  notSamePersonReason?: string
+}
 export type UpdateEnquiryInput = Partial<EnquiryWriteInput>
 
 export type MoveEnquiryInput = {
@@ -240,4 +251,76 @@ export type MoveEnquiryInput = {
   note?: string
   lostReasonCode?: EnquiryLostReason
   lostReason?: string
+}
+
+/** A4b: another referral for the person, added to their open enquiry (or kept from a merged one). */
+export type EnquiryFurtherReferral = {
+  id: string
+  kind: EnquiryKind
+  source: string
+  referredBy: string | null
+  referringOrganisation: string | null
+  referrerRole: string | null
+  referralReference: string | null
+  referralDate: string | null
+  contactName: string | null
+  contactRelationship: string | null
+  contactPhone: string | null
+  contactEmail: string | null
+  receivedAt: string
+  reason: string | null
+  hoursPerWeek: number | null
+  visitsPerDay: number | null
+  requestedStartDate: string | null
+  notes: string | null
+  referralEmailId: string | null
+  mergedFrom: { id: string; referenceNumber: string | null } | null
+  addedBy: string | null
+  createdAt: string
+}
+
+/** A4b: the person's open enquiry a new referral matches ("already in our system"). */
+export type OpenEnquiryMatch = {
+  id: string
+  referenceNumber: string
+  kind: EnquiryKind
+  stage: EnquiryStage
+  name: string
+  openedAt: string
+  referredBy: string | null
+  reasons: Array<'NHS_NUMBER' | 'DATE_OF_BIRTH' | 'POSTCODE'>
+  match: string
+  strong: boolean
+}
+
+/** A4b: one enquiry as shown side by side before a merge. */
+export type EnquiryMergeCard = {
+  id: string
+  referenceNumber: string
+  kind: EnquiryKind
+  stage: EnquiryStage
+  name: string
+  dateOfBirth: string | null
+  postcode: string | null
+  nhsNumber: string | null
+  referredBy: string | null
+  referrerRole: string | null
+  source: string
+  reason: string | null
+  hoursPerWeek: number | null
+  visitsPerDay: number | null
+  receivedAt: string | null
+  createdAt: string
+  nextFollowUpAt: string | null
+  assessmentAt: string | null
+  quotes: { quotationNumber: string; versionNumber: number | null; status: string | null; weeklyTotal: number | null; accepted: boolean }[]
+  serviceUser: { id: string; name: string; statusName: string | null } | null
+  assessment: { status: string; updatedAt: string } | null
+  activityCount: number
+  furtherReferralCount: number
+}
+
+export type EnquiryPossibleDuplicates = {
+  current: EnquiryMergeCard | null
+  candidates: Array<EnquiryMergeCard & { reasons: OpenEnquiryMatch['reasons']; match: string; strong: boolean }>
 }

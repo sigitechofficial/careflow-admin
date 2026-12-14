@@ -24,26 +24,11 @@ import {
 import { ReferralFullDetails } from '@/features/crm/components/ReferralFullDetails'
 import { ReferralAttachments } from '@/features/crm/components/ReferralAttachments'
 import { ReferralMailboxesBar, ReferralMailboxesDialog, mailboxName } from '@/features/crm/components/ReferralMailboxes'
-import {
-  checkOneMailbox,
-  checkReferralMailbox,
-  createEnquiryFromReferral,
-  dismissReferral,
-  fetchReferralEmail,
-  fetchReferralEmails,
-  fetchReferralMailbox,
-  fetchReferralSettings,
-  fetchTestScenarios,
-  insertTestReferral,
-  readReferralAgain,
-  recheckReferral,
-  type ReferralEmail,
-  type ReferralExtraction,
-  type ReferralMailboxStatus,
-} from '@/features/crm/api/referral-inbox.api'
+import { checkOneMailbox, checkReferralMailbox, createEnquiryFromReferral, dismissReferral, fetchReferralEmail, fetchReferralEmails, fetchReferralMailbox, fetchReferralSettings, fetchTestScenarios, insertTestReferral, readReferralAgain, recheckReferral, type ReferralEmail, type ReferralExtraction, type ReferralMailboxStatus, addReferralEmailToEnquiry } from '@/features/crm/api/referral-inbox.api'
 
 
 import { formatOrganisationTime } from '@/shared/lib/organisation-display-format.store'
+import { OpenEnquiryDecision } from '@/features/crm/components/OpenEnquiryDecision'
 /** Kinds of email staff act on themselves (see the API's referral-rules.util). */
 const STAFF_KINDS: string[] = ['FOLLOW_UP', 'REFERRAL_WITHDRAWN', 'EXISTING_CLIENT', 'COMPLAINT', 'SAFEGUARDING_CONCERN']
 const STAFF_KIND_ADVICE: Record<string, string> = {
@@ -96,6 +81,7 @@ function stateOf(r: ReferralEmail): { label: string; tone: 'muted' | 'warning' |
   if (r.status === 'FOLLOW_UP') return { label: 'Reply from referrer', tone: 'info' }
   if (r.status === 'NOT_A_REFERRAL' && r.screening?.decision === 'SKIP') return { label: 'Filtered out', tone: 'muted' }
   if (r.status === 'NOT_A_REFERRAL') return { label: 'Not a referral?', tone: 'warning' }
+  if (r.needsDecision && !r.enquiryId) return { label: 'Needs a decision', tone: 'warning' }
   if (r.replySentAt) return { label: 'Replied', tone: 'success' }
   if (r.replyText || r.replyHtml) return { label: r.decision === 'NO' ? 'Decline waiting' : 'Reply waiting', tone: 'warning' }
   return { label: 'To review', tone: 'info' }
@@ -276,13 +262,23 @@ function EmailDetail({
     onError: e => toastApiError(e, 'Could not run the checks'),
   })
   const create = useMutation({
-    mutationFn: () => createEnquiryFromReferral(id, branchId),
+    mutationFn: (notSamePersonReason?: string) => createEnquiryFromReferral(id, branchId || q.data?.locationId || '', notSamePersonReason),
     onSuccess: r => {
       toastSuccess(`Enquiry ${r.referenceNumber} created`)
       refresh()
       void navigate({ to: '/crm/$enquiryId', params: { enquiryId: r.enquiryId } })
     },
     onError: e => toastApiError(e, 'Could not create the enquiry'),
+  })
+  // A4b: the person already has an open enquiry: staff add this email to it, or confirm it is someone else.
+  const addToOpen = useMutation({
+    mutationFn: (enquiryId: string) => addReferralEmailToEnquiry(id, enquiryId),
+    onSuccess: r => {
+      toastSuccess(`Added to ${r.referenceNumber} as a further referral`)
+      refresh()
+      void navigate({ to: '/crm/$enquiryId', params: { enquiryId: r.enquiryId } })
+    },
+    onError: e => toastApiError(e, 'Could not add the referral'),
   })
   const dismiss = useMutation({
     mutationFn: () => dismissReferral(id),
@@ -306,7 +302,8 @@ function EmailDetail({
   const name = personName(e)
   // Complaints, safeguarding, follow-ups…: for staff to act on, never an enquiry or a referral decision.
   const staffKind = !!e?.emailKind && STAFF_KINDS.includes(e.emailKind)
-  const canCreate = canManage && !m.enquiryId && m.status !== 'DISMISSED' && !!e && !staffKind
+  const decide = canManage && !m.enquiryId && m.status !== 'DISMISSED' && !!e && !staffKind ? (m.needsDecision ?? null) : null
+  const canCreate = canManage && !m.enquiryId && m.status !== 'DISMISSED' && !!e && !staffKind && !decide
 
   return (
     <div className="flex h-full flex-col" data-testid="referral-detail">
@@ -421,6 +418,15 @@ function EmailDetail({
             </ul>
           </div>
         ) : null}
+        {decide ? (
+          <OpenEnquiryDecision
+            match={decide}
+            adding={addToOpen.isPending}
+            creating={create.isPending}
+            onAdd={() => addToOpen.mutate(decide.id)}
+            onNotSame={reason => create.mutate(reason)}
+          />
+        ) : null}
         {canCreate ? (
           <div className="flex flex-wrap items-end gap-2 rounded-md border border-dashed border-border p-3">
             <div className="mr-auto text-sm">
@@ -444,7 +450,7 @@ function EmailDetail({
                 </option>
               ))}
             </select>
-            <Button type="button" disabled={!branchId || create.isPending} onClick={() => create.mutate()} data-testid="referral-create-enquiry">
+            <Button type="button" disabled={!branchId || create.isPending} onClick={() => create.mutate(undefined)} data-testid="referral-create-enquiry">
               {create.isPending ? 'Creating…' : 'Create enquiry'}
             </Button>
           </div>

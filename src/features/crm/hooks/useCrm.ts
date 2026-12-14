@@ -2,6 +2,9 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { crmKeys } from '@/features/crm/keys'
 import { serviceUserKeys } from '@/features/service-users/keys'
 import {
+  addFurtherReferral,
+  getPossibleDuplicates,
+  mergeEnquiry,
   addEnquiryNote,
   createEnquiry,
   fetchEnquiryDuplicates,
@@ -26,6 +29,7 @@ import {
   updateEnquiry,
   type DuplicateQuery,
 } from '@/features/crm/api/crm.api'
+import type { FurtherReferralInput } from '@/features/crm/open-enquiry'
 import type {
   CreateEnquiryInput,
   EnquiryStage,
@@ -212,6 +216,32 @@ export function useAddEnquiryNote(id: string) {
   const invalidate = useInvalidateAll()
   return useMutation({
     mutationFn: (note: string) => addEnquiryNote(id, note),
+    onSuccess: invalidate,
+  })
+}
+
+/* ─── A4b ─── */
+
+export function useAddFurtherReferral() {
+  const invalidate = useInvalidateAll()
+  return useMutation({
+    mutationFn: ({ enquiryId, body }: { enquiryId: string; body: FurtherReferralInput }) => addFurtherReferral(enquiryId, body),
+    onSuccess: invalidate,
+  })
+}
+
+export function usePossibleDuplicates(id: string | undefined, enabled = true) {
+  return useQuery({
+    queryKey: [...crmKeys.detail(id ?? ''), 'possible-duplicates'],
+    queryFn: () => getPossibleDuplicates(id as string),
+    enabled: !!id && enabled,
+  })
+}
+
+export function useMergeEnquiry() {
+  const invalidate = useInvalidateAll()
+  return useMutation({
+    mutationFn: ({ keepId, mergeId }: { keepId: string; mergeId: string }) => mergeEnquiry(keepId, mergeId),
     onSuccess: invalidate,
   })
 }

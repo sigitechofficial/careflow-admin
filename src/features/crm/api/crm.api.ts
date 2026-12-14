@@ -1,11 +1,14 @@
 import { apiJson, type ApiEnvelope } from '@/shared/api/api-client'
+import type { FurtherReferralInput } from '@/features/crm/open-enquiry'
 import type {
   CarePlanOption,
   CreateEnquiryInput,
   Enquiry,
   EnquiryDuplicates,
   EnquiryOwner,
+  EnquiryPossibleDuplicates,
   EnquiryStage,
+  OpenEnquiryMatch,
   FundingTypeOption,
   EnquirySummary,
   QuoteFunderOption,
@@ -174,4 +177,24 @@ export async function addEnquiryNote(id: string, note: string): Promise<Enquiry>
     method: 'POST',
     body: JSON.stringify({ note }),
   })
+}
+
+/* ─── A4b: Add to this referral, and merging duplicate open enquiries ─── */
+
+export async function addFurtherReferral(enquiryId: string, body: FurtherReferralInput) {
+  return data<{ enquiryId: string; referenceNumber: string; furtherReferralId: string }>(`/crm/enquiries/${enquiryId}/further-referrals`, {
+    method: 'POST',
+    body: JSON.stringify(body),
+  })
+}
+
+export async function getPossibleDuplicates(enquiryId: string): Promise<EnquiryPossibleDuplicates> {
+  return data<EnquiryPossibleDuplicates>(`/crm/enquiries/${enquiryId}/possible-duplicates`)
+}
+
+export async function mergeEnquiry(keepId: string, mergeId: string) {
+  return data<{ keptId: string; keptReference: string; mergedId: string; mergedReference: string; moved: Record<string, number> }>(
+    `/crm/enquiries/${keepId}/merge`,
+    { method: 'POST', body: JSON.stringify({ mergeId }) },
+  )
 }
