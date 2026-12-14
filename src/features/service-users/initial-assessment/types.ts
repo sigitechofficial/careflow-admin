@@ -181,7 +181,7 @@ export type CarePlanRecommendation = {
   decidedAt?: string | null
   carePathwayFormId?: string
   carePathwayFormName?: string
-  source?: 'rule' | 'legacy' | 'medical_condition'
+  source?: 'rule' | 'legacy' | 'medical_condition' | 'enquiry'
   ruleId?: string
 }
 

@@ -157,6 +157,25 @@ export function formatSectionNavMeta(prog: SectionProgressResult): string {
   return parts.join(' · ')
 }
 
+/**
+ * C11: the side-nav line for a tab. A tool tab (pain tool, aide-memoire, MUST, advance care planning,
+ * end of life, clinical outcome…) keeps its answers in the tool itself, not in template questions, so
+ * it is called a tool rather than "No fields".
+ */
+export function formatTabAnsweredMeta(
+  tab: { kind: string },
+  prog: Pick<SectionProgressResult, 'answered' | 'total'>,
+): string {
+  if (prog.total === 0 && tab.kind !== 'form-section' && tab.kind !== 'multi-section') return 'Assessment tool'
+  return formatSectionAnsweredMeta(prog)
+}
+
+/** C11: "Tab 10" / "Tabs 10, 14" for the hidden "Not needed" tabs, so a gap in the numbers is explained. */
+export function notNeededTabNumbers(tabs: Array<{ displayNumber: number }>): string {
+  const nums = tabs.map((t) => t.displayNumber).sort((a, b) => a - b)
+  return `${nums.length === 1 ? 'Tab' : 'Tabs'} ${nums.join(', ')}`
+}
+
 /** Side-nav line shown next to the missing-items count: "2 of 9 answered". */
 export function formatSectionAnsweredMeta(prog: Pick<SectionProgressResult, 'answered' | 'total'>): string {
   if (prog.total === 0) return 'No fields'

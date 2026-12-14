@@ -130,7 +130,8 @@ export function CarePlanIaRecommendationsBody({
   if (!submission && recommendations.length === 0) {
     return (
       <p className="text-sm text-muted-foreground" data-testid="care-plan-ia-empty">
-        No care plans recommended yet. Save medical conditions (for example High Risk of Falls) or{' '}
+        No care plans recommended yet. Pick care needs on the enquiry, save medical conditions (for example
+        High Risk of Falls) or{' '}
         {canRead ? (
           <OpenIaLink serviceUserId={serviceUserId}>open an initial assessment</OpenIaLink>
         ) : (
@@ -147,14 +148,14 @@ export function CarePlanIaRecommendationsBody({
         <p className="text-xs text-muted-foreground">
           {submission ? (
             <>
-              Triggered from the latest initial assessment and medical conditions ·{' '}
+              Triggered from the latest initial assessment, the enquiry&apos;s care needs and medical conditions ·{' '}
               <OpenIaLink serviceUserId={serviceUserId} submissionId={submission.id} tab="schedule">
                 Open IA recommendations
               </OpenIaLink>
             </>
           ) : (
             <>
-              Recommended from medical conditions ·{' '}
+              Recommended from the enquiry&apos;s care needs and medical conditions ·{' '}
               <Link
                 to="/service-users/$serviceUserId/alerts"
                 params={{ serviceUserId }}

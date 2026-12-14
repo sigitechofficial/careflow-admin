@@ -229,7 +229,7 @@ import { InitialAssessmentFinanceSupportPanel } from '@/features/service-users/i
 import { InitialAssessmentEquipmentChecklistPanel } from '@/features/service-users/initial-assessment/components/InitialAssessmentEquipmentChecklistPanel'
 import { InitialAssessmentCareActivationPanel } from '@/features/service-users/initial-assessment/components/InitialAssessmentCareActivationPanel'
 import { InitialAssessmentQuestionField } from '@/features/service-users/initial-assessment/components/InitialAssessmentQuestionField'
-import { sectionProgress, overallAssessmentProgress, formatSectionAnsweredMeta, type SectionProgressContext } from '@/features/service-users/initial-assessment/utils/section-progress'
+import { sectionProgress, overallAssessmentProgress, formatTabAnsweredMeta, notNeededTabNumbers, type SectionProgressContext } from '@/features/service-users/initial-assessment/utils/section-progress'
 import {
   nextImportantSection,
   type NextImportantSection,
@@ -3919,7 +3919,7 @@ function InitialAssessmentEnterprisePageContent() {
                           ) : null}
                         </span>
                         <span className={IA_FORM_NAV_META_CLASS}>
-                          {isSwitchTarget ? 'Loading…' : formatSectionAnsweredMeta(prog)}
+                          {isSwitchTarget ? 'Loading…' : formatTabAnsweredMeta(tab, prog)}
                           {relevance && relevance.status !== 'pending' ? (
                             <span
                               className={cn(
@@ -3997,7 +3997,10 @@ function InitialAssessmentEnterprisePageContent() {
                             onClick={() => setShowNotNeededSpecialists((v) => !v)}
                             data-testid="ia-nav-not-needed-toggle"
                           >
-                            {showNotNeededSpecialists ? 'Hide not needed' : `Not needed (${hidden.length})`}
+                            {/* C11: tab numbers stay fixed ("Tab n" links), so say which numbers are hidden here. */}
+                            {showNotNeededSpecialists
+                              ? 'Hide not needed'
+                              : `Not needed (${hidden.length}): ${notNeededTabNumbers(hidden)}`}
                           </button>
                         ) : null}
                       </React.Fragment>
