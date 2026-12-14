@@ -154,6 +154,7 @@ export function FormBuilderTab() {
   const [formReviewFrequencyMonths, setFormReviewFrequencyMonths] = React.useState(
     String(DEFAULT_CARE_PLAN_REVIEW_FREQUENCY_MONTHS),
   )
+  const [formOfferedAsCareNeed, setFormOfferedAsCareNeed] = React.useState(true)
   const [sections, setSections] = React.useState<CareFormSectionRow[]>([])
   const [editorDirty, setEditorDirty] = React.useState(false)
 
@@ -201,6 +202,7 @@ export function FormBuilderTab() {
           ? String(form.reviewFrequencyMonths)
           : String(DEFAULT_CARE_PLAN_REVIEW_FREQUENCY_MONTHS),
       )
+      setFormOfferedAsCareNeed(form.offeredAsCareNeed !== false)
       setSections(sectionsFromForm(form))
     }
   }, [formQuery.data, editorOpen, editorDirty])
@@ -292,6 +294,7 @@ export function FormBuilderTab() {
         pictureUrl: formIconFile ? undefined : formPictureUrl,
         reviewFrequencyMonths:
           formType === 'CARE_PLAN' ? Number(formReviewFrequencyMonths) : null,
+        ...(formType === 'CARE_PLAN' ? { offeredAsCareNeed: formOfferedAsCareNeed } : {}),
       },
     })
     if (formIconFile) {
@@ -670,6 +673,26 @@ export function FormBuilderTab() {
                       Used as the default Next Review Date when a care plan is created. Staff can
                       still override the date on the plan.
                     </p>
+                    <label className="flex items-start gap-2 pt-1 text-sm">
+                      <input
+                        type="checkbox"
+                        className="mt-0.5"
+                        checked={formOfferedAsCareNeed}
+                        disabled={!canUpdate}
+                        data-testid="form-offered-as-care-need"
+                        onChange={(e) => {
+                          markDirty()
+                          setFormOfferedAsCareNeed(e.target.checked)
+                        }}
+                      />
+                      <span>
+                        <span className="font-medium">Offered as a care need on enquiries</span>
+                        <span className="block text-xs text-muted-foreground">
+                          Untick for care plan forms that are not a care need, such as a review form. They are then
+                          not listed under Care needs on an enquiry or recommended from one.
+                        </span>
+                      </span>
+                    </label>
                   </div>
                 ) : null}
                 <div className="space-y-2">

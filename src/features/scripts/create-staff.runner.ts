@@ -53,6 +53,7 @@ import {
   type StaffPreset,
   type StaffPresetId,
 } from '@/features/scripts/staff-presets'
+import { utcCalendarDayIso } from '@/shared/lib/operational-day.util'
 
 // ── Input ─────────────────────────────────────────────────────────────────────
 
@@ -221,7 +222,7 @@ export function patternWeeks(preset: StaffPreset): BulkWorkingPatternWeekPayload
 const addMonths = (isoDate: string, months: number) => {
   const d = new Date(`${isoDate}T00:00:00Z`)
   d.setUTCMonth(d.getUTCMonth() + months)
-  return d.toISOString().slice(0, 10)
+  return utcCalendarDayIso(d)
 }
 
 /** Compliance dates: issued on the start date; expiry from the type's validity (12 months when it has none). */

@@ -45,14 +45,17 @@ const KIND_TABS: { key: KindTab; label: string }[] = [
 
 /** Pipeline figures for the rows on the chosen tab (before the toolbar filters). */
 function pipelineSummary(rows: Enquiry[]) {
+  // A4b: an enquiry merged into another is not a loss: counted apart and left out of the win rate.
+  const merged = rows.filter(e => e.stage === 'LOST' && e.lostReasonCode === 'MERGED').length
   const won = rows.filter(e => e.stage === 'WON').length
-  const lost = rows.filter(e => e.stage === 'LOST').length
+  const lost = rows.filter(e => e.stage === 'LOST').length - merged
   const decided = won + lost
   return {
-    total: rows.length,
-    open: rows.length - decided,
+    total: rows.length - merged,
+    open: rows.length - merged - decided,
     won,
     lost,
+    merged,
     winRate: decided ? Math.round((won / decided) * 100) : 0,
     followUpsDue: rows.filter(isFollowUpOverdue).length,
   }
@@ -318,7 +321,8 @@ export default function EnquiryBoardPage() {
       else setRequesting(e)
     }
     // A lost enquiry moves again only when a manager reopens it (with a reason).
-    else if (e.stage === 'LOST' && canReopen) setReopening({ enquiry: e, stage })
+    // A merged enquiry stays closed (the server says which enquiry to continue on).
+    else if (e.stage === 'LOST' && canReopen && e.lostReasonCode !== 'MERGED') setReopening({ enquiry: e, stage })
     else moveCard(e, { stage })
   }
 
@@ -387,7 +391,7 @@ export default function EnquiryBoardPage() {
               label="Win rate"
               value={`${summary.winRate}%`}
               tone="violet"
-              hint={`${summary.won} won · ${summary.lost} lost`}
+              hint={`${summary.won} won · ${summary.lost} lost${summary.merged ? ` · ${summary.merged} merged (not counted)` : ''}`}
               icon={<TrendingUp className="h-4 w-4" aria-hidden />}
             />
             <StatCard

@@ -1,3 +1,4 @@
+import { operationalTodayIso } from '@/shared/lib/operational-day.util'
 /** Per-completion consent captured when adding or repeating any assessment. */
 
 export type AssessmentConsentGivenBy =
@@ -59,7 +60,7 @@ export function isAssessmentConsentCaptureExempt(assessmentKey: string): boolean
 export function defaultAssessmentConsentMetadata(
   partial?: Partial<AssessmentConsentMetadata>,
 ): AssessmentConsentMetadata {
-  const today = new Date().toISOString().slice(0, 10)
+  const today = operationalTodayIso()
   return {
     consentObtained: null,
     givenBy: null,

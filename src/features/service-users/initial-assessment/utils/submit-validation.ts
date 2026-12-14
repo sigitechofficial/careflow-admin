@@ -63,6 +63,12 @@ export type ValidationIssue = {
   message: string
   sectionNumber: number
   blocking: boolean
+  /**
+   * A3: consent answers and assessor sign-off. They can only be skipped on an incomplete submit when
+   * Settings › General › Pre-assessment "Allow submitting an assessment without consent and assessor
+   * sign-off" is on (off by default). Same rule as the API.
+   */
+  kind?: 'consent' | 'sign_off'
   /** Navigate to a hub tab instead of (or as well as) a form section */
   hubTab?: HubTabId
 }
@@ -85,10 +91,23 @@ export function isSkippableIncompleteValidationMessage(message: string): boolean
   return false
 }
 
-export function partitionSubmitValidationBlocks(blocks: ValidationIssue[]) {
-  const hardBlocks = blocks.filter((b) => !isSkippableIncompleteValidationMessage(b.message))
-  const skippableBlocks = blocks.filter((b) => isSkippableIncompleteValidationMessage(b.message))
+/** Whether a block may be left out by confirming an incomplete submit (see ValidationIssue.kind). */
+export function isSkippableIncompleteBlock(
+  block: Pick<ValidationIssue, 'message' | 'kind'>,
+  allowWithoutConsentAndSignOff = false,
+): boolean {
+  return isSkippableIncompleteValidationMessage(block.message) && (!block.kind || allowWithoutConsentAndSignOff)
+}
+
+export function partitionSubmitValidationBlocks(blocks: ValidationIssue[], allowWithoutConsentAndSignOff = false) {
+  const hardBlocks = blocks.filter((b) => !isSkippableIncompleteBlock(b, allowWithoutConsentAndSignOff))
+  const skippableBlocks = blocks.filter((b) => isSkippableIncompleteBlock(b, allowWithoutConsentAndSignOff))
   return { hardBlocks, skippableBlocks }
+}
+
+function isConsentQuestion(q: { questionText: string; metadata?: { fieldKey?: unknown } | null }): boolean {
+  const key = typeof q.metadata?.fieldKey === 'string' ? q.metadata.fieldKey : ''
+  return /consent/i.test(key) || /consent/i.test(q.questionText)
 }
 
 const EDITABLE: InitialAssessmentStatus[] = ['DRAFT', 'IN_PROGRESS']
@@ -370,6 +389,7 @@ export function getSubmitValidationIssues(params: {
           message: `Assessor sign-off required: ${iaQuestionDisplayLabelOverride(q) ?? q.questionText}`,
           sectionNumber: sections.find((s) => s.questions.some((x) => x.id === q.id))?.sectionNumber ?? 14,
           blocking: true,
+          kind: 'sign_off',
         })
       }
     }
@@ -407,6 +427,7 @@ export function getSubmitValidationIssues(params: {
         message: `Required: ${iaQuestionDisplayLabelOverride(q) ?? q.questionText}`,
         sectionNumber: sec.sectionNumber,
         blocking: true,
+        ...(isConsentQuestion(q) ? { kind: 'consent' as const } : {}),
       })
     }
   }
@@ -510,7 +531,10 @@ export function getSubmitValidationIssues(params: {
 
   const finalBlocks = dedupe(blocks)
   const finalWarnings = dedupe(warnings)
-  const { hardBlocks, skippableBlocks } = partitionSubmitValidationBlocks(finalBlocks)
+  const { hardBlocks, skippableBlocks } = partitionSubmitValidationBlocks(
+    finalBlocks,
+    agencySettings.allowSubmitWithoutConsentAndSignOff === true,
+  )
 
   return {
     blocks: finalBlocks,

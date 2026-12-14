@@ -7,6 +7,7 @@ import { cn } from '@/shared/lib/utils'
 import { useAuthStore } from '@/features/auth/store'
 import { useMyRoleTasks } from '@/features/role-tasks/hooks'
 import { RoleTaskRow } from '@/features/role-tasks/components/RoleTaskRow'
+import { MyAssessmentVisitsCard } from '@/features/crm/components/MyAssessmentVisitsCard'
 import { MyTasksFilterBar } from '@/features/role-tasks/components/MyTasksFilterBar'
 import { EMPTY_ROLE_TASK_FILTERS, applyRoleTaskFilters } from '@/features/role-tasks/role-task-filters'
 
@@ -80,6 +81,8 @@ export default function MyTasksPage() {
           </Button>
         ))}
       </div>
+
+      {tab === 'open' ? <MyAssessmentVisitsCard /> : null}
 
       {isLoading ? (
         <div className="flex items-center gap-2 text-sm text-muted-foreground">

@@ -229,7 +229,7 @@ import { InitialAssessmentFinanceSupportPanel } from '@/features/service-users/i
 import { InitialAssessmentEquipmentChecklistPanel } from '@/features/service-users/initial-assessment/components/InitialAssessmentEquipmentChecklistPanel'
 import { InitialAssessmentCareActivationPanel } from '@/features/service-users/initial-assessment/components/InitialAssessmentCareActivationPanel'
 import { InitialAssessmentQuestionField } from '@/features/service-users/initial-assessment/components/InitialAssessmentQuestionField'
-import { sectionProgress, overallAssessmentProgress, formatSectionAnsweredMeta, type SectionProgressContext } from '@/features/service-users/initial-assessment/utils/section-progress'
+import { sectionProgress, overallAssessmentProgress, formatTabAnsweredMeta, notNeededTabNumbers, type SectionProgressContext } from '@/features/service-users/initial-assessment/utils/section-progress'
 import {
   nextImportantSection,
   type NextImportantSection,
@@ -276,7 +276,7 @@ import { syncHoistFromMovingHandling } from '@/features/service-users/initial-as
 import { draftAnswersEqual } from '@/features/service-users/initial-assessment/utils/draft-answers-equality'
 import {
   getSubmitValidationIssues,
-  isSkippableIncompleteValidationMessage,
+  isSkippableIncompleteBlock,
   type ValidationIssue,
   specialistRequiredBlocks,
 } from '@/features/service-users/initial-assessment/utils/submit-validation'
@@ -319,6 +319,8 @@ import {
   useInitialAssessmentSubmissions,
   useReopenInitialAssessment,
   useReviewInitialAssessment,
+  useReturnInitialAssessmentToAssessor,
+  useInitialAssessmentReviewCheck,
   useSaveInitialAssessmentAnswers,
   useSubmitInitialAssessment,
   useUpdateInitialAssessmentSubmission,
@@ -344,6 +346,7 @@ import {
   fillLoneWorkerFactorsFromFacts,
   loneWorkerFactsByFactor,
 } from '@/features/service-users/initial-assessment/utils/lone-worker-system-facts'
+import { operationalTodayIso } from '@/shared/lib/operational-day.util'
 
 /** Nav badge colours for specialist tabs. */
 const SPECIALIST_NAV_BADGE_CLASS: Record<SpecialistStatus, string> = {
@@ -771,11 +774,18 @@ function InitialAssessmentEnterprisePageContent() {
   const submitMutation = useSubmitInitialAssessment(selectedId, submissionId ?? '')
   const updateSubmissionMutation = useUpdateInitialAssessmentSubmission(selectedId, submissionId ?? '')
   const reviewMutation = useReviewInitialAssessment(selectedId, submissionId ?? '')
+  const returnToAssessorMutation = useReturnInitialAssessmentToAssessor(selectedId, submissionId ?? '')
   const reopenMutation = useReopenInitialAssessment(selectedId, submissionId ?? '')
 
   const submission = React.useMemo(
     () => pickSubmissionFromList(submissionsQuery.data, submissionId),
     [submissionsQuery.data, submissionId],
+  )
+  // A3: what the review needs (missing items, what blocks care, who may review) — while it waits for review.
+  const reviewCheckQuery = useInitialAssessmentReviewCheck(
+    selectedId,
+    submissionId ?? '',
+    canReview && submission?.status === 'SUBMITTED',
   )
 
   const openHtmlExport = React.useCallback(() => {
@@ -1474,9 +1484,9 @@ function InitialAssessmentEnterprisePageContent() {
       dedupeIssuesByQuestion(
         validation.blocks,
         sections,
-        (issue) => !isSkippableIncompleteValidationMessage(issue.message),
+        (issue) => !isSkippableIncompleteBlock(issue, agencySettings.allowSubmitWithoutConsentAndSignOff === true),
       ),
-    [validation.blocks, sections],
+    [validation.blocks, sections, agencySettings.allowSubmitWithoutConsentAndSignOff],
   )
 
   /** First tab (navigation order) that shows each question. */
@@ -1511,10 +1521,10 @@ function InitialAssessmentEnterprisePageContent() {
       } else {
         entry.otherItems.push(validationMessageForDisplay(issue.message, sections))
       }
-      if (!isSkippableIncompleteValidationMessage(issue.message)) entry.hasHardBlock = true
+      if (!isSkippableIncompleteBlock(issue, agencySettings.allowSubmitWithoutConsentAndSignOff === true)) entry.hasHardBlock = true
     }
     return byTab
-  }, [sections, visibleQuestionsBySection, tabIdByQuestionId, displayBlocks])
+  }, [sections, visibleQuestionsBySection, tabIdByQuestionId, displayBlocks, agencySettings.allowSubmitWithoutConsentAndSignOff])
 
   /** Nearest tab after / before the open one (navigation order, wrapping) that still has items. */
   const adjacentTabWithMissing = React.useCallback(
@@ -2189,7 +2199,7 @@ function InitialAssessmentEnterprisePageContent() {
     const current = sectionFooters[key]
     const patch: { dateCompleted?: string; assessorNameDesignation?: string } = {}
     if (!current?.dateCompleted && !stored?.dateCompleted) {
-      patch.dateCompleted = `${new Date().toISOString().slice(0, 10)}T00:00:00.000Z`
+      patch.dateCompleted = `${operationalTodayIso()}T00:00:00.000Z`
     }
     if (!current?.assessorNameDesignation?.trim() && !stored?.assessorNameDesignation?.trim()) {
       const who =
@@ -2216,7 +2226,7 @@ function InitialAssessmentEnterprisePageContent() {
     (next: PainAssessmentMetadata) => {
       const footer = sectionFooters['10']
       const stamped = stampPainAssessmentCompletion(next, {
-        dateCompleted: footer?.dateCompleted || new Date().toISOString().slice(0, 10),
+        dateCompleted: footer?.dateCompleted || operationalTodayIso(),
         assessorNameDesignation:
           footer?.assessorNameDesignation || iaAssessorNameDesignation(sections, draftAnswers),
       })
@@ -2438,7 +2448,7 @@ function InitialAssessmentEnterprisePageContent() {
       },
     })
     const next = fillOutcomeSummaryFromAssessment(clinicalOutcomeSummary, values, {
-      assessmentDate: new Date().toISOString().slice(0, 10),
+      assessmentDate: operationalTodayIso(),
       practitioner: currentUser?.displayName,
     })
     if (next !== clinicalOutcomeSummary) onClinicalOutcomeSummaryChange(next)
@@ -3606,6 +3616,16 @@ function InitialAssessmentEnterprisePageContent() {
                 canReview={canReview}
                 canReopen={canUpdate}
                 reviewing={reviewMutation.isPending}
+                reviewCheck={reviewCheckQuery.data ?? null}
+                returning={returnToAssessorMutation.isPending}
+                onReturnToAssessor={async (reason) => {
+                  try {
+                    await returnToAssessorMutation.mutateAsync(reason)
+                    toastSuccess('Returned to the assessor', 'The assessment is back In progress with your reason.')
+                  } catch (e) {
+                    toastApiError(e, 'Could not return the assessment')
+                  }
+                }}
                 canExport={canExportAssessment && Boolean(submission?.id)}
                 onExportHtml={openHtmlExport}
                 onExportPdf={() => setPdfModalOpen(true)}
@@ -3899,7 +3919,7 @@ function InitialAssessmentEnterprisePageContent() {
                           ) : null}
                         </span>
                         <span className={IA_FORM_NAV_META_CLASS}>
-                          {isSwitchTarget ? 'Loading…' : formatSectionAnsweredMeta(prog)}
+                          {isSwitchTarget ? 'Loading…' : formatTabAnsweredMeta(tab, prog)}
                           {relevance && relevance.status !== 'pending' ? (
                             <span
                               className={cn(
@@ -3977,7 +3997,10 @@ function InitialAssessmentEnterprisePageContent() {
                             onClick={() => setShowNotNeededSpecialists((v) => !v)}
                             data-testid="ia-nav-not-needed-toggle"
                           >
-                            {showNotNeededSpecialists ? 'Hide not needed' : `Not needed (${hidden.length})`}
+                            {/* C11: tab numbers stay fixed ("Tab n" links), so say which numbers are hidden here. */}
+                            {showNotNeededSpecialists
+                              ? 'Hide not needed'
+                              : `Not needed (${hidden.length}): ${notNeededTabNumbers(hidden)}`}
                           </button>
                         ) : null}
                       </React.Fragment>
@@ -4364,6 +4387,7 @@ function InitialAssessmentEnterprisePageContent() {
         warnings={validation.warnings}
         canSubmit={validation.canSubmit}
         canSubmitIncomplete={validation.canSubmitIncomplete}
+        allowWithoutConsentAndSignOff={agencySettings.allowSubmitWithoutConsentAndSignOff === true}
         submitting={submitMutation.isPending || submitSaving}
         validating={validateQuery.isLoading}
         flaggedRiskCount={riskQuery.data?.count}

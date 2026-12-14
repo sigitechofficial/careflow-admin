@@ -20,6 +20,7 @@ import { useEmployeeHolidays } from '@/features/employees/hooks/useEmployeeTabs'
 import { useEmployeeAbsences } from '@/features/employees/hooks/useEmployeeAbsences'
 
 import { DateInput } from '@/shared/ui/date-time-input'
+import { operationalTodayIso } from '@/shared/lib/operational-day.util'
 const fieldLabel = 'text-xs font-medium text-foreground/90'
 const selectClass = 'flex h-9 w-full rounded-md border border-input bg-background px-3 text-sm'
 
@@ -33,7 +34,7 @@ export default function PayItemCreatePage() {
   const [wageTypeCode, setWageTypeCode] = React.useState<PayItemWageType>('BONUS')
   const typeMeta = PAY_ITEM_TYPE_OPTIONS.find(o => o.value === wageTypeCode)!
   const [unit, setUnit] = React.useState<PayItemUnit>(typeMeta.units[0] ?? 'AMOUNT')
-  const [workDate, setWorkDate] = React.useState(() => new Date().toISOString().slice(0, 10))
+  const [workDate, setWorkDate] = React.useState(() => operationalTodayIso())
   const [quantity, setQuantity] = React.useState('')
   const [rate, setRate] = React.useState('')
   const [rateTouched, setRateTouched] = React.useState(false)

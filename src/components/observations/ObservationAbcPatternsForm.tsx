@@ -19,6 +19,8 @@ import {
 import type { CompositeDraft } from '@/features/service-users/observations/observation-payload'
 
 import { DateTimeInput } from '@/shared/ui/date-time-input'
+import { orgDatetimeLocalToIso } from '@/shared/lib/operational-day.util'
+import { formatOrganisationDateTime } from '@/shared/lib/organisation-display-format.store'
 const SELECT_NONE = '__none__'
 
 type Props = {
@@ -58,14 +60,9 @@ export function ObservationAbcPatternsForm({
   const riskLevel = compositeDraft.riskLevel ?? 'LOW'
 
   const actionedDisplay = React.useMemo(() => {
-    const d = new Date(recordedAtLocal)
-    if (Number.isNaN(d.getTime())) return recordedAtLocal
-    const dd = String(d.getDate()).padStart(2, '0')
-    const mm = String(d.getMonth() + 1).padStart(2, '0')
-    const yyyy = d.getFullYear()
-    const hh = String(d.getHours()).padStart(2, '0')
-    const min = String(d.getMinutes()).padStart(2, '0')
-    return `${dd}/${mm}/${yyyy} ${hh}:${min}`
+    // A5: recordedAtLocal is organisation wall time; shown in the organisation's date and time format.
+    const iso = orgDatetimeLocalToIso(recordedAtLocal)
+    return iso ? formatOrganisationDateTime(iso) : recordedAtLocal
   }, [recordedAtLocal])
 
   return (

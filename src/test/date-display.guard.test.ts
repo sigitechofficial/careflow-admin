@@ -84,6 +84,67 @@ const RULES: Array<{ name: string; test: (line: string, file: string) => boolean
   },
 ]
 
+/**
+ * A5: dates and times sent to the API are converted in the organisation time zone, never the browser's.
+ * Staff in another time zone (or the browser's own clock in British Summer Time) otherwise save a
+ * follow-up at 10:00 as 05:00, or a picked 7 Dec as 6 Dec. Use the helpers in
+ * `@/shared/lib/operational-day.util`:
+ *  - today / a day from now: operationalTodayIso(), addDaysToOperationalIso(), addMonthsToOperationalIso()
+ *  - a date-and-time box: isoToOrgDatetimeLocal() / orgDatetimeLocalToIso() / nowOrgDatetimeLocal()
+ *  - a day's bounds: orgDayStartIso() / orgDayEndIso(); a day + HH:mm: combineOperationalDateAndHm()
+ *  - the day of an instant: dayKeyFromInstant(); of a stored date-only value: storedDayIso()
+ *  - a day picked in a calendar widget: localCalendarDayIso() / localDateFromIsoDay()
+ *  - calendar maths on a Date built with Date.UTC: utcCalendarDayIso()
+ */
+const ORG_TIME_RULES: Array<{ name: string; test: (line: string) => boolean }> = [
+  {
+    name: 'day from toISOString() (UTC day, not the organisation day): use operationalTodayIso / utcCalendarDayIso / localCalendarDayIso / dayKeyFromInstant',
+    test: line => /toISOString\(\)\s*\.\s*(slice\(\s*0\s*,\s*10\s*\)|substring\(\s*0\s*,\s*10\s*\)|split\(\s*['"]T['"]\s*\)\s*\[\s*0\s*\])/.test(line),
+  },
+  {
+    name: "date-and-time box value from the browser's clock (getHours): use isoToOrgDatetimeLocal",
+    test: line => /T\$\{[^}]*getHours\(\)/.test(line) || /\$\{\s*pad\(\s*\w+\.getHours\(\)\s*\)\s*\}:/.test(line),
+  },
+  { name: 'getTimezoneOffset (browser time zone): use the organisation-time helpers', test: line => /\.getTimezoneOffset\(\)/.test(line) },
+  {
+    name: "wall time parsed in the browser's time zone (new Date(`…T10:00`) with no Z): use combineOperationalDateAndHm / orgDayStartIso",
+    test: line => /new Date\(\s*`[^`]*T(\d{2}:\d{2}|\$\{)[^`]*`\s*\)/.test(line) && !/new Date\(\s*`[^`]*(Z|[+-]\d{2}:?\d{2})`\s*\)/.test(line),
+  },
+  {
+    name: 'a date-and-time box value read with new Date(): use orgDatetimeLocalToIso',
+    test: line => /new Date\(\s*[\w.?]*(?:[lL]ocal|[wW]hen\b|DatetimeLocal|LocalInput)[\w.?]*\s*\)/.test(line),
+  },
+]
+
+describe('A5: dates and times sent to the API use the organisation time zone', () => {
+  it('no browser-time-zone conversions', () => {
+    const problems: string[] = []
+    for (const file of sourceFiles(SRC)) {
+      const rel = relative(SRC, file)
+      if (SKIP_FILES.has(rel)) continue
+      const lines = readFileSync(file, 'utf8').split(/\r?\n/)
+      lines.forEach((line, i) => {
+        if (/date-format-ok:/.test(line) || /^\s*(\/\/|\*|\/\*)/.test(line)) return
+        for (const rule of ORG_TIME_RULES) if (rule.test(line)) problems.push(`${rel.split(sep).join('/')}:${i + 1}  ${rule.name}\n    ${line.trim().slice(0, 140)}`)
+      })
+    }
+    expect(problems, `\n${problems.length} place(s) to fix:\n${problems.join('\n')}`).toEqual([])
+  })
+
+  it('the rules catch the patterns they name', () => {
+    const caught = (line: string) => ORG_TIME_RULES.some(r => r.test(line))
+    expect(caught("const today = new Date().toISOString().slice(0, 10)")).toBe(true)
+    expect(caught("d ? d.toISOString().split('T')[0] : ''")).toBe(true)
+    expect(caught('return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`')).toBe(true)
+    expect(caught('const startsAt = new Date(`${day}T09:00`).toISOString()')).toBe(true)
+    expect(caught('scheduledAt: new Date(when).toISOString(),')).toBe(true)
+    expect(caught('effectiveAt: new Date(recordedAtLocal).toISOString(),')).toBe(true)
+    expect(caught('const t = new Date(`${day}T12:00:00.000Z`)')).toBe(false)
+    expect(caught('startsAt: orgDatetimeLocalToIso(when),')).toBe(false)
+    expect(caught('const today = operationalTodayIso()')).toBe(false)
+  })
+})
+
 describe('dates and times on screen follow the organisation settings', () => {
   it('no screen prints raw dates or uses the browser date/time format', () => {
     const problems: string[] = []

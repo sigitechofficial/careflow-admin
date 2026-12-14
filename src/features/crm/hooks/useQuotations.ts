@@ -165,7 +165,7 @@ export function useRecordQuoteClientPaysReason(enquiryId: string, quotationId: s
 export function useCreateServiceUserFromQuote(enquiryId: string, quotationId: string, versionId: string) {
   const invalidate = useInvalidateEnquiryAndServiceUser()
   return useMutation({
-    mutationFn: (body: { createCarePackage: boolean }) => createServiceUserFromQuote(enquiryId, quotationId, versionId, body),
+    mutationFn: (body: { createCarePackage: boolean; confirmDuplicate?: boolean }) => createServiceUserFromQuote(enquiryId, quotationId, versionId, body),
     onSuccess: invalidate,
   })
 }

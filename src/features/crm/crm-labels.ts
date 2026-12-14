@@ -85,9 +85,11 @@ export const LOST_REASON_LABELS: Record<EnquiryLostReason, string> = {
   NO_RESPONSE: 'No response from enquirer',
   FUNDING_DECLINED: 'Funding declined',
   OTHER: 'Other',
+  MERGED: 'Merged into another enquiry',
 }
 
-export const LOST_REASON_OPTIONS = Object.keys(LOST_REASON_LABELS) as EnquiryLostReason[]
+/** Reasons staff can pick. "Merged" is set only by merging two enquiries (A4b). */
+export const LOST_REASON_OPTIONS = (Object.keys(LOST_REASON_LABELS) as EnquiryLostReason[]).filter(r => r !== 'MERGED')
 
 /** Suggested places for the assessment visit. */
 export const ASSESSMENT_PLACES = ['Home', 'Hospital', 'Care home', 'Video call', 'Office', 'Other'] as const

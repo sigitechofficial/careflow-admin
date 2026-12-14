@@ -23,6 +23,8 @@ import { Button } from '@/shared/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/shared/ui/card'
 import { EmptyState, LoadingSpinner } from '@/shared/ui/page-elements'
 import { useAuthStore } from '@/features/auth/store'
+import { useDocumentTitle } from '@/shared/lib/use-document-title'
+import { storedPhoneFlag } from '@/shared/lib/uk-phone'
 import { toastApiError, toastSuccess } from '@/shared/lib/toast'
 import { CrmSectionLayout } from '@/features/crm/components/CrmSectionLayout'
 import { QuoteActions, QuoteSummary } from '@/features/crm/components/QuoteSummaryCard'
@@ -52,6 +54,8 @@ import {
 import type { Enquiry, EnquiryLostReason, EnquiryStage } from '@/features/crm/types/crm.types'
 
 import { formatOrganisationDate, formatOrganisationDateTime } from '@/shared/lib/organisation-display-format.store'
+import { EnquiryPossiblePeople } from '@/features/crm/components/EnquiryDuplicatePerson'
+import { FurtherReferralsCard, MergedIntoBanner, PossibleDuplicateBanner } from '@/features/crm/components/EnquiryMergeParts'
 const fmtDateTime = (iso: string | null) => (iso ? formatOrganisationDateTime(iso) : '—')
 const fmtDate = (iso: string | null) => (iso ? formatOrganisationDate(iso) : '—')
 
@@ -179,6 +183,7 @@ function HeaderShortcuts({ enquiry, canManage }: { enquiry: Enquiry; canManage: 
           {assessment.label}
         </Button>
       )}
+      {assessment.prompt}
       {/* With a quotation, its actions sit in the quote bar below. */}
       {!current &&
         canManage &&
@@ -438,12 +443,22 @@ function DetailsCard({ enquiry, canManage }: { enquiry: Enquiry; canManage: bool
             },
             {
               label: 'Phone',
-              value: orNull(enquiry.contactPhone, v => (
-                <a href={`tel:${v}`} className="inline-flex items-center gap-1.5 text-primary hover:underline">
-                  <Phone className="h-3.5 w-3.5" aria-hidden />
-                  {v}
-                </a>
-              )),
+              value: orNull(enquiry.contactPhone, v =>
+                // B6: a number saved before the UK phone check is flagged here, never changed.
+                storedPhoneFlag(v) ? (
+                  <span className="inline-flex flex-col">
+                    <span>{v}</span>
+                    <span className="text-xs font-medium text-amber-700" data-testid="enquiry-phone-flag">
+                      {storedPhoneFlag(v)}
+                    </span>
+                  </span>
+                ) : (
+                  <a href={`tel:${v}`} className="inline-flex items-center gap-1.5 text-primary hover:underline">
+                    <Phone className="h-3.5 w-3.5" aria-hidden />
+                    {v}
+                  </a>
+                ),
+              ),
             },
             {
               label: 'Email',
@@ -551,7 +566,11 @@ function ActionsCard({ enquiry }: { enquiry: Enquiry }) {
             Converted to a service user, so the stage no longer changes. To end their care, discharge the person from their record.
           </p>
         ) : null}
-        {enquiry.stage === 'LOST' ? (
+        {enquiry.stage === 'LOST' && enquiry.lostReasonCode === 'MERGED' ? (
+          <p className="text-sm text-muted-foreground" data-testid="enquiry-merged-terminal">
+            Merged into another enquiry, so it stays closed. Continue on {enquiry.mergedInto?.referenceNumber ?? 'the kept enquiry'}.
+          </p>
+        ) : enquiry.stage === 'LOST' ? (
           <div className="flex flex-col gap-2">
             <p className="text-sm text-muted-foreground">Lost enquiries move again only when a manager reopens them, with a reason.</p>
             {canReopen ? (
@@ -741,6 +760,15 @@ function PlanCard({ enquiry, canManage }: { enquiry: Enquiry; canManage: boolean
   const edit = canManage
     ? () => navigate({ to: '/crm/$enquiryId/edit', params: { enquiryId: enquiry.id } })
     : undefined
+  // C2: booking the assessment opens the form at its Assessment section.
+  const bookAssessment = canManage
+    ? () =>
+        navigate({
+          to: '/crm/$enquiryId/edit',
+          params: { enquiryId: enquiry.id },
+          search: { focus: 'Assessment date & time' },
+        })
+    : undefined
   const overdue = isFollowUpOverdue(enquiry)
   const hasFollowUp = Boolean(enquiry.nextFollowUpAt || enquiry.nextAction)
   const booked = Boolean(enquiry.assessmentAt)
@@ -808,10 +836,11 @@ function PlanCard({ enquiry, canManage }: { enquiry: Enquiry; canManage: boolean
               : []
           }
           actionLabel={booked ? 'Change assessment visit' : 'Book assessment visit'}
-          onAction={edit}
+          onAction={bookAssessment}
         >
-          <AssessmentVisitOutcome enquiry={enquiry} canManage={canManage} onRebook={edit} />
+          <AssessmentVisitOutcome enquiry={enquiry} canManage={canManage} onRebook={bookAssessment} />
           <EnquiryInitialAssessment enquiry={enquiry} canManage={canManage} />
+          <EnquiryPossiblePeople enquiryId={enquiry.id} linked={Boolean(enquiry.convertedServiceUserId)} />
         </PlanRow>
         <div className="border-t border-border" />
         <QuoteSummary enquiry={enquiry} canManage={canManage} />
@@ -838,7 +867,12 @@ function OutcomeCard({ enquiry }: { enquiry: Enquiry }) {
             View linked service user →
           </Link>
         )}
-        {lost && (
+        {lost && enquiry.lostReasonCode === 'MERGED' ? (
+          <p>
+            <span className="text-muted-foreground">Closed: </span>
+            {enquiry.lostReason ?? 'Merged into another enquiry'} (not counted as lost)
+          </p>
+        ) : lost && (
           <p>
             <span className="text-muted-foreground">Lost reason: </span>
             {[enquiry.lostReasonCode ? LOST_REASON_LABELS[enquiry.lostReasonCode] : null, enquiry.lostReason]
@@ -948,6 +982,9 @@ export default function EnquiryDetailPage() {
   const { data: enquiry, isLoading } = useEnquiry(params.enquiryId)
   const canManage = useAuthStore(s => s.can)('crm.manage')
   const navigate = useNavigate()
+  // C9: the browser tab names the person and the reference, not the organisation.
+  const personName = enquiry ? `${enquiry.firstName ?? ''} ${enquiry.lastName ?? ''}`.trim() : ''
+  useDocumentTitle(enquiry ? `${personName ? `${personName} · ` : ''}${enquiry.referenceNumber} – CareAdmin` : null)
 
   const backButton = (
     <div>
@@ -989,11 +1026,14 @@ export default function EnquiryDetailPage() {
     >
       <div className="flex flex-col gap-4">
         {backButton}
+        <MergedIntoBanner enquiry={enquiry} />
+        <PossibleDuplicateBanner enquiry={enquiry} canManage={canManage} />
         <EnquiryHeader enquiry={enquiry} canManage={canManage} />
 
         <div className="grid items-start gap-6 lg:grid-cols-3">
           <div className="flex flex-col gap-6 lg:col-span-2">
             <DetailsCard enquiry={enquiry} canManage={canManage} />
+            <FurtherReferralsCard enquiry={enquiry} />
             <EnquiryReferralEmailCard enquiryId={enquiry.id} />
             <ActivityCard enquiry={enquiry} />
           </div>

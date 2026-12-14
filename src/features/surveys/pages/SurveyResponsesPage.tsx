@@ -26,6 +26,7 @@ import {
   SurveyThemesPanel,
   SurveyTrendsPanel,
 } from '@/features/surveys/insight/SurveyInsightPanels'
+import { operationalTodayIso } from '@/shared/lib/operational-day.util'
 
 const ALL_PERIODS = 'all'
 type ResultsTab = 'summary' | 'trends' | 'branches' | 'individual'
@@ -157,7 +158,7 @@ export default function SurveyResponsesPage() {
     }
     const now = new Date()
     downloadCsv(
-      surveyResultsFileName(survey.title, now.toISOString().slice(0, 10)),
+      surveyResultsFileName(survey.title, operationalTodayIso(now)),
       buildSurveyResultsCsv(results, { title: survey.title, period: periodText, generatedAt: now.toLocaleString('en-GB') }),
     )
   }

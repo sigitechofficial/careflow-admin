@@ -139,6 +139,8 @@ import {
   quotedHoursRefusal as quotedHoursRefusal_,
   type QuotedHoursRefusal,
 } from '@/features/service-users/visit-plan/QuotedHoursExceededDialog'
+import { laterIsoDay } from '@/features/service-users/visit-plan/visit-plan-care-start.util'
+
 function VisitPlanCarePackageInfoIcon() {
   return (
     <TooltipProvider delayDuration={200}>
@@ -215,6 +217,7 @@ function toSlotInput(slots: VisitPlanSlot[]) {
       requiredCarers: s.requiredCarers,
       isEnabled: s.isEnabled,
       medicationRoundCode: s.medicationRoundCode,
+      visitName: s.visitName ?? null,
       notes: s.notes,
       scheduleFrequency: s.scheduleFrequency,
       repeatEvery: s.repeatEvery,
@@ -267,6 +270,7 @@ export function ServiceUserVisitPlanTab({ serviceUserId, planId, onSelectPlan, o
   const domWeeklyHours = domCareQuery.data?.weeklyContractedHours ?? ''
   const hoursFromDomCare = parseWeeklyContractedHours(domWeeklyHours) !== null
   const generalSettingsQuery = useGeneralSettings()
+  const defaultVisitMinutes = generalSettingsQuery.data?.domDefaultVisitMinutes ?? 60
   const rotaHorizonOptions = React.useMemo(
     () => buildGenerateRotaHorizonOptions(generalSettingsQuery.data),
     [generalSettingsQuery.data],
@@ -290,6 +294,11 @@ export function ServiceUserVisitPlanTab({ serviceUserId, planId, onSelectPlan, o
   const [notes, setNotes] = React.useState('')
   const [amendmentReason, setAmendmentReason] = React.useState('')
   const [generateFrom, setGenerateFrom] = React.useState(todayIsoDate)
+  // "From" never starts before care does: it defaults to the later of today and the care start.
+  const careStartsOn = workingPlan?.status === 'ACTIVE' ? workingPlan.careStartsOn : undefined
+  React.useEffect(() => {
+    if (careStartsOn) setGenerateFrom((from) => laterIsoDay(from, careStartsOn))
+  }, [careStartsOn])
   const [generateTo, setGenerateTo] = React.useState('')
   const [backfillDays, setBackfillDays] = React.useState(6)
   const [scheduleAreaId, setScheduleAreaId] = React.useState<string>('')
@@ -454,30 +463,43 @@ export function ServiceUserVisitPlanTab({ serviceUserId, planId, onSelectPlan, o
     // A removed visit keeps its row, so adding again brings its settings back.
     const reusable = rows.find((s) => !s.isEnabled)
     if (reusable) {
-      // A row that was never set up has times but no duration yet — show the length they imply.
-      const durationMinutes =
-        reusable.durationMinutes ??
-        visitDurationMinutes(
-          normalizeTimeForInput(reusable.plannedStartTime),
-          normalizeTimeForInput(reusable.plannedEndTime),
-        )
-      setVisitDialog({ mode: 'add', visit: { ...reusable, isEnabled: true, durationMinutes } })
+      // A row that was set up keeps its length; one that never was gets the organisation's default
+      // visit length from its start (C6), not the whole time band.
+      if (reusable.durationMinutes != null) {
+        setVisitDialog({ mode: 'add', visit: { ...reusable, isEnabled: true } })
+        return
+      }
+      const start = normalizeTimeForInput(reusable.plannedStartTime)
+      const end = visitPlanEndTimeFromStartAndDuration(start, defaultVisitMinutes)
+      setVisitDialog({
+        mode: 'add',
+        visit: end
+          ? { ...reusable, isEnabled: true, plannedEndTime: end, durationMinutes: defaultVisitMinutes }
+          : {
+              ...reusable,
+              isEnabled: true,
+              durationMinutes: visitDurationMinutes(start, normalizeTimeForInput(reusable.plannedEndTime)),
+            },
+      })
       return
     }
     const fresh = newVisitPlanSlotForRound(round, nextAdditionalVisitSlotCode(roundCode, slots), {
       defaultRequiredCarers: careContext.loneWorkerTwoCarerRequired ? 2 : numberOfCarers,
     })
-    // Start the next visit where the slot's last one ends, for an hour.
+    // Start at the band's start (or where the slot's last visit ends) for the organisation's default
+    // visit length (C6: Settings › General › Dom Care Settings › "Default visit length (minutes)"), not the whole band.
     const lastEnd = rows
       .filter((s) => s.isEnabled)
       .map((s) => s.plannedEndTime)
       .sort()
       .pop()
     const start = lastEnd ?? fresh.plannedStartTime
-    const end = lastEnd ? visitPlanEndTimeFromStartAndDuration(start, 60) : null
+    const end = visitPlanEndTimeFromStartAndDuration(start, defaultVisitMinutes)
     setVisitDialog({
       mode: 'add',
-      visit: end ? { ...fresh, plannedStartTime: start, plannedEndTime: end, durationMinutes: 60 } : fresh,
+      visit: end
+        ? { ...fresh, plannedStartTime: start, plannedEndTime: end, durationMinutes: defaultVisitMinutes }
+        : fresh,
     })
   }
 
@@ -756,6 +778,7 @@ export function ServiceUserVisitPlanTab({ serviceUserId, planId, onSelectPlan, o
     respectWorkingPatternOnSync: boolean
     overrideReason?: string
     quotedHoursOverrideReason?: string
+    careStartsOn?: string
   }) => {
     if (!workingPlan?.id) return
     const saveReason = resolveSaveReason(workingPlan.status)
@@ -768,6 +791,7 @@ export function ServiceUserVisitPlanTab({ serviceUserId, planId, onSelectPlan, o
         cancelEndedPlanJobs: options.cancelEndedPlanJobs,
         overrideReason: options.overrideReason,
         quotedHoursOverrideReason: options.quotedHoursOverrideReason,
+        careStartsOn: options.careStartsOn,
       })
       setCareStartRefusal(null)
       setQuotedHoursRefusal(null)
@@ -1850,7 +1874,8 @@ export function ServiceUserVisitPlanTab({ serviceUserId, planId, onSelectPlan, o
         visit={visitDialog?.visit ?? null}
         otherSlots={slots}
         serviceUserId={serviceUserId}
-        planEffectiveFrom={workingPlan?.effectiveFrom}
+        // C6: a new visit starts on the care start (later of the plan start and the Service Start Date).
+        planEffectiveFrom={workingPlan?.careStartsOn ?? workingPlan?.effectiveFrom}
         acceptedCarePlans={careContext.acceptedCarePlans}
         employeeNameById={employeeNameById}
         onDone={applyVisit}
@@ -1994,7 +2019,7 @@ export function ServiceUserVisitPlanTab({ serviceUserId, planId, onSelectPlan, o
         cancelLabel="Later"
         isPending={generateSchedule.isPending}
         onConfirm={async () => {
-          const from = addDaysToIsoDate(todayIsoDate(), 1)
+          const from = laterIsoDay(addDaysToIsoDate(todayIsoDate(), 1), careStartsOn)
           setGenerateFrom(from)
           setGenerateTo('')
           setPostReactivateGenerateOpen(false)

@@ -2,7 +2,7 @@ import * as React from 'react'
 import { Link } from '@tanstack/react-router'
 import { ChevronLeft } from 'lucide-react'
 import { cn } from '@/shared/lib/utils'
-import { getSyncedOperationalTimeZone, operationalTodayIso } from '@/shared/lib/operational-day.util'
+import { getSyncedOperationalTimeZone, operationalTodayIso, addDaysToOperationalIso } from '@/shared/lib/operational-day.util'
 import { illustrationSrc } from '@/components/layout/nav-illustrations'
 
 import { formatOrganisationDateTime } from '@/shared/lib/organisation-display-format.store'
@@ -18,8 +18,7 @@ const PRESETS: Array<{ id: RangePreset; label: string }> = [
 ]
 
 function addDays(iso: string, days: number): string {
-  const d = new Date(`${iso}T00:00:00.000Z`)
-  return new Date(d.getTime() + days * 86_400_000).toISOString().slice(0, 10)
+  return addDaysToOperationalIso(iso, days)
 }
 
 export function rangeFor(preset: RangePreset): { dateFrom: string; dateTo: string } {

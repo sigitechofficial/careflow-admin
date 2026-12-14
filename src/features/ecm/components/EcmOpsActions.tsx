@@ -48,7 +48,7 @@ function toDatetimeLocalValue(iso: string | null | undefined): string {
   if (Number.isNaN(d.getTime())) {
     const fallback = new Date()
     const day = dayKeyInTimeZone(fallback)
-    const hm = formatOpsHm(fallback.toISOString()) || `${pad(fallback.getHours())}:${pad(fallback.getMinutes())}`
+    const hm = formatOpsHm(fallback.toISOString()) || '00:00'
     return `${day}T${hm}`
   }
   const day = dayKeyInTimeZone(d)

@@ -21,6 +21,7 @@ import {
 } from '@/features/crm/api/referral-inbox.api'
 import { ReferralRulesTab } from './ReferralRulesTab'
 import { ReferralSelect } from './ReferralSelect'
+import { operationalTodayIso } from '@/shared/lib/operational-day.util'
 
 export const DECISION: Record<string, { label: string; variant: 'success' | 'info' | 'warning' | 'destructive'; dot: string }> = {
   YES: { label: 'Yes, subject to assessment', variant: 'success', dot: 'bg-emerald-500' },
@@ -411,7 +412,7 @@ export function ReferralSettingsDialog({ open, onOpenChange }: { open: boolean; 
   const [trusted, setTrusted] = React.useState('')
   const [blocked, setBlocked] = React.useState('')
   // RP-07: changed standard rates are a new version from this day (approved by someone else).
-  const [ratesEffectiveFrom, setRatesEffectiveFrom] = React.useState(new Date().toISOString().slice(0, 10))
+  const [ratesEffectiveFrom, setRatesEffectiveFrom] = React.useState(operationalTodayIso())
   React.useEffect(() => {
     if (q.data && open) {
       // Every covered branch gets a rates row (empty until filled in), plus the all-branches row first.

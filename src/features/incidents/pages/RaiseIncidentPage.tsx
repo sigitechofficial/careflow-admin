@@ -27,7 +27,7 @@ import {
   subtypeQuestion,
 } from '@/features/incidents/components/IncidentFormControls'
 import { useOrganisationDisplayFormat } from '@/shared/context/organisation-display-format.context'
-import { nowOrgDatetimeLocal, orgDatetimeLocalToIso } from '@/shared/lib/operational-day.util'
+import { nowOrgDatetimeLocal, orgDatetimeLocalToIso, operationalTodayIso } from '@/shared/lib/operational-day.util'
 import {
   IncidentCategoryDetailsFields,
   YesNoField,
@@ -390,7 +390,7 @@ export default function RaiseIncidentPage() {
       next.immediateActions = 'Describe the other action taken'
     const cdErrors = validateCategoryDetails(categoryKey, subtypeKey, categoryDetails, {
       hasLinkedVisit: Boolean(visitChoice && visitChoice !== NOT_DURING_VISIT),
-      today: new Date().toISOString().slice(0, 10),
+      today: operationalTodayIso(),
     })
     if (bodyMapNeeded && !bodyMapPinned) cdErrors.bodyMap = 'Mark it on the body map'
     setDetailErrors(cdErrors)

@@ -1,6 +1,7 @@
 import type { BadgeProps } from '@/shared/ui/badge'
 import { formatOrganisationDateTime } from '@/shared/lib/organisation-display-format.store'
 import type { CqcNotificationStatus, CqcSubmissionMethod } from './types'
+import { isoToOrgDatetimeLocal, orgDatetimeLocalToIso } from '@/shared/lib/operational-day.util'
 
 export const STATUS_LABEL: Record<CqcNotificationStatus, string> = {
   DRAFT: 'Draft',
@@ -40,19 +41,14 @@ export const METHOD_LABEL: Record<CqcSubmissionMethod, string> = {
   EMAIL_FORM: 'CQC form by email',
 }
 
-/** "2026-11-19T10:30" for <input type="datetime-local"> in the browser's time zone. */
+/** A5: "2026-11-19T10:30" for a date-and-time box, in organisation time (Settings › General). */
 export function toLocalInput(iso: string | null | undefined): string {
-  if (!iso) return ''
-  const d = new Date(iso)
-  if (Number.isNaN(d.getTime())) return ''
-  const pad = (n: number) => String(n).padStart(2, '0')
-  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`
+  return isoToOrgDatetimeLocal(iso)
 }
 
+/** A5: organisation wall time → ISO; null when empty or invalid. */
 export function fromLocalInput(value: string): string | null {
-  if (!value) return null
-  const d = new Date(value)
-  return Number.isNaN(d.getTime()) ? null : d.toISOString()
+  return orgDatetimeLocalToIso(value) || null
 }
 
 /** Date and time in the organisation's format and time zone (Settings › General). */

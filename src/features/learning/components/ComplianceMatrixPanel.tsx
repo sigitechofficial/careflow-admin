@@ -20,6 +20,7 @@ import { ApiError } from '@/shared/api/api-client'
 
 import { formatOrganisationDate } from '@/shared/lib/organisation-display-format.store'
 import { CarerSuspendedTag } from '@/features/employees/components/CarerSuspendedTag'
+import { orgDayStartIso, orgDayEndIso } from '@/shared/lib/operational-day.util'
 function ColumnInfo({ label, tooltip }: { label: string; tooltip: string }) {
   return (
     <span className="inline-flex items-center gap-1">
@@ -118,8 +119,8 @@ function dateBounds(f: DateFilter): { from?: string; to?: string } {
       return ahead(90)
     case 'RANGE':
       return {
-        ...(f.from ? { from: new Date(`${f.from}T00:00:00`).toISOString() } : {}),
-        ...(f.to ? { to: new Date(`${f.to}T23:59:59.999`).toISOString() } : {}),
+        ...(f.from ? { from: orgDayStartIso(f.from) } : {}),
+        ...(f.to ? { to: orgDayEndIso(f.to) } : {}),
       }
     default:
       return {}

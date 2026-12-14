@@ -40,9 +40,13 @@ export function AppLayout({ children, pageTitle, contentLayout = 'default', vari
       <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
         <Topbar pageTitle={pageTitle} variant={variant} />
         <InspectorAccessBanner />
-        {/* Sole vertical scroll surface for page content */}
+        {/* Sole vertical scroll surface for page content.
+            A7: `isolate` gives page content its own stacking context, so a page's sticky or raised
+            parts (the rota board's carer column and time header) layer among themselves and never
+            above the top bar and its popovers (search results, notifications, location, user menu).
+            Page overlays render in the body overlay layer (dialogs, popovers), not inside <main>. */}
         <main
-          className="min-h-0 flex-1 overflow-x-hidden overflow-y-auto"
+          className="isolate min-h-0 flex-1 overflow-x-hidden overflow-y-auto"
           data-app-main-scroll
         >
           {contentLayout === 'full' ? (

@@ -179,8 +179,11 @@ export function useServiceUserVisitPlanMutations(serviceUserId: string) {
       cancelEndedPlanJobs,
       overrideReason,
       quotedHoursOverrideReason,
+      careStartsOn,
     }: {
       planId: string
+      /** Draft only: the day care starts (YYYY-MM-DD). */
+      careStartsOn?: string
       reactivationReason?: string
       cancelEndedPlanJobs?: boolean
       /** RP-12: manager override of unmet care-start checks (recorded and audited). */
@@ -193,6 +196,7 @@ export function useServiceUserVisitPlanMutations(serviceUserId: string) {
         cancelEndedPlanJobs,
         ...(overrideReason ? { overrideReason } : {}),
         ...(quotedHoursOverrideReason ? { quotedHoursOverrideReason } : {}),
+        ...(careStartsOn ? { careStartsOn } : {}),
       }),
     onSuccess: invalidate,
   })

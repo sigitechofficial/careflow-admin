@@ -64,7 +64,7 @@ export async function listMedicalConditionCarePlanRecommendations(
     status: 'pending' | 'accepted' | 'declined'
     carePathwayFormId?: string
     carePathwayFormName?: string
-    source?: 'rule' | 'legacy' | 'medical_condition'
+    source?: 'rule' | 'legacy' | 'medical_condition' | 'enquiry'
   }>
 > {
   const res = await apiJson<
@@ -80,7 +80,7 @@ export async function listMedicalConditionCarePlanRecommendations(
         status: 'pending' | 'accepted' | 'declined'
         carePathwayFormId?: string
         carePathwayFormName?: string
-        source?: 'rule' | 'legacy' | 'medical_condition'
+        source?: 'rule' | 'legacy' | 'medical_condition' | 'enquiry'
       }>
     >
   >(`/service-users/${serviceUserId}/medical-conditions/care-plan-recommendations`, {

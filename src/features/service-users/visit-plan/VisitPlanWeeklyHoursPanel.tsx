@@ -72,6 +72,23 @@ function statusMessage(
   return 'Visit pattern matches weekly contracted hours.'
 }
 
+/**
+ * C4: where the hours come from. Until the rota has visits they come from the plan alone, and a plan
+ * that starts later is counted from its care start.
+ */
+export function countedFromText(
+  server: Pick<VisitPlanWeeklyHoursResult, 'edge' | 'today' | 'countedFrom' | 'rotaVisits'>,
+  formatDate: (iso: string) => string,
+): string {
+  const edge = server.edge ? formatDate(server.edge) : ''
+  const later = Boolean(server.countedFrom && server.today && server.countedFrom > server.today)
+  const from = later && server.countedFrom ? `from the care start, ${formatDate(server.countedFrom)},` : 'this week'
+  if (server.rotaVisits === 0) {
+    return `Counted from the plan, ${from} to ${edge}. There are no visits on the rota yet.`
+  }
+  return `Counted from the visits on the rota and the plan, ${from} to ${edge} (the rota horizon); the last week may be partly made yet.`
+}
+
 export function VisitPlanWeeklyHoursPanel({
   slots,
   weeklyContractedHours,
@@ -142,9 +159,8 @@ export function VisitPlanWeeklyHoursPanel({
             {statusMessage(summary, Boolean(serverSummary), serverSummary?.visitsNeedApproval)}
           </p>
           {serverSummary?.edge ? (
-            <p className="mt-1 text-xs text-muted-foreground">
-              Counted from the visits on the rota, this week to {formatDate(serverSummary.edge)} (the rota horizon); the
-              last week may be partly made yet.
+            <p className="mt-1 text-xs text-muted-foreground" data-testid="visit-plan-hours-counted">
+              {countedFromText(serverSummary, formatDate)}
             </p>
           ) : null}
           {busiestFromTimebank > 0 ? (

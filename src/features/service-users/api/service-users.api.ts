@@ -161,6 +161,22 @@ export type ServiceUserDetailContact = {
 }
 
 /** RP-10: the enquiry the person was converted from, and what agreed their care. */
+/** A4: one enquiry or referral in the person's history (newest first). */
+export type ServiceUserReferral = {
+  id: string
+  reference: string
+  kind: 'ENQUIRY' | 'REFERRAL'
+  stage: string
+  isOrigin: boolean
+  referredBy: string | null
+  referrerRole: string | null
+  source: string
+  reason: string | null
+  hoursPerWeek: number | null
+  visitsPerDay: number | null
+  receivedAt: string
+}
+
 export type ServiceUserOriginEnquiry = {
   id: string
   reference: string
@@ -238,6 +254,8 @@ export type ServiceUserDetailPhoto = {
 export type ServiceUserDetail = {
   /** RP-10: set when the person came from an enquiry. */
   originEnquiry?: ServiceUserOriginEnquiry | null
+  /** A4: every enquiry and referral for this person, newest first. */
+  referralHistory?: ServiceUserReferral[]
   id: string
   serviceUserNumber: string | null
   residentId: string | null

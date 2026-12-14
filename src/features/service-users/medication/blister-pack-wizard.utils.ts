@@ -4,6 +4,7 @@ import {
   type AdministrationRound,
   type PackWizardDetails,
 } from './blister-pack-wizard.constants'
+import { addDaysToOperationalIso } from '@/shared/lib/operational-day.util'
 
 export function normalizeTime(value: string | null | undefined): string {
   if (!value) return ''
@@ -19,9 +20,7 @@ export function formatDisplayDate(iso: string): string {
 }
 
 export function addDays(iso: string, days: number): string {
-  const d = new Date(`${iso}T12:00:00`)
-  d.setDate(d.getDate() + days - 1)
-  return d.toISOString().slice(0, 10)
+  return addDaysToOperationalIso(iso, days - 1)
 }
 
 export function computeCycleEnd(startDate: string, cycleDays: number): string {

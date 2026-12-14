@@ -89,6 +89,8 @@ export type ReferralEmail = {
   bodyText?: string
   locationId: string | null
   checks: Array<{ key: string; label: string; result: 'PASS' | 'WARN' | 'FAIL' | 'UNKNOWN'; detail: string }> | null
+  /** A4b: the person's open enquiry this email matches, until staff add it there or confirm it is someone else. */
+  needsDecision?: { id: string; referenceNumber: string; stage: string; openedAt: string; match: string } | null
   decision: 'YES' | 'POSSIBLY' | 'NEED_INFO' | 'NO' | null
   decisionReasons: string[]
   replySubject: string | null
@@ -285,7 +287,7 @@ export const disconnectReferralMailbox = () => apiJson('/referral-mailbox', { me
 export const checkReferralMailbox = () =>
   data<{ saved: number; read: number; busy: boolean; errors?: string[] }>('/referral-mailbox/check', { method: 'POST' })
 export const insertTestReferral = (scenario: number, mailboxId?: string) =>
-  apiJson<{ message: string }>(
+  apiJson<{ message: string; data?: { message: string; emailId: string | null; readerReady: boolean } }>(
     `/referral-mailbox/test-email?scenario=${scenario}${mailboxId ? `&mailboxId=${encodeURIComponent(mailboxId)}` : ''}`,
     { method: 'POST' },
   )
@@ -349,10 +351,17 @@ export const createMailboxFolder = (id: string, name: string) =>
 
 export const readReferralAgain = (id: string) => data<ReferralEmail>(`/referral-mailbox/emails/${id}/read`, { method: 'POST' })
 export const dismissReferral = (id: string) => apiJson(`/referral-mailbox/emails/${id}/dismiss`, { method: 'POST' })
-export const createEnquiryFromReferral = (id: string, locationId: string) =>
+export const createEnquiryFromReferral = (id: string, locationId: string, notSamePersonReason?: string) =>
   data<{ enquiryId: string; referenceNumber: string }>(`/referral-mailbox/emails/${id}/enquiry`, {
     method: 'POST',
-    body: JSON.stringify({ locationId }),
+    body: JSON.stringify(notSamePersonReason ? { locationId, notSamePersonReason } : { locationId }),
+  })
+
+/** A4b: "Add to this referral": the email becomes a further referral on the person's open enquiry. */
+export const addReferralEmailToEnquiry = (id: string, enquiryId: string) =>
+  data<{ enquiryId: string; referenceNumber: string }>(`/referral-mailbox/emails/${id}/add-to-enquiry`, {
+    method: 'POST',
+    body: JSON.stringify({ enquiryId }),
   })
 
 /** An attachment from private storage (signed-in fetch), as a blob for the on-page viewer or a download. */

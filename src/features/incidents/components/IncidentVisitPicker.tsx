@@ -1,5 +1,5 @@
 import * as React from 'react'
-import { orgDatetimeLocalToIso } from '@/shared/lib/operational-day.util'
+import { orgDatetimeLocalToIso, addDaysToOperationalIso } from '@/shared/lib/operational-day.util'
 import { ChevronLeft, ChevronRight, Star } from 'lucide-react'
 import { cn } from '@/shared/lib/utils'
 import { Button } from '@/shared/ui/button'
@@ -19,9 +19,7 @@ export const NOT_DURING_VISIT = 'NONE'
 const SUGGEST_MARGIN_MS = 30 * 60 * 1000
 
 function shiftDay(isoDay: string, delta: number): string {
-  const d = new Date(`${isoDay}T12:00:00Z`)
-  d.setUTCDate(d.getUTCDate() + delta)
-  return d.toISOString().slice(0, 10)
+  return addDaysToOperationalIso(isoDay, delta)
 }
 
 /** Today as YYYY-MM-DD in the browser's timezone (same clock as the "When did it happen?" input). */

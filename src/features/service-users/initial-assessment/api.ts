@@ -165,6 +165,44 @@ export async function reviewInitialAssessment(
   return res.data
 }
 
+/** A3: what the manager review needs: what is missing, what blocks care, and who may review. */
+export type InitialAssessmentReviewCheck = {
+  submittedWithIncompleteFields: boolean
+  incompleteItems: string[]
+  careActivationBlockers: string[]
+  submittedById: string | null
+  submittedByName: string | null
+  youSubmittedIt: boolean
+  reviewerMustDifferFromAssessor: boolean
+  canMarkReviewed: boolean
+  markReviewedRefusal: string | null
+  canApproveCareStart: boolean
+  approveCareStartRefusal: string | null
+}
+
+export async function fetchInitialAssessmentReviewCheck(
+  serviceUserId: string,
+  submissionId: string,
+): Promise<InitialAssessmentReviewCheck> {
+  const res = await apiJson<ApiEnvelope<InitialAssessmentReviewCheck>>(
+    `/service-users/${serviceUserId}/initial-assessments/${submissionId}/review-check`,
+  )
+  return res.data
+}
+
+/** A3: send a submitted assessment back to the assessor (it goes back to In progress). */
+export async function returnInitialAssessmentToAssessor(
+  serviceUserId: string,
+  submissionId: string,
+  reason: string,
+): Promise<InitialAssessmentSubmission> {
+  const res = await apiJson<ApiEnvelope<InitialAssessmentSubmission>>(
+    `/service-users/${serviceUserId}/initial-assessments/${submissionId}/return-to-assessor`,
+    { method: 'POST', body: JSON.stringify({ reason }) },
+  )
+  return res.data
+}
+
 export async function reopenInitialAssessment(
   serviceUserId: string,
   submissionId: string,

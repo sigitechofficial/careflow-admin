@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest'
 import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
+import { isoToOrgDatetimeLocal, orgDatetimeLocalToIso } from '@/shared/lib/operational-day.util'
 
 const { mutate } = vi.hoisted(() => ({ mutate: vi.fn() }))
 vi.mock('@/features/surveys/sharing/survey-sharing.api', () => ({ useSharedLinkLimit: () => ({ mutate, isPending: false }) }))
@@ -8,11 +9,8 @@ vi.mock('@/shared/lib/toast', () => ({ toastSuccess: vi.fn(), toastApiError: vi.
 
 import { SharedLinkLimit } from '@/features/surveys/sharing/SharedLinkLimit'
 
-const local = (ms: number) => {
-  const d = new Date(ms)
-  const p = (x: number) => String(x).padStart(2, '0')
-  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}T${p(d.getHours())}:${p(d.getMinutes())}`
-}
+// The box is in organisation time (A5), whatever the browser's time zone.
+const local = (ms: number) => isoToOrgDatetimeLocal(new Date(ms).toISOString())
 const limit = { standard: 60, inForce: 60, raisedUntil: null, max: 1000, maxDays: 7 }
 
 describe('SharedLinkLimit', () => {
@@ -26,7 +24,7 @@ describe('SharedLinkLimit', () => {
     const inTwoDays = local(Date.now() + 2 * 24 * 60 * 60_000)
     await userEvent.type(screen.getByLabelText(/Until/), inTwoDays)
     await userEvent.click(save)
-    expect(mutate).toHaveBeenCalledWith({ limit: 300, until: new Date(inTwoDays).toISOString() }, expect.any(Object))
+    expect(mutate).toHaveBeenCalledWith({ limit: 300, until: orgDatetimeLocalToIso(inTwoDays) }, expect.any(Object))
   })
 
   it('says why Save cannot be pressed: a number out of range, a time past the last day allowed', async () => {

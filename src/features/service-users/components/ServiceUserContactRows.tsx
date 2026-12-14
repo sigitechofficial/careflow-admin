@@ -11,6 +11,7 @@ import {
 } from '@/shared/ui/select'
 import { AddressPlacesField, type AddressPlacesValue } from '@/shared/ui/address-places-field'
 import { cn } from '@/shared/lib/utils'
+import { UK_PHONE_MESSAGE, ukPhoneError } from '@/shared/lib/uk-phone'
 
 /**
  * Extra contact entries beyond the first phone / email / other method / address.
@@ -269,6 +270,12 @@ function OrderSelect({ value, onChange, ariaLabel }: { value: string; onChange: 
 
 const ORDER_HINT = 'Which to try first when contacting them.'
 
+/** B6: the first phone number that is not a UK number, as the words to show; null when all are fine. */
+export function contactPhoneRowsError(rows: ContactPhoneRow[]): string | null {
+  const bad = rows.find((r) => ukPhoneError(r.number))
+  return bad ? `Phone number "${bad.number.trim()}": ${UK_PHONE_MESSAGE}.` : null
+}
+
 export function ContactPhoneRows({
   rows,
   onChange,
@@ -291,8 +298,15 @@ export function ContactPhoneRows({
               onChange={(e) => patch(i, { number: e.target.value })}
               aria-label={`Phone number ${i + 1}`}
               inputMode="tel"
+              aria-invalid={Boolean(ukPhoneError(row.number))}
+              className={ukPhoneError(row.number) ? 'border-red-500' : undefined}
               data-testid={i === 0 ? 'service-user-phone' : undefined}
             />
+            {ukPhoneError(row.number) ? (
+              <p className="mt-1 text-xs font-medium text-red-600" data-testid="service-user-phone-error">
+                {ukPhoneError(row.number)}
+              </p>
+            ) : null}
           </div>
           <div>
             {i === 0 ? <span className={FIELD_LABEL}>Type</span> : null}

@@ -44,6 +44,8 @@ import {
 import { useAuthStore } from '@/features/auth/store'
 
 const TOOLTIPS = {
+  defaultVisitMinutes:
+    'How long a new visit on a visit plan is when it is added (it starts at the time band\'s start). Staff can change it on the visit.',
   globalTolerance:
     'Tolerance in minutes applied when determining if a visit is late or outside the allowed window.',
   showAllZones:
@@ -97,6 +99,7 @@ type DomCareDraft = {
   multiCarerFunderChargeMode: MultiCarerFunderChargeMode
   domJobCancellationRules: DomJobCancellationRule[]
   domGlobalToleranceMinutes: number
+  domDefaultVisitMinutes: number
   domGeofenceDistanceMeters: number
   domWorkPatternCycles: number
   domShowAllEmployeesAcrossZones: boolean
@@ -144,6 +147,7 @@ const DEFAULTS: DomCareDraft = {
   multiCarerFunderChargeMode: 'COMBINED',
   domJobCancellationRules: DEFAULT_DOM_JOB_CANCELLATION_RULES,
   domGlobalToleranceMinutes: 30,
+  domDefaultVisitMinutes: 60,
   domGeofenceDistanceMeters: 100,
   domWorkPatternCycles: 2,
   domShowAllEmployeesAcrossZones: true,
@@ -200,6 +204,7 @@ function toDraft(s: OrganisationGeneralSettings, scheduleAreas: ScheduleAreaRow[
     domJobCancellationRules:
       s.domJobCancellationRules.length > 0 ? s.domJobCancellationRules : DEFAULT_DOM_JOB_CANCELLATION_RULES,
     domGlobalToleranceMinutes: s.domGlobalToleranceMinutes,
+    domDefaultVisitMinutes: s.domDefaultVisitMinutes ?? 60,
     domGeofenceDistanceMeters: s.domGeofenceDistanceMeters,
     domWorkPatternCycles: s.domWorkPatternCycles,
     domShowAllEmployeesAcrossZones: s.domShowAllEmployeesAcrossZones,
@@ -415,6 +420,7 @@ export function GeneralSettingsDomCarePanel() {
         ...editable,
         domShowBlockedCarersInSchedule: draft.domShowBlockedCarersInSchedule,
         domGlobalToleranceMinutes: clampInt(draft.domGlobalToleranceMinutes, 0, 1440),
+        domDefaultVisitMinutes: clampInt(draft.domDefaultVisitMinutes, 5, 720),
         domGeofenceDistanceMeters: clampInt(draft.domGeofenceDistanceMeters, 0, 50000),
         domWorkPatternCycles: clampInt(draft.domWorkPatternCycles, 1, 52),
         domAppShowHoursBefore: clampInt(draft.domAppShowHoursBefore, 0, 168),
@@ -857,6 +863,23 @@ export function GeneralSettingsDomCarePanel() {
                 setDraft(d => ({
                   ...d,
                   domGlobalToleranceMinutes: Number.parseInt(e.target.value, 10) || 0,
+                }))
+              }
+            />
+          </SettingsRow>
+          <SettingsRow label="Default visit length (minutes)" hint={TOOLTIPS.defaultVisitMinutes}>
+            <Input
+              type="number"
+              min={5}
+              max={720}
+              aria-label="Default visit length (minutes)"
+              className="h-9 w-20 text-center tabular-nums"
+              value={draft.domDefaultVisitMinutes}
+              disabled={!canUpdate}
+              onChange={e =>
+                setDraft(d => ({
+                  ...d,
+                  domDefaultVisitMinutes: Number.parseInt(e.target.value, 10) || 0,
                 }))
               }
             />

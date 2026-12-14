@@ -21,6 +21,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/shared/ui/dialog'
+import { isoToOrgDatetimeLocal, orgDatetimeLocalToIso } from '@/shared/lib/operational-day.util'
 
 const ACTION: Record<MedicationRecordStatusValue, { title: string; confirm: string }> = {
   ACTIVE: { title: 'Restart medicine', confirm: 'Restart' },
@@ -40,10 +41,9 @@ const AUTHORISER_LABELS: Record<string, string> = {
 /** Reasons that are not a prescribing decision, so no prescriber is named (matches the API). */
 const NO_AUTHORISER_NEEDED = new Set(['ENTERED_IN_ERROR', 'PERSON_DECLINED'])
 
-/** Local date-time for a datetime-local input. */
+/** A5: organisation wall time for a datetime-local input. */
 function localInputValue(d: Date): string {
-  const pad = (n: number) => String(n).padStart(2, '0')
-  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`
+  return isoToOrgDatetimeLocal(d.toISOString())
 }
 
 /**
@@ -118,7 +118,7 @@ export function MedicationStatusChangeDialog({
       authorisedByRole: needsPrescriber ? role : undefined,
       authorisedByName: needsPrescriber ? name.trim() : undefined,
       sourceReference: source.trim() || undefined,
-      effectiveAt: new Date(effective).toISOString(),
+      effectiveAt: orgDatetimeLocalToIso(effective),
     })
   }
 

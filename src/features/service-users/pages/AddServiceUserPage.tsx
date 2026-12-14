@@ -2,7 +2,7 @@ import * as React from 'react'
 import { useNavigate, useSearch } from '@tanstack/react-router'
 import { ChevronDown, ChevronRight, Info, Loader2, Upload } from 'lucide-react'
 import { cn } from '@/shared/lib/utils'
-import { orgDatetimeLocalToIso } from '@/shared/lib/operational-day.util'
+import { orgDatetimeLocalToIso, operationalTodayIso } from '@/shared/lib/operational-day.util'
 import { useAuthStore } from '@/features/auth/store'
 import {
   ReferralFormFields,
@@ -77,6 +77,7 @@ import {
   ContactEmailRows,
   ContactOtherMethodRows,
   ContactPhoneRows,
+  contactPhoneRowsError,
   emptyContactAddress,
   firstMobileNumber,
   withContactExtraReferences,
@@ -87,6 +88,9 @@ import {
 
 import { DateInput, DateTimeInput } from '@/shared/ui/date-time-input'
 import { CarerSuspendedTag } from '@/features/employees/components/CarerSuspendedTag'
+import { duplicatePersonRefusal, type DuplicatePersonMatch } from '@/features/service-users/utils/duplicate-person'
+import { DuplicateMatchReason } from '@/features/service-users/components/DuplicateMatchReason'
+import { formatOrganisationIsoDate } from '@/shared/lib/organisation-display-format.store'
 /** Fixed Standard / Complex care-level options. */
 const CARE_LEVEL_OPTIONS = [
   { id: 'STANDARD', name: 'Standard care' },
@@ -553,17 +557,8 @@ function StringSelect({
 }
 
 /** RP-12: a likely duplicate the server found (in the user's branches; others are only counted). */
-type DuplicateMatch = { id: string; name: string; dateOfBirth: string | null; postcode: string | null; status: string | null }
-
-function duplicateRefusal(e: unknown): { matches: DuplicateMatch[]; otherBranchMatches: number } | null {
-  if (!(e instanceof ApiError) || e.status !== 409 || !e.body || typeof e.body !== 'object') return null
-  const b = e.body as { code?: unknown; matches?: unknown; otherBranchMatches?: unknown }
-  if (b.code !== 'DUPLICATE_SERVICE_USER') return null
-  return {
-    matches: Array.isArray(b.matches) ? (b.matches as DuplicateMatch[]) : [],
-    otherBranchMatches: typeof b.otherBranchMatches === 'number' ? b.otherBranchMatches : 0,
-  }
-}
+type DuplicateMatch = DuplicatePersonMatch
+const duplicateRefusal = duplicatePersonRefusal
 
 export default function AddServiceUserPage() {
   const navigate = useNavigate()
@@ -742,6 +737,11 @@ export default function AddServiceUserPage() {
       toastError('Cannot create service user', summary)
       return
     }
+    const phoneProblem = contactPhoneRowsError(form.phones)
+    if (phoneProblem) {
+      setSubmitError(phoneProblem)
+      return
+    }
     try {
       // Referral is saved as its own record (Referral & Quotes tab) right after the service user.
       const withReferral = referralFormHasContent(referralForm)
@@ -818,7 +818,7 @@ export default function AddServiceUserPage() {
             fundingRates.effectiveFrom ||
             (payload.serviceStartDate
               ? payload.serviceStartDate.slice(0, 10)
-              : new Date().toISOString().slice(0, 10))
+              : operationalTodayIso())
           // Rates: only "just for this person" creates a new charge card. The funder's standard rates need no
           // card on the line (billing falls back to the funder's); an existing card is attached; "later" leaves it empty.
           const card =
@@ -929,8 +929,9 @@ export default function AddServiceUserPage() {
                     {m.name}
                   </a>
                   <span className="text-muted-foreground">
-                    {[m.dateOfBirth && `born ${m.dateOfBirth}`, m.postcode, m.status].filter(Boolean).map(v => ` · ${v}`).join('')}
+                    {[m.dateOfBirth && `born ${formatOrganisationIsoDate(m.dateOfBirth)}`, m.postcode, m.status].filter(Boolean).map(v => ` · ${v}`).join('')}
                   </span>
+                  <DuplicateMatchReason m={m} />
                 </li>
               ))}
               {duplicates.otherBranchMatches > 0 && (

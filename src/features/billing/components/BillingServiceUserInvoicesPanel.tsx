@@ -41,6 +41,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/shared/ui/dialog'
+import { operationalTodayIso } from '@/shared/lib/operational-day.util'
 
 function PaymentBadge({
   status,
@@ -759,7 +760,7 @@ export function BillingServiceUserInvoicesPanel() {
       toastApiError(new Error('No invoices to export'))
       return
     }
-    const stamp = new Date().toISOString().slice(0, 10)
+    const stamp = operationalTodayIso()
     const who = selected
       ? selected.serviceUserName.replace(/[^a-z0-9]+/gi, '-').replace(/^-+|-+$/g, '') || 'service-user'
       : 'all'

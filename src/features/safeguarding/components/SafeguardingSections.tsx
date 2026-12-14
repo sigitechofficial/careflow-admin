@@ -34,15 +34,12 @@ import type {
 } from '@/features/safeguarding/types/safeguarding.types'
 
 import { DateInput, DateTimeInput } from '@/shared/ui/date-time-input'
+import { isoToOrgDatetimeLocal, orgDatetimeLocalToIso } from '@/shared/lib/operational-day.util'
 const fieldClass = 'h-9 rounded-md border border-input bg-background px-3 text-sm'
 const areaClass = 'min-h-[64px] rounded-md border border-input bg-background px-3 py-2 text-sm'
 
 /** `datetime-local` / `date` input values from an ISO string. */
-const toLocalDateTime = (iso: string | null) => {
-  if (!iso) return ''
-  const d = new Date(iso)
-  return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 16)
-}
+const toLocalDateTime = (iso: string | null) => isoToOrgDatetimeLocal(iso)
 const toDate = (iso: string | null) => (iso ? iso.slice(0, 10) : '')
 
 function Field({ label, children, wide }: { label: string; children: React.ReactNode; wide?: boolean }) {
@@ -354,7 +351,7 @@ export function ImmediateSafetyCard({ caseData }: { caseData: SafeguardingCase }
         immediateAction: c.immediateAction ?? '',
       })}
       toInput={f => ({
-        reportedToManagerAt: f.reportedToManagerAt ? new Date(f.reportedToManagerAt).toISOString() : null,
+        reportedToManagerAt: orgDatetimeLocalToIso(f.reportedToManagerAt) || null,
         personSafe: (f.personSafe || null) as PersonSafe | null,
         safetyMeasures: f.safetyMeasures,
         immediateAction: f.immediateAction,

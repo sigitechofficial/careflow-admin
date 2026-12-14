@@ -1289,6 +1289,17 @@ export const CATALOG_TABS: CatalogTab[] = [
     ]
   },
   {
+    "label": "Medication Task Settings",
+    "pageTitle": "General Settings",
+    "path": "/settings/general",
+    "search": {
+      "tab": "medication-tasks"
+    },
+    "permissions": [
+      "lookups.read"
+    ]
+  },
+  {
     "label": "Critical Information",
     "pageTitle": "General Settings",
     "path": "/settings/general",
@@ -2227,6 +2238,34 @@ export const CATALOG_SETTINGS: CatalogSetting[] = [
     "hint": "This will restrict the 2 RBAC roles from logging into the web system, so they can only log in on the APP"
   },
   {
+    "label": "Allow booking an assessment in the past",
+    "group": "Enquiries and care plans",
+    "pageTitle": "General Settings",
+    "tabLabel": "Service Management",
+    "path": "/settings/general",
+    "search": {
+      "tab": "service-management"
+    },
+    "permissions": [
+      "lookups.read"
+    ],
+    "hint": "Warn: an assessment visit can be booked with a time in the past (for example, recording one booked by phone earlier); the office is warned. Block: the time must be from now on. Either way, the assessor is told and it shows on their My tasks."
+  },
+  {
+    "label": "Minimum fields to publish a care plan",
+    "group": "Enquiries and care plans",
+    "pageTitle": "General Settings",
+    "tabLabel": "Service Management",
+    "path": "/settings/general",
+    "search": {
+      "tab": "service-management"
+    },
+    "permissions": [
+      "lookups.read"
+    ],
+    "hint": "A care plan can only be published once it has at least this many answered fields. 0 means no minimum. The next review date must always be after today."
+  },
+  {
     "label": "Reason must be at least",
     "group": "Manager override",
     "pageTitle": "General Settings",
@@ -2470,6 +2509,20 @@ export const CATALOG_SETTINGS: CatalogSetting[] = [
       "lookups.read"
     ],
     "hint": "Tolerance in minutes applied when determining if a visit is late or outside the allowed window."
+  },
+  {
+    "label": "Default visit length (minutes)",
+    "group": "Global Settings",
+    "pageTitle": "General Settings",
+    "tabLabel": "Dom Care Settings",
+    "path": "/settings/general",
+    "search": {
+      "tab": "dom-care"
+    },
+    "permissions": [
+      "lookups.read"
+    ],
+    "hint": "How long a new visit on a visit plan is when it is added (it starts at the time band's start). Staff can change it on the visit."
   },
   {
     "label": "Geofence Distance Setting (meters)",
@@ -3598,6 +3651,34 @@ export const CATALOG_SETTINGS: CatalogSetting[] = [
     "hint": "When enabled, care assessments are required as part of the pre-assessment process for service users."
   },
   {
+    "label": "Assessment reviewer must be a different person from the assessor",
+    "group": "Care Assessment",
+    "pageTitle": "General Settings",
+    "tabLabel": "Pre Assessment",
+    "path": "/settings/general",
+    "search": {
+      "tab": "pre-assessment"
+    },
+    "permissions": [
+      "lookups.read"
+    ],
+    "hint": "When enabled, the person who reviews and approves an initial assessment must be a different person from the assessor who submitted it."
+  },
+  {
+    "label": "Allow submitting an assessment without consent and assessor sign-off",
+    "group": "Care Assessment",
+    "pageTitle": "General Settings",
+    "tabLabel": "Pre Assessment",
+    "path": "/settings/general",
+    "search": {
+      "tab": "pre-assessment"
+    },
+    "permissions": [
+      "lookups.read"
+    ],
+    "hint": "When enabled, an initial assessment can be submitted without recorded consent and assessor sign-off; the reviewer sees what is missing. When disabled, both are required before it can be submitted."
+  },
+  {
     "label": "Generate actions",
     "group": "Core Operation",
     "pageTitle": "General Settings",
@@ -3762,71 +3843,6 @@ export const CATALOG_SETTINGS: CatalogSetting[] = [
       "lookups.read"
     ],
     "hint": "Yes lets the same carer be signed in on more than one phone. No allows one phone: signing in on another phone signs the first one out."
-  },
-  {
-    "label": "Send to",
-    "group": "Send a notification",
-    "pageTitle": "General Settings",
-    "tabLabel": "Carer Notifications",
-    "path": "/settings/general",
-    "search": {
-      "tab": "carer-notifications"
-    },
-    "permissions": [
-      "lookups.read"
-    ]
-  },
-  {
-    "label": "Branches",
-    "group": "Send a notification",
-    "pageTitle": "General Settings",
-    "tabLabel": "Carer Notifications",
-    "path": "/settings/general",
-    "search": {
-      "tab": "carer-notifications"
-    },
-    "permissions": [
-      "lookups.read"
-    ]
-  },
-  {
-    "label": "Carers",
-    "group": "Send a notification",
-    "pageTitle": "General Settings",
-    "tabLabel": "Carer Notifications",
-    "path": "/settings/general",
-    "search": {
-      "tab": "carer-notifications"
-    },
-    "permissions": [
-      "lookups.read"
-    ]
-  },
-  {
-    "label": "Title",
-    "group": "Send a notification",
-    "pageTitle": "General Settings",
-    "tabLabel": "Carer Notifications",
-    "path": "/settings/general",
-    "search": {
-      "tab": "carer-notifications"
-    },
-    "permissions": [
-      "lookups.read"
-    ]
-  },
-  {
-    "label": "Message",
-    "group": "Send a notification",
-    "pageTitle": "General Settings",
-    "tabLabel": "Carer Notifications",
-    "path": "/settings/general",
-    "search": {
-      "tab": "carer-notifications"
-    },
-    "permissions": [
-      "lookups.read"
-    ]
   },
   {
     "label": "Days to access non-active service users",
@@ -4191,6 +4207,15 @@ export const CATALOG_SETTINGS: CatalogSetting[] = [
       "learning.settings.manage"
     ],
     "hint": "Role that sees Learning work in My tasks (outcomes, overdue, late reviews, certificates)."
+  },
+  {
+    "label": "After a failed quiz attempt, show",
+    "pageTitle": "Learning settings",
+    "path": "/learning/settings",
+    "permissions": [
+      "learning.settings.manage"
+    ],
+    "hint": "What carers see in the app when an attempt does not pass. With the correct answers, a carer with attempts left could use them on the retake. Written answers show as waiting for marking. A course can set its own on Finish and certificate."
   },
   {
     "label": "Compliance calculation mode",

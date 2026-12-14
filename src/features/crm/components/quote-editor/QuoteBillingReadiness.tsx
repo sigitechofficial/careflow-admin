@@ -12,6 +12,7 @@ import {
   DialogTitle,
 } from '@/shared/ui/dialog'
 import { toastApiError, toastSuccess } from '@/shared/lib/toast'
+import { ukPhoneError } from '@/shared/lib/uk-phone'
 import { useRecordQuoteClientPaysReason, useSetQuoteClientPayer } from '@/features/crm/hooks/useQuotations'
 import type { QuoteClientPayer, QuoteVersionDetail } from '@/features/crm/types/quotation.types'
 
@@ -62,12 +63,15 @@ export function ClientPayerDialog({
     if (open) setForm(toForm(detail.clientPayer))
   }, [open, detail.clientPayer])
   const set = (k: keyof Form) => (e: React.ChangeEvent<HTMLInputElement>) => setForm((f) => ({ ...f, [k]: e.target.value }))
+  // B6: the same UK phone rule as the server.
+  const phoneProblem = ukPhoneError(form.phone)
   const complete =
     form.name.trim() &&
     form.relationship.trim() &&
     (form.email.trim() || form.phone.trim()) &&
     form.addressLine1.trim() &&
-    form.postcode.trim()
+    form.postcode.trim() &&
+    !phoneProblem
 
   const submit = () =>
     save.mutate(
@@ -123,7 +127,10 @@ export function ClientPayerDialog({
             {field('name', 'Name')}
             {field('relationship', 'Relationship (Self, Daughter, Deputy…)')}
             {field('email', 'Email', { type: 'email' })}
-            {field('phone', 'Phone')}
+            <div className="flex flex-col gap-1">
+              {field('phone', 'Phone', { inputMode: 'tel', 'aria-invalid': Boolean(phoneProblem) })}
+              {phoneProblem ? <span className="text-xs font-medium text-red-600">{phoneProblem}</span> : null}
+            </div>
           </div>
           <p className="text-sm font-medium">Invoice address</p>
           <div className="grid gap-3 sm:grid-cols-2">

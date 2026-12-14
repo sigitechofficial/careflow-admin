@@ -24,9 +24,10 @@ import { toastApiError, toastSuccess, toastWarning } from '@/shared/lib/toast'
 import { formatMinutes } from '@/features/timebank/timebank-format'
 
 import { DateTimeInput } from '@/shared/ui/date-time-input'
-/** datetime-local value (treated as UTC) → ISO string. */
+import { orgDatetimeLocalToIso } from '@/shared/lib/operational-day.util'
+/** A5: organisation wall time → ISO string (was treated as UTC: an hour out in British Summer Time). */
 function localInputToIso(value: string): string | null {
-  return value ? `${value}:00.000Z` : null
+  return orgDatetimeLocalToIso(value) || null
 }
 
 type Draft = {

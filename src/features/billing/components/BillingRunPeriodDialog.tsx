@@ -16,6 +16,7 @@ import {
 } from '@/features/billing/utils/billing-run.util'
 
 import { DateInput } from '@/shared/ui/date-time-input'
+import { utcCalendarDayIso } from '@/shared/lib/operational-day.util'
 type BillingRunPeriodMode = 'monthly' | 'weekly'
 
 /** End date implied by a start date for the chosen period type (weekly = +6 days, monthly = one month span). */
@@ -23,12 +24,12 @@ function periodEndForStart(start: string, mode: BillingRunPeriodMode): string {
   const [year, month, day] = start.split('-').map(Number)
   if (!year || !month || !day) return start
   if (mode === 'weekly') {
-    return new Date(Date.UTC(year, month - 1, day + 6)).toISOString().slice(0, 10)
+    return utcCalendarDayIso(new Date(Date.UTC(year, month - 1, day + 6)))
   }
   // Monthly: same day of the next month, minus one day (a full month-long span).
   const end = new Date(Date.UTC(year, month, day))
   end.setUTCDate(end.getUTCDate() - 1)
-  return end.toISOString().slice(0, 10)
+  return utcCalendarDayIso(end)
 }
 
 type BillingRunPeriodDialogProps = {

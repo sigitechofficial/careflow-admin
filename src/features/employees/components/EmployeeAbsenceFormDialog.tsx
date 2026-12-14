@@ -27,16 +27,17 @@ import {
 import { Label } from '@/shared/ui/form-field'
 
 import { DateTimeInput } from '@/shared/ui/date-time-input'
+import { isoToOrgDatetimeLocal, orgDatetimeLocalToIso } from '@/shared/lib/operational-day.util'
 const selectClass = 'flex h-9 w-full rounded-md border border-input bg-background px-2 text-sm'
 
-/** ISO string → value for <DateTimeInput /> (interpreted as UTC). */
+/** A5: ISO string → value for <DateTimeInput /> in organisation time. */
 function isoToLocalInput(iso: string | null | undefined): string {
-  return iso ? iso.slice(0, 16) : ''
+  return isoToOrgDatetimeLocal(iso)
 }
 
-/** datetime-local value (treated as UTC) → ISO string. */
+/** A5: organisation wall time → ISO string (was treated as UTC: an hour out in British Summer Time). */
 function localInputToIso(value: string): string | null {
-  return value ? `${value}:00.000Z` : null
+  return orgDatetimeLocalToIso(value) || null
 }
 
 type Draft = {

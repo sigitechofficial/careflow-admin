@@ -1,5 +1,6 @@
 import * as React from 'react'
-import { Loader2, ShieldAlert } from 'lucide-react'
+import { Link } from '@tanstack/react-router'
+import { Loader2, ShieldAlert, UserCheck } from 'lucide-react'
 import { Button } from '@/shared/ui/button'
 import { Dialog, DialogBody, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/shared/ui/dialog'
 import { Textarea } from '@/shared/ui/form-field'
@@ -52,6 +53,20 @@ export function CareStartBlockedDialog({
                 <li key={r}>{r}</li>
               ))}
             </ul>
+          ) : null}
+          {refusal?.code === 'CARE_START_STATUS' && refusal.statusCode === 'PRE_ADMISSION' && serviceUserId ? (
+            // C5: the fix is one step away: make the person active on their record, then come back.
+            <p className="text-sm" data-testid="care-start-make-active-link">
+              <Link
+                to="/service-users/$serviceUserId"
+                params={{ serviceUserId }}
+                className="inline-flex items-center gap-1.5 font-medium text-teal-700 hover:underline"
+              >
+                <UserCheck className="h-4 w-4" aria-hidden />
+                Make active
+              </Link>
+              <span className="text-muted-foreground"> on their record (Ready to start care), then activate the package again.</span>
+            </p>
           ) : null}
           {overridable ? (
             <div className="space-y-2 rounded-md border border-amber-300 bg-amber-50 p-3 dark:border-amber-900 dark:bg-amber-950/30">

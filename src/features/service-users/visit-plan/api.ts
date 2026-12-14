@@ -131,6 +131,7 @@ export type VisitPlanSlotInput = {
   requiredCarers?: number
   isEnabled?: boolean
   medicationRoundCode?: string | null
+  visitName?: string | null
   notes?: string
   scheduleFrequency?: VisitPlanSlot['scheduleFrequency']
   repeatEvery?: number
@@ -295,6 +296,10 @@ export type VisitPlanWeeklyHoursResult = {
   /** Today and the last day counted (the rota horizon). */
   today?: string
   edge?: string
+  /** C4: first day counted (today, or the care start when the plan starts later). */
+  countedFrom?: string
+  /** C4: visits already on the rota in the counted days; 0 = counted from the plan alone. */
+  rotaVisits?: number
 }
 
 
@@ -490,7 +495,14 @@ export async function resetServiceUserRota(
 export async function activateServiceUserVisitPlan(
   serviceUserId: string,
   planId: string,
-  body?: { reactivationReason?: string; cancelEndedPlanJobs?: boolean; overrideReason?: string; quotedHoursOverrideReason?: string },
+  body?: {
+    reactivationReason?: string
+    cancelEndedPlanJobs?: boolean
+    overrideReason?: string
+    quotedHoursOverrideReason?: string
+    /** Draft only: the day care starts (YYYY-MM-DD). Left out = the API's default (see the preview). */
+    careStartsOn?: string
+  },
 ) {
   const res = await apiJson<
     ApiEnvelope<ServiceUserVisitPlan> & { meta?: { scheduleImpact?: ScheduleImpactSummary } }

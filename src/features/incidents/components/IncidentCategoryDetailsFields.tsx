@@ -19,6 +19,7 @@ import type { IncidentVisitOption } from '@/features/incidents/types'
 import { formatOrganisationTime } from '@/shared/lib/organisation-display-format.store'
 
 import { DateInput, TimeInput } from '@/shared/ui/date-time-input'
+import { operationalTodayIso } from '@/shared/lib/operational-day.util'
 const selectClass =
   'h-9 w-full rounded-md border border-border bg-background px-3 text-sm focus:outline-none focus:ring-2 focus:ring-ring'
 
@@ -267,7 +268,7 @@ export function IncidentCategoryDetailsFields({
           <DateInput
             id="cd-inf-start"
            
-            max={new Date().toISOString().slice(0, 10)}
+            max={operationalTodayIso()}
             value={String(value.symptomsStartedOn ?? '')}
             onChange={(e) => set('symptomsStartedOn', e.target.value || undefined)}
           />

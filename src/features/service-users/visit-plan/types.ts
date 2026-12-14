@@ -85,6 +85,10 @@ export type GenerateSchedulePreview = {
 }
 
 export type ActivateImpactPreview = {
+  /** YYYY-MM-DD the package would start on if activated now (staff may change it). */
+  careStartsOn?: string
+  /** The person's Service Start Date (YYYY-MM-DD); care can't start before it. */
+  serviceStartDate?: string | null
   otherActivePlans: Array<{
     id: string
     effectiveFrom: string
@@ -140,6 +144,8 @@ export type VisitPlanSlot = {
   id?: string
   slotCode: VisitPlanSlotCode
   label: string
+  /** The visit's own name (e.g. "Morning call" from the accepted quote); empty = the time slot's name. */
+  visitName?: string | null
   daysOfWeek: number[]
   plannedStartTime: string
   plannedEndTime: string
@@ -281,6 +287,10 @@ export type ServiceUserVisitPlan = {
   status: VisitPlanStatus
   effectiveFrom: string
   effectiveTo: string | null
+  /** YYYY-MM-DD: no visit is made or shown before it (later of effectiveFrom and the Service Start Date). */
+  careStartsOn?: string
+  /** The person's Service Start Date (YYYY-MM-DD), when set. */
+  serviceStartDate?: string | null
   weeklyContractedHours: string | null
   numberOfCarers: number
   sourceSubmissionId: string | null

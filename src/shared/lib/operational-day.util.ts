@@ -86,6 +86,56 @@ export function dayKeyInTimeZone(
   return operationalTodayIso(d, timeZone)
 }
 
+/**
+ * A5: YYYY-MM-DD of a calendar date built in UTC (Date.UTC(...), setUTCDate, a stored date-only value
+ * at UTC midnight). Use it for calendar arithmetic only — never for "today" or an instant, which are
+ * operationalTodayIso() / dayKeyFromInstant().
+ */
+export function utcCalendarDayIso(date: Date): string {
+  if (Number.isNaN(date.getTime())) return ''
+  return date.toISOString().slice(0, 10)
+}
+
+/**
+ * A5: YYYY-MM-DD of a day picked in a calendar widget (or built from local fields with new Date(y, m, d)).
+ * Such a Date is local midnight; toISOString() would give the day before east of UTC (and in British
+ * Summer Time), so the local calendar fields are read instead.
+ */
+export function localCalendarDayIso(date: Date): string {
+  if (Number.isNaN(date.getTime())) return ''
+  const y = date.getFullYear()
+  const m = String(date.getMonth() + 1).padStart(2, '0')
+  const d = String(date.getDate()).padStart(2, '0')
+  return `${String(y).padStart(4, '0')}-${m}-${d}`
+}
+
+/**
+ * A5: the calendar day of a stored date-only value (the API sends dates as UTC midnight, e.g.
+ * 2026-12-07T00:00:00.000Z), for a date box. Not for instants — use dayKeyFromInstant().
+ */
+export function storedDayIso(value: string | Date | null | undefined): string {
+  if (!value) return ''
+  if (value instanceof Date) return utcCalendarDayIso(value)
+  if (/^\d{4}-\d{2}-\d{2}/.test(value)) return value.slice(0, 10)
+  const d = new Date(value)
+  return Number.isNaN(d.getTime()) ? '' : utcCalendarDayIso(d)
+}
+
+/** A5: YYYY-MM-DD → Date at local midnight, for calendar widgets (the inverse of localCalendarDayIso). */
+export function localDateFromIsoDay(iso: string | null | undefined): Date | undefined {
+  const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(iso ?? '')
+  if (!m) return undefined
+  return new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]))
+}
+
+/** A5: add calendar months to a YYYY-MM-DD label; a day past the target month's end becomes its last day. */
+export function addMonthsToOperationalIso(iso: string, months: number): string {
+  const [y, m, d] = iso.slice(0, 10).split('-').map(Number)
+  if (!y || !m || !d) return iso
+  const lastDay = new Date(Date.UTC(y, m - 1 + months + 1, 0)).getUTCDate()
+  return utcCalendarDayIso(new Date(Date.UTC(y, m - 1 + months, Math.min(d, lastDay))))
+}
+
 /** Add calendar days to a YYYY-MM-DD label (date arithmetic on the label). */
 export function addDaysToOperationalIso(iso: string, delta: number): string {
   const [y, m, d] = iso.slice(0, 10).split('-').map(Number)
@@ -279,6 +329,18 @@ export function orgDatetimeLocalToIso(
 ): string {
   if (!value || !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/.test(value)) return ''
   return combineOperationalDateAndHm(value.slice(0, 10), value.slice(11, 16), timeZone)
+}
+
+/** A5: the instant a YYYY-MM-DD organisation day starts (00:00 organisation time) as UTC ISO; '' when invalid. */
+export function orgDayStartIso(day: string, timeZone = getSyncedOperationalTimeZone()): string {
+  if (!/^\d{4}-\d{2}-\d{2}/.test(day)) return ''
+  return combineOperationalDateAndHm(day.slice(0, 10), '00:00', timeZone)
+}
+
+/** A5: the last millisecond of a YYYY-MM-DD organisation day as UTC ISO; '' when invalid. */
+export function orgDayEndIso(day: string, timeZone = getSyncedOperationalTimeZone()): string {
+  const next = orgDayStartIso(addDaysToOperationalIso(day.slice(0, 10), 1), timeZone)
+  return next ? new Date(Date.parse(next) - 1).toISOString() : ''
 }
 
 /** UTC ISO → datetime-local value in the organisation timezone; '' when missing/invalid. */

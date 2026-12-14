@@ -11,7 +11,7 @@ import { Button } from '@/shared/ui/button'
 import { cn } from '@/shared/lib/utils'
 import type { HubTabId } from '@/features/service-users/initial-assessment/components/InitialAssessmentHubTabs'
 import {
-  isSkippableIncompleteValidationMessage,
+  isSkippableIncompleteBlock,
   type ValidationIssue,
 } from '@/features/service-users/initial-assessment/utils/submit-validation'
 import type { InitialAssessmentFlaggedItem } from '@/features/service-users/initial-assessment/types'
@@ -23,6 +23,8 @@ type Props = {
   warnings: ValidationIssue[]
   canSubmit: boolean
   canSubmitIncomplete?: boolean
+  /** Settings › General › Pre-assessment: consent / sign-off may be skipped on an incomplete submit. */
+  allowWithoutConsentAndSignOff?: boolean
   submitting?: boolean
   validating?: boolean
   flaggedRiskCount?: number
@@ -50,6 +52,7 @@ export function InitialAssessmentSubmitDialog({
   warnings,
   canSubmit,
   canSubmitIncomplete = false,
+  allowWithoutConsentAndSignOff = false,
   submitting,
   validating,
   flaggedRiskCount,
@@ -73,8 +76,8 @@ export function InitialAssessmentSubmitDialog({
     onGoToSection(sectionNumber, message)
   }
 
-  const skippableBlocks = blocks.filter((b) => isSkippableIncompleteValidationMessage(b.message))
-  const hardBlocks = blocks.filter((b) => !isSkippableIncompleteValidationMessage(b.message))
+  const skippableBlocks = blocks.filter((b) => isSkippableIncompleteBlock(b, allowWithoutConsentAndSignOff))
+  const hardBlocks = blocks.filter((b) => !isSkippableIncompleteBlock(b, allowWithoutConsentAndSignOff))
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>

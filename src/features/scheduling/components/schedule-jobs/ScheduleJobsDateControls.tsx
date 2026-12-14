@@ -6,12 +6,12 @@ import { cn } from '@/shared/lib/utils'
 import { useScheduleJobsDisplayFormat } from '@/features/scheduling/context/schedule-jobs-display-format.context'
 import { formatScheduleJobsWeekday } from '@/features/scheduling/utils/schedule-jobs-timeline.util'
 import { todayIso } from '@/features/scheduling/utils/scheduling-format'
-import { formatOperationalDayLabel } from '@/shared/lib/operational-day.util'
+import { formatOperationalDayLabel, localDateFromIsoDay } from '@/shared/lib/operational-day.util'
 import { Button } from '@/shared/ui/button'
 import { Calendar } from '@/shared/ui/date-picker'
 
 function isoDateToLocalDate(isoDate: string): Date {
-  return new Date(`${isoDate}T12:00:00`)
+  return localDateFromIsoDay(isoDate) ?? new Date()
 }
 
 function localDateToIsoDate(date: Date): string {
@@ -107,7 +107,7 @@ export function ScheduleJobsDateControls({
             {formatScheduleJobsWeekday(date)}
           </span>
           <span className="mt-0.5 text-lg font-bold leading-none tabular-nums">
-            {new Date(`${date}T12:00:00`).getDate()}
+            {Number(date.slice(8, 10))}
           </span>
         </div>
         <div className="min-w-0">

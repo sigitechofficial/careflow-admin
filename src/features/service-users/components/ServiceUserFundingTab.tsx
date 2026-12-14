@@ -29,6 +29,7 @@ import {
 import { useChargeCards } from '@/features/billing/hooks/useChargeCards'
 import type { ChargeCard } from '@/features/billing/types/billing-cards.types'
 import { toastApiError, toastSuccess } from '@/shared/lib/toast'
+import { UK_PHONE_MESSAGE, ukPhoneError } from '@/shared/lib/uk-phone'
 import { useApprovals } from '@/features/approvals/useApprovals'
 import { ApprovalDecisionControls } from '@/features/approvals/ApprovalDecisionControls'
 import { useAuthStore } from '@/features/auth/store'
@@ -70,6 +71,7 @@ import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/shar
 
 import { DateInput } from '@/shared/ui/date-time-input'
 import { AddressFinder } from '@/shared/ui/address-finder'
+import { operationalTodayIso } from '@/shared/lib/operational-day.util'
 function FundingFieldLabel({
   label,
   tooltip,
@@ -923,6 +925,13 @@ export function ServiceUserFundingTab({
   }
 
   const saveFunding = async () => {
+    // B6: the same UK phone rule as the server, for every billing contact on the form.
+    const phones = isMixedMode ? form.mixedShares.map((s) => s.billingContactPhone) : [form.billingContactPhone]
+    const badPhone = phones.find((p) => ukPhoneError(p))
+    if (badPhone) {
+      toastApiError(new Error(`Billing contact phone "${badPhone.trim()}": ${UK_PHONE_MESSAGE}.`), 'Check the phone number')
+      return
+    }
     if (isMixedMode) {
       if (form.mixedShares.length < 2) {
         toastApiError(
@@ -1049,7 +1058,7 @@ export function ServiceUserFundingTab({
               await endMutation.mutateAsync({
                 fundingId: leftover.id,
                 body: {
-                  endDate: form.endDate || new Date().toISOString().slice(0, 10),
+                  endDate: form.endDate || operationalTodayIso(),
                   reason: 'No longer part of the mixed funding',
                 },
               })
@@ -1446,7 +1455,7 @@ export function ServiceUserFundingTab({
                         size="sm"
                         onClick={() => {
                           setEndTarget(row)
-                          setEndDate(new Date().toISOString().slice(0, 10))
+                          setEndDate(operationalTodayIso())
                           setEndReason('')
                           setEndOpen(true)
                         }}
@@ -1656,6 +1665,8 @@ export function ServiceUserFundingTab({
                                   <Input
                                     className="h-8"
                                     value={share.billingContactPhone}
+                                    inputMode="tel"
+                                    aria-invalid={Boolean(ukPhoneError(share.billingContactPhone))}
                                     onChange={(e) =>
                                       setForm((f) => ({
                                         ...f,
@@ -1667,6 +1678,11 @@ export function ServiceUserFundingTab({
                                       }))
                                     }
                                   />
+                                  {ukPhoneError(share.billingContactPhone) ? (
+                                    <p className="mt-1 text-xs font-medium text-red-600">
+                                      {ukPhoneError(share.billingContactPhone)}
+                                    </p>
+                                  ) : null}
                                 </div>
                                 <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
                                   <FundingFieldLabel
@@ -2146,8 +2162,13 @@ export function ServiceUserFundingTab({
                 />
                 <Input
                   value={form.billingContactPhone}
+                  inputMode="tel"
+                  aria-invalid={Boolean(ukPhoneError(form.billingContactPhone))}
                   onChange={(e) => setForm((f) => ({ ...f, billingContactPhone: e.target.value }))}
                 />
+                {ukPhoneError(form.billingContactPhone) ? (
+                  <p className="mt-1 text-xs font-medium text-red-600">{ukPhoneError(form.billingContactPhone)}</p>
+                ) : null}
               </div>
               <div className="space-y-3 sm:col-span-2">
                 <div className="flex flex-wrap items-center justify-between gap-2">

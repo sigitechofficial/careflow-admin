@@ -38,6 +38,7 @@ import {
   ContactEmailRows,
   ContactOtherMethodRows,
   ContactPhoneRows,
+  contactPhoneRowsError,
   firstMobileNumber,
   preferenceText,
   readContactExtras,
@@ -591,6 +592,11 @@ export function ServiceUserPersonalDetailsForm({
     if (!form.firstName.trim() || !form.lastName.trim()) {
       setSaveError('First name and last name are required.')
       toastError('Cannot save', 'First name and last name are required.')
+      return
+    }
+    const phoneProblem = contactPhoneRowsError(form.phones)
+    if (phoneProblem) {
+      setSaveError(phoneProblem)
       return
     }
     try {

@@ -12,9 +12,7 @@ import {
   shiftIsoDate,
 } from '@/features/scheduling/utils/schedule-jobs-timeline.util'
 import { todayIso } from '@/features/scheduling/utils/scheduling-format'
-import {
-  formatOperationalDayLabel,
-} from '@/shared/lib/operational-day.util'
+import { formatOperationalDayLabel, localDateFromIsoDay } from '@/shared/lib/operational-day.util'
 import { cn } from '@/shared/lib/utils'
 import { Button } from '@/shared/ui/button'
 import { Calendar } from '@/shared/ui/date-picker'
@@ -81,7 +79,7 @@ function DayNavCluster({
   onDateChange,
   pickLabel,
 }: DayNavProps) {
-  const selectedDate = React.useMemo(() => new Date(`${date}T12:00:00`), [date])
+  const selectedDate = React.useMemo(() => localDateFromIsoDay(date) ?? new Date(), [date])
 
   return (
     <div className="flex min-w-0 flex-wrap items-center gap-2">

@@ -20,6 +20,7 @@ import type {
   InitialAssessmentActionStatus,
   InitialAssessmentActionType,
 } from '@/features/service-users/initial-assessment/types'
+import { operationalTodayIso, addDaysToOperationalIso } from '@/shared/lib/operational-day.util'
 
 const PRIORITY_CLASS: Record<InitialAssessmentActionPriority, string> = {
   LOW: 'bg-muted text-muted-foreground',
@@ -62,7 +63,7 @@ export function InitialAssessmentActionsPanel({
       title: 'Follow-up action',
       actionType: 'OTHER' as InitialAssessmentActionType,
       priority: 'MEDIUM',
-      dueDate: new Date(Date.now() + 14 * 86400000).toISOString().slice(0, 10),
+      dueDate: addDaysToOperationalIso(operationalTodayIso(), 14),
     })
   }
 

@@ -33,6 +33,7 @@ import {
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/shared/ui/tooltip'
 
 import { DateInput, TimeInput } from '@/shared/ui/date-time-input'
+import { operationalTodayIso } from '@/shared/lib/operational-day.util'
 const DAY_LABEL: Record<WorkingPatternDay, string> = {
   MONDAY: 'Monday',
   TUESDAY: 'Tuesday',
@@ -337,7 +338,7 @@ export function EmployeeFortnightPatternEditor({
   enabled: boolean
   employmentStartDate?: string
 }) {
-  const defaultAnchor = employmentStartDate?.slice(0, 10) ?? new Date().toISOString().slice(0, 10)
+  const defaultAnchor = employmentStartDate?.slice(0, 10) ?? operationalTodayIso()
   const patternsQuery = useWorkingPatterns(employeeId, !!employeeId && apiReady)
   const bulkMutation = useReplaceWorkingPatternsBulk(employeeId ?? '')
 
