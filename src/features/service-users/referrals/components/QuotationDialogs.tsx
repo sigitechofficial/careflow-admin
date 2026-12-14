@@ -24,6 +24,7 @@ import {
   lineWeekly,
 } from '@/features/service-users/referrals/referral-labels'
 import { referralSelectClass, referralTextareaClass } from '@/features/service-users/referrals/components/ReferralFormFields'
+import { ukPhoneError } from '@/shared/lib/uk-phone'
 import { Button } from '@/shared/ui/button'
 import {
   Dialog,
@@ -185,6 +186,9 @@ export function QuotationEditorDialog({
     if (usedCharges.some(c => !c.description.trim() || c.amount === '')) {
       return setError('Each additional charge needs a description and amount.')
     }
+    // B6: the same UK phone rule as the server.
+    const phoneProblem = ukPhoneError(payerPhone)
+    if (phoneProblem) return setError(`Payer phone: ${phoneProblem}.`)
     const body = {
       referralId: referralId || null,
       visitPlanId: visitPlanId || null,
@@ -289,7 +293,15 @@ export function QuotationEditorDialog({
                 <Input type="email" value={payerEmail} onChange={e => setPayerEmail(e.target.value)} />
               </Field>
               <Field label="Phone">
-                <Input value={payerPhone} onChange={e => setPayerPhone(e.target.value)} />
+                <Input
+                  value={payerPhone}
+                  onChange={e => setPayerPhone(e.target.value)}
+                  inputMode="tel"
+                  aria-invalid={Boolean(ukPhoneError(payerPhone))}
+                />
+                {ukPhoneError(payerPhone) ? (
+                  <p className="text-[11px] font-medium text-red-600">{ukPhoneError(payerPhone)}</p>
+                ) : null}
               </Field>
               <Field label="Invoice address" className="space-y-1.5 sm:col-span-2">
                 <Input value={payerAddress} onChange={e => setPayerAddress(e.target.value)} />

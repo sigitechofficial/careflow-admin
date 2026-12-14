@@ -77,6 +77,7 @@ import {
   ContactEmailRows,
   ContactOtherMethodRows,
   ContactPhoneRows,
+  contactPhoneRowsError,
   emptyContactAddress,
   firstMobileNumber,
   withContactExtraReferences,
@@ -734,6 +735,11 @@ export default function AddServiceUserPage() {
       const summary = `Please complete the required fields: ${missing.join(', ')}.`
       setSubmitError(summary)
       toastError('Cannot create service user', summary)
+      return
+    }
+    const phoneProblem = contactPhoneRowsError(form.phones)
+    if (phoneProblem) {
+      setSubmitError(phoneProblem)
       return
     }
     try {
