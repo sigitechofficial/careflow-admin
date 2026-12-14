@@ -225,6 +225,30 @@ export function removeUrgentOfficeDialogKind(
   }
 }
 
+/**
+ * A8: the visit the popup shows right now.
+ * A live SOS is never snoozed: it stays queued until someone acknowledges it. While the office
+ * user has that visit open in ECM (`viewingJobId`), the ECM visit panel shows the SOS and its
+ * Acknowledge button, so the popup stands aside for it. The moment they leave the visit without
+ * acknowledging, it is shown again. Another visit's live SOS still pops up over ECM.
+ */
+export function displayedUrgentOfficeJobId(
+  state: UrgentOfficeDialogState,
+  viewingJobId: string | null | undefined,
+): string | null {
+  const active = state.visits.find(visit => visit.scheduledJobId === state.activeJobId)
+  if (!active) return null
+  if (!viewingJobId || active.scheduledJobId !== viewingJobId || !visitHasLiveSos(active)) {
+    return active.scheduledJobId
+  }
+  const otherSos = sortWaitingVisits(
+    state.visits.filter(
+      visit => visit.scheduledJobId !== viewingJobId && !visit.deferred && visitHasLiveSos(visit),
+    ),
+  )[0]
+  return otherSos?.scheduledJobId ?? null
+}
+
 export function waitingUrgentOfficeDialogVisits(
   state: UrgentOfficeDialogState,
 ): UrgentOfficeDialogVisit[] {

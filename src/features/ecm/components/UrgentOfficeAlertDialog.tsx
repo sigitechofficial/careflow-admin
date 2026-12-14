@@ -579,7 +579,9 @@ export function UrgentOfficeAlertDialog({
             variant="outline"
             onClick={() => {
               const jobId = visit?.scheduledJobId
-              // Live SOS stays open until acknowledged; other alerts close and stay pending on ECM.
+              // Other alerts close and stay pending on ECM. A live SOS is not snoozed: it stays
+              // queued until acknowledged, and the popup stands aside while that visit is open in
+              // ECM (displayedUrgentOfficeJobId), coming back if they leave without acknowledging.
               if (!hasSos) onLater()
               void navigate({
                 to: '/ecm/live',
