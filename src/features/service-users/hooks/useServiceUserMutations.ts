@@ -120,6 +120,8 @@ export function useUpdateServiceUser(serviceUserId: string) {
     },
     onSuccess: () => {
       invalidateDetail(qc, serviceUserId)
+      // SU-1: a date of death changes what is left on the rota.
+      void qc.invalidateQueries({ queryKey: ['service-users', 'left-care-visits', serviceUserId] })
     },
   })
 }

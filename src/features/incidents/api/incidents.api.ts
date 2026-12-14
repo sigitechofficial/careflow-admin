@@ -133,6 +133,38 @@ export async function changeIncidentStatus(
 }
 
 /** Reported → Under Review; the manager becomes the owner. */
+/** SG-1: open cases on the Safeguarding register this incident can be linked to. */
+export type IncidentLinkableSafeguardingCase = {
+  id: string
+  referenceNumber: string
+  category: string
+  status: string
+  raisedAt: string
+}
+
+export async function fetchIncidentSafeguardingCases(
+  id: string,
+  init?: RequestInit,
+): Promise<IncidentLinkableSafeguardingCase[]> {
+  const res = await apiJson<ApiEnvelope<IncidentLinkableSafeguardingCase[]>>(
+    `/incidents/${id}/safeguarding-cases`,
+    { method: 'GET', ...init },
+  )
+  return res.data
+}
+
+/** SG-1: open a safeguarding case for the incident, or link it to an open case. */
+export async function openOrLinkIncidentSafeguardingCase(
+  id: string,
+  caseId?: string,
+): Promise<{ message: string; data: { id: string; referenceNumber: string } }> {
+  const res = await apiJson<ApiEnvelope<{ id: string; referenceNumber: string }>>(
+    `/incidents/${id}/safeguarding-case`,
+    { method: 'POST', body: JSON.stringify(caseId ? { caseId } : {}) },
+  )
+  return { message: res.message ?? '', data: res.data }
+}
+
 export async function startIncidentReview(id: string): Promise<IncidentListItem> {
   const res = await apiJson<ApiEnvelope<IncidentListItem>>(`/incidents/${id}/start-review`, { method: 'POST' })
   return res.data

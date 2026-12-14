@@ -37,6 +37,16 @@ export type CreateSpecialVisitBody = {
   endDateTime: string
   title: string
   notes?: string
+  /** SV-1: book the carer although the allocation checks warned (never for a "Don't allow" rule). */
+  force?: boolean
+}
+
+/** SV-1: an allocation check result, the same as the rota board's. */
+export type SpecialVisitAllocationWarning = {
+  type: string
+  message: string
+  severity: string
+  hardBlock?: boolean
 }
 
 /** Typed query key factory shared by the list and summary queries. */
@@ -84,6 +94,8 @@ export type CreateSpecialVisitResult = {
   fromTimebankMinutes?: number
   carerHoursApprovalRequested?: string
   carerHoursWarning?: string
+  /** SV-1: allocation warnings kept on the carer's booking (it waits for confirmation unless booked anyway). */
+  allocationWarnings?: SpecialVisitAllocationWarning[]
 }
 
 export async function createSpecialVisit(body: CreateSpecialVisitBody): Promise<CreateSpecialVisitResult> {

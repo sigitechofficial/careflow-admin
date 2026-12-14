@@ -1,5 +1,6 @@
 import { apiJson, type ApiEnvelope } from '@/shared/api/api-client'
 import type { CareStartPolicy, CareStartReadiness } from './care-start.types'
+import type { LeftCareImpact, LeftCareOutcome, LeftCareResult } from './left-care'
 
 export type * from './care-start.types'
 
@@ -27,7 +28,7 @@ export const revokeCareStartOverride = (serviceUserId: string, overrideId: strin
 
 /** PATCH /service-users/:id/status — a change to Active runs the care-start checks. */
 export const changeServiceUserStatus = (serviceUserId: string, body: { statusId: string; reason?: string; overrideReason?: string }) =>
-  data<{ id: string; readiness: CareStartReadiness | null }>(`/service-users/${serviceUserId}/status`, {
+  data<{ id: string; readiness: CareStartReadiness | null; leftCare?: LeftCareOutcome }>(`/service-users/${serviceUserId}/status`, {
     method: 'PATCH',
     body: JSON.stringify(body),
   })
@@ -42,3 +43,17 @@ export const activateServiceUser = (serviceUserId: string, body: { reason?: stri
 export const readmitServiceUser = (serviceUserId: string, body: { reason: string; serviceStartDate?: string }) =>
   data<{ id: string }>(`/service-users/${serviceUserId}/readmit`, { method: 'POST', body: JSON.stringify(body) })
 
+
+/** SU-1: GET /service-users/:id/left-care-visits — what is still on the rota for someone who has left care. */
+export const fetchLeftCareVisits = (serviceUserId: string, fromDate?: string) =>
+  data<LeftCareImpact>(
+    `/service-users/${serviceUserId}/left-care-visits${fromDate ? `?fromDate=${encodeURIComponent(fromDate)}` : ''}`,
+    { method: 'GET' },
+  )
+
+/** SU-1: POST /service-users/:id/left-care-visits — cancel future visits (carers told) and end visit plans. */
+export const applyLeftCareVisits = (serviceUserId: string, fromDate?: string) =>
+  data<LeftCareResult>(`/service-users/${serviceUserId}/left-care-visits`, {
+    method: 'POST',
+    body: JSON.stringify(fromDate ? { fromDate } : {}),
+  })

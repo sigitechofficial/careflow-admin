@@ -2,7 +2,9 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { serviceUserKeys } from '@/features/service-users/keys'
 import {
   activateServiceUser,
+  applyLeftCareVisits,
   changeServiceUserStatus,
+  fetchLeftCareVisits,
   fetchCareStartPolicy,
   fetchCareStartReadiness,
   readmitServiceUser,
@@ -15,6 +17,30 @@ import {
 export const careStartKeys = {
   readiness: (serviceUserId: string) => ['service-users', 'care-start-readiness', serviceUserId] as const,
   policy: () => ['settings', 'care-start-readiness'] as const,
+  leftCare: (serviceUserId: string, fromDate?: string) =>
+    ['service-users', 'left-care-visits', serviceUserId, fromDate ?? 'default'] as const,
+}
+
+/** SU-1: future visits still on the rota for someone who has left care (from `fromDate`, else the default day). */
+export function useLeftCareVisits(serviceUserId: string | null | undefined, fromDate?: string, enabled = true) {
+  return useQuery({
+    queryKey: careStartKeys.leftCare(serviceUserId ?? '', fromDate),
+    queryFn: () => fetchLeftCareVisits(serviceUserId as string, fromDate),
+    enabled: Boolean(serviceUserId) && enabled,
+  })
+}
+
+/** SU-1: cancel the person's future visits (carers told) and end their visit plans. */
+export function useApplyLeftCareVisits(serviceUserId: string) {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: (fromDate?: string) => applyLeftCareVisits(serviceUserId, fromDate),
+    onSuccess: () =>
+      Promise.all([
+        qc.invalidateQueries({ queryKey: ['service-users', 'left-care-visits', serviceUserId] }),
+        qc.invalidateQueries({ queryKey: serviceUserKeys.all() }),
+      ]),
+  })
 }
 
 export function useCareStartReadiness(serviceUserId: string | undefined, enabled = true) {

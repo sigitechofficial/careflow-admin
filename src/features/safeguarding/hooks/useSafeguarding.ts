@@ -17,6 +17,7 @@ import {
   listMissedVisitsForReview,
   decideMissedVisit,
   getMissedVisitDecision,
+  getSafeguardingRaiseRequirements,
 } from '@/features/safeguarding/api/safeguarding.api'
 import type {
   CreateSafeguardingInput,
@@ -41,6 +42,15 @@ export function useSafeguardingSummary(locationId?: string, enabled = true) {
     queryKey: safeguardingKeys.summary(locationId),
     queryFn: () => getSafeguardingSummary(locationId),
     enabled,
+  })
+}
+
+/** SG-2: what must be filled in to raise a concern (Settings › Care policies). */
+export function useSafeguardingRaiseRequirements() {
+  return useQuery({
+    queryKey: safeguardingKeys.raiseRequirements(),
+    queryFn: () => getSafeguardingRaiseRequirements(),
+    staleTime: 60 * 1000,
   })
 }
 

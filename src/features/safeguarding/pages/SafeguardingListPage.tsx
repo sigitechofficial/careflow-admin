@@ -17,6 +17,7 @@ import { AllCasesSection } from '@/features/safeguarding/components/AllCasesSect
 import {
   useCreateSafeguarding,
   useSafeguardingLeads,
+  useSafeguardingRaiseRequirements,
   useSafeguardingList,
   useSafeguardingSummary,
 } from '@/features/safeguarding/hooks/useSafeguarding'
@@ -26,6 +27,10 @@ import {
   RISK_LABELS,
   RISK_OPTIONS,
 } from '@/features/safeguarding/safeguarding-labels'
+import {
+  DEFAULT_RAISE_REQUIREMENTS,
+  missingRaiseFields,
+} from '@/features/safeguarding/safeguarding-raise-requirements'
 import type {
   SafeguardingCategory,
   SafeguardingRisk,
@@ -38,8 +43,10 @@ function RaiseForm({ onClose }: { onClose: () => void }) {
   const [person, setPerson] = React.useState('')
   const [serviceUserId, setServiceUserId] = React.useState<string | undefined>(undefined)
   const [suSearch, setSuSearch] = React.useState('')
-  const [category, setCategory] = React.useState<SafeguardingCategory>('NEGLECT')
-  const [riskLevel, setRiskLevel] = React.useState<SafeguardingRisk>('MEDIUM')
+  // SG-2: category and risk start empty so nobody raises a concern with values they didn't choose.
+  const [category, setCategory] = React.useState<SafeguardingCategory | ''>('')
+  const [riskLevel, setRiskLevel] = React.useState<SafeguardingRisk | ''>('')
+  const { data: req = DEFAULT_RAISE_REQUIREMENTS } = useSafeguardingRaiseRequirements()
   const [description, setDescription] = React.useState('')
   const [immediateAction, setImmediateAction] = React.useState('')
   const [raisedByRole, setRaisedByRole] = React.useState('')
@@ -51,14 +58,20 @@ function RaiseForm({ onClose }: { onClose: () => void }) {
   const suRows = suData?.rows ?? []
 
   const submit = () => {
-    if (!description.trim()) {
-      toastApiError(null, 'A description is required')
+    const missing = missingRaiseFields(req, {
+      hasPerson: Boolean(serviceUserId || person.trim()),
+      category,
+      riskLevel,
+      description,
+    })
+    if (missing.length) {
+      toastApiError(null, `To raise the concern, add ${missing.join(', ')}.`)
       return
     }
     create.mutate(
       {
-        category,
-        riskLevel,
+        category: category || undefined,
+        riskLevel: riskLevel || undefined,
         description: description.trim(),
         immediateAction: immediateAction.trim() || undefined,
         personDescription: person.trim() || undefined,
@@ -82,16 +95,20 @@ function RaiseForm({ onClose }: { onClose: () => void }) {
       <CardContent className="flex flex-col gap-4 py-4">
         <div className="grid gap-4 sm:grid-cols-2">
           <div className="flex flex-col gap-1.5">
-            <label className="text-sm font-medium">Person (name or initials)</label>
+            <label className="text-sm font-medium">
+              Person (name or initials){req.person ? ' *' : ''}
+            </label>
             <Input value={person} onChange={e => setPerson(e.target.value)} placeholder="e.g. A.B." />
           </div>
           <div className="flex flex-col gap-1.5">
-            <label className="text-sm font-medium">Category</label>
+            <label className="text-sm font-medium">Category{req.category ? ' *' : ''}</label>
             <select
               className="h-9 rounded-md border border-input bg-background px-3 text-sm"
               value={category}
-              onChange={e => setCategory(e.target.value as SafeguardingCategory)}
+              onChange={e => setCategory(e.target.value as SafeguardingCategory | '')}
+              aria-label="Category"
             >
+              <option value="">{req.category ? 'Choose a category…' : 'Not chosen (Other)'}</option>
               {CATEGORY_OPTIONS.map(c => (
                 <option key={c} value={c}>
                   {CATEGORY_LABELS[c]}
@@ -100,12 +117,14 @@ function RaiseForm({ onClose }: { onClose: () => void }) {
             </select>
           </div>
           <div className="flex flex-col gap-1.5">
-            <label className="text-sm font-medium">Risk level</label>
+            <label className="text-sm font-medium">Risk level{req.riskLevel ? ' *' : ''}</label>
             <select
               className="h-9 rounded-md border border-input bg-background px-3 text-sm"
               value={riskLevel}
-              onChange={e => setRiskLevel(e.target.value as SafeguardingRisk)}
+              onChange={e => setRiskLevel(e.target.value as SafeguardingRisk | '')}
+              aria-label="Risk level"
             >
+              <option value="">{req.riskLevel ? 'Choose a risk level…' : 'Not chosen (Medium)'}</option>
               {RISK_OPTIONS.map(r => (
                 <option key={r} value={r}>
                   {RISK_LABELS[r]}
@@ -114,7 +133,9 @@ function RaiseForm({ onClose }: { onClose: () => void }) {
             </select>
           </div>
           <div className="flex flex-col gap-1.5">
-            <label className="text-sm font-medium">Link service user (optional)</label>
+            <label className="text-sm font-medium">
+              Link service user{req.person ? ' (or give a name or initials)' : ' (optional)'}
+            </label>
             <div className="flex items-center gap-2">
               <Search className="h-4 w-4 text-muted-foreground" aria-hidden />
               <Input
@@ -173,7 +194,7 @@ function RaiseForm({ onClose }: { onClose: () => void }) {
           </div>
         </div>
         <div className="flex flex-col gap-1.5">
-          <label className="text-sm font-medium">What is the concern?</label>
+          <label className="text-sm font-medium">What is the concern? *</label>
           <textarea
             className="min-h-[80px] rounded-md border border-input bg-background px-3 py-2 text-sm"
             value={description}
