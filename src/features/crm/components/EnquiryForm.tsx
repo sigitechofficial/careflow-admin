@@ -5,7 +5,7 @@ import { Input } from '@/shared/ui/input'
 import { Combobox } from '@/shared/ui/combobox'
 import { MultiSelect } from '@/shared/ui/multi-select'
 import { GoogleBranchAddressField } from '@/shared/ui/google-branch-address-field'
-import { toastApiError } from '@/shared/lib/toast'
+import { ukPhoneError } from '@/shared/lib/uk-phone'
 import { useEnquiryCarePlans, useEnquiryFundingTypes, useEnquiryOwners } from '@/features/crm/hooks/useCrm'
 import { useBranchOptions } from '@/features/crm/hooks/useBranchOptions'
 import { DuplicateWarning } from '@/features/crm/components/DuplicateWarning'
@@ -47,7 +47,7 @@ const dateTimeOrNull = (v: string) => orgDatetimeLocalToIso(v) || null
 const dateOrNull = (v: string) => (v ? v : null)
 const numberOrNull = (v: string) => (v.trim() === '' ? null : Number(v))
 
-type FormState = {
+export type FormState = {
   kind: EnquiryKind
   referringOrganisation: string
   referrerRole: string
@@ -168,6 +168,25 @@ function toPayload(f: FormState): EnquiryWriteInput {
   }
 }
 
+/* ─── checks before saving (C1, B6) ───────────────────────────────────── */
+
+export type FieldErrors = Partial<
+  Record<'firstName' | 'lastName' | 'locationId' | 'referringOrganisation' | 'hoursPerWeek' | 'contactPhone', string>
+>
+
+/** Every missing or invalid field, each with the words to show under it. Empty when it can be saved. */
+export function enquiryFormErrors(f: FormState, isReferral: boolean): FieldErrors {
+  const out: FieldErrors = {}
+  if (!f.firstName.trim()) out.firstName = 'Enter the first name'
+  if (!f.lastName.trim()) out.lastName = 'Enter the last name'
+  if (!f.locationId) out.locationId = 'Choose the branch that received this enquiry'
+  if (isReferral && !f.referringOrganisation.trim()) out.referringOrganisation = 'Enter the referring organisation'
+  if (f.hoursPerWeek.trim() === '' || !(Number(f.hoursPerWeek) > 0)) out.hoursPerWeek = 'Enter the hours per week'
+  const phone = ukPhoneError(f.contactPhone)
+  if (phone) out.contactPhone = phone
+  return out
+}
+
 /* ─── layout pieces ───────────────────────────────────────────────────── */
 
 const selectClass = 'h-9 w-full rounded-md border border-input bg-background px-3 text-sm'
@@ -180,9 +199,12 @@ function Field({
   wide,
   hint,
   group,
+  error,
   children,
 }: {
   label: string
+  /** C1: shown under the field in red; the field is marked invalid. */
+  error?: string
   required?: boolean
   /** Shows "(optional)" after the label. */
   optional?: boolean
@@ -195,7 +217,9 @@ function Field({
   group?: boolean
   children: React.ReactNode
 }) {
-  const className = `flex flex-col gap-1.5 text-sm ${wide ? 'sm:col-span-2' : ''}`
+  const className = `flex flex-col gap-1.5 text-sm ${wide ? 'sm:col-span-2' : ''} ${
+    error ? '[&_input]:border-red-500 [&_select]:border-red-500 [&_button[role=combobox]]:border-red-500' : ''
+  }`
   const body = (
     <>
       <span className="font-medium">
@@ -204,7 +228,13 @@ function Field({
         {optional && <span className="ml-1 font-normal text-muted-foreground">(optional)</span>}
       </span>
       {children}
-      {hint && <span className="text-xs text-muted-foreground">{hint}</span>}
+      {error ? (
+        <span className="text-xs font-medium text-red-600" role="alert" data-testid="enquiry-field-error">
+          {error}
+        </span>
+      ) : (
+        hint && <span className="text-xs text-muted-foreground">{hint}</span>
+      )}
     </>
   )
   return group ? (
@@ -238,6 +268,8 @@ type Props = {
   submitLabel?: string
   /** Type to start a new record with (from "New referral"). */
   defaultKind?: EnquiryKind
+  /** C3: told when staff switch Enquiry / Referral, so the page heading follows. */
+  onKindChange?: (kind: EnquiryKind) => void
   busy?: boolean
   onSubmit: (payload: EnquiryWriteInput) => void
   onCancel: () => void
@@ -256,6 +288,7 @@ export function EnquiryForm({
   defaultLocationId,
   checkDuplicates,
   defaultKind,
+  onKindChange,
 }: Props) {
   const [f, setF] = React.useState<FormState>(() => initialState(initial, defaultLocationId, defaultKind))
   const isReferral = f.kind === 'REFERRAL'
@@ -288,29 +321,27 @@ export function EnquiryForm({
     (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) =>
       setF(prev => ({ ...prev, [key]: e.target.value as FormState[K] }))
 
+  // C1: every problem is shown at once, under its own field, and the first one is scrolled to.
+  // After the first try the messages follow the fields live, so each clears as it is fixed.
+  const [tried, setTried] = React.useState(false)
+  const errors: FieldErrors = tried ? enquiryFormErrors(f, isReferral) : {}
+  const formRef = React.useRef<HTMLFormElement>(null)
   const submit = (e: React.FormEvent) => {
     e.preventDefault()
-    if (!f.firstName.trim() || !f.lastName.trim()) {
-      toastApiError(null, 'First and last name are required')
-      return
-    }
-    if (!f.locationId) {
-      toastApiError(null, 'Choose the branch that received this enquiry')
-      return
-    }
-    if (isReferral && !f.referringOrganisation.trim()) {
-      toastApiError(null, 'Enter the referring organisation')
-      return
-    }
-    if (f.hoursPerWeek.trim() === '' || !(Number(f.hoursPerWeek) > 0)) {
-      toastApiError(null, 'Enter the hours per week')
+    setTried(true)
+    if (Object.keys(enquiryFormErrors(f, isReferral)).length) {
+      requestAnimationFrame(() => {
+        const first = formRef.current?.querySelector('[data-testid="enquiry-field-error"]')
+        first?.closest('label,[role="group"]')?.scrollIntoView?.({ block: 'center', behavior: 'smooth' })
+      })
       return
     }
     onSubmit(toPayload(f))
   }
+  const err = (key: keyof FieldErrors) => errors[key]
 
   return (
-    <form className="flex flex-col gap-6" onSubmit={submit} data-testid="enquiry-form">
+    <form ref={formRef} className="flex flex-col gap-6" onSubmit={submit} noValidate data-testid="enquiry-form">
       <Card>
         <CardContent className="flex flex-col gap-3 pt-6 sm:flex-row sm:items-center sm:justify-between">
           <div>
@@ -331,7 +362,7 @@ export function EnquiryForm({
                 className={`rounded-md px-4 py-1.5 text-sm font-medium transition ${
                   f.kind === k ? 'bg-background text-foreground shadow-sm' : 'text-muted-foreground hover:text-foreground'
                 }`}
-                onClick={() =>
+                onClick={() => {
                   setF(prev => ({
                     ...prev,
                     kind: k,
@@ -339,9 +370,12 @@ export function EnquiryForm({
                     source:
                       k === 'REFERRAL' && ['SELF', 'FAMILY'].includes(prev.source)
                         ? 'LOCAL_AUTHORITY'
-                        : prev.source,
+                        : k === 'ENQUIRY' && !['SELF', 'FAMILY', 'WEBSITE', 'WORD_OF_MOUTH', 'OTHER'].includes(prev.source)
+                          ? 'SELF'
+                          : prev.source,
                   }))
-                }
+                  onKindChange?.(k)
+                }}
               >
                 {KIND_LABELS[k]}
               </button>
@@ -351,10 +385,10 @@ export function EnquiryForm({
       </Card>
 
       <Section title="Person" description="Who the care is for.">
-        <Field label="First name" required>
+        <Field label="First name" required error={err('firstName')}>
           <Input value={f.firstName} onChange={set('firstName')} />
         </Field>
-        <Field label="Last name" required>
+        <Field label="Last name" required error={err('lastName')}>
           <Input value={f.lastName} onChange={set('lastName')} />
         </Field>
         <Field label="Date of birth">
@@ -373,7 +407,7 @@ export function EnquiryForm({
             data-testid="enquiry-nhs-number"
           />
         </Field>
-        <Field label="Receiving branch" required hint="The branch that received the enquiry. Its staff will see and manage it.">
+        <Field label="Receiving branch" required error={err('locationId')} hint="The branch that received the enquiry. Its staff will see and manage it.">
           {branchOptions.length > 6 ? (
             <Combobox
               options={branchOptions.map(o => ({ value: o.id, label: o.label }))}
@@ -464,7 +498,7 @@ export function EnquiryForm({
 
       {isReferral && (
         <Section title="Referral details" description="The organisation that referred, and its reference for the case.">
-          <Field label="Referring organisation" required hint="e.g. Croydon Council Adult Social Care, St George's discharge team">
+          <Field label="Referring organisation" required error={err('referringOrganisation')} hint="e.g. Croydon Council Adult Social Care, St George's discharge team">
             <Input value={f.referringOrganisation} onChange={set('referringOrganisation')} />
           </Field>
           <Field label="Referral reference" hint="Their case or referral number">
@@ -492,8 +526,8 @@ export function EnquiryForm({
             <Input value={f.contactRelationship} onChange={set('contactRelationship')} />
           </Field>
         )}
-        <Field label="Phone">
-          <Input value={f.contactPhone} onChange={set('contactPhone')} />
+        <Field label="Phone" error={err('contactPhone')}>
+          <Input value={f.contactPhone} onChange={set('contactPhone')} inputMode="tel" placeholder="e.g. 07700 900123" />
         </Field>
         <Field label="Email">
           <Input type="email" value={f.contactEmail} onChange={set('contactEmail')} />
@@ -538,7 +572,7 @@ export function EnquiryForm({
       </Section>
 
       <Section title="Care requirements & funding" description="Used to prepare a quote or bid.">
-        <Field label="Hours per week" required hint="What was asked for; a quote's visits can't add up to more than this">
+        <Field label="Hours per week" required error={err('hoursPerWeek')} hint="What was asked for; a quote's visits can't add up to more than this">
           <Input type="number" min={0.5} max={168} step={0.5} value={f.hoursPerWeek} onChange={set('hoursPerWeek')} />
         </Field>
         <Field label="Visits per day" optional hint="What was asked for; shown on the quote as a guide">

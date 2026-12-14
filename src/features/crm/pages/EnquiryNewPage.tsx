@@ -15,7 +15,9 @@ export default function EnquiryNewPage() {
   const addReferral = useAddFurtherReferral()
   const { locationId: headerLocationId } = useGlobalLocationScope()
   const { kind } = useSearch({ strict: false }) as { kind?: 'REFERRAL' }
-  const title = kind === 'REFERRAL' ? 'New referral' : 'New enquiry'
+  // C3: the heading follows the type picked on the form, not only the link that opened it.
+  const [formKind, setFormKind] = React.useState<'ENQUIRY' | 'REFERRAL'>(kind === 'REFERRAL' ? 'REFERRAL' : 'ENQUIRY')
+  const title = formKind === 'REFERRAL' ? 'New referral' : 'New enquiry'
   // A4b: the person already has an open enquiry; staff decide before anything is saved.
   const [pending, setPending] = React.useState<{ payload: CreateEnquiryInput; matches: OpenEnquiryMatch[] } | null>(null)
   const noticeRef = React.useRef<HTMLDivElement>(null)
@@ -71,6 +73,7 @@ export default function EnquiryNewPage() {
       ) : null}
       <EnquiryForm
         defaultKind={kind}
+        onKindChange={setFormKind}
         defaultLocationId={headerLocationId}
         checkDuplicates
         busy={create.isPending}
