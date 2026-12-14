@@ -5,7 +5,8 @@ import { toastApiError, toastSuccess } from '@/shared/lib/toast'
 import type { MarChartMedicationRow } from '@/features/service-users/api/medication-mar.api'
 import { recordContextDetail, recordContextTitle } from '@/features/service-users/medication/mar-calendar-layout'
 import { formatGbDate } from '@/features/service-users/medication/mar-record-utils'
-import { formatOpsHm } from '@/shared/lib/operational-day.util'
+import { formatOpsHm, orgDatetimeLocalToIso } from '@/shared/lib/operational-day.util'
+import { doseRuleRefusal, type DoseRuleRefusal } from '@/features/service-users/medication/dose-rule-refusal'
 import { TimeInput } from '@/shared/ui/date-time-input'
 import './mar-record.css'
 
@@ -31,6 +32,10 @@ export function RecordPrnDialog({
   const [prnReason, setPrnReason] = React.useState('')
   const [prnOutcome, setPrnOutcome] = React.useState('')
   const [notes, setNotes] = React.useState('')
+  // M-6: the time given is the dose's time (the dose rules check it); it starts at now.
+  const [timeGiven, setTimeGiven] = React.useState('')
+  const [refusal, setRefusal] = React.useState<DoseRuleRefusal | null>(null)
+  const [overrideReason, setOverrideReason] = React.useState('')
 
   React.useEffect(() => {
     if (!open) {
@@ -38,6 +43,10 @@ export function RecordPrnDialog({
       setPrnReason('')
       setPrnOutcome('')
       setNotes('')
+      setRefusal(null)
+      setOverrideReason('')
+    } else {
+      setTimeGiven(formatOpsHm(new Date().toISOString()) || '00:00')
     }
   }, [open])
 
@@ -52,22 +61,33 @@ export function RecordPrnDialog({
 
   const handleSave = async () => {
     if (!target || !prnReason.trim()) return
+    const actualDateTime = orgDatetimeLocalToIso(`${target.date}T${timeGiven || '00:00'}`)
+    if (!actualDateTime) return
     try {
       await createMutation.mutateAsync({
         serviceUserMedicationId: target.row.medicationId,
         statusCode: 'G',
         scheduledDateTime: `${target.date}T12:00:00.000Z`,
-        actualDateTime: new Date().toISOString(),
+        actualDateTime,
+        ...(refusal?.needsReason && overrideReason.trim()
+          ? { prnOverrideReason: overrideReason.trim() }
+          : {}),
         doseGiven: doseGiven.trim() || undefined,
         isPrn: true,
         prnReason: prnReason.trim(),
         prnOutcome: prnOutcome.trim() || undefined,
         notes: notes.trim() || undefined,
       })
-      toastSuccess('PRN administration recorded')
+      toastSuccess(
+        refusal?.needsReason
+          ? 'PRN administration recorded — marked for review'
+          : 'PRN administration recorded',
+      )
       onOpenChange(false)
     } catch (err) {
-      toastApiError(err, 'Could not record PRN')
+      const r = doseRuleRefusal(err)
+      if (r) setRefusal(r)
+      else toastApiError(err, 'Could not record PRN')
     }
   }
 
@@ -122,9 +142,13 @@ export function RecordPrnDialog({
             <div>
               <label className="block text-xs font-medium text-[#374151] dark:text-slate-300 mb-1">Time given</label>
               <TimeInput
-               
                 className="mar-record-input w-full"
-                defaultValue={formatOpsHm(new Date().toISOString()) || '00:00'}
+                value={timeGiven}
+                onChange={e => {
+                  setTimeGiven(e.target.value)
+                  setRefusal(null)
+                }}
+                data-testid="prn-time-given"
               />
             </div>
           </div>
@@ -162,11 +186,46 @@ export function RecordPrnDialog({
               rows={2}
             />
           </div>
+          {refusal ? (
+            <div
+              role="alert"
+              data-testid="prn-dose-rule-refusal"
+              className={
+                refusal.needsReason
+                  ? 'mb-4 rounded-md border border-amber-300 bg-amber-50 p-3 text-sm text-amber-950 dark:border-amber-900 dark:bg-amber-950/40 dark:text-amber-100'
+                  : 'mb-4 rounded-md border border-red-300 bg-red-50 p-3 text-sm text-red-800 dark:border-red-900 dark:bg-red-950/40 dark:text-red-200'
+              }
+            >
+              <p>{refusal.message}</p>
+              {refusal.needsReason ? (
+                <>
+                  <label className="mt-2 block text-xs font-medium">
+                    Why is this dose needed now? <span className="text-red-600">*</span>
+                  </label>
+                  <textarea
+                    className="mar-record-textarea"
+                    value={overrideReason}
+                    onChange={e => setOverrideReason(e.target.value)}
+                    rows={2}
+                    data-testid="prn-override-reason"
+                  />
+                  <p className="mt-1 text-xs">
+                    At least {refusal.minLength} characters. The dose is marked for review and the office is told.
+                  </p>
+                </>
+              ) : null}
+            </div>
+          ) : null}
           <div className="mar-record-actions">
             <button
               type="button"
               className="mar-record-btn-primary"
-              disabled={!prnReason.trim() || createMutation.isPending}
+              disabled={
+                !prnReason.trim() ||
+                createMutation.isPending ||
+                (refusal != null &&
+                  (!refusal.needsReason || overrideReason.trim().length < refusal.minLength))
+              }
               onClick={() => void handleSave()}
             >
               {createMutation.isPending ? (
