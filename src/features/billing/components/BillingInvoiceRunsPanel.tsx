@@ -1,7 +1,11 @@
+import { withRunFeedback } from '@/features/billing/utils/run-action-feedback'
+import { FINANCIAL_TEST_RESET_ENABLED } from '@/features/billing/utils/financial-test-reset'
 import * as React from 'react'
 import { Link } from '@tanstack/react-router'
-import { Loader2, Plus, Send, Lock, Calculator, Trash2 } from 'lucide-react'
+import { Loader2, Plus, Mail, Lock, Calculator, Trash2, CheckCircle2 } from 'lucide-react'
 import { cn } from '@/shared/lib/utils'
+import { ApproveInvoiceRunWithExceptionsDialog } from '@/features/billing/components/ApproveInvoiceRunWithExceptionsDialog'
+import { EmailInvoiceRunDialog } from '@/features/billing/components/EmailInvoiceRunDialog'
 import { toastApiError, toastSuccess } from '@/shared/lib/toast'
 import { ContentSectionHeader } from '@/shared/ui/content-section'
 import { Button } from '@/shared/ui/button'
@@ -19,6 +23,7 @@ import {
 } from '@/features/billing/hooks/useInvoiceRuns'
 import { useAuthStore } from '@/features/auth/store'
 import { useGlobalLocationScope } from '@/features/locations/hooks/useGlobalLocationScope'
+import { useOrganisationBillingScope } from '@/features/billing/hooks/useOrganisationBillingScope'
 import type { ExportStatus } from '@/features/billing/types/billing.types'
 import type { InvoiceRunRow } from '@/features/billing/api/invoice-runs.api'
 import { useOrganisationDisplayFormat } from '@/shared/context/organisation-display-format.context'
@@ -50,7 +55,9 @@ function formatInvoiceNumbers(
 
 export function BillingInvoiceRunsPanel() {
   const canRead = useAuthStore(s => s.can('billing.invoice_runs.read' as never))
-  const canManage = useAuthStore(s => s.can('billing.invoice_runs.manage' as never))
+  // RP-40: a run covers every branch; opening or acting on one needs organisation-wide billing access.
+  const organisationBilling = useOrganisationBillingScope()
+  const canManage = useAuthStore(s => s.can('billing.invoice_runs.manage' as never)) && organisationBilling
   const { locationId } = useGlobalLocationScope()
   const { formatDate } = useOrganisationDisplayFormat()
   const [createOpen, setCreateOpen] = React.useState(false)
@@ -63,9 +70,28 @@ export function BillingInvoiceRunsPanel() {
   const createMutation = useCreateInvoiceRun()
   const calculateMutation = useCalculateInvoiceRun()
   const approveMutation = useApproveInvoiceRun()
+  // RP-37: the API approves (someone who did not prepare the run) or sends it for a second person's approval.
+  const approveRun = async (args: string | { id: string; exceptionsReason?: string }) => {
+    try {
+      const res = await approveMutation.mutateAsync(args)
+      toastSuccess(
+        res?.approval?.outcome === 'PENDING'
+          ? 'Sent for approval. Someone other than the people who prepared this run must approve it (Finance › Approvals).'
+          : 'Invoice run approved',
+      )
+    } catch (e) {
+      toastApiError(e, 'Could not approve the run')
+    }
+  }
   const lockMutation = useLockInvoiceRun()
   const sendMutation = useSendInvoiceRun()
   const deleteAllMutation = useDeleteAllInvoiceRuns()
+  const [emailRun, setEmailRun] = React.useState<{ id: string; period: string } | null>(null)
+  const [approveWithExceptions, setApproveWithExceptions] = React.useState<{
+    id: string
+    period: string
+    exceptions: number
+  } | null>(null)
 
   const rows = query.data ?? []
   const dateFilters = React.useMemo(
@@ -117,9 +143,10 @@ export function BillingInvoiceRunsPanel() {
     deleteAllMutation.isPending
 
   const handleCreate = async (values: { periodStart: string; periodEnd: string }) => {
-    const created = await createMutation.mutateAsync(values)
+    const created = await withRunFeedback(createMutation.mutateAsync(values), 'Invoice run created', 'Could not create the invoice run')
+    if (!created) return
     setCreateOpen(false)
-    await calculateMutation.mutateAsync(created.id)
+    await withRunFeedback(calculateMutation.mutateAsync(created.id), 'Invoice run calculated', 'Could not calculate the run')
     const tone = periodCadence(values.periodStart, values.periodEnd).tone
     if (tone === 'weekly' || tone === 'monthly') setCadenceTab(tone)
   }
@@ -155,7 +182,7 @@ export function BillingInvoiceRunsPanel() {
         action={
           canManage ? (
             <div className="flex flex-wrap gap-2">
-              {rows.length > 0 ? (
+              {rows.length > 0 && FINANCIAL_TEST_RESET_ENABLED ? (
                 <Button
                   variant="outline"
                   size="sm"
@@ -174,6 +201,17 @@ export function BillingInvoiceRunsPanel() {
           ) : null
         }
       />
+
+      {!organisationBilling ? (
+        <div
+          className="rounded-lg border border-border bg-muted/30 p-3 text-sm text-muted-foreground"
+          data-testid="billing-invoice-runs-branch-share"
+        >
+          Invoice runs cover every branch. The figures below are your branch&apos;s share of each run. Opening,
+          calculating, approving or sending a run needs organisation-wide billing access; your people&apos;s
+          invoices are on their Invoices tab.
+        </div>
+      ) : null}
 
       <InvoiceRunDateFilterBar
         preset={datePreset}
@@ -278,13 +316,17 @@ export function BillingInvoiceRunsPanel() {
               {visibleRows.map(row => (
                 <tr key={row.id} className="border-b border-border last:border-0 hover:bg-muted/20">
                   <td className="px-3 py-2.5 font-medium">
-                    <Link
-                      to="/billing/invoice-runs/$invoiceRunId"
-                      params={{ invoiceRunId: row.id }}
-                      className="text-primary hover:underline"
-                    >
-                      {row.period}
-                    </Link>
+                    {organisationBilling ? (
+                      <Link
+                        to="/billing/invoice-runs/$invoiceRunId"
+                        params={{ invoiceRunId: row.id }}
+                        className="text-primary hover:underline"
+                      >
+                        {row.period}
+                      </Link>
+                    ) : (
+                      <span>{row.period}</span>
+                    )}
                     <div className="text-xs font-normal text-muted-foreground">
                       {formatDate(row.periodStart)} → {formatDate(row.periodEnd)}
                     </div>
@@ -334,11 +376,13 @@ export function BillingInvoiceRunsPanel() {
                   </td>
                   <td className="px-3 py-2.5">
                     <div className="flex flex-wrap gap-1">
-                      <Button variant="outline" size="sm" asChild>
-                        <Link to="/billing/invoice-runs/$invoiceRunId" params={{ invoiceRunId: row.id }}>
-                          View
-                        </Link>
-                      </Button>
+                      {organisationBilling ? (
+                        <Button variant="outline" size="sm" asChild>
+                          <Link to="/billing/invoice-runs/$invoiceRunId" params={{ invoiceRunId: row.id }}>
+                            View
+                          </Link>
+                        </Button>
+                      ) : null}
                       {canManage &&
                       (row.status === 'DRAFT' ||
                         row.status === 'EXCEPTION_FOUND' ||
@@ -348,7 +392,7 @@ export function BillingInvoiceRunsPanel() {
                           size="sm"
                           disabled={isMutating}
                           leftIcon={<Calculator className="h-3.5 w-3.5" />}
-                          onClick={() => void calculateMutation.mutateAsync(row.id)}
+                          onClick={() => void withRunFeedback(calculateMutation.mutateAsync(row.id), 'Invoice run calculated', 'Could not calculate the run')}
                         >
                           {row.status === 'DRAFT' ? 'Calculate' : 'Recalculate'}
                         </Button>
@@ -359,7 +403,15 @@ export function BillingInvoiceRunsPanel() {
                           variant="outline"
                           size="sm"
                           disabled={isMutating}
-                          onClick={() => void approveMutation.mutateAsync(row.id)}
+                          onClick={() =>
+                            row.exceptions > 0
+                              ? setApproveWithExceptions({
+                                  id: row.id,
+                                  period: row.period,
+                                  exceptions: row.exceptions,
+                                })
+                              : void approveRun(row.id)
+                          }
                         >
                           Approve
                         </Button>
@@ -370,9 +422,25 @@ export function BillingInvoiceRunsPanel() {
                           size="sm"
                           disabled={isMutating}
                           leftIcon={<Lock className="h-3.5 w-3.5" />}
-                          onClick={() => void lockMutation.mutateAsync(row.id)}
+                          onClick={() => void withRunFeedback(lockMutation.mutateAsync(row.id), 'Invoice run locked', 'Could not lock the run')}
                         >
                           Lock
+                        </Button>
+                      ) : null}
+                      {canManage &&
+                      (row.status === 'LOCKED' ||
+                        row.status === 'SENT' ||
+                        row.status === 'PART_PAID' ||
+                        row.status === 'PAID') ? (
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          disabled={isMutating}
+                          leftIcon={<Mail className="h-3.5 w-3.5" />}
+                          onClick={() => setEmailRun({ id: row.id, period: row.period })}
+                          data-testid="invoice-run-email-invoices"
+                        >
+                          {row.status === 'LOCKED' ? 'Email invoices' : 'Resend invoices'}
                         </Button>
                       ) : null}
                       {canManage && row.status === 'LOCKED' ? (
@@ -380,21 +448,11 @@ export function BillingInvoiceRunsPanel() {
                           variant="outline"
                           size="sm"
                           disabled={isMutating}
-                          leftIcon={<Send className="h-3.5 w-3.5" />}
-                          onClick={() => void sendMutation.mutateAsync(row.id)}
+                          leftIcon={<CheckCircle2 className="h-3.5 w-3.5" />}
+                          onClick={() => void withRunFeedback(sendMutation.mutateAsync(row.id), 'Invoice run recorded as sent', 'Could not record the run as sent')}
+                          title="Record the run as sent without emailing (e.g. invoices sent outside CareAdmin)"
                         >
-                          Mark sent
-                        </Button>
-                      ) : null}
-                      {canManage && row.status === 'SENT' ? (
-                        <Button
-                          variant="outline"
-                          size="sm"
-                          disabled={isMutating}
-                          leftIcon={<Send className="h-3.5 w-3.5" />}
-                          onClick={() => void sendMutation.mutateAsync(row.id)}
-                        >
-                          Resend
+                          Record as sent
                         </Button>
                       ) : null}
                     </div>
@@ -405,6 +463,30 @@ export function BillingInvoiceRunsPanel() {
           </table>
         </div>
       )}
+
+      <EmailInvoiceRunDialog
+        open={emailRun !== null}
+        onOpenChange={(open) => {
+          if (!open) setEmailRun(null)
+        }}
+        runId={emailRun?.id ?? null}
+        period={emailRun?.period}
+      />
+
+      <ApproveInvoiceRunWithExceptionsDialog
+        open={approveWithExceptions !== null}
+        onOpenChange={(open) => {
+          if (!open) setApproveWithExceptions(null)
+        }}
+        exceptions={approveWithExceptions?.exceptions ?? 0}
+        period={approveWithExceptions?.period ?? ''}
+        isPending={approveMutation.isPending}
+        onConfirm={(exceptionsReason) =>
+          approveWithExceptions
+            ? approveRun({ id: approveWithExceptions.id, exceptionsReason })
+            : undefined
+        }
+      />
 
       <BillingRunPeriodDialog
         open={createOpen}

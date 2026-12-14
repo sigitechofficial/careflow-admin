@@ -5,6 +5,10 @@ export const settingsKeys = {
 
   general: () => [...settingsKeys.all(), 'general'] as const,
 
+  carePoliciesAll: () => [...settingsKeys.all(), 'care-policies'] as const,
+  carePolicies: (level: string, scopeId: string | null) =>
+    [...settingsKeys.all(), 'care-policies', level, scopeId] as const,
+
   companyProfile: () => [...settingsKeys.all(), 'company', 'profile'] as const,
 
   companyBranding: () => [...settingsKeys.all(), 'company', 'branding'] as const,

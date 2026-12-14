@@ -10,6 +10,7 @@ import {
   formatOpsCalendarDate,
   formatOpsClockTime,
 } from '@/shared/lib/operational-day.util'
+import { CarerSuspendedTag } from '@/features/employees/components/CarerSuspendedTag'
 
 function formatVisitDate(iso: string): string {
   return formatOpsCalendarDate(iso)
@@ -477,6 +478,15 @@ export function EcmVisitsTable({
                     }
                   >
                     {carersLabel(row)}
+                    {(row.carers ?? []).map((c) => (
+                      <CarerSuspendedTag
+                        key={c.employeeId}
+                        employeeId={c.employeeId}
+                        compact
+                        who={(row.carers ?? []).length > 1 ? c.name?.split(' ')[0] : undefined}
+                        className="ml-1.5 align-middle"
+                      />
+                    ))}
                   </td>
                   <td className="border-b border-border px-3 py-2.5 whitespace-nowrap tabular-nums text-muted-foreground">
                     {formatClockTime(row.plannedStartDateTime)}

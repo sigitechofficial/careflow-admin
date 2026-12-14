@@ -40,6 +40,7 @@ import {
   ContentCard,
   ContentSectionHeader,
 } from '@/shared/ui/content-section'
+import { CarerSuspendedTag } from '@/features/employees/components/CarerSuspendedTag'
 
 function AssignedCarerBadges({
   employeeIds,
@@ -75,6 +76,7 @@ function AssignedCarerBadges({
             >
               <User className="h-3 w-3 shrink-0" aria-hidden />
               {resolveEmployeeDisplayName(employeeNameById, id)}
+              <CarerSuspendedTag employeeId={id} compact />
             </span>
             {availabilityWarning ? (
               <p
@@ -342,7 +344,7 @@ export function VisitPlanDetailsView({
           icon={<ClipboardList className="h-5 w-5" aria-hidden />}
           iconClassName="bg-sky-500/10 text-sky-700 dark:text-sky-300"
           title="Visit plan summary"
-          description="Authorised care package — call pattern and scheduling rules."
+          description="Authorised care package — visit pattern and scheduling rules."
           action={statusBadge(plan.status)}
         />
 
@@ -398,7 +400,7 @@ export function VisitPlanDetailsView({
         <ContentSectionHeader
           icon={<LayoutGrid className="h-5 w-5" aria-hidden />}
           iconClassName="bg-teal-500/10 text-teal-700 dark:text-teal-300"
-          title="Call pattern"
+          title="Visit pattern"
           description="One card per call slot — schedule, assigned carers, care plans, and documentation rules."
           className="mb-4"
         />

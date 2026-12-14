@@ -30,6 +30,8 @@ import { ApiError } from '@/shared/api/api-client'
 
 import { DateInput } from '@/shared/ui/date-time-input'
 import { formatOrganisationDate } from '@/shared/lib/organisation-display-format.store'
+import { useCarerSuspensionSuffix } from '@/features/employees/components/CarerSuspendedTag'
+import { operationalTodayIso } from '@/shared/lib/operational-day.util'
 export function ExternalTrainingPanel() {
   const canManage = useAuthStore(s => s.can('learning.external_training.manage'))
   const [page, setPage] = React.useState(1)
@@ -40,10 +42,11 @@ export function ExternalTrainingPanel() {
   const [form, setForm] = React.useState<LearningExternalTrainingInput>({
     employeeId: '',
     courseName: '',
-    completedAt: new Date().toISOString().slice(0, 10),
+    completedAt: operationalTodayIso(),
   })
 
   const query = useLearningExternalTraining({ page, limit: 20 })
+  const suspensionSuffix = useCarerSuspensionSuffix()
   const employeesQuery = useQuery({
     queryKey: ['learning', 'external-training-employees'],
     queryFn: () => listAllEmployees({}),
@@ -140,7 +143,7 @@ export function ExternalTrainingPanel() {
                   onChange={v => setForm(p => ({ ...p, employeeId: v }))}
                   options={(employeesQuery.data ?? []).map(emp => ({
                     value: emp.id,
-                    label: employeeListRowDisplayName(emp),
+                    label: `${employeeListRowDisplayName(emp)}${suspensionSuffix(emp.id)}`,
                   }))}
                 />
               </FormField>

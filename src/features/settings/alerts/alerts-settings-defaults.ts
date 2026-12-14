@@ -16,9 +16,9 @@ export const ALERTS_TOOLTIPS = {
   actionsOverdueMinutes:
     'Stored threshold (minutes) for incident follow-up overdue timing.',
   requiredCheckNotTicked:
-    'Persisted organisation setting. Existing independent notification behaviour is unchanged.',
+    'Yes: when a carer clocks out without the leaving checks (an older app) and Care policies › "Clock-out without leaving checks" is set to flag it, the office gets a "Clocked out without leaving checks" alert.\nNo: no alert for that, anywhere.\nA No answered on a leaving check always alerts the office; how is set in Care policies.',
   requiredMedicationNotGiven:
-    'Persisted organisation setting for medication not-given handling. Existing MAR notifications are unchanged.',
+    'Yes: the office is notified when a dose is recorded as missed or refused.\nNo: no notification for missed or refused doses.\nControlled drugs and PRN doses over their limits always notify the office.',
   scheduleJobsBeforeHours:
     'Persisted setting for operations dashboards.',
   beepOnNewAlert:

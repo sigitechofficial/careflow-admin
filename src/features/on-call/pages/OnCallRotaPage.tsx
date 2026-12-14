@@ -15,6 +15,7 @@ import {
   combineOperationalDateAndHm,
   operationalTodayIso,
 } from '@/shared/lib/operational-day.util'
+import { CarerSuspendedTag } from '@/features/employees/components/CarerSuspendedTag'
 
 /** Monday of the week containing `dayIso` ('YYYY-MM-DD'). */
 function mondayOf(dayIso: string): string {
@@ -133,7 +134,10 @@ export default function OnCallRotaPage() {
                     <td className="whitespace-nowrap px-3 py-2.5">{formatOrganisationDateTime(row.startsAt)}</td>
                     <td className="whitespace-nowrap px-3 py-2.5">{formatOrganisationDateTime(row.endsAt)}</td>
                     <td className="whitespace-nowrap px-3 py-2.5">{TIER_LABEL[row.tier]}</td>
-                    <td className="px-3 py-2.5 font-medium text-foreground">{row.employeeName ?? '—'}</td>
+                    <td className="px-3 py-2.5 font-medium text-foreground">
+                      {row.employeeName ?? '—'}
+                      <CarerSuspendedTag employeeId={row.employeeId} className="ml-1.5 align-middle" />
+                    </td>
                     <td className="px-3 py-2.5">{row.locationName ?? 'All branches'}</td>
                     <td className="px-3 py-2.5 text-muted-foreground">{row.notes ?? ''}</td>
                     <td className="whitespace-nowrap px-3 py-2.5 text-right">

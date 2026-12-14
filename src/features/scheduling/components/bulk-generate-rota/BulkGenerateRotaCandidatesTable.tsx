@@ -65,7 +65,16 @@ export function BulkGenerateRotaCandidatesTable({
                   >
                     Ready
                   </Badge>
-                ) : (
+                ) : null}
+                {row.ready && row.careStartWarnings?.length ? (
+                  <ul className="mt-1 text-xs text-amber-800 dark:text-amber-300" data-testid="bulk-rota-care-start-warnings">
+                    {row.careStartWarnings.slice(0, 2).map((w) => (
+                      <li key={w}>{w}</li>
+                    ))}
+                    {row.careStartWarnings.length > 2 ? <li>+{row.careStartWarnings.length - 2} more</li> : null}
+                  </ul>
+                ) : null}
+                {row.ready ? null : (
                   <div className="space-y-1">
                     <Badge
                       variant="outline"

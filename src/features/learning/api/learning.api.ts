@@ -28,6 +28,8 @@ import type {
   LearningPublishCheck,
   LearningCourseStatusCounts,
   LearningDashboardSummary,
+  LearningAttentionCarer,
+  LearningAttentionIssue,
   PracticalSignoffInput,
   LearningExternalTraining,
   LearningExternalTrainingInput,
@@ -85,6 +87,17 @@ export async function fetchLearningDashboardSummary(
 ): Promise<LearningDashboardSummary> {
   const qs = locationId ? `?locationId=${encodeURIComponent(locationId)}` : ''
   return fetchData<LearningDashboardSummary>(`/learning/dashboard/summary${qs}`)
+}
+
+/** Carers with overdue training or expired certificates (dashboard redesign, 1 Dec 2026). */
+export async function fetchLearningDashboardAttention(params: {
+  locationId?: string
+  issue: LearningAttentionIssue
+  limit?: number
+}): Promise<{ total: number; carers: LearningAttentionCarer[] }> {
+  const qs = new URLSearchParams({ issue: params.issue, limit: String(params.limit ?? 5) })
+  if (params.locationId) qs.set('locationId', params.locationId)
+  return fetchData(`/learning/dashboard/attention?${qs.toString()}`)
 }
 
 // ─── Settings ────────────────────────────────────────────────

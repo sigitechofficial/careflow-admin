@@ -19,6 +19,7 @@ export const policyKeys = {
   acknowledgements: () => [...policyKeys.all, 'acknowledgements'] as const,
   myAcknowledgements: () => [...policyKeys.acknowledgements(), 'mine'] as const,
   acknowledgementReport: (id: string) => [...policyKeys.acknowledgements(), 'report', id] as const,
+  employeeAcknowledgements: (employeeId: string) => [...policyKeys.acknowledgements(), 'employee', employeeId] as const,
   acknowledgementSummary: () => [...policyKeys.acknowledgements(), 'summary'] as const,
   publishPreview: (id: string) => [...policyKeys.acknowledgements(), 'publish-preview', id] as const,
 }

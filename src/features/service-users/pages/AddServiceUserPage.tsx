@@ -2,7 +2,7 @@ import * as React from 'react'
 import { useNavigate, useSearch } from '@tanstack/react-router'
 import { ChevronDown, ChevronRight, Info, Loader2, Upload } from 'lucide-react'
 import { cn } from '@/shared/lib/utils'
-import { orgDatetimeLocalToIso } from '@/shared/lib/operational-day.util'
+import { orgDatetimeLocalToIso, operationalTodayIso } from '@/shared/lib/operational-day.util'
 import { useAuthStore } from '@/features/auth/store'
 import {
   ReferralFormFields,
@@ -27,8 +27,8 @@ import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/shar
 import { ApiError } from '@/shared/api/api-client'
 import { parseApiFieldErrors } from '@/shared/api/api-error-format'
 import { extractApiErrorMessage, toastApiError, toastError, toastSuccess } from '@/shared/lib/toast'
-import { linkEnquiryServiceUser } from '@/features/crm/api/crm.api'
-import { useEnquiry } from '@/features/crm/hooks/useCrm'
+import { CareStartBlockedDialog } from '@/features/service-users/care-start/CareStartBlockedDialog'
+import { careStartRefusal, type CareStartRefusal } from '@/features/service-users/care-start/care-start.types'
 import { getApiBaseUrl } from '@/shared/lib/api-base'
 import { type EmployeeListRow } from '@/features/employees/types'
 import {
@@ -77,6 +77,7 @@ import {
   ContactEmailRows,
   ContactOtherMethodRows,
   ContactPhoneRows,
+  contactPhoneRowsError,
   emptyContactAddress,
   firstMobileNumber,
   withContactExtraReferences,
@@ -86,10 +87,14 @@ import {
 } from '@/features/service-users/components/ServiceUserContactRows'
 
 import { DateInput, DateTimeInput } from '@/shared/ui/date-time-input'
+import { CarerSuspendedTag } from '@/features/employees/components/CarerSuspendedTag'
+import { duplicatePersonRefusal, type DuplicatePersonMatch } from '@/features/service-users/utils/duplicate-person'
+import { DuplicateMatchReason } from '@/features/service-users/components/DuplicateMatchReason'
+import { formatOrganisationIsoDate } from '@/shared/lib/organisation-display-format.store'
 /** Fixed Standard / Complex care-level options. */
 const CARE_LEVEL_OPTIONS = [
-  { id: 'STANDARD', name: 'Standard Care' },
-  { id: 'COMPLEX', name: 'Complex Care' },
+  { id: 'STANDARD', name: 'Standard care' },
+  { id: 'COMPLEX', name: 'Complex care' },
 ]
 
 type FormState = {
@@ -321,6 +326,7 @@ function EmployeeSearch({
       {selectedId ? (
         <p className="text-xs text-muted-foreground">
           Selected: {selectedLabel || selectedId}{' '}
+          <CarerSuspendedTag employeeId={selectedId} className="mr-1.5 align-middle" />
           <button
             type="button"
             className="text-primary underline"
@@ -343,6 +349,7 @@ function EmployeeSearch({
                 onClick={() => onPick(r)}
               >
                 {employeeDisplayName(r)}
+                <CarerSuspendedTag employeeId={r.id} className="ml-1.5 align-middle" />
               </button>
             </li>
           ))}
@@ -357,12 +364,12 @@ type FieldErrors = Partial<Record<keyof FormState, string>>
 /** Fields marked * on the form, in on-screen order (drives inline errors and the summary). */
 const REQUIRED_FIELD_LABELS = {
   statusId: 'Status',
-  firstName: 'First name',
-  lastName: 'Last name',
+  firstName: 'Legal first name',
+  lastName: 'Legal last name',
   titleId: 'Title',
   dateOfBirth: 'Date of birth',
   genderId: 'Gender',
-  locationId: 'Location',
+  locationId: 'Branch',
 } as const satisfies Partial<Record<keyof FormState, string>>
 
 function requiredFieldErrors(form: FormState): FieldErrors {
@@ -549,37 +556,27 @@ function StringSelect({
   )
 }
 
+/** RP-12: a likely duplicate the server found (in the user's branches; others are only counted). */
+type DuplicateMatch = DuplicatePersonMatch
+const duplicateRefusal = duplicatePersonRefusal
+
 export default function AddServiceUserPage() {
   const navigate = useNavigate()
   const apiConfigured = Boolean(getApiBaseUrl())
   const createMutation = useCreateServiceUser()
-  // Optional prefill from a CRM enquiry (?firstName=&lastName=&dob=&enquiryId=).
-  const prefill = useSearch({ strict: false }) as {
-    firstName?: string
-    lastName?: string
-    dob?: string
-    enquiryId?: string
-  }
-  const [form, setForm] = React.useState<FormState>(() => ({
-    ...emptyForm,
-    firstName: prefill.firstName ?? emptyForm.firstName,
-    lastName: prefill.lastName ?? emptyForm.lastName,
-    dateOfBirth: prefill.dob ?? emptyForm.dateOfBirth,
-  }))
-  // With only ?enquiryId= (no personal data in the URL), fill the name and date of birth from the enquiry once.
-  const enquiryQuery = useEnquiry(prefill.enquiryId && !prefill.firstName ? prefill.enquiryId : undefined)
-  const enquiryPrefilled = React.useRef(false)
+  // RP-10: a person from an enquiry is created by converting the enquiry (one flow, same fields every time),
+  // never from this form. An old ?enquiryId= link goes back to the enquiry.
+  const prefill = useSearch({ strict: false }) as { enquiryId?: string }
   React.useEffect(() => {
-    const e = enquiryQuery.data
-    if (!e || enquiryPrefilled.current) return
-    enquiryPrefilled.current = true
-    setForm(f => ({
-      ...f,
-      firstName: f.firstName || e.firstName,
-      lastName: f.lastName || e.lastName,
-      dateOfBirth: f.dateOfBirth || (e.dateOfBirth ? e.dateOfBirth.slice(0, 10) : ''),
-    }))
-  }, [enquiryQuery.data])
+    if (!prefill.enquiryId) return
+    toastError('Convert the enquiry instead', 'A service user from an enquiry is created with "Convert to service user" on the enquiry.')
+    void navigate({ to: '/crm/$enquiryId', params: { enquiryId: prefill.enquiryId }, replace: true })
+  }, [prefill.enquiryId, navigate])
+  const [form, setForm] = React.useState<FormState>(() => ({ ...emptyForm }))
+  // RP-12: a likely duplicate (same name + date of birth / postcode) needs confirming; starting care
+  // before the readiness checks are met needs a manager's override reason.
+  const [duplicates, setDuplicates] = React.useState<{ matches: DuplicateMatch[]; otherBranchMatches: number } | null>(null)
+  const [careRefusal, setCareRefusal] = React.useState<CareStartRefusal | null>(null)
   const [submitError, setSubmitError] = React.useState<string | null>(null)
   const [fieldErrors, setFieldErrors] = React.useState<FieldErrors>({})
   const [photoFile, setPhotoFile] = React.useState<File | null>(null)
@@ -589,6 +586,11 @@ export default function AddServiceUserPage() {
   const suLookupsQuery = useServiceUserLookups()
   const empLookupsQuery = useEmployeeLookups()
   const lookups: ServiceUserLookupsBundle | null = suLookupsQuery.data ?? null
+  // RP-12: a new person starts as Pre-admission; they are made Active once care-start readiness is met.
+  React.useEffect(() => {
+    const pre = lookups?.statuses.find(s => s.code === 'PRE_ADMISSION')?.id
+    if (pre) setForm(f => (f.statusId ? f : { ...f, statusId: pre }))
+  }, [lookups])
   const loadError = suLookupsQuery.error
     ? extractApiErrorMessage(suLookupsQuery.error, 'Failed to load lookups')
     : empLookupsQuery.error
@@ -715,8 +717,8 @@ export default function AddServiceUserPage() {
     </>
   )
 
-  async function onSubmit(e: React.FormEvent) {
-    e.preventDefault()
+  async function onSubmit(e: React.FormEvent | null, extra: { confirmDuplicate?: boolean; overrideReason?: string } = {}) {
+    e?.preventDefault()
     setSubmitError(null)
     setFieldErrors({})
     if (!apiConfigured) {
@@ -735,14 +737,19 @@ export default function AddServiceUserPage() {
       toastError('Cannot create service user', summary)
       return
     }
+    const phoneProblem = contactPhoneRowsError(form.phones)
+    if (phoneProblem) {
+      setSubmitError(phoneProblem)
+      return
+    }
     try {
       // Referral is saved as its own record (Referral & Quotes tab) right after the service user.
       const withReferral = referralFormHasContent(referralForm)
       if (withReferral) {
         const referralProblem = validateReferralForm(referralForm)
         if (referralProblem) {
-          setSubmitError(`Referral Information: ${referralProblem}`)
-          toastError('Cannot create service user', `Referral Information: ${referralProblem}`)
+          setSubmitError(`Referral information: ${referralProblem}`)
+          toastError('Cannot create service user', `Referral information: ${referralProblem}`)
           return
         }
       }
@@ -756,7 +763,12 @@ export default function AddServiceUserPage() {
           return
         }
       }
-      const payload = buildPayload(form)
+      const payload = {
+        ...buildPayload(form),
+        ...(form.postcode.trim() ? { postcode: form.postcode.trim() } : {}),
+        ...(extra.confirmDuplicate ? { confirmDuplicate: true } : {}),
+        ...(extra.overrideReason ? { overrideReason: extra.overrideReason } : {}),
+      }
       const created = await createMutation.mutateAsync({
         payload,
         address: hasAddressData(form) ? buildAddressPayload(form) : undefined,
@@ -806,7 +818,7 @@ export default function AddServiceUserPage() {
             fundingRates.effectiveFrom ||
             (payload.serviceStartDate
               ? payload.serviceStartDate.slice(0, 10)
-              : new Date().toISOString().slice(0, 10))
+              : operationalTodayIso())
           // Rates: only "just for this person" creates a new charge card. The funder's standard rates need no
           // card on the line (billing falls back to the funder's); an existing card is attached; "later" leaves it empty.
           const card =
@@ -827,7 +839,7 @@ export default function AddServiceUserPage() {
             fundingTypeId,
             funderId: fundingRates.funderId,
             fundingRouteId: fundingRates.fundingRouteId || null,
-            status: 'ACTIVE',
+            // RP-20: a new funding line starts Pending; it is approved on the Funding tab (maker / checker).
             isPrimary: true,
             startDate: effectiveFrom,
             authorisedWeeklyHours: fundingRates.authorisedWeeklyHours
@@ -847,20 +859,23 @@ export default function AddServiceUserPage() {
           )
         }
       }
-      // Created from a CRM enquiry: link it back (marks the enquiry Won) and return to it.
-      if (prefill.enquiryId) {
-        try {
-          await linkEnquiryServiceUser(prefill.enquiryId, created.id)
-          toastSuccess('Service user created', 'Linked to the enquiry and marked as won.')
-        } catch (linkErr) {
-          toastApiError(linkErr, 'Service user created, but it could not be linked to the enquiry')
-        }
-        await navigate({ to: '/crm/$enquiryId', params: { enquiryId: prefill.enquiryId } })
+      setDuplicates(null)
+      setCareRefusal(null)
+      toastSuccess('Service user created', 'Opening their record.')
+      await navigate({ to: '/service-users/$serviceUserId/view', params: { serviceUserId: created.id } })
+    } catch (err) {
+      const dup = duplicateRefusal(err)
+      if (dup) {
+        setDuplicates(dup)
+        setSubmitError(extractApiErrorMessage(err, 'A person like this already exists'))
         return
       }
-      toastSuccess('Service user created', 'Redirecting to the service user list.')
-      await navigate({ to: '/service-users/all' })
-    } catch (err) {
+      const refused = careStartRefusal(err)
+      if (refused) {
+        setCareRefusal(refused)
+        setSubmitError(refused.message)
+        return
+      }
       const parsed = pickFormFieldErrors(parseApiFieldErrors(err instanceof ApiError ? err.body : err))
       setFieldErrors(parsed)
       setSubmitError(extractApiErrorMessage(err, 'Could not create service user'))
@@ -875,10 +890,10 @@ export default function AddServiceUserPage() {
           <div className="space-y-1.5 p-5">
             <div className="flex items-center gap-2 text-sm font-semibold">
               <Info className="h-4 w-4 text-muted-foreground" />
-              Add Service User
+              Add service user
             </div>
             <p className="text-sm text-muted-foreground">
-              Creates a service user via the CareAdmin API. Fields marked * are required for save.
+              Add a new service user. Fields marked * are required.
             </p>
           </div>
         </div>
@@ -904,6 +919,39 @@ export default function AddServiceUserPage() {
             {submitError}
           </div>
         )}
+        {duplicates && (
+          <div className="space-y-2 rounded-lg border border-amber-300 bg-amber-50 px-4 py-3 text-sm dark:border-amber-900 dark:bg-amber-950/30" data-testid="service-user-add-duplicates">
+            <p className="font-medium">Is this one of these people?</p>
+            <ul className="space-y-1">
+              {duplicates.matches.map(m => (
+                <li key={m.id}>
+                  <a className="font-medium text-teal-700 hover:underline" href={`/service-users/${m.id}/view`} target="_blank" rel="noreferrer">
+                    {m.name}
+                  </a>
+                  <span className="text-muted-foreground">
+                    {[m.dateOfBirth && `born ${formatOrganisationIsoDate(m.dateOfBirth)}`, m.postcode, m.status].filter(Boolean).map(v => ` · ${v}`).join('')}
+                  </span>
+                  <DuplicateMatchReason m={m} />
+                </li>
+              ))}
+              {duplicates.otherBranchMatches > 0 && (
+                <li className="text-muted-foreground">
+                  {duplicates.otherBranchMatches} matching record{duplicates.otherBranchMatches === 1 ? '' : 's'} in another branch (ask a company-wide colleague).
+                </li>
+              )}
+            </ul>
+            <Button type="button" size="sm" variant="outline" disabled={submitting} onClick={() => void onSubmit(null, { confirmDuplicate: true })}>
+              This is a different person — create anyway
+            </Button>
+          </div>
+        )}
+        <CareStartBlockedDialog
+          refusal={careRefusal}
+          action="create this person as active"
+          pending={submitting}
+          onOverride={reason => void onSubmit(null, { confirmDuplicate: Boolean(duplicates), overrideReason: reason })}
+          onClose={() => setCareRefusal(null)}
+        />
 
         {/* Header: Picture + identifiers + Status */}
         <Section>
@@ -930,30 +978,30 @@ export default function AddServiceUserPage() {
               </label>
             </div>
             <div>
-              <LabelWithTip tip="Organisation service user / case number.">Service User ID</LabelWithTip>
+              <LabelWithTip tip="Organisation service user / case number.">Service user ID</LabelWithTip>
               <Input
                 value={form.serviceUserNumber}
                 onChange={(e) => set('serviceUserNumber')(e.target.value)}
               />
             </div>
             <div>
-              <LabelWithTip tip="UK National Insurance number.">NI Number</LabelWithTip>
+              <LabelWithTip tip="UK National Insurance number.">NI number</LabelWithTip>
               <Input
                 value={form.nationalInsuranceNumber}
                 onChange={(e) => set('nationalInsuranceNumber')(e.target.value)}
               />
             </div>
             <div>
-              <LabelWithTip tip="NHS number (10 digits in England and Wales).">NHS Number</LabelWithTip>
+              <LabelWithTip tip="NHS number (10 digits in England and Wales).">NHS number</LabelWithTip>
               <Input value={form.nhsNumber} onChange={(e) => set('nhsNumber')(e.target.value)} />
             </div>
             <div>
-              <LabelWithTip tip="Verification status of the NHS number.">NHS Number Status</LabelWithTip>
+              <LabelWithTip tip="Verification status of the NHS number.">NHS number status</LabelWithTip>
               <StringSelect
                 value={form.nhsNumberStatus}
                 onChange={set('nhsNumberStatus')}
                 options={NHS_STATUS_OPTIONS}
-                placeholder="Select Status"
+                placeholder="Select status"
               />
             </div>
             <div>
@@ -970,11 +1018,11 @@ export default function AddServiceUserPage() {
         </Section>
 
         <Section>
-          <SHead>Personal Details</SHead>
+          <SHead>Personal details</SHead>
           <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
             <div>
               <LabelWithTip required tip="Legal or primary given name.">
-                First Name
+                Legal first name
               </LabelWithTip>
               <Input
                 data-testid="service-user-first-name"
@@ -985,12 +1033,12 @@ export default function AddServiceUserPage() {
               <FieldError message={fieldErrors.firstName} />
             </div>
             <div>
-              <LabelWithTip tip="Additional given names if used.">Middle Name</LabelWithTip>
+              <LabelWithTip tip="Additional given names if used.">Middle name(s)</LabelWithTip>
               <Input value={form.middleName} onChange={(e) => set('middleName')(e.target.value)} />
             </div>
             <div>
               <LabelWithTip required tip="Family name or surname.">
-                Last Name
+                Legal last name
               </LabelWithTip>
               <Input
                 data-testid="service-user-last-name"
@@ -1014,17 +1062,17 @@ export default function AddServiceUserPage() {
               </div>
             </div>
             <div>
-              <LabelWithTip tip="Previous family name if relevant.">Maiden Name</LabelWithTip>
+              <LabelWithTip tip="Previous family name if relevant.">Maiden name</LabelWithTip>
               <Input value={form.maidenName} onChange={(e) => set('maidenName')(e.target.value)} />
             </div>
             <div>
-              <LabelWithTip tip="Day-to-day preferred name.">Preferred Name</LabelWithTip>
+              <LabelWithTip tip="What they like to be called.">Preferred name</LabelWithTip>
               <Input value={form.preferredName} onChange={(e) => set('preferredName')(e.target.value)} />
             </div>
 
             <div>
               <LabelWithTip required tip="Date of birth for age and safeguarding.">
-                Date of Birth
+                Date of birth
               </LabelWithTip>
               <div className="flex flex-wrap items-center gap-2">
                 <DateInput
@@ -1040,11 +1088,11 @@ export default function AddServiceUserPage() {
               <FieldError message={fieldErrors.dateOfBirth} />
             </div>
             <div>
-              <LabelWithTip tip="Marital or civil partnership status.">Marital Status</LabelWithTip>
+              <LabelWithTip tip="Marital or civil partnership status.">Marital status</LabelWithTip>
               {lookups ? mapSelect('maritalStatusId', 'Select', lookups.maritalStatuses) : <Input disabled />}
             </div>
             <div>
-              <LabelWithTip tip="Town, city, or country of birth.">Place of Birth</LabelWithTip>
+              <LabelWithTip tip="Town, city, or country of birth.">Place of birth</LabelWithTip>
               <Input
                 value={form.placeOfBirth}
                 onChange={(e) => set('placeOfBirth')(e.target.value)}
@@ -1073,7 +1121,7 @@ export default function AddServiceUserPage() {
                 onValueChange={(v) => set('ethnicity')(v === '__none__' ? '' : v)}
               >
                 <SelectTrigger className="w-full">
-                  <SelectValue placeholder="Please select a Ethnicity" />
+                  <SelectValue placeholder="Please select an ethnicity" />
                 </SelectTrigger>
                 <SelectContent>
                   <SelectItem value="__none__">— None —</SelectItem>
@@ -1118,7 +1166,7 @@ export default function AddServiceUserPage() {
             </div>
             <div>
               <LabelWithTip tip="Optional — collect only with consent. Options are managed in Settings → Lookup data → Sexual orientation.">
-                Sexual Orientation
+                Sexual orientation
               </LabelWithTip>
               <Select
                 value={form.sexualOrientation || '__none__'}
@@ -1141,12 +1189,12 @@ export default function AddServiceUserPage() {
         </Section>
 
         <Section>
-          <SHead>Contact Details</SHead>
+          <SHead>Contact details</SHead>
           <div className="space-y-4">
             <div className="flex flex-col gap-2 lg:flex-row lg:items-center lg:gap-3">
               <div className="w-36 shrink-0">
                 <LabelWithTip tip="How this person prefers to be contacted first.">
-                  Preferred Contact Method
+                  Preferred contact method
                 </LabelWithTip>
               </div>
               <div className="lg:w-96">
@@ -1162,7 +1210,7 @@ export default function AddServiceUserPage() {
             <div className="flex flex-col gap-2 lg:flex-row lg:items-start lg:gap-3">
               <div className="w-36 shrink-0 lg:pt-7">
                 <LabelWithTip required tip="Branch and area for scheduling. The zone is set from the branch.">
-                  Location
+                  Branch and area
                 </LabelWithTip>
               </div>
               <div className="min-w-0 flex-1">
@@ -1217,10 +1265,7 @@ export default function AddServiceUserPage() {
             />
 
             <div>
-              <LabelWithTip tip="Separate from the service address. Choose how carers get in.">
-                How to enter the home
-              </LabelWithTip>
-              <div className="mt-2 rounded-xl border border-border bg-card p-4">
+              <div className="rounded-xl border border-border bg-card p-4">
                 <HomeAccessFields
                   value={{
                     accessMethod: form.accessMethod,
@@ -1237,10 +1282,10 @@ export default function AddServiceUserPage() {
         </Section>
 
         <Section>
-          <SHead>Service User Login App Settings</SHead>
+          <SHead>Service user login app settings</SHead>
           <div className="flex flex-wrap items-center gap-3">
             <LabelWithTip tip="Allow this person to sign in at /portal/login (requires email).">
-              Access Service User Application
+              Access service user application
             </LabelWithTip>
             <button
               type="button"
@@ -1268,10 +1313,10 @@ export default function AddServiceUserPage() {
         </Section>
 
         <Section>
-          <SHead>Reference Information</SHead>
+          <SHead>Reference information</SHead>
           <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
             <div>
-              <LabelWithTip tip="Date and time service started.">Service Start Date/Time</LabelWithTip>
+              <LabelWithTip tip="Date and time service started.">Service start date/time</LabelWithTip>
               <DateTimeInput
                 data-testid="service-user-service-start"
                
@@ -1281,7 +1326,7 @@ export default function AddServiceUserPage() {
             </div>
             <div>
               <LabelWithTip tip="Last day and time of service, or Ongoing if there is no end date yet.">
-                Service End Date/Time
+                Service end date/time
               </LabelWithTip>
               <DateTimeInput
                
@@ -1306,7 +1351,7 @@ export default function AddServiceUserPage() {
               </label>
             </div>
             <div>
-              <LabelWithTip tip="Only when verified.">Date of Death</LabelWithTip>
+              <LabelWithTip tip="Only when verified.">Date of death</LabelWithTip>
               <DateInput
                
                 value={form.dateOfDeath}
@@ -1315,7 +1360,7 @@ export default function AddServiceUserPage() {
             </div>
 
             <EmployeeSearch
-              label="Key Worker"
+              label="Key worker"
               search={kwSearch}
               setSearch={setKwSearch}
               selectedId={form.keyWorkerId}
@@ -1333,7 +1378,7 @@ export default function AddServiceUserPage() {
               }}
             />
             <EmployeeSearch
-              label="Named Nurse"
+              label="Named nurse"
               search={nnSearch}
               setSearch={setNnSearch}
               selectedId={form.namedNurseId}
@@ -1353,7 +1398,7 @@ export default function AddServiceUserPage() {
             <div />
 
             <div>
-              <LabelWithTip tip="Category or package of care.">Category of Care</LabelWithTip>
+              <LabelWithTip tip="Category or package of care.">Category of care</LabelWithTip>
               {lookups ? mapSelect('careTypeId', 'Please select a Category of Care', lookups.careTypes) : <Input disabled />}
             </div>
             <div>
@@ -1365,7 +1410,7 @@ export default function AddServiceUserPage() {
 
             <div className="md:col-span-3">
               <LabelWithTip tip="Notes about change preferences for this person.">
-                Change Preference
+                Change preference
               </LabelWithTip>
               <textarea
                 rows={3}
@@ -1379,11 +1424,11 @@ export default function AddServiceUserPage() {
             </div>
 
             <div>
-              <LabelWithTip>Order Number</LabelWithTip>
+              <LabelWithTip>Order number</LabelWithTip>
               <Input value={form.orderNumber} onChange={(e) => set('orderNumber')(e.target.value)} />
             </div>
             <div>
-              <LabelWithTip tip="Adult social care / local-system AS reference.">AS Number</LabelWithTip>
+              <LabelWithTip tip="Adult social care / local-system AS reference.">AS number</LabelWithTip>
               <Input value={form.asNumber} onChange={(e) => set('asNumber')(e.target.value)} />
             </div>
             <div>
@@ -1392,7 +1437,7 @@ export default function AddServiceUserPage() {
             </div>
 
             <div>
-              <LabelWithTip>Scan Type</LabelWithTip>
+              <LabelWithTip>Scan type</LabelWithTip>
               <StringSelect
                 value={form.scanType}
                 onChange={set('scanType')}
@@ -1401,7 +1446,7 @@ export default function AddServiceUserPage() {
               />
             </div>
             <div>
-              <LabelWithTip tip="Scan code value when Scan Type is set.">Scan Code</LabelWithTip>
+              <LabelWithTip tip="Scan code value when Scan type is set.">Scan code</LabelWithTip>
               <Input
                 value={form.scanCode}
                 onChange={(e) => set('scanCode')(e.target.value)}
@@ -1414,11 +1459,11 @@ export default function AddServiceUserPage() {
             <div />
 
             <div>
-              <LabelWithTip>Case Number</LabelWithTip>
+              <LabelWithTip>Case number</LabelWithTip>
               <Input value={form.caseNumber} onChange={(e) => set('caseNumber')(e.target.value)} />
             </div>
             <div>
-              <LabelWithTip>SPROC Number</LabelWithTip>
+              <LabelWithTip>SPROC number</LabelWithTip>
               <Input value={form.sprocNumber} onChange={(e) => set('sprocNumber')(e.target.value)} />
             </div>
             <div>
@@ -1473,7 +1518,7 @@ export default function AddServiceUserPage() {
         </Section>
 
         <Section>
-          <SHead>Referral Information</SHead>
+          <SHead>Referral information</SHead>
           <p className="-mt-2 mb-4 text-xs text-muted-foreground">
             Who referred this person, when and how it reached you. Optional — more detail, follow-ups and private
             quotations are on the service user&apos;s Referral &amp; Quotes tab after saving.
@@ -1483,7 +1528,7 @@ export default function AddServiceUserPage() {
 
         {canAddFundingRates ? (
           <Section>
-            <SHead>Funding &amp; Charge Rates</SHead>
+            <SHead>Funding &amp; charge rates</SHead>
             <p className="-mt-2 mb-4 text-xs text-muted-foreground">
               Optional. Record the funder and the per-hour / visit rates they pay for this person. Saved as a
               charge card linked to a new funding line — manage or extend it later on the Funding tab.
@@ -1539,7 +1584,7 @@ export default function AddServiceUserPage() {
                 Saving…
               </>
             ) : (
-              'Save'
+              'Create service user'
             )}
           </Button>
         </div>

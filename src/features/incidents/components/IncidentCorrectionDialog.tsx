@@ -13,7 +13,7 @@ import {
 } from '@/shared/ui/dialog'
 import { cn } from '@/shared/lib/utils'
 import { extractApiErrorMessage } from '@/shared/lib/toast'
-import { isoToOrgDatetimeLocal, orgDatetimeLocalToIso } from '@/shared/lib/operational-day.util'
+import { isoToOrgDatetimeLocal, orgDatetimeLocalToIso, operationalTodayIso } from '@/shared/lib/operational-day.util'
 import { useServiceUsers } from '@/features/service-users/hooks/useServiceUsers'
 import { useEmployees } from '@/features/employees/hooks/useEmployees'
 import { useServiceUserLocations } from '@/features/settings/hooks/useLocationManagement'
@@ -241,7 +241,7 @@ export function IncidentCorrectionDialog({
       changes.categoryDetails !== undefined
         ? validateCategoryDetails(categoryKey, subtypeKey, form.details, {
             hasLinkedVisit: Boolean(form.visitChoice && form.visitChoice !== NOT_DURING_VISIT),
-            today: new Date().toISOString().slice(0, 10),
+            today: operationalTodayIso(),
           })
         : {}
     if (Object.keys(changes).length === 0) next.form = 'Nothing has been changed yet.'

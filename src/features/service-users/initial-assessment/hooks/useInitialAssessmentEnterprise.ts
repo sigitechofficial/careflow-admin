@@ -9,6 +9,8 @@ import {
   fetchInitialAssessmentSummary,
   fetchInitialAssessmentClinical,
   fetchInitialAssessmentAgencySettings,
+  fetchInitialAssessmentReviewCheck,
+  returnInitialAssessmentToAssessor,
   fetchInitialAssessmentRiskSummary,
   listInitialAssessmentSubmissions,
   reopenInitialAssessment,
@@ -35,6 +37,7 @@ import {
   fetchLoneWorkerSystemFacts,
 } from '@/features/service-users/initial-assessment/api'
 import { initialAssessmentKeys } from '@/features/service-users/initial-assessment/keys'
+import { serviceUserKeys } from '@/features/service-users/keys'
 import type {
   InitialAssessmentAnswerInput,
   InitialAssessmentSubmission,
@@ -204,6 +207,10 @@ export function useSaveInitialAssessmentAnswers(serviceUserId: string, submissio
       void qc.invalidateQueries({
         queryKey: initialAssessmentKeys.validate(serviceUserId, submissionId),
       })
+      // Answers are copied to the profile (About Me, DOM Care, contacts, Meds tab support) on save: those
+      // tabs reload when next opened (not refetched here, so autosave does not reload them under the
+      // open assessment).
+      void qc.invalidateQueries({ queryKey: serviceUserKeys.detail(serviceUserId), refetchType: 'none' })
     },
   })
 }
@@ -464,6 +471,27 @@ export function useReviewInitialAssessment(serviceUserId: string, submissionId: 
     }) => reviewInitialAssessment(serviceUserId, submissionId, body),
     onSuccess: () => {
       void qc.invalidateQueries({ queryKey: initialAssessmentKeys.submissions(serviceUserId) })
+      void qc.invalidateQueries({ queryKey: initialAssessmentKeys.reviewCheck(serviceUserId, submissionId) })
+    },
+  })
+}
+
+/** A3: review rules for a submitted assessment (loaded only while it is waiting for review). */
+export function useInitialAssessmentReviewCheck(serviceUserId: string, submissionId: string, enabled: boolean) {
+  return useQuery({
+    queryKey: initialAssessmentKeys.reviewCheck(serviceUserId, submissionId),
+    queryFn: () => fetchInitialAssessmentReviewCheck(serviceUserId, submissionId),
+    enabled: enabled && !!serviceUserId && !!submissionId,
+  })
+}
+
+export function useReturnInitialAssessmentToAssessor(serviceUserId: string, submissionId: string) {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: (reason: string) => returnInitialAssessmentToAssessor(serviceUserId, submissionId, reason),
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: initialAssessmentKeys.submissions(serviceUserId) })
+      void qc.invalidateQueries({ queryKey: initialAssessmentKeys.submission(serviceUserId, submissionId) })
     },
   })
 }

@@ -1,5 +1,7 @@
 export const billingKeys = {
   all: ['billing'] as const,
+  invoiceRunEmailRecipients: (runId: string) =>
+    [...billingKeys.all, 'invoice-run-email-recipients', runId] as const,
   payCards: (filters?: { search?: string; status?: string; locationId?: string }) =>
     [...billingKeys.all, 'pay-cards', filters ?? {}] as const,
   payCard: (id: string) => [...billingKeys.all, 'pay-card', id] as const,
@@ -78,6 +80,7 @@ export const billingKeys = {
     dateTo?: string
     locationId?: string
   }) => [...billingKeys.all, 'employee-salaries', filters ?? {}] as const,
+  invoiceRunApproval: (id: string) => [...billingKeys.all, 'invoice-run-approval', id] as const,
   invoiceRuns: (filters?: { locationId?: string }) =>
     [...billingKeys.all, 'invoice-runs', filters ?? {}] as const,
   invoiceRunsSummary: (locationId?: string | null) =>

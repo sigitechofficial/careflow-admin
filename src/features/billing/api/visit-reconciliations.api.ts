@@ -1,3 +1,4 @@
+import type { ApprovalOutcome } from '@/features/approvals/approvals.api'
 import type { PayTimeEdit } from '@/features/billing/utils/pay-time-outcome.util'
 import { apiJson, type ApiEnvelope } from '@/shared/api/api-client'
 import type {
@@ -144,15 +145,16 @@ export async function setVisitBillableAmount(
     notes?: string
     approveForInvoice?: boolean
   },
-): Promise<VisitReconciliationDetail> {
-  const res = await apiJson<ApiEnvelope<VisitReconciliationDetail>>(
+): Promise<{ detail: VisitReconciliationDetail; approval?: ApprovalOutcome; message?: string }> {
+  // RP-37: the new charge is applied now, or waits for a second person's approval (approval.outcome PENDING).
+  const res = await apiJson<ApiEnvelope<VisitReconciliationDetail> & { approval?: ApprovalOutcome; message?: string }>(
     `/billing/visit-reconciliations/${id}/billable-amount`,
     {
       method: 'POST',
       body: JSON.stringify(body),
     },
   )
-  return res.data
+  return { detail: res.data as VisitReconciliationDetail, approval: res.approval, message: res.message }
 }
 
 export async function approveVisitReconciliation(

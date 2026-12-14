@@ -1,4 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { toastWarning } from '@/shared/lib/toast'
 import {
   createPayCard,
   deletePayCard,
@@ -52,6 +53,11 @@ export function usePayCardVersions(id: string | null, enabled = true) {
 }
 
 /** Dated history of a carer's own pay card. */
+/** PAY1 (D42): hourly rates below the minimum wage, shown after the save (Settings › Minimum wage rates). */
+function showMinimumWageWarnings(warnings: string[] | undefined) {
+  if (warnings?.length) toastWarning('Below the minimum wage', warnings.join(' '))
+}
+
 export function useEmployeePayCardHistory(employeeId: string | null, enabled = true) {
   return useQuery({
     queryKey: billingKeys.employeePayCardHistory(employeeId ?? ''),
@@ -65,7 +71,8 @@ export function useChangeEmployeePayCard(employeeId: string) {
   const qc = useQueryClient()
   return useMutation({
     mutationFn: (body: ChangeEmployeePayCardInput) => changeEmployeePayCard(employeeId, body),
-    onSuccess: () => {
+    onSuccess: data => {
+      showMinimumWageWarnings(data.minimumWageWarnings)
       void qc.invalidateQueries({ queryKey: billingKeys.all })
       void qc.invalidateQueries({ queryKey: employeeKeys.detail(employeeId) })
     },
@@ -76,7 +83,8 @@ export function useCreatePayCard() {
   const qc = useQueryClient()
   return useMutation({
     mutationFn: (body: PayCardInput) => createPayCard(body),
-    onSuccess: () => {
+    onSuccess: data => {
+      showMinimumWageWarnings(data.minimumWageWarnings)
       void qc.invalidateQueries({ queryKey: billingKeys.all })
     },
   })
@@ -86,7 +94,8 @@ export function useUpdatePayCard() {
   const qc = useQueryClient()
   return useMutation({
     mutationFn: ({ id, body }: { id: string; body: Partial<PayCardInput> }) => updatePayCard(id, body),
-    onSuccess: (_data, vars) => {
+    onSuccess: (data, vars) => {
+      showMinimumWageWarnings(data.minimumWageWarnings)
       void qc.invalidateQueries({ queryKey: billingKeys.all })
       void qc.invalidateQueries({ queryKey: billingKeys.payCard(vars.id) })
     },

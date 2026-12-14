@@ -17,7 +17,7 @@ import {
 import { Label, Textarea } from '@/shared/ui/form-field'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/shared/ui/select'
 import { toastApiError, toastSuccess } from '@/shared/lib/toast'
-import { isoToOrgDatetimeLocal, orgDatetimeLocalToIso } from '@/shared/lib/operational-day.util'
+import { isoToOrgDatetimeLocal, orgDatetimeLocalToIso, addDaysToOperationalIso } from '@/shared/lib/operational-day.util'
 
 import { DateTimeInput } from '@/shared/ui/date-time-input'
 const ALL_BRANCHES = '__all__'
@@ -208,14 +208,13 @@ export function OnCallShiftDialog({
 }
 
 function emptyDraft(day: string): Draft {
-  const next = new Date(`${day}T12:00:00Z`)
-  next.setUTCDate(next.getUTCDate() + 1)
+  const next = addDaysToOperationalIso(day, 1)
   return {
     employeeId: '',
     tier: 'FIRST_LINE',
     locationId: ALL_BRANCHES,
     start: `${day}T17:00`,
-    end: `${next.toISOString().slice(0, 10)}T09:00`,
+    end: `${next}T09:00`,
     notes: '',
   }
 }

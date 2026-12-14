@@ -5,6 +5,8 @@ import { Label } from '@/shared/ui/form-field'
 import { InitialAssessmentTextarea as Textarea } from '@/features/service-users/initial-assessment/components/InitialAssessmentTextarea'
 import { cn } from '@/shared/lib/utils'
 import type { InitialAssessmentSubmission } from '@/features/service-users/initial-assessment/types'
+import type { InitialAssessmentReviewCheck } from '@/features/service-users/initial-assessment/api'
+import * as React from 'react'
 import { parseSubmissionMetadata } from '@/features/service-users/initial-assessment/utils/submission-metadata'
 import {
   formatInitialAssessmentDateTime,
@@ -25,6 +27,11 @@ type Props = {
   reviewing?: boolean
   /** DOM Care has no weekly contracted hours — the visit plan draft will be skipped (review still allowed). */
   weeklyHoursMissing?: boolean
+  /** A3: what is missing, what blocks care and whether you may review (from the API). */
+  reviewCheck?: InitialAssessmentReviewCheck | null
+  /** A3: send it back to the assessor with a reason (back to In progress). */
+  onReturnToAssessor?: (reason: string) => Promise<void> | void
+  returning?: boolean
   onApprove: () => void
   onArchive: () => void
   onReopen: () => void
@@ -46,6 +53,9 @@ export function InitialAssessmentManagerReviewPanel({
   canReopen,
   reviewing,
   weeklyHoursMissing,
+  reviewCheck,
+  onReturnToAssessor,
+  returning = false,
   onApprove,
   onArchive,
   onReopen,
@@ -61,7 +71,72 @@ export function InitialAssessmentManagerReviewPanel({
     )
   }
 
+  return (
+    <ReviewPanelBody
+      {...{
+        serviceUserId,
+        submission,
+        reviewNotes,
+        onReviewNotesChange,
+        approvedForCareStart,
+        onApprovedForCareStartChange,
+        careStartConditions,
+        onCareStartConditionsChange,
+        canReview,
+        canReopen,
+        reviewing,
+        weeklyHoursMissing,
+        reviewCheck,
+        onReturnToAssessor,
+        returning,
+        onApprove,
+        onArchive,
+        onReopen,
+        canExport,
+        onExportHtml,
+        onExportPdf,
+      }}
+    />
+  )
+}
+
+const RETURN_REASON_MIN = 10
+
+/** The latest reason a manager gave when returning this assessment to the assessor. */
+function returnedToAssessorReason(submission: InitialAssessmentSubmission): string | null {
+  const meta = submission.metadata as Record<string, unknown> | null | undefined
+  const returned = meta?.returnedToAssessor as { reason?: unknown } | undefined
+  return typeof returned?.reason === 'string' && returned.reason.trim() ? returned.reason.trim() : null
+}
+
+function ReviewPanelBody({
+  serviceUserId,
+  submission,
+  reviewNotes,
+  onReviewNotesChange,
+  approvedForCareStart,
+  onApprovedForCareStartChange,
+  careStartConditions,
+  onCareStartConditionsChange,
+  canReview,
+  canReopen,
+  reviewing,
+  weeklyHoursMissing,
+  reviewCheck,
+  onReturnToAssessor,
+  returning,
+  onApprove,
+  onArchive,
+  onReopen,
+  canExport = false,
+  onExportHtml,
+  onExportPdf,
+}: Props & { submission: InitialAssessmentSubmission }) {
+  const [returnOpen, setReturnOpen] = React.useState(false)
+  const [returnReason, setReturnReason] = React.useState('')
   const status = submission.status
+  const careBlocked = (reviewCheck?.careActivationBlockers.length ?? 0) > 0
+  const reviewRefused = reviewCheck ? !reviewCheck.canMarkReviewed : false
   const { managerReviewRequired, approvedForCareStart: savedApproval, careStartConditions: savedConditions } =
     parseSubmissionMetadata(submission)
 
@@ -88,6 +163,50 @@ export function InitialAssessmentManagerReviewPanel({
           ) : null}
         </p>
 
+        {status === 'SUBMITTED' && reviewCheck ? (
+          <div className="mt-4 space-y-2" data-testid="ia-review-check">
+            {reviewCheck.submittedWithIncompleteFields || reviewCheck.incompleteItems.length > 0 ? (
+              <div
+                className="rounded-md border border-amber-300 bg-amber-50 px-3 py-2 text-xs text-amber-950 dark:border-amber-800 dark:bg-amber-950/40 dark:text-amber-100"
+                role="status"
+              >
+                <p className="font-semibold">
+                  {reviewCheck.submittedWithIncompleteFields ? 'Submitted incomplete' : 'Incomplete'}:{' '}
+                  {reviewCheck.incompleteItems.length} item{reviewCheck.incompleteItems.length === 1 ? '' : 's'} missing
+                </p>
+                {reviewCheck.incompleteItems.length ? (
+                  <ul className="mt-1 max-h-48 list-disc space-y-0.5 overflow-y-auto pl-4">
+                    {reviewCheck.incompleteItems.map((item) => (
+                      <li key={item}>{item}</li>
+                    ))}
+                  </ul>
+                ) : null}
+              </div>
+            ) : null}
+            {careBlocked ? (
+              <div
+                className="rounded-md border border-destructive/40 bg-destructive/5 px-3 py-2 text-xs text-destructive"
+                role="alert"
+              >
+                <p className="font-semibold">Care can’t start yet</p>
+                <ul className="mt-1 list-disc space-y-0.5 pl-4">
+                  {reviewCheck.careActivationBlockers.map((b) => (
+                    <li key={b}>{b}</li>
+                  ))}
+                </ul>
+              </div>
+            ) : null}
+            {reviewCheck.submittedByName ? (
+              <p className="text-xs text-muted-foreground">
+                Submitted by {reviewCheck.youSubmittedIt ? 'you' : reviewCheck.submittedByName}
+              </p>
+            ) : null}
+            {reviewRefused && reviewCheck.markReviewedRefusal ? (
+              <p className="text-xs font-medium text-amber-900 dark:text-amber-200">{reviewCheck.markReviewedRefusal}</p>
+            ) : null}
+          </div>
+        ) : null}
+
         {status === 'SUBMITTED' && canReview ? (
           <div className="mt-4 space-y-3">
             <div>
@@ -106,13 +225,16 @@ export function InitialAssessmentManagerReviewPanel({
                 <input
                   type="checkbox"
                   className="mt-1"
-                  checked={approvedForCareStart}
+                  checked={approvedForCareStart && !careBlocked}
+                  disabled={careBlocked || reviewRefused}
                   onChange={(e) => onApprovedForCareStartChange(e.target.checked)}
                 />
                 <span>
                   <span className="font-medium">Approve care package activation</span>
                   <span className="mt-0.5 block text-xs text-muted-foreground">
-                    Required before domiciliary care visits can be activated for this service user.
+                    {careBlocked
+                      ? 'Not available while the assessment blocks care (see above). Return it to the assessor to fix.'
+                      : 'Required before domiciliary care visits can be activated for this service user.'}
                   </span>
                 </span>
               </label>
@@ -142,14 +264,63 @@ export function InitialAssessmentManagerReviewPanel({
               ) : null}
             </div>
             <div className="flex flex-wrap gap-2">
-              <Button type="button" onClick={onApprove} disabled={reviewing}>
+              <Button
+                type="button"
+                onClick={onApprove}
+                disabled={reviewing || reviewRefused || (approvedForCareStart && careBlocked)}
+              >
                 {reviewing ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
                 Mark reviewed
               </Button>
+              {onReturnToAssessor ? (
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={() => setReturnOpen((v) => !v)}
+                  disabled={reviewing || returning}
+                  aria-expanded={returnOpen}
+                >
+                  Return to assessor
+                </Button>
+              ) : null}
               <Button type="button" variant="outline" onClick={onArchive} disabled={reviewing}>
                 Archive
               </Button>
             </div>
+            {returnOpen && onReturnToAssessor ? (
+              <div className="space-y-2 rounded-lg border border-border p-3" data-testid="ia-return-to-assessor">
+                <Label htmlFor="ia-return-reason">What does the assessor need to fix?</Label>
+                <Textarea
+                  id="ia-return-reason"
+                  rows={3}
+                  value={returnReason}
+                  onChange={(e) => setReturnReason(e.target.value)}
+                  placeholder="e.g. Consent section and assessor sign-off are blank."
+                />
+                <p className="text-xs text-muted-foreground">
+                  The assessment goes back to In progress with your reason, and the assessor is told.
+                </p>
+                <div className="flex gap-2">
+                  <Button
+                    type="button"
+                    size="sm"
+                    disabled={returning || returnReason.trim().length < RETURN_REASON_MIN}
+                    onClick={() =>
+                      void Promise.resolve(onReturnToAssessor(returnReason.trim())).then(() => {
+                        setReturnOpen(false)
+                        setReturnReason('')
+                      })
+                    }
+                  >
+                    {returning ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
+                    Send back
+                  </Button>
+                  <Button type="button" size="sm" variant="ghost" onClick={() => setReturnOpen(false)}>
+                    Cancel
+                  </Button>
+                </div>
+              </div>
+            ) : null}
           </div>
         ) : null}
 
@@ -187,7 +358,7 @@ export function InitialAssessmentManagerReviewPanel({
                   className="mt-2 inline-flex items-center gap-1.5 text-sm font-medium text-teal-900 underline-offset-2 hover:underline dark:text-teal-100"
                 >
                   <MapPinned className="h-4 w-4" aria-hidden />
-                  Open Visit Plan
+                  Open visit plan
                 </Link>
               </div>
             ) : null}
@@ -200,9 +371,19 @@ export function InitialAssessmentManagerReviewPanel({
         ) : null}
 
         {status !== 'SUBMITTED' && status !== 'REVIEWED' ? (
-          <p className="mt-4 text-sm text-muted-foreground">
-            Manager review is available after the assessment is submitted.
-          </p>
+          <>
+            {returnedToAssessorReason(submission) ? (
+              <p
+                className="mt-4 rounded-md border border-amber-300 bg-amber-50 px-3 py-2 text-xs text-amber-950 dark:border-amber-800 dark:bg-amber-950/40 dark:text-amber-100"
+                data-testid="ia-returned-reason"
+              >
+                <span className="font-semibold">Returned to the assessor:</span> {returnedToAssessorReason(submission)}
+              </p>
+            ) : null}
+            <p className="mt-4 text-sm text-muted-foreground">
+              Manager review is available after the assessment is submitted.
+            </p>
+          </>
         ) : null}
       </div>
 
@@ -230,7 +411,8 @@ export function InitialAssessmentManagerReviewPanel({
         <p className="font-semibold text-foreground">Workflow</p>
         <p className="mt-1">
           Draft → In progress → Submitted → Reviewed (with care start approval) → Care package activation.
-          Reopen returns a reviewed submission to In progress.
+          Return to assessor sends a submitted assessment back to In progress with a reason. Reopen returns a
+          reviewed submission to In progress.
         </p>
       </div>
     </div>

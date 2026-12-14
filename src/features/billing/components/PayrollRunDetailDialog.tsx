@@ -15,6 +15,7 @@ import { PayrollRunStatusBadge } from '@/features/billing/components/BillingStat
 import { usePayrollRun } from '@/features/billing/hooks/usePayrollRuns'
 import { PayrollRunAttentionList } from '@/features/billing/components/PayrollRunAttentionList'
 import type { PayrollRunLineDetail, PayrollRunRow } from '@/features/billing/api/payroll-runs.api'
+import { CarerSuspendedTag } from '@/features/employees/components/CarerSuspendedTag'
 
 type Props = {
   open: boolean
@@ -147,7 +148,10 @@ export function PayrollRunDetailDialog({ open, onOpenChange, row }: Props) {
                       <tbody>
                         {detail.carerSummaries.map(carer => (
                           <tr key={carer.employeeId} className="border-b border-border last:border-0">
-                            <td className="px-3 py-2 font-medium">{carer.carerName}</td>
+                            <td className="px-3 py-2 font-medium">
+                              {carer.carerName}
+                              <CarerSuspendedTag employeeId={carer.employeeId} className="ml-1.5 align-middle" />
+                            </td>
                             <td className="px-3 py-2 text-right tabular-nums">{carer.visitCount}</td>
                             <td className="px-3 py-2 text-right tabular-nums">{carer.totalHours}</td>
                             <td className="px-3 py-2 text-right tabular-nums font-medium">
@@ -207,7 +211,10 @@ export function PayrollRunDetailDialog({ open, onOpenChange, row }: Props) {
                               </Badge>
                             </td>
                             <td className="px-3 py-2 font-mono text-xs">{line.visitRef ?? '—'}</td>
-                            <td className="px-3 py-2">{line.carerName}</td>
+                            <td className="px-3 py-2">
+                              {line.carerName}
+                              <CarerSuspendedTag employeeId={line.employeeId} compact className="ml-1.5 align-middle" />
+                            </td>
                             <td className="px-3 py-2 text-muted-foreground">{line.serviceUserName}</td>
                             <td className="px-3 py-2 whitespace-nowrap">{line.payableTime}</td>
                             <td className="px-3 py-2 text-right tabular-nums">

@@ -1,6 +1,15 @@
 import { ApiError } from '@/shared/api/api-client'
 
-export type AllocationWarning = { type: string; message: string; severity: string; hardBlock?: boolean }
+/** RT3: the visit in the way, on time-clash warnings (open it from the warning). */
+export type AllocationConflictVisit = { scheduledJobId: string; jobName?: string; stillClockedIn?: boolean }
+
+export type AllocationWarning = {
+  type: string
+  message: string
+  severity: string
+  hardBlock?: boolean
+  conflict?: AllocationConflictVisit
+}
 
 export function warningsFromAllocateError(e: unknown): AllocationWarning[] {
   if (!(e instanceof ApiError)) return []

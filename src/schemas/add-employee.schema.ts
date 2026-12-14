@@ -209,7 +209,9 @@ export const personalStepSchema = z
         v =>
           !v ||
           /^https?:\/\//i.test(v) ||
-          (v.startsWith('/uploads/') && !v.includes('..')),
+          (v.startsWith('/uploads/') && !v.includes('..')) ||
+          // Staff photos are private: the API sends a signed link and turns it back into the stored path.
+          (v.startsWith('/files/private/') && !v.includes('..')),
         'Use a valid URL or upload a photo from this form.'
       ),
     // The branch picker sits on the Personal tab, so it is checked here as well as on Employment.

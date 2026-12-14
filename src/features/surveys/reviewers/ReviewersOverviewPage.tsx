@@ -18,6 +18,7 @@ import { unwrapEnvelope } from '@/shared/api/envelope'
 import { extractApiErrorMessage } from '@/shared/lib/toast'
 import { formatOpsDateTimeNumeric } from '@/shared/lib/operational-day.util'
 import { useAuthStore } from '@/features/auth/store'
+import { createPortal } from 'react-dom'
 
 type AccessStatus = 'ACTIVE' | 'NOT_STARTED' | 'ENDED' | 'REVOKED'
 type Reviewer = {
@@ -92,11 +93,15 @@ function ReviewerFlow({ mode, userId, onDone }: { mode: 'add' | 'grant'; userId?
     if (!reviewers.data) return null
     return (
       <>
-        {chosen.length > 1 ? (
-          <div className="fixed left-1/2 top-4 z-[60] -translate-x-1/2 rounded-full bg-foreground px-3 py-1 text-xs font-medium text-background shadow" data-testid="reviewer-flow-progress">
-            Survey {index + 1} of {chosen.length}: {titleOf(surveyId)}
-          </div>
-        ) : null}
+        {/* A7: in the overlay layer (body) so it shows above the grant dialog and the top bar. */}
+        {chosen.length > 1
+          ? createPortal(
+              <div className="fixed left-1/2 top-4 z-[60] -translate-x-1/2 rounded-full bg-foreground px-3 py-1 text-xs font-medium text-background shadow" data-testid="reviewer-flow-progress">
+                Survey {index + 1} of {chosen.length}: {titleOf(surveyId)}
+              </div>,
+              document.body,
+            )
+          : null}
         <GrantReviewerDialog
           key={surveyId}
           surveyId={surveyId}

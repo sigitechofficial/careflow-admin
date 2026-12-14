@@ -18,9 +18,10 @@ export function useFundingContracts(filters?: {
   })
 }
 
-export function useFundingContractsSummary(locationId?: string | null) {
+export function useFundingContractsSummary(locationId?: string | null, enabled = true) {
   return useQuery({
     queryKey: billingKeys.fundingContractsSummary(locationId),
     queryFn: () => fetchFundingContractsSummary(locationId ?? undefined),
+    enabled,
   })
 }

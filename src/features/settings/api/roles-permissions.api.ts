@@ -21,6 +21,11 @@ export type RoleWithPermissions = {
   updatedAt: string
   userCount: number
   permissions: PermissionRow[]
+  /** Built-in role key (QA-V4-001); null for roles the organisation made. */
+  systemKey?: string | null
+  isSystem?: boolean
+  /** Plain reason a built-in role's name and on/off cannot change (null when they can). */
+  lockedReason?: string | null
 }
 
 export async function fetchRoles(signal?: AbortSignal): Promise<RoleWithPermissions[]> {

@@ -1,4 +1,4 @@
-import { operationalTodayIso } from '@/shared/lib/operational-day.util'
+import { operationalTodayIso, utcCalendarDayIso } from '@/shared/lib/operational-day.util'
 import {
   currentOpsMonth,
   salaryMonthDateRange,
@@ -16,9 +16,9 @@ export function defaultBillingWeekRange(): { periodStart: string; periodEnd: str
   }
   const cal = new Date(Date.UTC(y, m - 1, d))
   cal.setUTCDate(cal.getUTCDate() - cal.getUTCDay())
-  const periodEnd = cal.toISOString().slice(0, 10)
+  const periodEnd = utcCalendarDayIso(cal)
   cal.setUTCDate(cal.getUTCDate() - 6)
-  return { periodStart: cal.toISOString().slice(0, 10), periodEnd }
+  return { periodStart: utcCalendarDayIso(cal), periodEnd }
 }
 
 /** Previous full calendar month in the organisation operational timezone. */

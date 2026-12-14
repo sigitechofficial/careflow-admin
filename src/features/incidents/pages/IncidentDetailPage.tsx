@@ -4,6 +4,7 @@ import { AlertTriangle, ArrowLeft, Check, Lock, PencilLine, ShieldAlert } from '
 import { PageHeader } from '@/shared/ui/page-elements'
 import { Button } from '@/shared/ui/button'
 import { Badge } from '@/shared/ui/badge'
+import { REPORT_CHANNEL_LABEL, REPORTER_TYPE_LABEL } from '@/features/incidents/incident-reporter'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/shared/ui/tabs'
 import { cn } from '@/shared/lib/utils'
 import { useAuthStore } from '@/features/auth/store'
@@ -50,6 +51,7 @@ import { useVisitVoiceNotes } from '@/features/scheduling/hooks/useVisitVoiceNot
 import { VoiceNoteList } from '@/features/scheduling/components/VoiceNoteList'
 import { IncidentOutcomeSection } from '@/features/incidents/components/IncidentOutcomeSection'
 import { IncidentTimeline } from '@/features/incidents/components/IncidentTimeline'
+import { CqcNotificationsPanel } from '@/features/cqc-notifications/components/CqcNotificationsPanel'
 import {
   IncidentWorkflowStepCard,
   resolveIncidentDetailWorkflow,
@@ -63,7 +65,9 @@ import {
   WHO_INFORMED_LABELS,
   incidentLocationLabel,
   isExternalBodyOpen,
+  type IncidentReportedBy,
 } from '@/features/incidents/types'
+import { CarerSuspendedTag } from '@/features/employees/components/CarerSuspendedTag'
 
 const actionLabel = (code: string) =>
   IMMEDIATE_ACTION_OPTIONS.find((o) => o.value === code)?.label ?? code
@@ -82,6 +86,29 @@ function Section({ title, children }: { title: string; children: React.ReactNode
     <div className="rounded-xl border border-border bg-card p-4 shadow-sm sm:p-5">
       <h3 className="mb-3 text-sm font-semibold text-foreground">{title}</h3>
       {children}
+    </div>
+  )
+}
+
+/** Who told us: name, kind of reporter, relationship / organisation, contact, channel, wants an update. */
+function ReportedByValue({ reportedBy }: { reportedBy?: IncidentReportedBy }) {
+  if (!reportedBy) return null
+  const type = reportedBy.type ?? 'STAFF'
+  const extra = [reportedBy.relationship, reportedBy.organisation].filter(Boolean).join(', ')
+  return (
+    <div className="space-y-0.5">
+      <div className="flex flex-wrap items-center gap-1.5">
+        <span>{type === 'ANONYMOUS' ? 'Anonymous' : (reportedBy.name ?? 'Name not given')}</span>
+        {type !== 'STAFF' && type !== 'ANONYMOUS' && <Badge variant="secondary">{REPORTER_TYPE_LABEL[type]}</Badge>}
+        {reportedBy.wantsUpdate && <Badge variant="outline">Wants an update</Badge>}
+      </div>
+      {(extra || reportedBy.contact || reportedBy.channel) && (
+        <div className="text-xs text-muted-foreground">
+          {[extra, reportedBy.contact, reportedBy.channel ? `by ${REPORT_CHANNEL_LABEL[reportedBy.channel].toLowerCase()}` : null]
+            .filter(Boolean)
+            .join(' · ')}
+        </div>
+      )}
     </div>
   )
 }
@@ -192,6 +219,7 @@ export default function IncidentDetailPage() {
   // Duty of Candour steps get their own tab once anyone's answer is Yes / Not known.
   const showCandourTab = candourStepsTabVisible(incident.candour)
   const canEditRecord = canEdit && !isClosed
+  const canSeeCqcNotifications = can('cqc_notifications.read')
   const canInvestigateRecord = canInvestigate && !isClosed
   const canReviewRecord = canReview && !isClosed
   const canManageActionsRecord = canManageActions && !isClosed
@@ -372,7 +400,7 @@ export default function IncidentDetailPage() {
               label={locked('Recorded time', SYSTEM_FIELD_LOCK)}
               value={formatOrganisationDateTime(incident.createdAt ?? incident.reportedAt)}
             />
-            <Field label={locked('Reported by', SYSTEM_FIELD_LOCK)} value={incident.reportedBy?.name} />
+            <Field label={locked('Reported by', SYSTEM_FIELD_LOCK)} value={<ReportedByValue reportedBy={incident.reportedBy} />} />
             <Field
               label={locked('Recorded by', SYSTEM_FIELD_LOCK)}
               value={
@@ -424,6 +452,7 @@ export default function IncidentDetailPage() {
                         className="text-primary underline underline-offset-2 hover:no-underline"
                       >
                         {emp.name ?? 'Staff member'}
+                        <CarerSuspendedTag employeeId={emp.id} compact className="ml-1 align-middle no-underline" />
                       </Link>
                     ))}
                   </span>
@@ -778,6 +807,22 @@ export default function IncidentDetailPage() {
             <SubBlock title="Related incidents">
               <IncidentRelatedPanel incidentId={incident.id} canManage={canEditRecord} />
             </SubBlock>
+            {canSeeCqcNotifications && (
+              <SubBlock title="CQC notifications">
+                <CqcNotificationsPanel
+                  incidentId={incident.id}
+                  locationId={incident.locationId}
+                  recordLabel={incident.referenceNumber}
+                  suggestedType={
+                    incident.category.key === 'DEATH'
+                      ? 'DEATH'
+                      : incident.category.key === 'SAFEGUARDING'
+                        ? 'ABUSE_ALLEGATION'
+                        : undefined
+                  }
+                />
+              </SubBlock>
+            )}
             {incident.primaryServiceUserId && (
               <SubBlock title="This service user's incidents">
                 <ServiceUserIncidentHistoryPanel

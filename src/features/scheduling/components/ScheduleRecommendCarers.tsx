@@ -16,6 +16,7 @@ import {
   visitPlanCarerFitStyles,
   visitPlanCarerListWarnings,
 } from '@/features/scheduling/utils/schedule-carer-suggest.util'
+import { CarerSuspendedTag } from '@/features/employees/components/CarerSuspendedTag'
 
 type JobAssignVariant = {
   variant: 'job-assign'
@@ -83,6 +84,7 @@ function ScheduleRecommendCarersListItem({
       <div className="min-w-0 flex-1">
         <div className="flex flex-wrap items-center gap-2">
           <span className="text-sm font-medium">{candidate.displayName}</span>
+          <CarerSuspendedTag employeeId={candidate.employeeId} />
           <span
             className={cn(
               'rounded-full border px-2 py-0.5 text-[10px] font-semibold uppercase',
@@ -167,10 +169,14 @@ export function ScheduleRecommendCarers(props: ScheduleRecommendCarersProps) {
     }
   }, [shouldLoad, loadRecommendations])
 
+  // S-1: tell the parent only when the candidates change. Keyed on the whole props object this ran
+  // after every render (props is a new object each time) and set the parent's state each time; with
+  // the dialog overlay re-attaching its ref on every render (React 19), the two looped until React
+  // stopped with "Maximum update depth exceeded" and the rota board fell over.
+  const onCandidatesChange = props.variant === 'job-assign' ? props.onCandidatesChange : undefined
   React.useEffect(() => {
-    if (props.variant !== 'job-assign') return
-    props.onCandidatesChange?.(candidates)
-  }, [candidates, props])
+    onCandidatesChange?.(candidates)
+  }, [candidates, onCandidatesChange])
 
   const recommendations = React.useMemo(() => {
     const base =

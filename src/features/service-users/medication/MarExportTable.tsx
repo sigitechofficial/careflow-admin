@@ -42,7 +42,7 @@ function exportSlotSubline(row: MarChartMedicationRow): string {
 }
 
 function exportCellStyle(cell: MarChartCell): React.CSSProperties | undefined {
-  if (cell.cellState === 'recorded' && cell.color) {
+  if ((cell.cellState === 'recorded' || cell.cellState === 'not_on_visit') && cell.color) {
     return { backgroundColor: cell.color, color: cell.textColor ?? '#fff', fontWeight: 700 }
   }
   if (cell.cellState === 'due') {

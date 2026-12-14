@@ -44,6 +44,10 @@ const TOOLTIPS = {
     'If set to YES, then L1 & L2 Employee will only be able to log in if they have an allocated shift',
   preventCarerWebLogin:
     'This will restrict the 2 RBAC roles from logging into the web system, so they can only log in on the APP',
+  carePlanMinFieldsToPublish:
+    'A care plan can only be published once it has at least this many answered fields. 0 means no minimum. The next review date must always be after today.',
+  assessmentBookingInPast:
+    'Warn: an assessment visit can be booked with a time in the past (for example, recording one booked by phone earlier); the office is warned. Block: the time must be from now on. Either way, the assessor is told and it shows on their My tasks.',
   shiftAccess:
     'These settings define the times before and after the defined shift times that carers will be able to view the shift information. Max allowed is 2 hours - 120 minutes',
 } as const
@@ -60,6 +64,8 @@ type ServiceManagementDraft = {
   preventCarerWebLogin: boolean
   shiftAccessMinutesBefore: number
   shiftAccessMinutesAfter: number
+  carePlanMinFieldsToPublish: number
+  assessmentBookingInPast: 'WARN' | 'BLOCK'
 }
 
 const DEFAULTS: ServiceManagementDraft = {
@@ -74,6 +80,8 @@ const DEFAULTS: ServiceManagementDraft = {
   preventCarerWebLogin: true,
   shiftAccessMinutesBefore: 60,
   shiftAccessMinutesAfter: 30,
+  carePlanMinFieldsToPublish: 0,
+  assessmentBookingInPast: 'WARN',
 }
 
 function toDraft(s: OrganisationGeneralSettings): ServiceManagementDraft {
@@ -89,6 +97,8 @@ function toDraft(s: OrganisationGeneralSettings): ServiceManagementDraft {
     preventCarerWebLogin: s.preventCarerWebLogin,
     shiftAccessMinutesBefore: s.shiftAccessMinutesBefore,
     shiftAccessMinutesAfter: s.shiftAccessMinutesAfter,
+    carePlanMinFieldsToPublish: s.carePlanMinFieldsToPublish ?? 0,
+    assessmentBookingInPast: s.assessmentBookingInPast === 'BLOCK' ? 'BLOCK' : 'WARN',
   }
 }
 
@@ -125,6 +135,7 @@ export function GeneralSettingsServiceManagementPanel() {
         ...draft,
         shiftAccessMinutesBefore: clampMinutes(draft.shiftAccessMinutesBefore),
         shiftAccessMinutesAfter: clampMinutes(draft.shiftAccessMinutesAfter),
+        carePlanMinFieldsToPublish: Math.min(100, Math.max(0, Math.round(draft.carePlanMinFieldsToPublish) || 0)),
       })
       const d = toDraft(updated)
       setSaved(d)
@@ -299,6 +310,41 @@ export function GeneralSettingsServiceManagementPanel() {
             <span>minutes after the shift end</span>
             <SettingsHint text={TOOLTIPS.shiftAccess} />
           </div>
+        </GeneralSettingsCard>
+
+        <GeneralSettingsCard title="Enquiries and care plans">
+          <SettingsRow label="Allow booking an assessment in the past" hint={TOOLTIPS.assessmentBookingInPast}>
+            <Select
+              value={draft.assessmentBookingInPast}
+              onValueChange={v => setDraft(d => ({ ...d, assessmentBookingInPast: v === 'BLOCK' ? 'BLOCK' : 'WARN' }))}
+              disabled={!canUpdate}
+            >
+              <SelectTrigger className="h-9 w-[8.5rem]" aria-label="Allow booking an assessment in the past">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="WARN">Warn</SelectItem>
+                <SelectItem value="BLOCK">Block</SelectItem>
+              </SelectContent>
+            </Select>
+          </SettingsRow>
+          <SettingsRow label="Minimum fields to publish a care plan" hint={TOOLTIPS.carePlanMinFieldsToPublish}>
+            <Input
+              type="number"
+              min={0}
+              max={100}
+              aria-label="Minimum fields to publish a care plan"
+              className="h-9 w-20 text-center tabular-nums"
+              value={draft.carePlanMinFieldsToPublish}
+              disabled={!canUpdate}
+              onChange={e =>
+                setDraft(d => ({
+                  ...d,
+                  carePlanMinFieldsToPublish: Math.min(100, Math.max(0, Number.parseInt(e.target.value, 10) || 0)),
+                }))
+              }
+            />
+          </SettingsRow>
         </GeneralSettingsCard>
       </div>
 

@@ -52,6 +52,7 @@ import { useEmployeeNameMap } from '@/features/employees/hooks/useEmployeeNameMa
 import type { AcceptedCarePlanItem } from '@/features/service-users/initial-assessment/api'
 import '@/features/service-users/medication/mar-calendar.css'
 import '@/features/service-users/visit-plan/visit-plan-calendar.css'
+import { isBeforeVisitPlanCareStart } from '@/features/service-users/visit-plan/visit-plan-care-start.util'
 
 const SLOT_ROW_CLASSES = [
   'vp-slot-morning',
@@ -104,17 +105,29 @@ type VisitListEntry = {
   carerNames: string[]
 }
 
+/** A planned visit on this day: the slot's pattern matches and care has started (A1). */
+function planVisitOnDay(
+  slot: VisitPlanSlot,
+  cell: { month: string; day: number; iso: string },
+  anchor: Date,
+  careStartsOn: string | undefined,
+): boolean {
+  if (isBeforeVisitPlanCareStart(cell.iso, careStartsOn)) return false
+  return slotMatchesPlanDay(slot, cell.month, cell.day, anchor)
+}
+
 function buildVisitList(
   enabledSlots: VisitPlanSlot[],
   visibleDays: ReturnType<typeof visitPlanVisibleDayCells>,
   anchorByMonth: Map<string, Date>,
   employeeNameById: Map<string, string>,
+  careStartsOn: string | undefined,
 ): VisitListEntry[] {
   const entries: VisitListEntry[] = []
   for (const cell of visibleDays) {
     const anchor = anchorByMonth.get(cell.month)!
     for (const slot of enabledSlots) {
-      if (!slotMatchesPlanDay(slot, cell.month, cell.day, anchor)) continue
+      if (!planVisitOnDay(slot, cell, anchor, careStartsOn)) continue
       const carers = carerLabels(slot, employeeNameById)
       entries.push({
         iso: cell.iso,
@@ -343,11 +356,11 @@ export function VisitPlanCalendarTab({
     for (const slot of enabledSlots) {
       for (const cell of visibleDays) {
         const anchor = anchorByMonth.get(cell.month)!
-        if (slotMatchesPlanDay(slot, cell.month, cell.day, anchor)) count++
+        if (planVisitOnDay(slot, cell, anchor, plan.careStartsOn)) count++
       }
     }
     return count
-  }, [enabledSlots, visibleDays, anchorByMonth])
+  }, [enabledSlots, visibleDays, anchorByMonth, plan.careStartsOn])
 
   const goToToday = () => setFocusIso(visitPlanTodayIsoDate())
 
@@ -414,8 +427,8 @@ export function VisitPlanCalendarTab({
   }, [employeeNameById, allocatedEmployeeNameById])
 
   const visitList = React.useMemo(
-    () => buildVisitList(enabledSlots, visibleDays, anchorByMonth, combinedEmployeeNameById),
-    [enabledSlots, visibleDays, anchorByMonth, combinedEmployeeNameById],
+    () => buildVisitList(enabledSlots, visibleDays, anchorByMonth, combinedEmployeeNameById, plan.careStartsOn),
+    [enabledSlots, visibleDays, anchorByMonth, combinedEmployeeNameById, plan.careStartsOn],
   )
 
   const visitListByDate = React.useMemo(() => groupVisitListByDate(visitList), [visitList])
@@ -425,7 +438,7 @@ export function VisitPlanCalendarTab({
     for (const slot of enabledSlots) {
       for (const cell of visibleDays) {
         const anchor = anchorByMonth.get(cell.month)!
-        if (!slotMatchesPlanDay(slot, cell.month, cell.day, anchor)) continue
+        if (!planVisitOnDay(slot, cell, anchor, plan.careStartsOn)) continue
         const key = outcomeKey(slot.id, cell.iso)
         if (key && outcomeByKey.has(key)) count++
       }
@@ -776,7 +789,7 @@ export function VisitPlanCalendarTab({
                         </td>
                         {visibleDays.map((cell) => {
                           const anchor = anchorByMonth.get(cell.month)!
-                          const matches = slotMatchesPlanDay(slot, cell.month, cell.day, anchor)
+                          const matches = planVisitOnDay(slot, cell, anchor, plan.careStartsOn)
                           const today = cell.iso === todayIso
                           const key = outcomeKey(slot.id, cell.iso)
                           const outcome = key ? outcomeByKey.get(key) : null

@@ -1,5 +1,6 @@
 import type { ServiceUserListRow } from '@/features/service-users/types'
 import { formatServiceUserBranchLabel } from '@/features/settings/location-management/format-service-user-branch-label'
+import { operationalTodayIso } from '@/shared/lib/operational-day.util'
 
 function csvEscape(value: string | number | null | undefined): string {
   const s = value == null ? '' : String(value)
@@ -93,7 +94,7 @@ export function exportServiceUsersListCsv(
   const url = URL.createObjectURL(blob)
   const a = document.createElement('a')
   a.href = url
-  const stamp = new Date().toISOString().slice(0, 10)
+  const stamp = operationalTodayIso()
   a.download = `${filenameStem}-${stamp}.csv`
   a.click()
   URL.revokeObjectURL(url)

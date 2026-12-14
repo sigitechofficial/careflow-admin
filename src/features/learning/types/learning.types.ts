@@ -117,6 +117,12 @@ export type LearningComplianceListParams = {
   employeeId?: string
   courseId?: string
   search?: string
+  /** Compliance page filters (1 Dec 2026). Dates are ISO date-times, inclusive. */
+  status?: string
+  dueFrom?: string
+  dueTo?: string
+  expiresFrom?: string
+  expiresTo?: string
 }
 export type LearningCertificateListParams = {
   page?: number
@@ -172,8 +178,45 @@ export type LearningDashboardSummary = {
     startAt: string
     endAt: string
     booked: number
+    /** Dashboard redesign (1 Dec 2026). */
+    trainerName?: string | null
+    location?: string | null
+    isOnline?: boolean
+    capacity?: number | null
   }>
   mandatoryCoursesLowest?: Array<{ courseId: string; title: string; owed: number; completed: number }>
+  /** Dashboard redesign (1 Dec 2026). */
+  carersNeedingAttention?: number
+  attentionOverdueAssignments?: number
+  attentionExpiredCertificates?: number
+  dueNext7?: number
+  dueDays8to30?: number
+  lateReviews?: number
+  courseGaps?: {
+    hasAssignments: boolean
+    byCourse: LearningCompletionGap[]
+    byCategory: LearningCompletionGap[]
+  }
+}
+
+export type LearningCompletionGap = {
+  id: string
+  title: string
+  assigned: number
+  completed: number
+  outstanding: number
+  percent: number
+}
+
+export type LearningAttentionIssue = 'ALL' | 'OVERDUE' | 'EXPIRED'
+
+export type LearningAttentionCarer = {
+  employeeId: string
+  name: string
+  branch: string | null
+  overdue: number
+  expired: number
+  items: Array<{ kind: 'OVERDUE' | 'EXPIRED'; id: string; courseTitle: string; date: string | null }>
 }
 
 export type LearningCategory = {
@@ -215,6 +258,8 @@ export type LearningCourse = {
   requiresTrainingEvent?: boolean
   passingScore?: number | null
   maximumAttempts?: number | null
+  /** LN4: null = Learning settings default. */
+  failedAttemptFeedback?: LearningFailedAttemptFeedback | null
   certificateEnabled?: boolean
   certificateValidityDays?: number | null
   refresherFrequencyDays?: number | null
@@ -250,6 +295,7 @@ export type LearningCourseInput = {
   requiresTrainingEvent?: boolean
   passingScore?: number
   maximumAttempts?: number
+  failedAttemptFeedback?: LearningFailedAttemptFeedback | null
   certificateEnabled?: boolean
   /** Null = use the Learning settings default (defaultCertificateValidityDays). */
   certificateValidityDays?: number | null
@@ -644,6 +690,9 @@ export type LearningCertificate = {
   revocationReason?: string | null
   issuedById?: string | null
   issueNotes?: string | null
+  /** Where it came from (1 Dec 2026): a finished course, or issued by the office by hand. */
+  source?: 'COURSE' | 'OFFICE'
+  issuedByName?: string | null
 }
 
 export type LearningTrainingEvent = {
@@ -718,6 +767,7 @@ export type LearningExternalTraining = {
   cpdMinutes?: number | null
   verificationStatus: LearningExternalTrainingVerificationStatus
   verificationNotes?: string | null
+  certificateNumber?: string | null
   createdAt?: string
 }
 
@@ -731,9 +781,24 @@ export type LearningExternalTrainingInput = {
   cpdMinutes?: number
 }
 
+/** LN4: what a carer sees after a failed quiz attempt. */
+export type LearningFailedAttemptFeedback = 'SCORE_ONLY' | 'WRONG_QUESTIONS' | 'CORRECT_ANSWERS'
+
+export const FAILED_ATTEMPT_FEEDBACK_LABEL: Record<LearningFailedAttemptFeedback, string> = {
+  SCORE_ONLY: 'Score only',
+  WRONG_QUESTIONS: 'Which questions were wrong',
+  CORRECT_ANSWERS: 'The correct answers',
+}
+
+export const FAILED_ATTEMPT_FEEDBACK_OPTIONS = (
+  Object.keys(FAILED_ATTEMPT_FEEDBACK_LABEL) as LearningFailedAttemptFeedback[]
+).map(value => ({ value, label: FAILED_ATTEMPT_FEEDBACK_LABEL[value] }))
+
 export type LearningSettings = {
   id?: string
   defaultExpiryWarningDays?: number
+  /** Days before a course's due date that the carer is told it is due soon. */
+  assignmentDueSoonDays?: number
   defaultAssignmentDueDays?: number
   allowEmployeeExternalTrainingSubmission?: boolean
   requireManagerApprovalForExternalTraining?: boolean
@@ -742,6 +807,8 @@ export type LearningSettings = {
   defaultCertificateValidityDays?: number
   allowCourseAccessAfterExpiry?: boolean
   allowCourseRetakeAfterPass?: boolean
+  /** LN4: unless the course sets its own. */
+  defaultFailedAttemptFeedback?: LearningFailedAttemptFeedback
   complianceCalculationMode?: string
   /** Role that gets Learning tasks in My tasks (18 Nov 2026); null = Admin. */
   taskRoleId?: string | null

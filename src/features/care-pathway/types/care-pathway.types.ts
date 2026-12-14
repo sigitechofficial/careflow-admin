@@ -67,6 +67,8 @@ export type CareFormListRow = {
   versionLabel: string
   pictureUrl?: string | null
   reviewFrequencyMonths?: number | null
+  /** C8: care plan forms only. Offered as a care need on enquiries (and recommended from them). */
+  offeredAsCareNeed?: boolean
 }
 
 export type CareFormFieldRow = {

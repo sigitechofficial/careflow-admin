@@ -24,6 +24,7 @@ import { ServiceUserIncidentsComplaintsPanel } from '@/features/service-users/co
 import { ServiceUserInitialAssessmentEnterpriseTab } from '@/features/service-users/initial-assessment/components/ServiceUserInitialAssessmentEnterpriseTab'
 import { ServiceUserReferralsTab } from '@/features/service-users/referrals/components/ServiceUserReferralsTab'
 import type { ServiceUserProfileTabId } from '@/features/service-users/service-user-profile-tabs'
+import { CarePoliciesPanel } from '@/features/settings/care-policies/CarePoliciesPanel'
 
 type Props = {
   tab: ServiceUserProfileTabId
@@ -128,6 +129,9 @@ export function ServiceUserProfileSectionContent({
       )}
 
       {tab === 'nfc' && <ServiceUserNfcTagsSection serviceUserId={serviceUserId} />}
+      {tab === 'care-policies' && (
+        <CarePoliciesPanel level="SERVICE_USER" scopeId={serviceUserId} />
+      )}
 
       {tab === 'assessment' && (
         <ServiceUserInitialAssessmentEnterpriseTab

@@ -29,6 +29,7 @@ import { CertificateViewDialog } from '@/features/learning/components/Certificat
 import { PracticalSignoffCard } from '@/features/learning/components/PracticalSignoffCard'
 
 import { DateInput, DateTimeInput } from '@/shared/ui/date-time-input'
+import { CarerSuspendedTag } from '@/features/employees/components/CarerSuspendedTag'
 type Props = { assignmentId: string | null; onOpenChange: (open: boolean) => void }
 type Mode = 'extend' | 'reason' | 'not-completed' | null
 
@@ -64,7 +65,10 @@ export function AssignmentRecordSheet({ assignmentId, onOpenChange }: Props) {
     <Sheet open={!!assignmentId} onOpenChange={onOpenChange}>
       <SheetContent size="xl" data-testid="assignment-record-sheet">
         <SheetHeader>
-          <SheetTitle>{r ? `${r.employeeName ?? 'Carer'} · ${r.course.title}` : 'Assignment'}</SheetTitle>
+          <SheetTitle>
+            {r ? `${r.employeeName ?? 'Carer'} · ${r.course.title}` : 'Assignment'}
+            {r ? <CarerSuspendedTag employeeId={r.employeeId} className="ml-2 align-middle" /> : null}
+          </SheetTitle>
         </SheetHeader>
         <SheetBody className="space-y-5">
           {recordQuery.isLoading || !r ? (

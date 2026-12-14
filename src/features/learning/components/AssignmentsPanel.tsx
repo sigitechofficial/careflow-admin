@@ -20,6 +20,7 @@ import {
   canEditAssignment,
 } from '@/features/learning/components/AssignmentEditDialogs'
 import type { LearningAssignment } from '@/features/learning/types/learning.types'
+import { CarerSuspendedTag } from '@/features/employees/components/CarerSuspendedTag'
 
 type StatusTab =
   | 'ALL'
@@ -100,8 +101,9 @@ export function AssignmentsPanel() {
   const [unassignRow, setUnassignRow] = React.useState<LearningAssignment | null>(null)
   const { locationId } = useGlobalLocationScope()
   const [page, setPage] = React.useState(1)
-  const [search, setSearch] = React.useState('')
-  const urlSearch = useSearch({ strict: false }) as { tab?: string; filter?: string; source?: string; open?: string }
+  const urlSearch = useSearch({ strict: false }) as { tab?: string; filter?: string; source?: string; open?: string; q?: string }
+  // ?q= prefills the search, e.g. a carer's name from the dashboard (1 Dec 2026).
+  const [search, setSearch] = React.useState(urlSearch.q ?? '')
   const [fromIncidents, setFromIncidents] = React.useState(urlSearch.source === 'INCIDENT')
   const [status, setStatus] = React.useState<StatusTab>(() => tabFromUrl(urlSearch.tab, urlSearch.filter))
   const showResult = RESULT_TABS.includes(status)
@@ -229,7 +231,10 @@ export function AssignmentsPanel() {
                   onClick={() => setOpenId(row.id)}
                 >
                   <td className="px-3 py-2">
-                    <div className="font-medium text-foreground">{row.employeeName || '—'}</div>
+                    <div className="font-medium text-foreground">
+                      {row.employeeName || '—'}
+                      <CarerSuspendedTag employeeId={row.employeeId} className="ml-1.5 align-middle" />
+                    </div>
                     {row.employeeId ? (
                       <div className="font-mono text-[11px] text-muted-foreground">{row.employeeId.slice(0, 8)}…</div>
                     ) : null}

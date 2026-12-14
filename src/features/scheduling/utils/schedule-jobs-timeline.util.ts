@@ -10,7 +10,7 @@ import {
   type DateDisplayFormat,
   type TimeDisplayFormat,
 } from '@/shared/lib/display-format.util'
-import { formatOpsHm, minutesFromOperationalDayStart } from '@/shared/lib/operational-day.util'
+import { formatOpsHm, minutesFromOperationalDayStart, addDaysToOperationalIso } from '@/shared/lib/operational-day.util'
 
 export const SCHEDULE_JOBS_DAY_START_HOUR = 0
 export const SCHEDULE_JOBS_DAY_END_HOUR = 24
@@ -188,9 +188,7 @@ export function carerAvatarTone(name: string): { bg: string; text: string } {
 }
 
 export function shiftIsoDate(isoDate: string, days: number): string {
-  const d = new Date(`${isoDate}T12:00:00`)
-  d.setDate(d.getDate() + days)
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
+  return addDaysToOperationalIso(isoDate, days)
 }
 
 export function minutesFromDayStart(iso: string, dayStartHour = SCHEDULE_JOBS_DAY_START_HOUR): number {

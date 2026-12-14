@@ -10,6 +10,7 @@ import {
   patchServiceUserMedicationStatus,
   updateServiceUserMedication,
   type MedicationRecordStatusValue,
+  type MedicationStatusChangeDetails,
   type UpdateServiceUserMedicationPayload,
 } from '@/features/service-users/api'
 import { serviceUserKeys } from '@/features/service-users/keys'
@@ -113,11 +114,13 @@ export function usePatchServiceUserMedicationStatus() {
       serviceUserId,
       medicationId,
       status,
+      details,
     }: {
       serviceUserId: string
       medicationId: string
       status: MedicationRecordStatusValue
-    }) => patchServiceUserMedicationStatus(serviceUserId, medicationId, status),
+      details?: MedicationStatusChangeDetails
+    }) => patchServiceUserMedicationStatus(serviceUserId, medicationId, status, details),
     onSuccess: (_data, { serviceUserId }) => invalidateMedications(qc, serviceUserId),
   })
 }

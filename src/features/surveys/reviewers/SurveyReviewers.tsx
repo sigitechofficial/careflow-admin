@@ -22,6 +22,7 @@ import type { SurveyQuestion, SurveyRecordCandidate, SurveyTargetKind } from '@/
 
 import { DateInput } from '@/shared/ui/date-time-input'
 import { formatOrganisationDay } from '@/shared/lib/organisation-display-format.store'
+import { operationalTodayIso, orgDayStartIso, orgDayEndIso } from '@/shared/lib/operational-day.util'
 /**
  * Independent reviewer accounts (SUR-CQC-001/002). The reviewer has their own CareFlow account whose
  * only role is "Independent reviewer" (no other access, no branch, never a staff account). Survey
@@ -56,7 +57,7 @@ const STATUS_LABEL: Record<Grant['status'], string> = {
   REVOKED: 'Access ended early',
 }
 const day = (iso: string) => String(formatOrganisationDay(iso))
-const dateInput = (d: Date) => d.toISOString().slice(0, 10)
+const dateInput = (d: Date) => operationalTodayIso(d)
 
 /** Survey page: who may record answers as an independent reviewer. */
 export function SurveyReviewersPanel({ surveyId, canEdit }: { surveyId: string; canEdit: boolean }) {
@@ -556,8 +557,8 @@ export function GrantReviewerDialog({
         body: JSON.stringify({
           userId,
           personIds: sample.map(p => p.id),
-          validFrom: new Date(`${from}T00:00:00`).toISOString(),
-          validTo: new Date(`${to}T23:59:59`).toISOString(),
+          validFrom: orgDayStartIso(from),
+          validTo: orgDayEndIso(to),
         }),
       }),
     onSuccess: () => {

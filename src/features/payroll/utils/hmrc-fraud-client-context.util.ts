@@ -21,7 +21,7 @@ function ensureDeviceId(): string {
 }
 
 function formatTimezone(): string {
-  const total = -new Date().getTimezoneOffset()
+  const total = -new Date().getTimezoneOffset() // date-format-ok: HMRC fraud-prevention headers report the device's own time zone
   const sign = total >= 0 ? '+' : '-'
   const abs = Math.abs(total)
   const hh = String(Math.floor(abs / 60)).padStart(2, '0')

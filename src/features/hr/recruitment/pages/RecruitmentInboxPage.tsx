@@ -575,7 +575,7 @@ export default function RecruitmentInboxPage() {
   const can = useAuthStore(s => s.can)
   const canCreate = can('hr.candidates.create')
   const canUpdate = can('hr.candidates.update')
-  const canManageMailboxes = can('crm.manage')
+  const canManageMailboxes = can('crm.mailboxes.manage')
   const [tab, setTab] = React.useState<RecruitmentInboxTab>('open')
   const [selected, setSelected] = React.useState<string | null>(null)
   const [mailboxesOpen, setMailboxesOpen] = React.useState(false)

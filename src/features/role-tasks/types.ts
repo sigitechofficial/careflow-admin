@@ -73,9 +73,19 @@ export type RoleTaskTemplateInput = {
   isActive?: boolean
 }
 
+/** Progress filters: role, branch (tasks for it and for every branch) and person (what their My tasks shows). */
+export type RoleTaskProgressQuery = {
+  status: RoleTaskListStatus
+  roleId?: string
+  locationId?: string
+  userId?: string
+}
+
 export type RoleTaskOptions = {
   roles: IdName[]
   locations: IdName[]
+  /** People with an active role (in the manager's branches), for the Progress Person filter. */
+  people?: Array<IdName & { roles: string[] }>
   /** Manager is limited to their branches (must pick one). */
   branchRestricted: boolean
 }

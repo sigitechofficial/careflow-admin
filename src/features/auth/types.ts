@@ -55,12 +55,17 @@ export type Permission =
   | 'service_users.update'
   | 'service_users.delete'
   | 'service_users.status.update'
+  | 'service_users.care_start.override'
+  | 'service_users.care_start.activate'
+  | 'settings.general.update'
   | 'service_users.contacts.read'
   | 'service_users.contacts.create'
   | 'service_users.contacts.update'
   | 'service_users.contacts.delete'
   | 'service_users.address.read'
   | 'service_users.address.update'
+  /** See a key-safe code in plain text (every reveal is logged by the API). */
+  | 'service_users.key_safe.reveal'
   | 'service_users.assignments.read'
   | 'service_users.assignments.update'
   | 'service_users.photos.upload'
@@ -119,6 +124,14 @@ export type Permission =
   | 'service_users.visit_plan.write'
   | 'service_users.visit_plan.activate'
   | 'scheduling.generate_from_visit_plan'
+  /** RP-90: reset one person's future rota (reason; Settings > Dom Care) and the manager override. */
+  | 'scheduling.rota.reset'
+  | 'scheduling.rota.reset.override'
+  /** JRY-183: reset one visit to planned (earlier delivery kept as superseded) and the manager override. */
+  | 'scheduling.visit.reset'
+  | 'scheduling.visit.reset.override'
+  /** RP-94: void a visit's consent-to-care record so it is recorded again (the record is kept). */
+  | 'scheduling.visit.consent.void'
   | 'schedules.read'
   | 'schedules.create'
   | 'schedules.update'
@@ -254,6 +267,9 @@ export type Permission =
   | 'safeguarding.manage'
   | 'crm.read'
   | 'crm.manage'
+  | 'crm.enquiries.reopen'
+  /** Organisation-level: connect, change and remove mailboxes; referral automation for every branch. */
+  | 'crm.mailboxes.manage'
   | 'supervision.read'
   | 'supervision.manage'
   | 'supervision.read_confidential'
@@ -264,6 +280,15 @@ export type Permission =
   | 'on_call.log'
   | 'complaints.read'
   | 'complaints.manage'
+  | 'cqc_evidence.read'
+  | 'cqc_evidence.manage'
+  | 'cqc_evidence.export'
+  | 'cqc_mock_inspection.read'
+  | 'cqc_mock_inspection.manage'
+  | 'quality_audits.read'
+  | 'quality_audits.manage'
+  | 'cqc_notifications.read'
+  | 'cqc_notifications.manage'
   | 'hours_approvals.read'
   | 'hours_approvals.manage'
   | 'employees.extra_hours.manage'
@@ -327,6 +352,13 @@ export type Permission =
   | 'payroll.pay_agreements.approve'
   | 'billing.invoice_runs.read'
   | 'billing.invoice_runs.manage'
+  // RP-37: maker / checker — approve money someone else prepared
+  | 'billing.invoice_runs.approve'
+  | 'billing.visit_reconciliations.override_approve'
+  | 'crm.quotes.approve'
+  | 'billing.rates.approve'
+  | 'billing.invoices.credit_approve'
+  | 'billing.invoices.correct'
   | 'billing.payments.read'
   | 'billing.payments.manage'
   | 'ecm.read'
@@ -399,8 +431,12 @@ export interface AuthUser {
   assignedLocations?: Array<{ id: string; name: string }> | null
   /** Nest org-scope: platform | company | branch */
   scopeType?: 'platform' | 'company' | 'branch'
-  /** Raw Nest identity role names (e.g. "Branch Admin") */
+  /** Raw Nest identity role names (e.g. "Branch Admin"): for display only */
   backendRoles?: string[]
+  /** System keys of the built-in roles held (e.g. SUPER_ADMIN). Privilege follows these, never the names. */
+  backendRoleKeys?: string[]
+  /** Temporary inspector sessions: chosen service users (empty = all) and when the access ends. */
+  inspectorAccess?: { serviceUserIds: string[]; validTo: string } | null
 }
 
 export interface AuthSession {

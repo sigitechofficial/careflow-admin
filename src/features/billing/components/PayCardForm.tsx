@@ -42,6 +42,7 @@ import { validatePayCardRules } from '@/features/billing/utils/billing-card-rule
 import { useEmployeeLookups } from '@/features/employees/hooks/useEmployees'
 
 import { DateInput } from '@/shared/ui/date-time-input'
+import { operationalTodayIso } from '@/shared/lib/operational-day.util'
 type PayCardFormProps = {
   card?: PayCard | null
   /** Called after a successful save. */
@@ -176,7 +177,7 @@ function toFormState(card?: PayCard | null): PayCardInput {
     assignmentLabel: card?.assignmentLabel ?? '',
     currency: card?.currency ?? 'GBP',
     status: card?.status ?? 'DRAFT',
-    effectiveFrom: card?.effectiveFrom?.slice(0, 10) ?? new Date().toISOString().slice(0, 10),
+    effectiveFrom: card?.effectiveFrom?.slice(0, 10) ?? operationalTodayIso(),
     effectiveTo: card?.effectiveTo?.slice(0, 10) ?? '',
     notes: card?.notes ?? '',
     rules: normalizePayCardRulesForEditor(card?.rules ?? []),
@@ -233,7 +234,7 @@ export function PayCardForm({ card, onSaved, onCancel, formId }: PayCardFormProp
 
   const [form, setForm] = React.useState<PayCardInput>(() => toFormState(card))
   const [error, setError] = React.useState<string | null>(null)
-  const today = new Date().toISOString().slice(0, 10)
+  const today = operationalTodayIso()
   const [versionEffectiveFrom, setVersionEffectiveFrom] = React.useState(today)
   const [versionNote, setVersionNote] = React.useState('')
 

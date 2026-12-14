@@ -1,4 +1,6 @@
 import * as React from 'react'
+import { useApprovals } from '@/features/approvals/useApprovals'
+import { ApprovalStatusPanel } from '@/features/approvals/ApprovalStatusPanel'
 import { AlertTriangle, CheckCircle2, ClipboardCheck, FileText, Loader2, PoundSterling, User, Wallet, XCircle } from 'lucide-react'
 import {
   Dialog,
@@ -386,6 +388,12 @@ export function VisitReconciliationDetailDialog({ open, onOpenChange, row }: Pro
   const updateMutation = useUpdateVisitReconciliation()
   const setPayableMutation = useSetVisitPayableAmount()
   const setBillableMutation = useSetVisitBillableAmount()
+  const canApproveOverride = useAuthStore((s) => s.can('billing.visit_reconciliations.override_approve'))
+  // RP-37: a charge change waiting for a second person, and earlier ones (who changed, who approved).
+  const chargeApprovals = useApprovals(
+    { kind: 'BILLABLE_OVERRIDE', subjectId: row?.id, status: 'ALL' },
+    Boolean(open && row && (canManage || canApproveOverride)),
+  )
   const approveOverrunMutation = useApproveVisitOverrun()
   const rejectOverrunMutation = useRejectVisitOverrun()
   const detail = detailQuery.data
@@ -512,7 +520,7 @@ export function VisitReconciliationDetailDialog({ open, onOpenChange, row }: Pro
       return
     }
     try {
-      await setBillableMutation.mutateAsync({
+      const res = await setBillableMutation.mutateAsync({
         id: detail.id,
         body: {
           billableAmount: parsed,
@@ -520,7 +528,12 @@ export function VisitReconciliationDetailDialog({ open, onOpenChange, row }: Pro
           approveForInvoice: true,
         },
       })
-      toastSuccess('Client / funder charge amount saved.')
+      // RP-37: a charge change may need a second person; until then the visit keeps its charge.
+      toastSuccess(
+        res.approval?.outcome === 'PENDING'
+          ? 'The new charge is waiting for approval by someone else. The visit keeps its current charge and is not invoiced until then.'
+          : 'Client / funder charge amount saved.',
+      )
       setBillableNotes('')
     } catch (err) {
       toastApiError(err, 'Could not save client/funder charge amount.')
@@ -983,6 +996,12 @@ export function VisitReconciliationDetailDialog({ open, onOpenChange, row }: Pro
                   compact={Boolean(preview?.funderClientCharges?.length)}
                   icon={<FileText className="h-3.5 w-3.5 text-muted-foreground" aria-hidden />}
                 />
+                {chargeApprovals.data?.length ? (
+                  <ApprovalStatusPanel
+                    pending={chargeApprovals.data.find((r) => r.status === 'PENDING') ?? null}
+                    history={chargeApprovals.data}
+                  />
+                ) : null}
                 {canManage ? (
                   <ManualAmountEditor
                     title="Set client / funder charge manually"

@@ -150,6 +150,10 @@ export type InitialAssessmentAgencySettings = {
   notifyManagersOnHighRiskSubmit: boolean
   requireAssessorSignOff: boolean
   requireNextReviewDate: boolean
+  /** Settings › General › Pre-assessment: consent and sign-off may be skipped on an incomplete submit. */
+  allowSubmitWithoutConsentAndSignOff?: boolean
+  /** Settings › General › Pre-assessment: the reviewer must not be the person who submitted it. */
+  reviewerMustDifferFromAssessor?: boolean
 }
 
 export type CarePlanRecommendation = {
@@ -177,7 +181,7 @@ export type CarePlanRecommendation = {
   decidedAt?: string | null
   carePathwayFormId?: string
   carePathwayFormName?: string
-  source?: 'rule' | 'legacy' | 'medical_condition'
+  source?: 'rule' | 'legacy' | 'medical_condition' | 'enquiry'
   ruleId?: string
 }
 

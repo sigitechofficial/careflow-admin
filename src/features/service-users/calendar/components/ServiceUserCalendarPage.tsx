@@ -2,6 +2,7 @@ import * as React from 'react'
 import { ChevronLeft, ChevronRight, Loader2, Plus } from 'lucide-react'
 import { getApiBaseUrl } from '@/shared/lib/api-base'
 import { useAuthStore } from '@/features/auth/store'
+import { ApiError } from '@/shared/api/api-client'
 import { Button } from '@/shared/ui/button'
 import {
   Select,
@@ -24,7 +25,7 @@ import { countByMonth, nextMonthParts } from '../utils/calendar-summary.util'
 import { CalendarInfoTooltip } from './CalendarInfoTooltip'
 import { CalendarSummaryCards } from './CalendarSummaryCards'
 import { CalendarMonthView } from './CalendarMonthView'
-import { CalendarWeekView } from './CalendarWeekView'
+import { CalendarWeekView, weekDayKey, weekDays } from './CalendarWeekView'
 import { CalendarDayView } from './CalendarDayView'
 import { CalendarEventCard } from './CalendarEventCard'
 import { CalendarEventDialog } from './CalendarEventDialog'
@@ -71,6 +72,7 @@ export function ServiceUserCalendarPage({
   embedded?: boolean
 }) {
   const can = useAuthStore(s => s.can)
+  const isInspector = useAuthStore(s => s.user?.role === 'temporary_inspector')
   const canRead = can('service_users.calendar.read')
   const canCreate = can('service_users.calendar.create')
   const hasApi = !!getApiBaseUrl()
@@ -115,7 +117,22 @@ export function ServiceUserCalendarPage({
     limit: 100,
   })
 
+  // Week view: the week's own dates (a week can start or end in another month).
+  const weekStart = weekStartFrom(cursor)
+  const weekKeys = weekDays(weekStart).map(weekDayKey)
+  const weekQuery = useGlobalServiceUserCalendar({
+    dateFrom: weekKeys[0]!,
+    dateTo: weekKeys[6]!,
+    eventTypeId: eventTypeId || undefined,
+    status: (statusFilter as CalendarEventStatus) || undefined,
+    serviceUserId,
+    locationId: scopedLocationId,
+    limit: 100,
+    enabled: view === 'WEEK',
+  })
+
   const events: ServiceUserCalendarEvent[] = globalQuery.data?.data ?? []
+  const weekSource: ServiceUserCalendarEvent[] = weekQuery.data?.data ?? []
   const nextMonthEvents: ServiceUserCalendarEvent[] = nextMonthQuery.data?.data ?? []
   const thisMonthStats = React.useMemo(() => countByMonth(events, year, month), [events, year, month])
   const nextMonthStats = React.useMemo(
@@ -125,13 +142,19 @@ export function ServiceUserCalendarPage({
 
   const groupedByDate = React.useMemo(() => {
     const g: Record<string, ServiceUserCalendarEvent[]> = {}
-    for (const e of events) {
+    for (const e of view === 'WEEK' ? weekSource : events) {
       const k = e.startDateTime.slice(0, 10)
       if (!g[k]) g[k] = []
       g[k].push(e)
     }
     return g
-  }, [events])
+  }, [events, weekSource, view])
+  /** The week's events in date order, for the list beside the week. */
+  const weekKeyList = weekKeys.join(',')
+  const weekEvents = React.useMemo(
+    () => weekKeyList.split(',').flatMap(k => groupedByDate[k] ?? []),
+    [groupedByDate, weekKeyList],
+  )
 
   const goToday = () => {
     const n = new Date()
@@ -354,7 +377,14 @@ export function ServiceUserCalendarPage({
           <Loader2 className="h-8 w-8 animate-spin text-teal-600" />
         </div>
       ) : globalQuery.isError ? (
-        <p className="text-sm text-destructive">Failed to load calendar events.</p>
+        // A temporary inspector is refused anything outside their access: say so calmly, not as a failure.
+        isInspector && globalQuery.error instanceof ApiError && [403, 404].includes(globalQuery.error.status) ? (
+          <p className="text-sm text-muted-foreground" data-testid="calendar-not-available">
+            Not available with inspector access.
+          </p>
+        ) : (
+          <p className="text-sm text-destructive">Failed to load calendar events.</p>
+        )
       ) : (
         <div className="grid gap-4 lg:grid-cols-[1fr_280px]">
           <div>
@@ -388,12 +418,12 @@ export function ServiceUserCalendarPage({
 
           <aside className="space-y-3">
             <h2 className="text-sm font-semibold">
-              {view === 'MONTH' ? `Events — ${dateStr}` : view === 'DAY' ? `Events — ${dayViewDateStr}` : 'Events'}
+              {view === 'MONTH' ? `Events — ${dateStr}` : view === 'DAY' ? `Events — ${dayViewDateStr}` : `Events — week of ${weekKeys[0]}`}
             </h2>
-            {(view === 'MONTH' ? selectedEvents : view === 'DAY' ? dayViewEvents : events).length === 0 ? (
+            {(view === 'MONTH' ? selectedEvents : view === 'DAY' ? dayViewEvents : weekEvents).length === 0 ? (
               <div className="space-y-2">
                 <p className="text-sm text-muted-foreground" data-testid="calendar-empty">
-                  No events on this day.
+                  {view === 'WEEK' ? 'No events this week.' : 'No events on this day.'}
                 </p>
                 {canCreate ? (
                   <Button
@@ -410,7 +440,7 @@ export function ServiceUserCalendarPage({
               </div>
             ) : (
               <div className="space-y-2">
-                {(view === 'MONTH' ? selectedEvents : view === 'DAY' ? dayViewEvents : events).map(e => (
+                {(view === 'MONTH' ? selectedEvents : view === 'DAY' ? dayViewEvents : weekEvents).map(e => (
                   <CalendarEventCard
                     key={e.id}
                     event={e}

@@ -9,6 +9,7 @@ import type { PayCardRule, PayStackingPolicy } from '@/features/billing/types/bi
 import type { BankHolidayRegion, PayPreviewResult } from '@/features/billing/types/wage-types.types'
 
 import { DateInput, TimeInput } from '@/shared/ui/date-time-input'
+import { operationalTodayIso } from '@/shared/lib/operational-day.util'
 type Props = {
   rules: PayCardRule[]
   stackingPolicy: PayStackingPolicy
@@ -27,7 +28,7 @@ const METHOD_LABELS: Record<string, string> = {
 /** Prices a sample visit with the rates in the form — calculation only, nothing is saved. */
 export function PayCardPayPreview({ rules, stackingPolicy, bankHolidayRegion }: Props) {
   const previewMutation = usePayPreview()
-  const [date, setDate] = React.useState(() => new Date().toISOString().slice(0, 10))
+  const [date, setDate] = React.useState(() => operationalTodayIso())
   const [startTime, setStartTime] = React.useState('09:00')
   const [endTime, setEndTime] = React.useState('10:00')
   const [nightDuty, setNightDuty] = React.useState<'' | 'SLEEPING_NIGHT' | 'WAKING_NIGHT'>('')

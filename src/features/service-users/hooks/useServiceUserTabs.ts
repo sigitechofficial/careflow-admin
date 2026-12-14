@@ -97,10 +97,14 @@ export function useEnterpriseFundingTypes(enabled = true) {
   })
 }
 
-export function useEnterpriseFunders(enabled = true) {
+/**
+ * Organisation funders (Settings → Funders). Pass the person's id on their own Funding tab to
+ * include their private payer account, which is never listed for anyone else.
+ */
+export function useEnterpriseFunders(enabled = true, serviceUserId?: string) {
   return useQuery({
-    queryKey: serviceUserKeys.funders(),
-    queryFn: () => listEnterpriseFunders(),
+    queryKey: serviceUserId ? [...serviceUserKeys.funders(), serviceUserId] : serviceUserKeys.funders(),
+    queryFn: () => listEnterpriseFunders(serviceUserId ? { serviceUserId } : undefined),
     enabled,
     staleTime: 5 * 60_000,
   })

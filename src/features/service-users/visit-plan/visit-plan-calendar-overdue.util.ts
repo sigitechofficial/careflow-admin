@@ -12,6 +12,7 @@ import { minutesInOperationalTimeZone } from '@/shared/lib/operational-day.util'
 const RESOLVED_VISIT_OUTCOME_STATUSES = new Set<VisitPlanCalendarOutcomeStatus>([
   'COMPLETED',
   'PARTIALLY_COMPLETED',
+  'NOT_DELIVERED',
   'MISSED',
   'CALLED_OFF',
   'CANCELLED',

@@ -42,6 +42,7 @@ import {
 } from 'lucide-react'
 import { Badge } from '@/shared/ui/badge'
 import { cn } from '@/shared/lib/utils'
+import { CARE_ALERT_HEADLINE, isCareAlertKind } from '@/features/ecm/utils/ecm-urgent-alert.util'
 
 const LIFECYCLE_CLASS: Record<string, string> = {
   DRAFT: 'bg-muted text-muted-foreground border-border',
@@ -54,7 +55,8 @@ const LIFECYCLE_CLASS: Record<string, string> = {
   IN_PROGRESS: 'bg-emerald-500/10 text-emerald-800 border-emerald-500/30 dark:text-emerald-200',
   CHECKED_OUT: 'bg-emerald-500/10 text-emerald-800 border-emerald-500/30 dark:text-emerald-200',
   COMPLETED: 'bg-success/10 text-success border-success/20',
-  COMPLETED_WITH_EXCEPTION: 'bg-orange-500/10 text-orange-800 border-orange-500/30 dark:text-orange-200',
+  COMPLETED_WITH_EXCEPTION:
+    'bg-orange-500/10 text-orange-800 border-orange-500/30 dark:text-orange-200',
   CLOSED: 'bg-muted text-muted-foreground border-border',
 }
 
@@ -69,7 +71,8 @@ const ARRIVAL_CLASS: Record<string, string> = {
   WELFARE_ON_ARRIVAL: 'bg-destructive/10 text-destructive border-destructive/30',
   UNABLE_TO_START: 'bg-amber-500/10 text-amber-800 border-amber-500/30 dark:text-amber-200',
   NFC_TAG_MISMATCH: 'bg-destructive/10 text-destructive border-destructive/30',
-  OUTSIDE_AREA_CHECK_IN_REQUEST: 'bg-amber-500/10 text-amber-800 border-amber-500/30 dark:text-amber-200',
+  OUTSIDE_AREA_CHECK_IN_REQUEST:
+    'bg-amber-500/10 text-amber-800 border-amber-500/30 dark:text-amber-200',
   MOCK_LOCATION: 'bg-violet-500/10 text-violet-800 border-violet-500/30 dark:text-violet-200',
 }
 
@@ -253,11 +256,19 @@ const ICON_COLOR_BY_CODE: Record<string, string> = {
   OTHER: ICON_TONE.warning,
 }
 
+/** A10: what the office response-time flag means (not that the visit is late). */
+export const RESPONSE_OVERDUE_HINT =
+  'The office has not responded to this alert within its response target. It is not about the visit being late.'
+
+const BADGE_HINT: Record<string, string> = { OVERDUE: RESPONSE_OVERDUE_HINT }
+
 function humanize(code: string): string {
+  if (code === 'OVERDUE') return 'Response overdue'
   if (code === 'OUTSIDE_AREA_CHECK_IN_REQUEST') return 'Outside area check-in'
   if (code === 'UNABLE_TO_START') return 'Unable to start'
   if (code === 'WELFARE_ON_ARRIVAL') return 'Welfare on arrival'
   if (code === 'NFC_TAG_MISMATCH') return 'Wrong NFC tag'
+  if (isCareAlertKind(code)) return CARE_ALERT_HEADLINE[code]
   return code
     .replace(/_/g, ' ')
     .toLowerCase()
@@ -265,13 +276,7 @@ function humanize(code: string): string {
 }
 
 type Kind =
-  | 'lifecycle'
-  | 'arrival'
-  | 'missed'
-  | 'confidence'
-  | 'duration'
-  | 'exceptionLifecycle'
-  | 'generic'
+  'lifecycle' | 'arrival' | 'missed' | 'confidence' | 'duration' | 'exceptionLifecycle' | 'generic'
 
 function BadgeIcon({ code, className }: { code: string; className?: string }) {
   const Icon = ICON_BY_CODE[code]
@@ -285,14 +290,29 @@ function BadgeIcon({ code, className }: { code: string; className?: string }) {
   )
 }
 
+/** A10: "Not handled within 20 min of being raised. This is the office's response time, not the visit." */
+export function responseOverdueHint(
+  rows: Array<{ createdAt: string; escalationDeadlineAt: string | null; overdue: boolean }>,
+): string {
+  const minutes = rows
+    .filter(r => r.overdue && r.escalationDeadlineAt)
+    .map(r => Math.round((Date.parse(r.escalationDeadlineAt!) - Date.parse(r.createdAt)) / 60_000))
+    .filter(m => Number.isFinite(m) && m >= 0)
+  if (!minutes.length) return RESPONSE_OVERDUE_HINT
+  return `Alert not handled within ${Math.min(...minutes)} min of being raised. This is the office's response time, not the visit being late.`
+}
+
 export function EcmStatusBadge({
   code,
   kind = 'generic',
   className,
+  title,
 }: {
   code: string | null | undefined
   kind?: Kind
   className?: string
+  /** Tooltip; defaults to the code's own hint (e.g. Response overdue). */
+  title?: string
 }) {
   if (!code || code === 'NONE' || code === 'NOT_ASSESSED') {
     if (kind === 'missed' && code === 'NONE') return null
@@ -332,6 +352,7 @@ export function EcmStatusBadge({
         map[code] ?? GENERIC_CHIP_CLASS[code] ?? 'border-border',
         className,
       )}
+      title={title ?? BADGE_HINT[code]}
     >
       <BadgeIcon code={code} />
       {humanize(code)}

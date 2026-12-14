@@ -233,7 +233,7 @@ export function EmployeeComplianceEditSheet({
   const renderDocRow = (doc: EmployeeComplianceDocumentRow, kind: 'current' | 'previous') => {
     const fileName = doc.originalName || doc.fileName
     const fileBusy = docActionKey?.startsWith(`${doc.id}:`)
-    const uploader = formatComplianceUploaderLabel(doc.uploadedBy)
+    const uploader = formatComplianceUploaderLabel(doc.uploadedBy, doc.uploadedVia)
     return (
       <div
         key={doc.id}

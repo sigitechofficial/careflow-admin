@@ -132,6 +132,15 @@ import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/shar
 
 import { DateInput } from '@/shared/ui/date-time-input'
 import { formatOrganisationDay } from '@/shared/lib/organisation-display-format.store'
+import { CareStartBlockedDialog } from '@/features/service-users/care-start/CareStartBlockedDialog'
+import { careStartRefusal, type CareStartRefusal } from '@/features/service-users/care-start/care-start.types'
+import {
+  QuotedHoursExceededDialog,
+  quotedHoursRefusal as quotedHoursRefusal_,
+  type QuotedHoursRefusal,
+} from '@/features/service-users/visit-plan/QuotedHoursExceededDialog'
+import { laterIsoDay } from '@/features/service-users/visit-plan/visit-plan-care-start.util'
+
 function VisitPlanCarePackageInfoIcon() {
   return (
     <TooltipProvider delayDuration={200}>
@@ -151,13 +160,13 @@ function VisitPlanCarePackageInfoIcon() {
         </TooltipTrigger>
         <TooltipContent side="top" className="max-w-sm space-y-2 text-left text-xs leading-snug">
           <p>
-            Authorised call pattern — when visits happen, how long, and how many carers. Separate from the clinical
+            Authorised visit pattern — when visits happen, how long, and how many carers. Separate from the clinical
             care plan. Changes are amendment-audited for CQC. Use{' '}
-            <strong className="font-medium">Call pattern</strong> or{' '}
+            <strong className="font-medium">Visit pattern</strong> or{' '}
             <strong className="font-medium">Visit calendar</strong> at the top of this page to review without editing.
           </p>
           <p>
-            Enter weekly contracted hours above, configure the call pattern below, then create a draft. You can also
+            Enter weekly contracted hours above, configure the visit pattern below, then create a draft. You can also
             auto-create a plan when care package activation is approved on initial assessment (hours must be on the DOM
             Care profile).
           </p>
@@ -208,6 +217,7 @@ function toSlotInput(slots: VisitPlanSlot[]) {
       requiredCarers: s.requiredCarers,
       isEnabled: s.isEnabled,
       medicationRoundCode: s.medicationRoundCode,
+      visitName: s.visitName ?? null,
       notes: s.notes,
       scheduleFrequency: s.scheduleFrequency,
       repeatEvery: s.repeatEvery,
@@ -260,6 +270,7 @@ export function ServiceUserVisitPlanTab({ serviceUserId, planId, onSelectPlan, o
   const domWeeklyHours = domCareQuery.data?.weeklyContractedHours ?? ''
   const hoursFromDomCare = parseWeeklyContractedHours(domWeeklyHours) !== null
   const generalSettingsQuery = useGeneralSettings()
+  const defaultVisitMinutes = generalSettingsQuery.data?.domDefaultVisitMinutes ?? 60
   const rotaHorizonOptions = React.useMemo(
     () => buildGenerateRotaHorizonOptions(generalSettingsQuery.data),
     [generalSettingsQuery.data],
@@ -283,6 +294,11 @@ export function ServiceUserVisitPlanTab({ serviceUserId, planId, onSelectPlan, o
   const [notes, setNotes] = React.useState('')
   const [amendmentReason, setAmendmentReason] = React.useState('')
   const [generateFrom, setGenerateFrom] = React.useState(todayIsoDate)
+  // "From" never starts before care does: it defaults to the later of today and the care start.
+  const careStartsOn = workingPlan?.status === 'ACTIVE' ? workingPlan.careStartsOn : undefined
+  React.useEffect(() => {
+    if (careStartsOn) setGenerateFrom((from) => laterIsoDay(from, careStartsOn))
+  }, [careStartsOn])
   const [generateTo, setGenerateTo] = React.useState('')
   const [backfillDays, setBackfillDays] = React.useState(6)
   const [scheduleAreaId, setScheduleAreaId] = React.useState<string>('')
@@ -305,6 +321,16 @@ export function ServiceUserVisitPlanTab({ serviceUserId, planId, onSelectPlan, o
   const [endDialogOpen, setEndDialogOpen] = React.useState(false)
   const [reactivateDialogOpen, setReactivateDialogOpen] = React.useState(false)
   const [activateDialogOpen, setActivateDialogOpen] = React.useState(false)
+  // RP-12: a refused activation (care-start checks not met) and the options to retry with an override.
+  const [careStartRefusalState, setCareStartRefusal] = React.useState<{
+    refusal: CareStartRefusal
+    options: { cancelEndedPlanJobs: boolean; reactivationReason?: string; respectWorkingPatternOnSync: boolean }
+  } | null>(null)
+  // RP-14: activation above the accepted quote's weekly hours, and the options to retry with a reason.
+  const [quotedHoursRefusal, setQuotedHoursRefusal] = React.useState<{
+    refusal: QuotedHoursRefusal
+    options: { cancelEndedPlanJobs: boolean; reactivationReason?: string; respectWorkingPatternOnSync: boolean; overrideReason?: string }
+  } | null>(null)
   const [generatePreviewMode, setGeneratePreviewMode] =
     React.useState<VisitPlanScheduleGenerateMode>('generate')
   const [generatePreviewOpen, setGeneratePreviewOpen] = React.useState(false)
@@ -437,30 +463,43 @@ export function ServiceUserVisitPlanTab({ serviceUserId, planId, onSelectPlan, o
     // A removed visit keeps its row, so adding again brings its settings back.
     const reusable = rows.find((s) => !s.isEnabled)
     if (reusable) {
-      // A row that was never set up has times but no duration yet — show the length they imply.
-      const durationMinutes =
-        reusable.durationMinutes ??
-        visitDurationMinutes(
-          normalizeTimeForInput(reusable.plannedStartTime),
-          normalizeTimeForInput(reusable.plannedEndTime),
-        )
-      setVisitDialog({ mode: 'add', visit: { ...reusable, isEnabled: true, durationMinutes } })
+      // A row that was set up keeps its length; one that never was gets the organisation's default
+      // visit length from its start (C6), not the whole time band.
+      if (reusable.durationMinutes != null) {
+        setVisitDialog({ mode: 'add', visit: { ...reusable, isEnabled: true } })
+        return
+      }
+      const start = normalizeTimeForInput(reusable.plannedStartTime)
+      const end = visitPlanEndTimeFromStartAndDuration(start, defaultVisitMinutes)
+      setVisitDialog({
+        mode: 'add',
+        visit: end
+          ? { ...reusable, isEnabled: true, plannedEndTime: end, durationMinutes: defaultVisitMinutes }
+          : {
+              ...reusable,
+              isEnabled: true,
+              durationMinutes: visitDurationMinutes(start, normalizeTimeForInput(reusable.plannedEndTime)),
+            },
+      })
       return
     }
     const fresh = newVisitPlanSlotForRound(round, nextAdditionalVisitSlotCode(roundCode, slots), {
       defaultRequiredCarers: careContext.loneWorkerTwoCarerRequired ? 2 : numberOfCarers,
     })
-    // Start the next visit where the slot's last one ends, for an hour.
+    // Start at the band's start (or where the slot's last visit ends) for the organisation's default
+    // visit length (C6: Settings › General › Dom Care Settings › "Default visit length (minutes)"), not the whole band.
     const lastEnd = rows
       .filter((s) => s.isEnabled)
       .map((s) => s.plannedEndTime)
       .sort()
       .pop()
     const start = lastEnd ?? fresh.plannedStartTime
-    const end = lastEnd ? visitPlanEndTimeFromStartAndDuration(start, 60) : null
+    const end = visitPlanEndTimeFromStartAndDuration(start, defaultVisitMinutes)
     setVisitDialog({
       mode: 'add',
-      visit: end ? { ...fresh, plannedStartTime: start, plannedEndTime: end, durationMinutes: 60 } : fresh,
+      visit: end
+        ? { ...fresh, plannedStartTime: start, plannedEndTime: end, durationMinutes: defaultVisitMinutes }
+        : fresh,
     })
   }
 
@@ -670,7 +709,7 @@ export function ServiceUserVisitPlanTab({ serviceUserId, planId, onSelectPlan, o
           await persistWorkingPlan(reason, false, respect)
           toastSuccess(
             'Amendment recorded',
-            'Call pattern saved. Assigned carers are synced onto the rota from today — refresh Schedule Jobs to see updates.',
+            'Visit pattern saved. Assigned carers are synced onto the rota from today — refresh Schedule Jobs to see updates.',
           )
         })
       } else {
@@ -737,17 +776,25 @@ export function ServiceUserVisitPlanTab({ serviceUserId, planId, onSelectPlan, o
     cancelEndedPlanJobs: boolean
     reactivationReason?: string
     respectWorkingPatternOnSync: boolean
+    overrideReason?: string
+    quotedHoursOverrideReason?: string
+    careStartsOn?: string
   }) => {
     if (!workingPlan?.id) return
     const saveReason = resolveSaveReason(workingPlan.status)
     if (!saveReason) return
     try {
-      await persistWorkingPlan(saveReason, undefined, options.respectWorkingPatternOnSync)
+      if (!options.overrideReason && !options.quotedHoursOverrideReason) await persistWorkingPlan(saveReason, undefined, options.respectWorkingPatternOnSync)
       const result = await activate.mutateAsync({
         planId: workingPlan.id,
         reactivationReason: options.reactivationReason,
         cancelEndedPlanJobs: options.cancelEndedPlanJobs,
+        overrideReason: options.overrideReason,
+        quotedHoursOverrideReason: options.quotedHoursOverrideReason,
+        careStartsOn: options.careStartsOn,
       })
+      setCareStartRefusal(null)
+      setQuotedHoursRefusal(null)
       setActivateDialogOpen(false)
       setAmendmentReason('')
       const cancelled = result.scheduleImpact?.jobsCancelled ?? 0
@@ -764,6 +811,21 @@ export function ServiceUserVisitPlanTab({ serviceUserId, planId, onSelectPlan, o
         setPostReactivateGenerateOpen(true)
       }
     } catch (e) {
+      // RP-12: activating a care package starts care; unmet checks come back with the gates to fix
+      // (or for a manager to override with a reason).
+      const refused = careStartRefusal(e)
+      if (refused) {
+        setActivateDialogOpen(false)
+        setCareStartRefusal({ refusal: refused, options })
+        return
+      }
+      const overQuote = quotedHoursRefusal_(e)
+      if (overQuote) {
+        setActivateDialogOpen(false)
+        setCareStartRefusal(null)
+        setQuotedHoursRefusal({ refusal: overQuote, options })
+        return
+      }
       toastApiError(e, 'Could not activate visit plan')
     }
   }
@@ -1027,7 +1089,7 @@ export function ServiceUserVisitPlanTab({ serviceUserId, planId, onSelectPlan, o
               <p className={contentTitleClass}>Which package are you editing?</p>
               <p className={cn('mt-0.5', contentBodyClass)}>
                 Only live, suspended, or draft packages appear here. To compare ended versions or visit outcomes, use{' '}
-                <strong className="font-medium text-foreground">Call pattern</strong> or{' '}
+                <strong className="font-medium text-foreground">Visit pattern</strong> or{' '}
                 <strong className="font-medium text-foreground">Visit calendar</strong>.
               </p>
               <div className="mt-2 flex flex-wrap gap-2">
@@ -1812,7 +1874,8 @@ export function ServiceUserVisitPlanTab({ serviceUserId, planId, onSelectPlan, o
         visit={visitDialog?.visit ?? null}
         otherSlots={slots}
         serviceUserId={serviceUserId}
-        planEffectiveFrom={workingPlan?.effectiveFrom}
+        // C6: a new visit starts on the care start (later of the plan start and the Service Start Date).
+        planEffectiveFrom={workingPlan?.careStartsOn ?? workingPlan?.effectiveFrom}
         acceptedCarePlans={careContext.acceptedCarePlans}
         employeeNameById={employeeNameById}
         onDone={applyVisit}
@@ -1881,6 +1944,26 @@ export function ServiceUserVisitPlanTab({ serviceUserId, planId, onSelectPlan, o
         onConfirm={handleConfirmActivate}
       />
 
+      <CareStartBlockedDialog
+        refusal={careStartRefusalState?.refusal ?? null}
+        serviceUserId={serviceUserId}
+        action="activate this care package"
+        pending={activate.isPending}
+        onOverride={reason =>
+          careStartRefusalState && void handleConfirmActivate({ ...careStartRefusalState.options, overrideReason: reason })
+        }
+        onClose={() => setCareStartRefusal(null)}
+      />
+
+      <QuotedHoursExceededDialog
+        refusal={quotedHoursRefusal?.refusal ?? null}
+        pending={activate.isPending}
+        onOverride={reason =>
+          quotedHoursRefusal && void handleConfirmActivate({ ...quotedHoursRefusal.options, quotedHoursOverrideReason: reason })
+        }
+        onClose={() => setQuotedHoursRefusal(null)}
+      />
+
       <VisitPlanGeneratePreviewDialog
         open={generatePreviewOpen}
         onOpenChange={setGeneratePreviewOpen}
@@ -1936,7 +2019,7 @@ export function ServiceUserVisitPlanTab({ serviceUserId, planId, onSelectPlan, o
         cancelLabel="Later"
         isPending={generateSchedule.isPending}
         onConfirm={async () => {
-          const from = addDaysToIsoDate(todayIsoDate(), 1)
+          const from = laterIsoDay(addDaysToIsoDate(todayIsoDate(), 1), careStartsOn)
           setGenerateFrom(from)
           setGenerateTo('')
           setPostReactivateGenerateOpen(false)

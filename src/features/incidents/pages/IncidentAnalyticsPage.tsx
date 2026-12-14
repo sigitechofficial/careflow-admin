@@ -436,7 +436,7 @@ export default function IncidentAnalyticsPage() {
             />
             <BarList
               title="Reported by"
-              hint="Carers who reported the most incidents"
+              hint="Staff who reported the most incidents"
               rows={(data.byReporter ?? []).map((r) => ({ label: r.name, count: r.count }))}
             />
             <BarList
@@ -445,6 +445,11 @@ export default function IncidentAnalyticsPage() {
                 { label: 'Carer app', count: data.bySource?.carerApp ?? 0 },
                 { label: 'Recorded by the office', count: data.bySource?.office ?? 0 },
               ]}
+            />
+            <BarList
+              title="Who reported it"
+              hint="Staff, service users, family, professionals, the public or anonymous"
+              rows={(data.byReporterType ?? []).map((r) => ({ label: r.label, count: r.count }))}
             />
             <BarList
               title="Injury types"

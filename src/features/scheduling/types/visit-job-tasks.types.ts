@@ -42,6 +42,11 @@ export type VisitJobTaskRow = {
   isCompleted: boolean
   /** Present when the task has been addressed (completed / partial / declined). */
   outcome?: VisitJobTaskOutcome | null
+  /** TK7: the office reason for a partial or declined task, and its name. */
+  outcomeReasonCode?: string | null
+  outcomeReasonLabel?: string | null
+  /** TK8: the carer's per-task consent answer (null = visit-level consent covered it). */
+  consent?: 'GIVEN' | 'DECLINED' | 'NOT_ASKED' | null
   /** When set, completing with a value also writes a Service User Observation. */
   observationTypeCode?: string | null
   linkedTypeCode?: string | null

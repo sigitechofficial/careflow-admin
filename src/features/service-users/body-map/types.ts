@@ -18,6 +18,12 @@ export type BodyMapMarkerRow = {
   side: BodyMapSide | null
   bodyPart: string
   specificLocation: string | null
+  /** RC16: the anatomy id from the picker; never shown. */
+  regionId?: string | null
+  /** RC16 / BM9: e.g. "Right forearm (front)". */
+  locationLabel?: string
+  /** The label plus the carer's own detail, if any. */
+  locationDisplay?: string
   xCoordinate: number
   yCoordinate: number
   markerNumber: number

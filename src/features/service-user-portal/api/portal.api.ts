@@ -121,7 +121,9 @@ export type PortalProfile = {
     postcode: string | null
     country: string | null
     accessInstructions: string | null
-    keySafeNumber: string | null
+    /** Never sent (stored encrypted); "••••" when a code is recorded. */
+    keySafeNumberMasked: string | null
+    hasKeySafeNumber: boolean
   } | null
   photos: PortalPhoto[]
 }

@@ -92,7 +92,8 @@ function profileToForm(data: PortalProfile): FormState {
     postcode: data.address?.postcode ?? '',
     country: data.address?.country ?? '',
     accessInstructions: data.address?.accessInstructions ?? '',
-    keySafeNumber: data.address?.keySafeNumber ?? '',
+    // The saved code is never sent to the browser; type a new one to replace it.
+    keySafeNumber: '',
   }
 }
 
@@ -165,7 +166,7 @@ export default function PortalProfilePage() {
         postcode: form.postcode,
         country: form.country,
         accessInstructions: form.accessInstructions,
-        keySafeNumber: form.keySafeNumber,
+        ...(form.keySafeNumber.trim() ? { keySafeNumber: form.keySafeNumber.trim() } : {}),
       })
       toastSuccess('Saved', 'Your personal details were updated.')
     } catch (err) {
@@ -340,7 +341,11 @@ export default function PortalProfilePage() {
               value={form.accessInstructions}
               onChange={v => set('accessInstructions', v)}
             />
-            <EditableField label="Key safe number" value={form.keySafeNumber} onChange={v => set('keySafeNumber', v)} />
+            <EditableField
+              label={data?.address?.hasKeySafeNumber ? 'Key safe number (saved — type a new one to change it)' : 'Key safe number'}
+              value={form.keySafeNumber}
+              onChange={v => set('keySafeNumber', v)}
+            />
           </div>
         </PortalSection>
 

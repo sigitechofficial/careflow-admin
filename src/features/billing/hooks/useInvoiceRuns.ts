@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import {
   approveInvoiceRun,
+  fetchInvoiceRunApproval,
   calculateInvoiceRun,
   createInvoiceRun,
   deleteAllInvoiceRuns,
@@ -10,6 +11,8 @@ import {
   fetchServiceUserInvoices,
   fetchServiceUserInvoicesOverview,
   lockInvoiceRun,
+  emailInvoiceRun,
+  fetchInvoiceRunEmailRecipients,
   sendInvoiceRun,
   emailInvoiceToServiceUser,
 } from '@/features/billing/api/invoice-runs.api'
@@ -22,10 +25,11 @@ export function useInvoiceRuns(filters?: { locationId?: string }) {
   })
 }
 
-export function useInvoiceRunsSummary(locationId?: string | null) {
+export function useInvoiceRunsSummary(locationId?: string | null, enabled = true) {
   return useQuery({
     queryKey: billingKeys.invoiceRunsSummary(locationId),
     queryFn: () => fetchInvoiceRunsSummary(locationId ?? undefined),
+    enabled,
   })
 }
 
@@ -83,8 +87,20 @@ export function useCalculateInvoiceRun() {
 export function useApproveInvoiceRun() {
   const qc = useQueryClient()
   return useMutation({
-    mutationFn: approveInvoiceRun,
+    mutationFn: (args: string | { id: string; exceptionsReason?: string }) =>
+      typeof args === 'string'
+        ? approveInvoiceRun(args)
+        : approveInvoiceRun(args.id, { exceptionsReason: args.exceptionsReason }),
     onSuccess: () => void qc.invalidateQueries({ queryKey: billingKeys.all }),
+  })
+}
+
+/** RP-37: approval requests on the run and whether this user may approve it. */
+export function useInvoiceRunApproval(id: string | undefined) {
+  return useQuery({
+    queryKey: billingKeys.invoiceRunApproval(id ?? ''),
+    queryFn: () => fetchInvoiceRunApproval(id as string),
+    enabled: Boolean(id),
   })
 }
 
@@ -100,6 +116,28 @@ export function useSendInvoiceRun() {
   const qc = useQueryClient()
   return useMutation({
     mutationFn: sendInvoiceRun,
+    onSuccess: () => void qc.invalidateQueries({ queryKey: billingKeys.all }),
+  })
+}
+
+/** RP-26: the run's bill-to recipients, loaded while the email dialog is open. */
+export function useInvoiceRunEmailRecipients(runId: string | null, enabled: boolean) {
+  return useQuery({
+    queryKey: billingKeys.invoiceRunEmailRecipients(runId ?? ''),
+    queryFn: () => fetchInvoiceRunEmailRecipients(runId!),
+    enabled: Boolean(runId) && enabled,
+    staleTime: 0,
+  })
+}
+
+export function useEmailInvoiceRun() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: (args: {
+      runId: string
+      recipients?: Array<{ serviceUserId: string; funderId?: string }>
+      markSent?: boolean
+    }) => emailInvoiceRun(args.runId, { recipients: args.recipients, markSent: args.markSent }),
     onSuccess: () => void qc.invalidateQueries({ queryKey: billingKeys.all }),
   })
 }

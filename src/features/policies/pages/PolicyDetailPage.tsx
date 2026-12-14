@@ -140,7 +140,8 @@ export default function PolicyDetailPage() {
   // Staff acknowledge the published version, so show that content even while a new draft is in progress.
   const contentVersion = mustAcknowledge && publishedVersion ? publishedVersion : displayVersion
   const ownerLabel = document.ownerId === userId ? 'You' : document.ownerId ? 'Assigned' : '—'
-  const showStaffAcknowledgements = canManageAcknowledgements && Boolean(publishedVersion?.acknowledgementRequired)
+  // Every published policy can be acknowledged (10 Dec 2026), not only the ones marked required.
+  const showStaffAcknowledgements = canManageAcknowledgements && Boolean(publishedVersion)
   // Every part of this page, in page order, for the tabs under the title.
   const sections: PolicySectionLink[] = [
     { id: 'policy-summary', label: 'Summary' },
@@ -222,6 +223,7 @@ export default function PolicyDetailPage() {
             publishedMinor={published?.versionMinor ?? 0}
             contentKind={displayVersion?.contentKind === 'UPLOAD' || displayVersion?.hasDocument ? 'UPLOAD' : 'EDITOR'}
             acknowledgementRequired={Boolean(working?.acknowledgementRequired)}
+            hasKeyPoints={Boolean((working ?? document.currentVersion)?.keyPoints?.points.length)}
             can={can}
             pending={pending}
             onSubmit={async () => {
@@ -360,6 +362,7 @@ export default function PolicyDetailPage() {
                 : 'Written in CareFlow'}
             </span>
           </p>
+          <PolicyKeyPointsView version={contentVersion} />
           {contentVersion?.hasDocument ? (
             <PolicySourceDocument policyId={document.id} version={contentVersion} />
           ) : isBlankPolicyHtml(contentVersion?.contentHtml) && !extractPolicyText(contentVersion?.contentJson, contentVersion?.contentHtml) ? (
@@ -462,6 +465,27 @@ function Item({ label, value }: { label: string; value: string }) {
     <div>
       <dt className="text-xs uppercase tracking-wide text-muted-foreground">{label}</dt>
       <dd className="mt-1 text-sm">{value}</dd>
+    </div>
+  )
+}
+
+/**
+ * Key points for staff (what carers see first in the app). Ready-made policies already open
+ * with this heading in their text, so it is not repeated for them.
+ */
+function PolicyKeyPointsView({ version }: { version?: PolicyVersion | null }) {
+  const keyPoints = version?.keyPoints
+  if (!keyPoints?.points.length) return null
+  if (/^\s*<h2[^>]*>\s*Key points for staff/i.test(version?.contentHtml ?? '')) return null
+  return (
+    <div className="rounded-lg border border-border p-4" data-testid="policy-key-points-view">
+      <p className="text-sm font-medium">Key points for staff</p>
+      {keyPoints.intro ? <p className="mt-1 text-sm text-muted-foreground">{keyPoints.intro}</p> : null}
+      <ul className="mt-2 list-disc space-y-1 pl-5 text-sm">
+        {keyPoints.points.map((point, index) => (
+          <li key={index}>{point}</li>
+        ))}
+      </ul>
     </div>
   )
 }

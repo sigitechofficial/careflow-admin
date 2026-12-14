@@ -92,24 +92,16 @@ export async function setOfficeUserLocations(userId: string, locationIds: string
   })
 }
 
-/** Identity roles commonly assigned for Approach A hierarchy. */
-export const ASSIGNABLE_IDENTITY_ROLES = [
-  'Super Admin',
-  'Admin',
-  'Master Staff Allocation',
-  'Branch Admin',
-  'Staff Allocation',
-  'Manager',
-  'Care Coordinator',
-  'HR',
-] as const
+/**
+ * Roles never offered on Office users. Carer roles come from the RBAC level on the Employment tab;
+ * an Independent reviewer account is made only by "Add a reviewer" on a survey.
+ */
+export const NON_OFFICE_ROLE_KEYS = new Set(['SENIOR_CARER_NURSE', 'CARER_DOMESTIC', 'INDEPENDENT_REVIEWER'])
 
-export const BRANCH_SCOPED_ROLE_NAMES = new Set([
-  'Branch Admin',
-  'Staff Allocation',
-  'Manager',
-  'Care Coordinator',
-  'HR',
+export const NON_OFFICE_ROLE_NAMES = new Set([
+  'Senior Carer/Nurse',
+  'Carer/Domestic',
+  'Independent reviewer',
 ])
 
 export const COMPANY_WIDE_ROLE_NAMES = new Set([
@@ -117,6 +109,14 @@ export const COMPANY_WIDE_ROLE_NAMES = new Set([
   'Admin',
   'Master Staff Allocation',
 ])
+
+/**
+ * Any role other than the company-wide ones needs a branch: the backend gives such a user with no
+ * branch no access at all (it never falls back to all branches). Covers roles added later too.
+ */
+export function rolesNeedBranches(roleNames: string[]): boolean {
+  return roleNames.length > 0 && !roleNames.some(r => COMPANY_WIDE_ROLE_NAMES.has(r))
+}
 
 /** Must stay aligned with backend `ROLE_PRIVILEGE_RANK`. */
 export const ROLE_PRIVILEGE_RANK: Record<string, number> = {
@@ -139,12 +139,51 @@ export function maxRolePrivilege(roles: string[]): number {
   return max
 }
 
-/** Roles the actor may assign (same rank or lower; Super Admin only by Super Admin). */
-export function assignableRolesForActor(actorRoles: string[]): string[] {
-  const rank = maxRolePrivilege(actorRoles)
-  const isSuper = actorRoles.includes('Super Admin')
-  return ASSIGNABLE_IDENTITY_ROLES.filter(role => {
-    if (role === 'Super Admin' && !isSuper) return false
-    return (ROLE_PRIVILEGE_RANK[role] ?? 10) <= rank
-  })
+/** Rank of each built-in role by system key (mirrors the API's SYSTEM_ROLE_RANK). */
+export const SYSTEM_ROLE_RANK: Record<string, number> = {
+  SUPER_ADMIN: 100,
+  ADMIN: 80,
+  MASTER_STAFF_ALLOCATION: 60,
+  BRANCH_ADMIN: 50,
+  REGISTERED_MANAGER: 45,
+  MANAGER: 40,
+  CARE_COORDINATOR: 30,
+  HR: 30,
+  STAFF_ALLOCATION: 20,
+}
+
+const COMPANY_WIDE_ROLE_KEYS = new Set(['SUPER_ADMIN', 'ADMIN', 'MASTER_STAFF_ALLOCATION'])
+
+function keyRank(keys: Array<string | null | undefined>): number {
+  let max = 0
+  for (const k of keys) if (k) max = Math.max(max, SYSTEM_ROLE_RANK[k] ?? 10)
+  return max
+}
+
+export type AssignableRoleActor = { roleKeys?: string[]; permissions: string[]; isSuperAdmin: boolean }
+
+/**
+ * Roles the actor may give (QA-V4-001, same rule as the API, which decides): only a Super Admin gives
+ * Super Admin, Admin or Master Staff Allocation; a built-in role's rank is never above the actor's; a
+ * custom role never carries a permission the actor does not hold. Roles are recognised by system key,
+ * never by name. Highest rank first, then by name.
+ */
+export function assignableRolesForActor(
+  actor: AssignableRoleActor,
+  roles: Array<{ name: string; isActive: boolean; systemKey?: string | null; permissions?: Array<{ key: string }> }>,
+): string[] {
+  const actorRank = keyRank(actor.roleKeys ?? [])
+  const held = new Set(actor.permissions)
+  const rankOf = (r: { systemKey?: string | null }) => keyRank([r.systemKey])
+  return roles
+    .filter(r => r.isActive && !NON_OFFICE_ROLE_KEYS.has(r.systemKey ?? '') && !NON_OFFICE_ROLE_NAMES.has(r.name))
+    .filter(r => {
+      if (actor.isSuperAdmin) return true
+      if (r.systemKey && COMPANY_WIDE_ROLE_KEYS.has(r.systemKey)) return false
+      if (r.systemKey) return rankOf(r) <= actorRank
+      // A custom role has no rank: it is judged by its permissions (own notifications and *.me aside).
+      return (r.permissions ?? []).every(p => held.has(p.key) || p.key.startsWith('notifications.') || p.key.endsWith('.me'))
+    })
+    .sort((a, b) => rankOf(b) - rankOf(a) || a.name.localeCompare(b.name))
+    .map(r => r.name)
 }

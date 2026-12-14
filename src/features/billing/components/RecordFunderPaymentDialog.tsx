@@ -12,7 +12,7 @@ import { Input } from '@/shared/ui/input'
 import { Label } from '@/shared/ui/form-field'
 import { cn } from '@/shared/lib/utils'
 import { toastApiError, toastSuccess } from '@/shared/lib/toast'
-import { useCreatePayment } from '@/features/billing/hooks/usePayments'
+import { useCreatePayment, useOutstandingInvoiceRuns } from '@/features/billing/hooks/usePayments'
 import type { PaymentType } from '@/features/billing/types/billing.types'
 import type {
   ServiceUserInvoiceFunderShare,
@@ -72,6 +72,8 @@ export function RecordFunderPaymentDialog({
   serviceUserId?: string
 }) {
   const create = useCreatePayment()
+  // RP-34: money goes to one payer's invoice on the run (its own number and balance).
+  const outstandingQuery = useOutstandingInvoiceRuns(open)
   const funders = invoice?.funders ?? []
   const hasFunderSplit = funders.length > 0
 
@@ -125,11 +127,17 @@ export function RecordFunderPaymentDialog({
       ? Math.min(invoice.outstandingValue, funderCap)
       : invoice.outstandingValue
   const amountValid = Number.isFinite(amt) && amt > 0 && amt <= maxAmount + 0.001
-  const canSubmit = Boolean(reference.trim()) && amountValid
+  // RP-34: the payer's own invoice for this person on this run.
+  const suId = serviceUserId ?? invoice?.serviceUserId
+  const payerFunderId = selectedFunder?.funderId ?? (funders.length === 1 ? funders[0]?.funderId ?? null : null)
+  const payerInvoice = (outstandingQuery.data ?? []).find(
+    (d) => d.invoiceRunId === invoice?.runId && d.serviceUserId === suId && (d.funderId ?? null) === (payerFunderId ?? null),
+  )
+  const canSubmit = Boolean(reference.trim()) && amountValid && Boolean(payerInvoice)
   const lockToSingleFunder = funders.length === 1 && Boolean(funders[0]?.funderId)
 
   async function submit() {
-    if (!invoice || !canSubmit) return
+    if (!invoice || !canSubmit || !payerInvoice) return
     const rounded = Math.round(amt * 100) / 100
     // Prefer the selected funder; when opened from a single authority invoice, always tag it.
     const funderId =
@@ -146,7 +154,7 @@ export function RecordFunderPaymentDialog({
         recordStatus: 'RECEIVED',
         ...(funderId ? { funderId } : {}),
         ...(taggedServiceUserId ? { serviceUserId: taggedServiceUserId } : {}),
-        allocations: [{ invoiceRunId: invoice.runId, amount: rounded }],
+        allocations: [{ invoiceDocumentId: payerInvoice!.id, amount: rounded }],
       })
       const who =
         selectedFunder && selectedFunder.funderId

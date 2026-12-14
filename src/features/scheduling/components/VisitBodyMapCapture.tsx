@@ -30,6 +30,7 @@ import type { BodyMapSafeguardingCheckPayload } from '@/features/service-users/b
 import { recordViewToApiBodyView, prototypeSideToApi } from '@/features/service-users/body-map/utils/body-map-coords'
 import type { ScheduleVisitContext } from '@/features/scheduling/utils/schedule-visit-context.util'
 import { SafeguardingChecklistDialog } from '@/features/service-users/body-map/components/SafeguardingChecklistDialog'
+import { bodyMapMarkerLocation } from '@/features/service-users/body-map/utils/body-map-location.util'
 
 type Props = {
   visitContext: ScheduleVisitContext
@@ -279,7 +280,7 @@ export function VisitBodyMapCapture({ visitContext, onRecorded }: Props) {
                 <div className="flex flex-wrap items-start justify-between gap-2">
                   <p className="text-sm font-medium text-foreground">
                     {recordTypeLabel(record.recordType as BodyMapRecordTypeCode)}
-                    {marker?.bodyPart ? ` — ${marker.bodyPart}` : ''}
+                    {bodyMapMarkerLocation(marker) ? ` — ${bodyMapMarkerLocation(marker)}` : ''}
                   </p>
                   <p className="text-xs text-muted-foreground">
                     {formatOrganisationDateTime(record.createdAt)}

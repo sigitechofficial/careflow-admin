@@ -21,7 +21,14 @@ import { FormField } from '@/shared/ui/form-field'
 import { Checkbox, Switch } from '@/shared/ui/toggle-controls'
 import { toastApiError, toastSuccess } from '@/shared/lib/toast'
 import { useLearningSettings, useUpdateLearningCourse } from '@/features/learning/hooks/useLearning'
-import { courseKindOf, type LearningCourse, type LearningCourseVersion } from '@/features/learning/types/learning.types'
+import {
+  courseKindOf,
+  FAILED_ATTEMPT_FEEDBACK_LABEL,
+  FAILED_ATTEMPT_FEEDBACK_OPTIONS,
+  type LearningCourse,
+  type LearningCourseVersion,
+  type LearningFailedAttemptFeedback,
+} from '@/features/learning/types/learning.types'
 import { CompetencyLink } from '@/features/learning/components/CompetencyLink'
 
 type Props = {
@@ -39,6 +46,8 @@ type Form = {
   validityDays: string
   cpdMinutes: string
   refresher: boolean
+  /** LN4: '' = Learning settings default. */
+  failedAttemptFeedback: LearningFailedAttemptFeedback | ''
 }
 
 type Errors = Partial<Record<'validityDays' | 'cpdMinutes', string>>
@@ -52,6 +61,7 @@ function formFrom(course: LearningCourse, version: LearningCourseVersion): Form 
     validityDays: version.certificateValidityDays ? String(version.certificateValidityDays) : '',
     cpdMinutes: version.cpdMinutes != null ? String(version.cpdMinutes) : '',
     refresher: !!version.refresherFrequencyDays,
+    failedAttemptFeedback: course.failedAttemptFeedback ?? '',
   }
 }
 
@@ -111,6 +121,7 @@ export function CourseCompletionTab({ course, version, readOnly, onSaved }: Prop
           certificateValidityDays: validity,
           cpdMinutes: cpd,
           refresherFrequencyDays: refresherDays,
+          failedAttemptFeedback: form.failedAttemptFeedback || null,
         },
       })
       toastSuccess('Finish and certificate saved')
@@ -201,6 +212,27 @@ export function CourseCompletionTab({ course, version, readOnly, onSaved }: Prop
                 title="Manager approval"
                 hint="A manager confirms the completion before it counts."
               />
+            </div>
+            <div className="mt-4 max-w-md border-t border-border pt-4">
+              <FormField
+                label="After a failed quiz attempt, show"
+                hint="What carers see in the app when an attempt at this course's quizzes does not pass. With the correct answers, a carer with attempts left could use them on the retake."
+              >
+                <Combobox
+                  value={form.failedAttemptFeedback}
+                  onChange={v => set('failedAttemptFeedback', (v || '') as LearningFailedAttemptFeedback | '')}
+                  options={[
+                    {
+                      value: '',
+                      label: `Learning settings default (${FAILED_ATTEMPT_FEEDBACK_LABEL[settings?.defaultFailedAttemptFeedback ?? 'SCORE_ONLY']})`,
+                    },
+                    ...FAILED_ATTEMPT_FEEDBACK_OPTIONS,
+                  ]}
+                  allowDeselect={false}
+                  disabled={readOnly}
+                  data-testid="course-failed-attempt-feedback"
+                />
+              </FormField>
             </div>
           </Panel>
 

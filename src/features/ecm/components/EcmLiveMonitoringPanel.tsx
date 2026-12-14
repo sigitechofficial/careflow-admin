@@ -207,10 +207,15 @@ function deriveSummary(visits: EcmLiveVisitRow[], now = new Date()): EcmLiveDash
   let inProgress = 0
   let potentialMissed = 0
   let confirmedMissed = 0
+  let notDelivered = 0
   let missingCheckout = 0
   let missingCheckIn = 0
 
   for (const row of visits) {
+    if (row.buckets.includes('notDelivered')) {
+      notDelivered += 1
+      continue
+    }
     const done = isCompletedVisit(row)
     const missed = row.buckets.includes('confirmedMissed')
     if (done) {
@@ -247,6 +252,7 @@ function deriveSummary(visits: EcmLiveVisitRow[], now = new Date()): EcmLiveDash
     inProgress,
     potentialMissed,
     confirmedMissed,
+    notDelivered,
     missingCheckout,
     missingCheckIn,
   }
@@ -609,6 +615,12 @@ export function EcmLiveMonitoringPanel({
                 Confirmed missed{' '}
                 <span className="tabular-nums text-foreground">{summary.confirmedMissed}</span>
               </span>
+              {summary.notDelivered ? (
+                <span>
+                  Not delivered{' '}
+                  <span className="tabular-nums text-foreground">{summary.notDelivered}</span>
+                </span>
+              ) : null}
             </div>
           </ContentCard>
 

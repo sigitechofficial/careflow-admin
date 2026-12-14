@@ -5,6 +5,7 @@ import type { EmployeeListRow } from '@/features/employees/api/employees.api'
 import { employeeListRowDisplayName } from '@/features/employees/lib/employee-display-name'
 import { employeeKeys } from '@/features/employees/keys'
 import { filterEmployeesByBranchLocations } from '@/features/scheduling/utils/employee-branch-scope.util'
+import { useCarerSuspensionSuffix } from '@/features/employees/components/CarerSuspendedTag'
 
 const STALE_TIME_MS = 60_000
 
@@ -76,13 +77,14 @@ export function useScheduleEmployeesCatalog(options: Options = {}) {
     return map
   }, [employees])
 
+  const suspensionSuffix = useCarerSuspensionSuffix()
   const comboboxOptions = React.useMemo(
     () =>
       employees.map((employee) => ({
         value: employee.id,
-        label: employeeListRowDisplayName(employee),
+        label: `${employeeListRowDisplayName(employee)}${suspensionSuffix(employee.id)}`,
       })),
-    [employees],
+    [employees, suspensionSuffix],
   )
 
   return {

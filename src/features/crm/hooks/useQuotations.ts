@@ -3,6 +3,9 @@ import { crmKeys } from '@/features/crm/keys'
 import { serviceUserKeys } from '@/features/service-users/keys'
 import {
   confirmQuoteFunding,
+  setQuoteClientPayer,
+  recordQuoteClientPaysReason,
+  type SetClientPayerInput,
   createServiceUserFromQuote,
   convertQuoteToCarePackage,
   createQuotation,
@@ -143,10 +146,26 @@ export function useConfirmQuoteFunding(enquiryId: string, quotationId: string, v
   })
 }
 
+export function useSetQuoteClientPayer(enquiryId: string, quotationId: string, versionId: string) {
+  const invalidate = useInvalidateEnquiry()
+  return useMutation({
+    mutationFn: (body: SetClientPayerInput) => setQuoteClientPayer(enquiryId, quotationId, versionId, body),
+    onSuccess: invalidate,
+  })
+}
+
+export function useRecordQuoteClientPaysReason(enquiryId: string, quotationId: string, versionId: string) {
+  const invalidate = useInvalidateEnquiry()
+  return useMutation({
+    mutationFn: (reason: string) => recordQuoteClientPaysReason(enquiryId, quotationId, versionId, reason),
+    onSuccess: invalidate,
+  })
+}
+
 export function useCreateServiceUserFromQuote(enquiryId: string, quotationId: string, versionId: string) {
   const invalidate = useInvalidateEnquiryAndServiceUser()
   return useMutation({
-    mutationFn: (body: { createCarePackage: boolean }) => createServiceUserFromQuote(enquiryId, quotationId, versionId, body),
+    mutationFn: (body: { createCarePackage: boolean; confirmDuplicate?: boolean }) => createServiceUserFromQuote(enquiryId, quotationId, versionId, body),
     onSuccess: invalidate,
   })
 }

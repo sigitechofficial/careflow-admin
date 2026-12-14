@@ -386,6 +386,7 @@ export function PolicyLibraryPanel() {
             effectiveDate={pendingPublish.currentVersion?.effectiveDate}
             links={pendingPublish.currentVersion?.links}
             policyId={pendingPublish.id}
+            hasKeyPoints={Boolean(pendingPublish.currentVersion?.keyPoints?.points.length)}
           />
         ) : null}
       </PolicyConfirmDialog>

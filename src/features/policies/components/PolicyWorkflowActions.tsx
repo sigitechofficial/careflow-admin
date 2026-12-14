@@ -41,6 +41,8 @@ type Props = {
   contentKind?: 'EDITOR' | 'UPLOAD'
   /** The working version requires staff to read and acknowledge it (shows the count when publishing). */
   acknowledgementRequired?: boolean
+  /** The working version has key points for staff (warns when publishing without them). */
+  hasKeyPoints?: boolean
 }
 
 export function PolicyWorkflowActions({
@@ -66,6 +68,7 @@ export function PolicyWorkflowActions({
   onCreateVersion,
   contentKind = 'EDITOR',
   acknowledgementRequired = false,
+  hasKeyPoints,
 }: Props) {
   const actions = visiblePolicyActions({ documentStatus, workingStatus, hasInProgress, versions, can })
   const readyToPublish = isReadyToPublish({ documentStatus, workingStatus })
@@ -203,6 +206,7 @@ export function PolicyWorkflowActions({
           effectiveDate={effectiveDate}
           links={links}
           policyId={acknowledgementRequired ? policyId : undefined}
+          hasKeyPoints={hasKeyPoints}
         />
       </PolicyConfirmDialog>
       <PolicyConfirmDialog

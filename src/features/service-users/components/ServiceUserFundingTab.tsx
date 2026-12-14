@@ -6,18 +6,21 @@ import type {
   EnterpriseFunderRow,
   EnterpriseServiceUserFundingRow,
 } from '@/features/service-users/types'
+import type { FundingSplitLineBody } from '@/features/service-users/api/service-users.api'
 import {
   DEFAULT_PAYMENT_TERMS,
   PAYMENT_TERMS_OPTIONS,
 } from '@/features/billing/data/payment-terms.options'
 import {
   useApproveServiceUserEnterpriseFunding,
+  useFundingStatusCommand,
   useCreateServiceUserEnterpriseFunding,
   useDeleteServiceUserEnterpriseFunding,
   useEndServiceUserEnterpriseFunding,
   usePatchServiceUserFundingRefs,
   useSetPrimaryServiceUserEnterpriseFunding,
   useUpdateServiceUserEnterpriseFunding,
+  useUpdateServiceUserFundingSplits,
 } from '@/features/service-users/hooks/useServiceUserMutations'
 import {
   useEnterpriseFunders,
@@ -26,10 +29,14 @@ import {
 import { useChargeCards } from '@/features/billing/hooks/useChargeCards'
 import type { ChargeCard } from '@/features/billing/types/billing-cards.types'
 import { toastApiError, toastSuccess } from '@/shared/lib/toast'
+import { UK_PHONE_MESSAGE, ukPhoneError } from '@/shared/lib/uk-phone'
+import { useApprovals } from '@/features/approvals/useApprovals'
+import { ApprovalDecisionControls } from '@/features/approvals/ApprovalDecisionControls'
 import { useAuthStore } from '@/features/auth/store'
 import { useServiceUserLookups } from '@/features/service-users/hooks/useServiceUserLookups'
 import { FunderFormDialog } from '@/features/settings/components/FunderFormDialog'
 import { ChargeCardPicker } from '@/features/billing/components/ChargeCardPicker'
+import { QuoteBillingMatchCard } from '@/features/service-users/components/QuoteBillingMatchCard'
 import { Button } from '@/shared/ui/button'
 import { Input } from '@/shared/ui/input'
 import { Switch, Checkbox } from '@/shared/ui/toggle-controls'
@@ -64,6 +71,7 @@ import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/shar
 
 import { DateInput } from '@/shared/ui/date-time-input'
 import { AddressFinder } from '@/shared/ui/address-finder'
+import { operationalTodayIso } from '@/shared/lib/operational-day.util'
 function FundingFieldLabel({
   label,
   tooltip,
@@ -278,15 +286,15 @@ function chargeCardOptionLabel(card: ChargeCard): string {
   return `${card.name} (${card.code})`
 }
 
-const STATUS_OPTIONS: EnterpriseFundingStatus[] = [
-  'PENDING',
-  'APPROVED',
-  'ACTIVE',
-  'SUSPENDED',
-  'ENDED',
-  'REJECTED',
-  'UNKNOWN',
-]
+const FUNDING_STATUS_LABEL: Record<EnterpriseFundingStatus, string> = {
+  PENDING: 'Pending',
+  APPROVED: 'Approved (starts later)',
+  ACTIVE: 'Active',
+  SUSPENDED: 'Suspended',
+  ENDED: 'Ended',
+  REJECTED: 'Rejected',
+  UNKNOWN: 'Unknown',
+}
 
 function fmtDate(iso: string | null | undefined): string {
   return formatDate(iso)
@@ -370,7 +378,7 @@ function emptyForm(): FundingForm {
     useFunderBilling: true,
     ratesMode: 'FUNDER',
     paymentTerms: DEFAULT_PAYMENT_TERMS,
-    status: 'UNKNOWN',
+    status: 'PENDING',
     fundingReference: '',
     approvalReference: '',
     packageName: '',
@@ -484,7 +492,6 @@ function formToBody(f: FundingForm): CreateEnterpriseServiceUserFundingBody {
     fundingTypeId: f.fundingTypeId,
     funderId: f.funderId || null,
     fundingRouteId: f.fundingRouteId || null,
-    status: f.status,
     fundingReference: f.fundingReference || null,
     approvalReference: f.approvalReference || null,
     packageName: f.packageName || null,
@@ -695,14 +702,49 @@ export function ServiceUserFundingTab({
   const canSetPrimary = can('service_users.funding.set_primary')
 
   const fundingsQuery = useServiceUserEnterpriseFundings(serviceUserId, canRead)
-  const fundersQuery = useEnterpriseFunders(canRead)
+  const fundersQuery = useEnterpriseFunders(canRead, serviceUserId)
   const chargeCardsQuery = useChargeCards()
   const createMutation = useCreateServiceUserEnterpriseFunding(serviceUserId)
   const updateMutation = useUpdateServiceUserEnterpriseFunding(serviceUserId)
   const deleteMutation = useDeleteServiceUserEnterpriseFunding(serviceUserId)
+  const splitsMutation = useUpdateServiceUserFundingSplits(serviceUserId)
   const patchRefsMutation = usePatchServiceUserFundingRefs(serviceUserId)
   const setPrimaryMutation = useSetPrimaryServiceUserEnterpriseFunding(serviceUserId)
   const approveMutation = useApproveServiceUserEnterpriseFunding(serviceUserId)
+  const statusCommandMutation = useFundingStatusCommand(serviceUserId)
+  const canChangeStatus = can('service_users.funding.status.update')
+  const [statusCommand, setStatusCommand] = React.useState<{
+    row: EnterpriseServiceUserFundingRow
+    command: 'reject' | 'suspend' | 'resume'
+  } | null>(null)
+  const [statusReason, setStatusReason] = React.useState('')
+  // RP-37: funding approvals waiting on this person's lines.
+  const fundingApprovals = useApprovals({ kind: 'FUNDING', status: 'PENDING' }, canApprove || canEdit)
+  const pendingByLine = React.useMemo(
+    () => new Map((fundingApprovals.data ?? []).filter((r) => r.serviceUserId === serviceUserId).map((r) => [r.subjectId, r])),
+    [fundingApprovals.data, serviceUserId],
+  )
+  const confirmStatusCommand = async () => {
+    if (!statusCommand) return
+    const { row, command } = statusCommand
+    try {
+      const res = await statusCommandMutation.mutateAsync({ fundingId: row.id, command, reason: statusReason.trim() || undefined })
+      toastSuccess(
+        command === 'reject'
+          ? 'Funding rejected'
+          : command === 'suspend'
+            ? 'Funding suspended'
+            : 'approval' in res && res.approval?.outcome === 'PENDING'
+              ? 'Sent for approval. Someone else must approve resuming this funding line.'
+              : 'Funding resumed',
+      )
+      setStatusCommand(null)
+      setStatusReason('')
+      void fundingsQuery.refetch()
+    } catch (e) {
+      toastApiError(e, 'Could not change the funding status')
+    }
+  }
   const endMutation = useEndServiceUserEnterpriseFunding(serviceUserId)
 
   const loading = fundingsQuery.isLoading || fundersQuery.isLoading || chargeCardsQuery.isLoading
@@ -883,6 +925,13 @@ export function ServiceUserFundingTab({
   }
 
   const saveFunding = async () => {
+    // B6: the same UK phone rule as the server, for every billing contact on the form.
+    const phones = isMixedMode ? form.mixedShares.map((s) => s.billingContactPhone) : [form.billingContactPhone]
+    const badPhone = phones.find((p) => ukPhoneError(p))
+    if (badPhone) {
+      toastApiError(new Error(`Billing contact phone "${badPhone.trim()}": ${UK_PHONE_MESSAGE}.`), 'Check the phone number')
+      return
+    }
     if (isMixedMode) {
       if (form.mixedShares.length < 2) {
         toastApiError(
@@ -920,21 +969,31 @@ export function ServiceUserFundingTab({
       }
 
       try {
+        // Splits must total exactly 100% wherever lines overlap (RP-21), so the lines are saved without
+        // their final split first and every split is then set in one transaction.
         if (!editingId) {
           const basePriority = nextSplitPriority(rows)
+          const splitLines: FundingSplitLineBody[] = []
           let shareIndex = 0
           for (const share of form.mixedShares) {
-            await createMutation.mutateAsync(
-              mixedShareToBody(
+            const created = await createMutation.mutateAsync({
+              ...mixedShareToBody(
                 form,
                 share,
                 basePriority + shareIndex,
                 form.isPrimary ? shareIndex === 0 : false,
                 fundingTypeIdForFunder(share.funderId, funders),
               ),
-            )
+              splitPercent: null,
+            })
+            splitLines.push({
+              fundingId: created.id,
+              splitPercent: parseSplitPercentValue(share.splitPercent),
+              splitPriority: basePriority + shareIndex,
+            })
             shareIndex += 1
           }
+          await splitsMutation.mutateAsync(splitLines)
           toastSuccess(
             'Mixed funding created',
             `${form.mixedShares.length} funder lines saved with invoice splits.`,
@@ -946,6 +1005,10 @@ export function ServiceUserFundingTab({
               .filter((r) => r.funderId)
               .map((r) => [r.funderId as string, r] as const),
           )
+          // 1. Existing shares take their other changes but keep today's split; 2. new shares join at 0%
+          // (the old split still totals 100%); 3. every split — 0% for lines being removed — in one call;
+          // 4. the removed lines go.
+          const splitLines: FundingSplitLineBody[] = []
           let shareIndex = 0
           for (const share of form.mixedShares) {
             const existing = byFunder.get(share.funderId)
@@ -960,32 +1023,43 @@ export function ServiceUserFundingTab({
                 existing?.fundingTypeId,
               ),
             )
+            let fundingId: string
             if (existing) {
-              await updateMutation.mutateAsync({ fundingId: existing.id, body })
+              await updateMutation.mutateAsync({
+                fundingId: existing.id,
+                body: {
+                  ...body,
+                  splitPercent:
+                    existing.splitPercent != null ? Number(existing.splitPercent) : null,
+                },
+              })
               byFunder.delete(share.funderId)
+              fundingId = existing.id
             } else {
-              await createMutation.mutateAsync(body)
+              const created = await createMutation.mutateAsync({ ...body, splitPercent: 0 })
+              fundingId = created.id
             }
+            splitLines.push({
+              fundingId,
+              splitPercent: parseSplitPercentValue(share.splitPercent),
+              splitPriority: shareIndex + 1,
+            })
             shareIndex += 1
           }
+          for (const leftover of byFunder.values()) {
+            splitLines.push({ fundingId: leftover.id, splitPercent: 0 })
+          }
+          await splitsMutation.mutateAsync(splitLines)
           for (const leftover of byFunder.values()) {
             if (canDelete) {
               await deleteMutation.mutateAsync(leftover.id)
             } else {
-              await updateMutation.mutateAsync({
+              // RP-20: a line no longer in the mix is ended through End (status is never set by an edit).
+              await endMutation.mutateAsync({
                 fundingId: leftover.id,
                 body: {
-                  ...formToBody({
-                    ...form,
-                    funderId: leftover.funderId ?? '',
-                    fundingRouteId: leftover.fundingRouteId ?? '',
-                    fundingTypeId: leftover.fundingTypeId,
-                    splitPercent: '',
-                    splitPriority: '1',
-                    isPrimary: false,
-                  }),
-                  status: 'ENDED',
-                  endDate: form.endDate || new Date().toISOString().slice(0, 10),
+                  endDate: form.endDate || operationalTodayIso(),
+                  reason: 'No longer part of the mixed funding',
                 },
               })
             }
@@ -1089,8 +1163,12 @@ export function ServiceUserFundingTab({
 
   const onApprove = async (row: EnterpriseServiceUserFundingRow) => {
     try {
-      await approveMutation.mutateAsync({ fundingId: row.id, body: {} })
-      toastSuccess('Funding approved')
+      const res = await approveMutation.mutateAsync({ fundingId: row.id, body: {} })
+      toastSuccess(
+        res.approval?.outcome === 'PENDING'
+          ? 'Sent for approval. Someone other than the person who set up or last changed this funding line must approve it.'
+          : 'Funding approved',
+      )
       void fundingsQuery.refetch()
     } catch (e) {
       toastApiError(e, 'Approve failed')
@@ -1170,6 +1248,8 @@ export function ServiceUserFundingTab({
           </Button>
         ) : null}
       </div>
+
+      <QuoteBillingMatchCard serviceUserId={serviceUserId} canApply={canCreate} />
 
       <div>
         <div className="flex flex-wrap items-center justify-between gap-3">
@@ -1341,10 +1421,31 @@ export function ServiceUserFundingTab({
                         Set primary
                       </Button>
                     ) : null}
-                    {canApprove && row.status !== 'ENDED' && row.status !== 'ACTIVE' && row.status !== 'APPROVED' ? (
-                      <Button type="button" variant="outline" size="sm" onClick={() => void onApprove(row)}>
+                    {pendingByLine.get(row.id) ? (
+                      <div className="flex flex-wrap items-center gap-2 rounded-md border border-amber-300 bg-amber-50 px-2 py-1 text-xs dark:bg-amber-950/30" data-testid={`funding-pending-approval-${row.id}`}>
+                        <span>Waiting for approval (asked by {pendingByLine.get(row.id)!.requestedBy.name ?? 'Unknown'})</span>
+                        <ApprovalDecisionControls request={pendingByLine.get(row.id)!} compact />
+                      </div>
+                    ) : null}
+                    {canApprove && (row.status === 'PENDING' || row.status === 'UNKNOWN') && !pendingByLine.get(row.id) ? (
+                      <Button type="button" variant="outline" size="sm" onClick={() => void onApprove(row)} data-testid={`funding-approve-${row.id}`}>
                         <CheckCircle className="mr-1 h-3.5 w-3.5" />
                         Approve
+                      </Button>
+                    ) : null}
+                    {canChangeStatus && (row.status === 'PENDING' || row.status === 'UNKNOWN') ? (
+                      <Button type="button" variant="outline" size="sm" onClick={() => setStatusCommand({ row, command: 'reject' })}>
+                        Reject
+                      </Button>
+                    ) : null}
+                    {canChangeStatus && (row.status === 'APPROVED' || row.status === 'ACTIVE') ? (
+                      <Button type="button" variant="outline" size="sm" onClick={() => setStatusCommand({ row, command: 'suspend' })}>
+                        Suspend
+                      </Button>
+                    ) : null}
+                    {(canApprove || canChangeStatus) && row.status === 'SUSPENDED' && !pendingByLine.get(row.id) ? (
+                      <Button type="button" variant="outline" size="sm" onClick={() => setStatusCommand({ row, command: 'resume' })}>
+                        Resume
                       </Button>
                     ) : null}
                     {canEdit && row.status !== 'ENDED' ? (
@@ -1354,7 +1455,7 @@ export function ServiceUserFundingTab({
                         size="sm"
                         onClick={() => {
                           setEndTarget(row)
-                          setEndDate(new Date().toISOString().slice(0, 10))
+                          setEndDate(operationalTodayIso())
                           setEndReason('')
                           setEndOpen(true)
                         }}
@@ -1564,6 +1665,8 @@ export function ServiceUserFundingTab({
                                   <Input
                                     className="h-8"
                                     value={share.billingContactPhone}
+                                    inputMode="tel"
+                                    aria-invalid={Boolean(ukPhoneError(share.billingContactPhone))}
                                     onChange={(e) =>
                                       setForm((f) => ({
                                         ...f,
@@ -1575,6 +1678,11 @@ export function ServiceUserFundingTab({
                                       }))
                                     }
                                   />
+                                  {ukPhoneError(share.billingContactPhone) ? (
+                                    <p className="mt-1 text-xs font-medium text-red-600">
+                                      {ukPhoneError(share.billingContactPhone)}
+                                    </p>
+                                  ) : null}
                                 </div>
                                 <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
                                   <FundingFieldLabel
@@ -1851,20 +1959,16 @@ export function ServiceUserFundingTab({
                 <FunderPaymentTerms funder={funders.find((x) => x.id === form.funderId)} />
               </div>
             )}
-            <div>
+            <div data-testid="funding-form-status">
               <FundingFieldLabel className="mb-1" label="Status" tooltip={FUNDING_FIELD_TOOLTIPS.status} />
-              <Select value={form.status} onValueChange={(v) => setForm((f) => ({ ...f, status: v as EnterpriseFundingStatus }))}>
-                <SelectTrigger>
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  {STATUS_OPTIONS.map((s) => (
-                    <SelectItem key={s} value={s}>
-                      {s}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
+              {/* RP-20: status is not edited here. A new line starts Pending; Approve, Reject, Suspend,
+                  Resume and End on the line change it, each with its own rules and approval. */}
+              <p className="text-sm">
+                {editingId ? FUNDING_STATUS_LABEL[form.status] ?? form.status : 'Pending (new lines start pending)'}
+              </p>
+              <p className="text-xs text-muted-foreground">
+                Change it with Approve, Reject, Suspend, Resume or End on the funding line.
+              </p>
             </div>
             <div className="grid gap-3 sm:grid-cols-2">
               <div>
@@ -2058,8 +2162,13 @@ export function ServiceUserFundingTab({
                 />
                 <Input
                   value={form.billingContactPhone}
+                  inputMode="tel"
+                  aria-invalid={Boolean(ukPhoneError(form.billingContactPhone))}
                   onChange={(e) => setForm((f) => ({ ...f, billingContactPhone: e.target.value }))}
                 />
+                {ukPhoneError(form.billingContactPhone) ? (
+                  <p className="mt-1 text-xs font-medium text-red-600">{ukPhoneError(form.billingContactPhone)}</p>
+                ) : null}
               </div>
               <div className="space-y-3 sm:col-span-2">
                 <div className="flex flex-wrap items-center justify-between gap-2">
@@ -2237,6 +2346,49 @@ export function ServiceUserFundingTab({
             </Button>
             <Button type="button" onClick={() => void confirmEnd()}>
               End funding
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      <Dialog open={!!statusCommand} onOpenChange={(o) => (!o ? (setStatusCommand(null), setStatusReason('')) : undefined)}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>
+              {statusCommand?.command === 'reject'
+                ? 'Reject funding'
+                : statusCommand?.command === 'suspend'
+                  ? 'Suspend funding'
+                  : 'Resume funding'}
+            </DialogTitle>
+          </DialogHeader>
+          <DialogBody className="space-y-3">
+            <p className="text-sm text-muted-foreground">
+              {statusCommand?.command === 'reject'
+                ? 'The funder did not agree to this line. It will not be used for billing.'
+                : statusCommand?.command === 'suspend'
+                  ? 'Visits are not billed to this line while it is suspended (for example during a hospital stay).'
+                  : 'Resuming makes the line billable again, so someone other than whoever suspended or last changed it must approve it.'}
+            </p>
+            <div>
+              <p className="mb-1 text-sm font-medium">{statusCommand?.command === 'resume' ? 'Note' : 'Reason *'}</p>
+              <Input value={statusReason} onChange={(e) => setStatusReason(e.target.value)} data-testid="funding-status-reason" />
+              {statusCommand?.command !== 'resume' ? (
+                <p className="mt-1 text-xs text-muted-foreground">At least 5 characters. Recorded on the line and in the audit log.</p>
+              ) : null}
+            </div>
+          </DialogBody>
+          <DialogFooter>
+            <Button type="button" variant="ghost" onClick={() => setStatusCommand(null)}>
+              Cancel
+            </Button>
+            <Button
+              type="button"
+              disabled={statusCommandMutation.isPending || (statusCommand?.command !== 'resume' && statusReason.trim().length < 5)}
+              onClick={() => void confirmStatusCommand()}
+              data-testid="funding-status-confirm"
+            >
+              {statusCommand?.command === 'reject' ? 'Reject' : statusCommand?.command === 'suspend' ? 'Suspend' : 'Resume'}
             </Button>
           </DialogFooter>
         </DialogContent>

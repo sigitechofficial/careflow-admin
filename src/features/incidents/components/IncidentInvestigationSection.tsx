@@ -26,6 +26,10 @@ import {
   type NewSuspensionHandle,
 } from '@/features/incidents/components/IncidentSuspensionCard'
 import {
+  SuspendCarerConfirmDialog,
+  type SuspendConfirmInput,
+} from '@/features/incidents/components/SuspendCarerConfirmDialog'
+import {
   InvestigationSetupForm,
   InvestigationSetupReadView,
   InvestigationSummaryLine,
@@ -162,6 +166,10 @@ export function InvestigationSection({
   const formRef = React.useRef<HTMLDivElement>(null)
   // Ticked = a new interim suspension is being added; it is saved (and validated) with the investigation.
   const [addSuspension, setAddSuspension] = React.useState(false)
+  const [confirmSuspend, setConfirmSuspend] = React.useState<{
+    input: SuspendConfirmInput
+    resolve: (ok: boolean) => void
+  } | null>(null)
   const [setup, setSetup] = React.useState<InvestigationSetupValues>(() =>
     initialSetupValues(investigation),
   )
@@ -229,7 +237,22 @@ export function InvestigationSection({
       )
       return
     }
-    if (newSuspension && !window.confirm(newSuspension.confirmText)) return
+    if (newSuspension) {
+      // Which visits suspending unassigns, and the app sign-out (2 Dec 2026), before anything is saved.
+      const ok = await new Promise<boolean>((resolve) =>
+        setConfirmSuspend({
+          input: {
+            employeeId: newSuspension.input.employeeId,
+            name: newSuspension.name,
+            suspendFrom: newSuspension.input.suspendFrom,
+            suspendTo: newSuspension.input.suspendTo,
+          },
+          resolve,
+        }),
+      )
+      setConfirmSuspend(null)
+      if (!ok) return
+    }
     const input: UpsertIncidentInvestigationInput = {
       investigationScope: (scope || undefined) as IncidentInvestigationScope | undefined,
       externalType:
@@ -461,6 +484,14 @@ export function InvestigationSection({
           showAddForm={canAddSuspension && addSuspension}
           primaryEmployeeId={incident.primaryEmployeeId}
           formRef={suspensionFormRef}
+        />
+      )}
+      {incident && (
+        <SuspendCarerConfirmDialog
+          incidentId={incident.incidentId}
+          input={confirmSuspend?.input ?? null}
+          onCancel={() => confirmSuspend?.resolve(false)}
+          onConfirm={() => confirmSuspend?.resolve(true)}
         />
       )}
 

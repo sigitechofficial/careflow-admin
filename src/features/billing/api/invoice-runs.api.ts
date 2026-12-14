@@ -1,4 +1,9 @@
+import type { ApprovalOutcome, ApprovalRequest } from '@/features/approvals/approvals.api'
 import { apiJson, ApiError, type ApiEnvelope } from '@/shared/api/api-client'
+import type {
+  EmailInvoiceRunResult,
+  InvoiceRunEmailRecipients,
+} from '@/features/billing/types/invoice-run-email.types'
 import { getApiBaseUrl } from '@/shared/lib/api-base'
 import { useAuthStore } from '@/features/auth/store'
 import type { ExportStatus, InvoiceRunStatus } from '@/features/billing/types/billing.types'
@@ -35,6 +40,13 @@ export type InvoiceRunRow = {
   sentByName?: string | null
   /** QBO-style invoice document numbers on the run (one per service user). */
   invoiceNumbers?: string[]
+  /** Why the last calculation did not finish (null after a successful calculation). */
+  lastCalculationError?: string | null
+  lastCalculationErrorAt?: string | null
+  /** While CALCULATING: when the calculation's lease runs out (then the run is put back). */
+  calculationLeaseExpiresAt?: string | null
+  /** RP-40: the list was filtered to this branch; the figures are its share of the run. */
+  branchLocationId?: string | null
 }
 
 export type InvoiceRunsSummary = {
@@ -97,6 +109,8 @@ export type InvoiceRunAuditAction =
   | 'EMAIL_SENT'
   | 'EXPORTED'
   | 'PAYMENT_ALLOCATED'
+  | 'CALCULATION_FAILED'
+  | 'EXCEPTIONS_EXCLUDED'
 
 export type InvoiceRunAuditTrailItem = {
   id: string
@@ -170,6 +184,19 @@ export type InvoiceRunServiceUserSummary = {
   lines?: InvoiceRunLine[]
 }
 
+/** RP-29: people with approved visits in the run's period left out because they are invoiced on another cadence. */
+export type InvoiceRunCadenceExclusions = {
+  runCadence: 'WEEKLY' | 'MONTHLY'
+  count: number
+  serviceUsers: Array<{
+    serviceUserId: string
+    name: string
+    serviceUserNumber: string | null
+    invoiceBillingFrequency: string
+    approvedVisits: number
+  }>
+}
+
 export type InvoiceRunDetail = InvoiceRunRow & {
   notes: string | null
   lineCount: number
@@ -186,6 +213,8 @@ export type InvoiceRunDetail = InvoiceRunRow & {
   funderSummaries: InvoiceRunFunderSummary[]
   serviceUserSummaries?: InvoiceRunServiceUserSummary[]
   auditTrail?: InvoiceRunAuditTrailItem[]
+  /** RP-29: null for a custom-span run or a run not calculated since this was added. */
+  cadenceExclusions?: InvoiceRunCadenceExclusions | null
 }
 
 export async function fetchInvoiceRuns(params?: {
@@ -251,14 +280,62 @@ export async function calculateInvoiceRun(id: string): Promise<void> {
   await apiJson(`/billing/invoice-runs/${id}/calculate`, { method: 'POST' })
 }
 
-export async function approveInvoiceRun(id: string): Promise<void> {
-  await apiJson(`/billing/invoice-runs/${id}/approve`, { method: 'POST' })
+/**
+ * Approve a run. When it has exception lines a reason is required: the API takes those lines off
+ * the run and their visits go to the next run (RP-23).
+ */
+export async function approveInvoiceRun(
+  id: string,
+  opts?: { exceptionsReason?: string },
+): Promise<{ message?: string; approval?: ApprovalOutcome }> {
+  // RP-37: approved now (someone who did not prepare the run), or sent for a second person's approval.
+  return apiJson<{ message?: string; approval?: ApprovalOutcome }>(`/billing/invoice-runs/${id}/approve`, {
+    method: 'POST',
+    body: JSON.stringify(opts?.exceptionsReason ? { exceptionsReason: opts.exceptionsReason } : {}),
+  })
+}
+
+/** RP-37: the run's approval requests, and whether this user prepared it / may approve it. */
+export type InvoiceRunApprovalState = {
+  pending: ApprovalRequest | null
+  history: ApprovalRequest[]
+  preparedByMe: boolean
+  canApprovePermission: boolean
+  policy: { requireSecondPerson: boolean; threshold: string | null }
+}
+
+export async function fetchInvoiceRunApproval(id: string): Promise<InvoiceRunApprovalState> {
+  const res = await apiJson<{ data: InvoiceRunApprovalState }>(`/billing/invoice-runs/${id}/approval`, { method: 'GET' })
+  return res.data
 }
 
 export async function lockInvoiceRun(id: string): Promise<void> {
   await apiJson(`/billing/invoice-runs/${id}/lock`, { method: 'POST' })
 }
 
+export async function fetchInvoiceRunEmailRecipients(runId: string): Promise<InvoiceRunEmailRecipients> {
+  const res = await apiJson<ApiEnvelope<InvoiceRunEmailRecipients>>(
+    `/billing/invoice-runs/${runId}/email-recipients`,
+  )
+  return res.data!
+}
+
+/** Email (or resend) the run's invoices to all, or the listed, recipients. Each email is audited. */
+export async function emailInvoiceRun(
+  runId: string,
+  body: {
+    recipients?: Array<{ serviceUserId: string; funderId?: string }>
+    markSent?: boolean
+  },
+): Promise<EmailInvoiceRunResult> {
+  const res = await apiJson<ApiEnvelope<EmailInvoiceRunResult>>(
+    `/billing/invoice-runs/${runId}/email-invoices`,
+    { method: 'POST', body: JSON.stringify(body) },
+  )
+  return res.data!
+}
+
+/** Records a Locked run as sent (status only; emails nothing). */
 export async function sendInvoiceRun(id: string): Promise<void> {
   await apiJson(`/billing/invoice-runs/${id}/send`, { method: 'POST' })
 }
@@ -378,7 +455,7 @@ export type ServiceUserInvoiceFunderSummary = {
 export type ServiceUserInvoiceLine = {
   id: string
   /** VISIT_CHARGE, or LATE_CANCELLATION for a visit cancelled late with a Charge decision. */
-  lineType?: 'VISIT_CHARGE' | 'ADJUSTMENT' | 'LATE_CANCELLATION' | 'TIMEBANK_HOURS' | 'TIMEBANK_USED'
+  lineType?: 'VISIT_CHARGE' | 'ADJUSTMENT' | 'LATE_CANCELLATION' | 'TIMEBANK_HOURS' | 'TIMEBANK_USED' | 'AGREED_CHARGE'
   /** Late cancellation: hours of notice the cancellation gave. */
   cancellationNoticeHours?: number | null
   /** Late cancellation: percent of the visit fee charged. */

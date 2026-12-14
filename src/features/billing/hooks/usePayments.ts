@@ -4,17 +4,19 @@ import {
   createPayment,
   fetchAgedDebt,
   fetchOutstandingInvoiceRuns,
+  fetchServiceUserStatement,
   fetchPayment,
   fetchPayments,
   fetchPaymentsSummary,
-  removePaymentAllocation,
+  reversePaymentAllocation,
 } from '@/features/billing/api/payments.api'
 import { billingKeys } from '@/features/billing/keys'
 
-export function usePayments(filters?: { locationId?: string }) {
+export function usePayments(filters?: { locationId?: string }, enabled = true) {
   return useQuery({
     queryKey: billingKeys.payments(filters),
     queryFn: () => fetchPayments(filters),
+    enabled,
   })
 }
 
@@ -26,10 +28,12 @@ export function usePayment(id: string | undefined) {
   })
 }
 
-export function usePaymentsSummary() {
+/** RP-40: payments are organisation-wide; pass `enabled: false` for users without organisation billing scope. */
+export function usePaymentsSummary(enabled = true) {
   return useQuery({
     queryKey: billingKeys.paymentsSummary(),
     queryFn: fetchPaymentsSummary,
+    enabled,
   })
 }
 
@@ -59,17 +63,26 @@ export function useCreatePayment() {
 export function useAddPaymentAllocation() {
   const qc = useQueryClient()
   return useMutation({
-    mutationFn: ({ paymentId, ...body }: { paymentId: string; invoiceRunId: string; amount: number; notes?: string }) =>
+    mutationFn: ({ paymentId, ...body }: { paymentId: string; invoiceDocumentId: string; amount: number; notes?: string }) =>
       addPaymentAllocation(paymentId, body),
     onSuccess: () => void qc.invalidateQueries({ queryKey: billingKeys.all }),
   })
 }
 
-export function useRemovePaymentAllocation() {
+export function useReversePaymentAllocation() {
   const qc = useQueryClient()
   return useMutation({
-    mutationFn: ({ paymentId, allocationId }: { paymentId: string; allocationId: string }) =>
-      removePaymentAllocation(paymentId, allocationId),
+    mutationFn: ({ paymentId, allocationId, reason }: { paymentId: string; allocationId: string; reason: string }) =>
+      reversePaymentAllocation(paymentId, allocationId, reason),
     onSuccess: () => void qc.invalidateQueries({ queryKey: billingKeys.all }),
+  })
+}
+
+/** RP-34: a person's statement of account. */
+export function useServiceUserStatement(serviceUserId: string | undefined) {
+  return useQuery({
+    queryKey: [...billingKeys.all, 'statement', serviceUserId ?? ''],
+    queryFn: () => fetchServiceUserStatement(serviceUserId as string),
+    enabled: Boolean(serviceUserId),
   })
 }

@@ -64,7 +64,7 @@ describe('incident analytics export', () => {
     expect(csv).toContain('Service users with most incidents,"Patel, ""Mike""",2')
     expect(csv).toContain('Totals,Average time to close,3 days')
     expect(csv).toContain('Reported from,Carer app,2')
-    expect(csv).toContain('Reported by (carer),Liam Walsh,2')
+    expect(csv).toContain('Reported by (staff),Liam Walsh,2')
   })
 
   it('builds one row per incident, carer-app reports recorded by "Carer app"', () => {
@@ -77,13 +77,41 @@ describe('incident analytics export', () => {
       statusLabel: 'Closed',
       serviceUserName: 'Michael Patel',
       locationName: 'Merton',
-      reportedBy: { name: 'Liam Walsh', source: 'CARER_APP', roles: [], recordedByName: null },
+      reportedBy: { name: 'Liam Walsh', source: 'CARER_APP', roles: [], recordedByName: null, type: 'STAFF', channel: 'CARER_APP' },
       visitRef: 'VIS-L06-20261006-0006',
     } as unknown as IncidentListItem
     const lines = buildIncidentListCsv([item], () => '06/10/2026 08:50').trim().split('\r\n')
     expect(lines).toHaveLength(2)
     expect(lines[1]).toBe(
-      'INC-2026-000001,06/10/2026 08:50,Accident,Fall,High,Closed,Michael Patel,Merton,Liam Walsh,Carer app,VIS-L06-20261006-0006',
+      'INC-2026-000001,06/10/2026 08:50,Accident,Fall,High,Closed,Michael Patel,Merton,Liam Walsh,Staff member,Carer app,,Carer app,VIS-L06-20261006-0006',
     )
+  })
+})
+
+describe('incident list export — who reported it', () => {
+  it('names the kind of reporter, how it reached us and whether they want an update, and never names an anonymous one', () => {
+    const base = {
+      referenceNumber: 'INC-2026-000002',
+      occurredAt: '2026-10-06T07:50:00Z',
+      category: { label: 'Accident' },
+      subtype: null,
+      severityLabel: 'Low',
+      statusLabel: 'Reported',
+      serviceUserName: null,
+      locationName: null,
+      visitRef: null,
+    }
+    const family = {
+      ...base,
+      reportedBy: { name: 'Sarah Jones', source: 'OFFICE', roles: [], recordedByName: 'Amina Yusuf', type: 'FAMILY', channel: 'PHONE', wantsUpdate: true },
+    } as unknown as IncidentListItem
+    const anon = {
+      ...base,
+      reportedBy: { name: null, source: 'OFFICE', roles: [], recordedByName: 'Amina Yusuf', type: 'ANONYMOUS', channel: 'LETTER', wantsUpdate: false },
+    } as unknown as IncidentListItem
+    const lines = buildIncidentListCsv([family, anon], () => 'd').trim().split('\r\n')
+    expect(lines[0]).toContain('Reported by,Reporter type,How it was reported,Wants an update,Recorded by')
+    expect(lines[1]).toContain('Sarah Jones,Family or representative,Phone,Yes,Amina Yusuf')
+    expect(lines[2]).toContain('Anonymous,Anonymous,Letter,,Amina Yusuf')
   })
 })

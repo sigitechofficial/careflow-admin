@@ -6,7 +6,6 @@ export function can(permission: Permission, user?: AuthUser | null): boolean {
   const u = user ?? useAuthStore.getState().user
   if (!u) return false
   if (u.role === 'super_admin') return true
-  if (u.backendRoles?.includes('Super Admin')) return true
   return u.permissions.includes(permission)
 }
 

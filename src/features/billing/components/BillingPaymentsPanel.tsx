@@ -11,6 +11,7 @@ import {
 } from '@/features/billing/hooks/usePayments'
 import { useAuthStore } from '@/features/auth/store'
 import { useGlobalLocationScope } from '@/features/locations/hooks/useGlobalLocationScope'
+import { useOrganisationBillingScope } from '@/features/billing/hooks/useOrganisationBillingScope'
 import type { PaymentRow } from '@/features/billing/api/payments.api'
 import {
   formatMoneyGbp,
@@ -25,6 +26,8 @@ function needsLinking(row: PaymentRow): boolean {
 }
 
 export function BillingPaymentsPanel() {
+  // RP-40: payments are money received by the organisation and allocated to organisation-wide runs.
+  const organisationBilling = useOrganisationBillingScope()
   const canRead = useAuthStore(s => s.can('billing.payments.read' as never))
   const canManage = useAuthStore(s => s.can('billing.payments.manage' as never))
   const { locationId } = useGlobalLocationScope()
@@ -32,8 +35,8 @@ export function BillingPaymentsPanel() {
   const [recordPrefill, setRecordPrefill] = React.useState<RecordPaymentPrefill | null>(null)
   const [matchPayment, setMatchPayment] = React.useState<PaymentRow | null>(null)
 
-  const paymentsQuery = usePayments({ locationId: locationId ?? undefined })
-  const outstandingQuery = useOutstandingInvoiceRuns(true, locationId)
+  const paymentsQuery = usePayments({ locationId: locationId ?? undefined }, canRead && organisationBilling)
+  const outstandingQuery = useOutstandingInvoiceRuns(canRead && organisationBilling, locationId)
 
   const payments = paymentsQuery.data ?? []
   const outstanding = outstandingQuery.data ?? []
@@ -52,6 +55,15 @@ export function BillingPaymentsPanel() {
       <p className="text-sm text-muted-foreground">
         You do not have permission to view payments. Required:{' '}
         <span className="font-mono text-xs">billing.payments.read</span>.
+      </p>
+    )
+  }
+
+  if (!organisationBilling) {
+    return (
+      <p className="text-sm text-muted-foreground" data-testid="billing-payments-organisation-only">
+        Payments cover every branch (a council remittance pays for people in several branches), so they need
+        organisation-wide billing access. Ask an administrator if you record or match payments.
       </p>
     )
   }

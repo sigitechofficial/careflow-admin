@@ -52,12 +52,14 @@ import { QuoteClientLayoutChoice } from '@/features/crm/components/quote-editor/
 import { VisitSlotsBuilder } from '@/features/crm/components/quote-editor/VisitSlotsBuilder'
 import { WeeklyHoursLimit } from '@/features/crm/components/quote-editor/WeeklyHoursLimit'
 import { CostSummary, FundingAndExtras } from '@/features/crm/components/quote-editor/QuotePricingSections'
+import { QuoteBillingReadinessPanel } from '@/features/crm/components/quote-editor/QuoteBillingReadiness'
 import { ResponsesAndActivityPanel, ReviewAndSendPanel } from '@/features/crm/components/quote-editor/QuoteReviewPanels'
 import type { Enquiry } from '@/features/crm/types/crm.types'
 import type { QuoteDraftInput, QuotePricing, QuoteType, QuoteVersionDetail } from '@/features/crm/types/quotation.types'
 
 import { DateInput } from '@/shared/ui/date-time-input'
 import { formatOrganisationDateTime, formatOrganisationDay } from '@/shared/lib/organisation-display-format.store'
+import { operationalTodayIso, addDaysToOperationalIso } from '@/shared/lib/operational-day.util'
 /** Three steps to build a quote, then send it. Quote details and terms sit, folded, on the price step. */
 const SECTIONS: Array<{ key: SectionKey; label: string; icon: LucideIcon; hint: string }> = [
   { key: 'schedule', label: 'Visits', icon: CalendarClock, hint: 'Add each visit: days, times and how many carers. The price is worked out for you.' },
@@ -144,7 +146,7 @@ function formFromDetail(d: QuoteVersionDetail): QuoteDraftInput {
 }
 
 function newForm(enquiry: Enquiry): QuoteDraftInput {
-  const in30 = new Date(Date.now() + 30 * 86400000).toISOString().slice(0, 10)
+  const in30 = addDaysToOperationalIso(operationalTodayIso(), 30)
   return {
     quoteType: 'PROVISIONAL_ESTIMATE',
     locationId: enquiry.locationId ?? undefined,
@@ -152,7 +154,8 @@ function newForm(enquiry: Enquiry): QuoteDraftInput {
     proposedStartDate: enquiry.requestedStartDate?.slice(0, 10) ?? null,
     validUntil: in30,
     fundingCategory: 'PRIVATE',
-    hourlyRate: enquiry.quoteHourlyRate ?? null,
+    // RP-35: the enquiry's rate is exact pounds and pence (a string); the form field holds a number.
+    hourlyRate: enquiry.quoteHourlyRate != null ? Number(enquiry.quoteHourlyRate) : null,
     rates: null,
     clientLayout: 'DETAILED',
     manualWeeklyTotal: null,
@@ -292,6 +295,7 @@ function Stat({ icon: Icon, label, value, sub }: { icon: LucideIcon; label: stri
 function QuoteEditor({ enquiry, detail }: { enquiry: Enquiry; detail: QuoteVersionDetail | null }) {
   const navigate = useNavigate()
   const canManage = useAuthStore(s => s.can)('crm.manage')
+  const canApproveFunding = useAuthStore(s => s.can)('service_users.funding.approve')
   const { options: branches } = useBranchOptions()
   const { data: owners } = useEnquiryOwners()
   const create = useCreateQuotation(enquiry.id)
@@ -657,6 +661,14 @@ function QuoteEditor({ enquiry, detail }: { enquiry: Enquiry; detail: QuoteVersi
                 pricing={pricing}
                 rateLabel={rateLabel}
                 highlight={highlight}
+              />
+            )}
+            {section === 'pricing' && detail && (
+              <QuoteBillingReadinessPanel
+                enquiryId={enquiry.id}
+                detail={detail}
+                canManage={canManage}
+                canRecordReason={canManage && canApproveFunding}
               />
             )}
 

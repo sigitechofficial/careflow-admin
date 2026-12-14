@@ -52,6 +52,7 @@ export async function updateCareForm(
     description: string | null
     pictureUrl: string | null
     reviewFrequencyMonths: number | null
+    offeredAsCareNeed: boolean
   }>,
 ): Promise<CareFormDetail> {
   const res = await apiJson<ApiEnvelope<CareFormDetail>>(`/form-builder/${id}`, {

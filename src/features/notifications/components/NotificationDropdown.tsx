@@ -3,6 +3,7 @@ import { useNavigate } from '@tanstack/react-router'
 import { Button } from '@/shared/ui/button'
 import { useAuthStore } from '@/features/auth/store'
 import { useNotifications } from '@/features/notifications/hooks/useNotifications'
+import { useUnreadNotificationCount } from '@/features/notifications/hooks/useUnreadNotificationCount'
 import {
   useDismissNotification,
   useMarkAllNotificationsRead,
@@ -25,7 +26,9 @@ export function NotificationDropdown({ onOpenPreferences, onNavigate }: Props) {
   const canUpdate = useAuthStore(s => s.can('notifications.update'))
   const canDismiss = useAuthStore(s => s.can('notifications.dismiss'))
   const canPrefs = useAuthStore(s => s.can('notifications.preferences.read'))
-  const { data, isLoading, isFetching, error } = useNotifications({ limit: 25, sortOrder: 'desc' })
+  const { data, isLoading, isFetching, error } = useNotifications({ limit: 50, sortOrder: 'desc' })
+  // The server's count, not the loaded page: unread alerts beyond the list still offer "Mark all read".
+  const { data: unreadCount = 0 } = useUnreadNotificationCount()
   const markReadMutation = useMarkNotificationRead()
   const dismissMutation = useDismissNotification()
   const markAllReadMutation = useMarkAllNotificationsRead()
@@ -66,7 +69,7 @@ export function NotificationDropdown({ onOpenPreferences, onNavigate }: Props) {
       <div className="flex items-center justify-between gap-2 px-3 py-2">
         <p className="text-xs font-semibold">Notifications</p>
         <div className="flex items-center gap-1">
-          {canUpdate && items.some(i => !i.readAt) ? (
+          {canUpdate && unreadCount > 0 ? (
             <Button variant="ghost" size="sm" className="h-7 text-xs" onClick={() => void onMarkAll()}>
               Mark all read
             </Button>

@@ -1,11 +1,21 @@
 import type { Permission, RoleId } from '@/features/auth/types'
 
 const SERVICE_USER_ALL: Permission[] = [
+  // RP-90: reset one person's future rota, and the manager override (API: Super Admin, Admin, Registered Manager, Manager).
+  'scheduling.rota.reset',
+  'scheduling.rota.reset.override',
+  // JRY-183: reset one visit to planned, and the manager override (API: Super Admin, Admin, Registered Manager, Manager).
+  'scheduling.visit.reset',
+  'scheduling.visit.reset.override',
+  // RP-94: void a visit's consent-to-care record (kept with who, when and why) so it is recorded again.
+  'scheduling.visit.consent.void',
   'service_users.read',
   'service_users.create',
   'service_users.update',
   'service_users.delete',
   'service_users.status.update',
+  'service_users.care_start.activate',
+  'service_users.care_start.override',
   'service_users.contacts.read',
   'service_users.contacts.create',
   'service_users.contacts.update',

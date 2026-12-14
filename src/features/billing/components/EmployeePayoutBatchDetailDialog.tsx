@@ -25,7 +25,7 @@ import {
 import type { EmployeePayoutBatchRow } from '@/features/billing/api/employee-payouts.api'
 import { toastApiError, toastSuccess } from '@/shared/lib/toast'
 import { useOrganisationDisplayFormat } from '@/shared/context/organisation-display-format.context'
-import { dayKeyFromInstant } from '@/shared/lib/operational-day.util'
+import { dayKeyFromInstant, operationalTodayIso } from '@/shared/lib/operational-day.util'
 
 import { DateInput } from '@/shared/ui/date-time-input'
 type Props = {
@@ -56,7 +56,7 @@ export function EmployeePayoutBatchDetailDialog({
   const status = detail?.status ?? batch?.status
   const preparedByMe = !!detail?.createdById && detail.createdById === currentUserId
 
-  const today = new Date().toISOString().slice(0, 10)
+  const today = operationalTodayIso()
   const [settling, setSettling] = React.useState(false)
   const [paymentReference, setPaymentReference] = React.useState('')
   const [settledOn, setSettledOn] = React.useState(today)

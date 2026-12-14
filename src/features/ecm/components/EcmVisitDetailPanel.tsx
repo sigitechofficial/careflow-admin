@@ -47,10 +47,11 @@ import {
   useEcmVisitDetail,
   useRejectCheckInMethodGrant,
 } from '@/features/ecm/hooks/useEcm'
-import type { EcmCheckInMethodGrant } from '@/features/ecm/types/ecm.types'
+import type { EcmAttendanceTrust, EcmCheckInMethodGrant } from '@/features/ecm/types/ecm.types'
 import { useVisitVoiceNotes } from '@/features/scheduling/hooks/useVisitVoiceNotes'
 import { VoiceNoteList } from '@/features/scheduling/components/VoiceNoteList'
 import type { VisitVoiceNote } from '@/features/scheduling/types/visit-voice-note.types'
+import { CarerSuspendedTag, CarerSuspendedTags } from '@/features/employees/components/CarerSuspendedTag'
 
 function visitTypeLabel(jobName: string, serviceUserName: string): string {
   const raw = (jobName ?? '').trim()
@@ -342,6 +343,7 @@ function VisitDetailCheckInGrantCard({
           <h4 className="text-sm font-semibold text-foreground">Outside area check-in</h4>
           <p className="mt-0.5 text-sm text-muted-foreground">
             {grant.employeeName || 'Carer'}
+            <CarerSuspendedTag employeeId={grant.employeeId} compact className="ml-1.5 align-middle" />
             {distance ? ` · ${distance}` : grant.locationUnavailable ? ' · GPS unavailable' : ''}
           </p>
         </div>
@@ -565,8 +567,10 @@ export function EcmVisitDetailPanel({ jobId }: { jobId: string }) {
   const jobCompleted =
     d.jobStatus === 'COMPLETED' ||
     d.jobStatus === 'PARTIALLY_COMPLETED' ||
+    d.jobStatus === 'NOT_DELIVERED' ||
     d.visit?.status === 'COMPLETED' ||
-    d.visit?.status === 'PARTIALLY_COMPLETED'
+    d.visit?.status === 'PARTIALLY_COMPLETED' ||
+    d.visit?.status === 'NOT_DELIVERED'
   const scheduleDate = (e.planned.localVisitDate || '').slice(0, 10)
 
   const openVisitOutcome = () => {
@@ -699,6 +703,7 @@ export function EcmVisitDetailPanel({ jobId }: { jobId: string }) {
               <span key={c.allocationId || c.employeeId} className="text-sm font-medium text-foreground">
                 {i > 0 ? <span className="mr-2 text-muted-foreground">·</span> : null}
                 {c.name || c.employeeId}
+                <CarerSuspendedTag employeeId={c.employeeId} compact className="ml-1.5 align-middle" />
                 {c.isLeadCarer ? (
                   <span className="ml-1 text-xs font-normal text-muted-foreground">(lead)</span>
                 ) : null}
@@ -754,8 +759,13 @@ export function EcmVisitDetailPanel({ jobId }: { jobId: string }) {
             <p className="text-base font-semibold leading-snug text-foreground">{situation}</p>
             <div className="mt-2.5 flex flex-wrap items-center gap-1.5">
               <EcmStatusBadge code={problemCode} kind={problemKind} />
-              <EcmStatusBadge code={e.confidence} kind="confidence" />
+              <EcmStatusBadge
+                code={e.confidence}
+                kind="confidence"
+                title={e.attendanceTrust?.confidenceLabel ?? undefined}
+              />
             </div>
+            <AttendanceTrustLines trust={e.attendanceTrust} />
             {thresholdsHelper ? (
               <p
                 className="mt-2 text-xs text-muted-foreground"
@@ -943,6 +953,7 @@ export function EcmVisitDetailPanel({ jobId }: { jobId: string }) {
                     {carerNameById.has(ev.employeeId) ? (
                       <span className="font-medium">{carerNameById.get(ev.employeeId)}</span>
                     ) : null}
+                    <CarerSuspendedTag employeeId={ev.employeeId} compact />
                     <span className="text-muted-foreground">{ev.methodLabel ?? ev.verificationMethod}</span>
                     <span className="tabular-nums">{formatWhen(ev.occurredAt)}</span>
                     {syncedLateBadge(ev.syncedLate ? ev : undefined)}
@@ -986,5 +997,19 @@ export function EcmVisitDetailPanel({ jobId }: { jobId: string }) {
         Last evaluated {formatWhen(e.evaluatedAt)}
       </p>
     </div>
+  )
+}
+
+/** RC2 / A8: the confidence in words and how the visit was clocked in (never a bare "Rejected"). */
+export function AttendanceTrustLines({ trust }: { trust: EcmAttendanceTrust | null | undefined }) {
+  if (!trust) return null
+  const lines = [trust.confidenceLabel, ...trust.lines].filter((l): l is string => Boolean(l))
+  if (!lines.length) return null
+  return (
+    <ul className="mt-2 space-y-0.5 text-xs text-muted-foreground" data-testid="ecm-attendance-trust">
+      {lines.map(line => (
+        <li key={line}>{line}</li>
+      ))}
+    </ul>
   )
 }

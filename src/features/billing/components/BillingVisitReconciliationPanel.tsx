@@ -1,3 +1,4 @@
+import { FINANCIAL_TEST_RESET_ENABLED } from '@/features/billing/utils/financial-test-reset'
 import * as React from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
@@ -512,6 +513,7 @@ export function BillingVisitReconciliationPanel({
                   ? `Recalculate amounts (${selectedIds.size})`
                   : 'Recalculate amounts'}
             </Button>
+{FINANCIAL_TEST_RESET_ENABLED ? (
             <Button
               variant="outline"
               size="sm"
@@ -522,6 +524,7 @@ export function BillingVisitReconciliationPanel({
             >
               {clearAllMutation.isPending ? 'Deleting…' : 'Delete all'}
             </Button>
+            ) : null}
             <div className="inline-flex">
               <Button
                 size="sm"

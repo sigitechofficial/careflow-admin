@@ -1,3 +1,4 @@
+import { ChargeCardVersionHistory } from '@/features/billing/components/ChargeCardVersionHistory'
 import { CalendarDays, ExternalLink, ListChecks, Loader2, Receipt, Target } from 'lucide-react'
 import { Link } from '@tanstack/react-router'
 import { RateCardStatusBadge, formatBillingLabel } from '@/features/billing/components/BillingStatusBadge'
@@ -299,6 +300,7 @@ export function ChargeCardDetailsView({
         )}
       </div>
       ) : null}
+      {showRules && card.id ? <ChargeCardVersionHistory cardId={card.id} /> : null}
     </div>
   )
 }

@@ -397,6 +397,12 @@ export function GeneralSettingsReviewsPanel() {
         <SettingsRow label="Medication reviews due soon within">
           <RequiredDays value={draft.medicationReviewDueSoonDays} onChange={n => set('medicationReviewDueSoonDays', n)} min={1} max={180} disabled={off} label="Medication review due soon within" />
         </SettingsRow>
+        <SettingsRow label="Remind the care team about medication reviews" hint="Key worker, named nurse and branch managers are told when a medication review is due soon or overdue (Meds › Medication reviews).">
+          <SettingsNoYesToggle value={draft.medicationReviewRemindersEnabled} onChange={v => set('medicationReviewRemindersEnabled', v)} disabled={off} />
+        </SettingsRow>
+        <SettingsRow label="Next medication review after" hint="Used when a review is recorded without a next review date.">
+          <RequiredDays value={draft.medicationReviewIntervalDays} onChange={n => set('medicationReviewIntervalDays', n)} min={7} max={730} disabled={off} label="Next medication review after" />
+        </SettingsRow>
       </GeneralSettingsCard>
 
       {canEdit ? (

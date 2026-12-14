@@ -231,6 +231,30 @@ export type ChargeCardInput = {
   effectiveTo?: string | null
   notes?: string
   rules?: ChargeCardRule[]
+  /** RP-07: when the rates of a card in use change, the day the new rates take effect (needs approval). */
+  ratesEffectiveFrom?: string
+  /** RP-07: why the rates change (shown to the approver, kept with the version). */
+  rateChangeNote?: string
+}
+
+/** RP-07: one rate version of a charge card. */
+export type ChargeCardVersion = {
+  id: string
+  version: number
+  effectiveFrom: string
+  changeNote: string | null
+  createdAt: string
+  createdById: string | null
+  approvedById: string | null
+  approvedAt: string | null
+  approvalRequestId: string | null
+  rules: Array<{ id: string; label: string | null; dayType: string; rateType: string; amount: string | number; startTime: string | null; endTime: string | null }>
+}
+
+export type ChargeCardVersions = {
+  versions: ChargeCardVersion[]
+  pending: import('@/features/approvals/types').ApprovalRequest | null
+  approvals: import('@/features/approvals/types').ApprovalRequest[]
 }
 
 export type ChargeCardAssignmentPreview = {

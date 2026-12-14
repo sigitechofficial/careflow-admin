@@ -51,6 +51,7 @@ import ServiceUserMedicationPage from '@/features/service-users/pages/ServiceUse
 import ServiceUserInitialAssessmentPage from '@/features/service-users/pages/ServiceUserInitialAssessmentPage'
 import ServiceUserCarePlanPage from '@/features/service-users/pages/ServiceUserCarePlanPage'
 import ServiceUserCarePlanFormPage from '@/features/service-users/pages/ServiceUserCarePlanFormPage'
+import ServiceUserCarePlanViewPage from '@/features/service-users/pages/ServiceUserCarePlanViewPage'
 import type { CarePlanIncidentContext } from '@/features/incidents/components/CarePlanMeasureEvidence'
 import ServiceUserVisitPlanPage from '@/features/service-users/pages/ServiceUserVisitPlanPage'
 import ServiceUserTasksPlannerPage from '@/features/service-users/pages/ServiceUserTasksPlannerPage'
@@ -63,6 +64,7 @@ import ServiceUserDocumentsModulePage from '@/features/service-users/pages/Servi
 import ServiceUserInvoicesModulePage from '@/features/service-users/pages/ServiceUserInvoicesModulePage'
 import BodyMapReviewQueuePage from '@/features/service-users/body-map/pages/BodyMapReviewQueuePage'
 import InitialAssessmentReviewQueuePage from '@/features/service-users/initial-assessment/pages/InitialAssessmentReviewQueuePage'
+import InitialAssessmentListPage from '@/features/service-users/initial-assessment/pages/InitialAssessmentListPage'
 import AssessmentReviewQueuePage from '@/features/service-users/assessments/pages/AssessmentReviewQueuePage'
 import CarePlanReviewsPage from '@/features/service-users/care-plans/pages/CarePlanReviewsPage'
 
@@ -178,6 +180,22 @@ import MyActionsPage from '@/features/incidents/pages/MyActionsPage'
 import IncidentAnalyticsPage from '@/features/incidents/pages/IncidentAnalyticsPage'
 import ComplaintsComplimentsPage from '@/features/complaints/pages/ComplaintsComplimentsPage'
 import FeedbackDetailPage from '@/features/complaints/pages/FeedbackDetailPage'
+import MockInspectionsPage from '@/features/cqc-mock-inspection/pages/MockInspectionsPage'
+import MockInspectionPage from '@/features/cqc-mock-inspection/pages/MockInspectionPage'
+import AuditDashboardPage, { MyAuditsPage } from '@/features/quality-audits/pages/AuditDashboardPage'
+import AuditPage from '@/features/quality-audits/pages/AuditPage'
+import AuditReportsPage from '@/features/quality-audits/pages/AuditReportsPage'
+import AuditTemplatesPage from '@/features/quality-audits/pages/AuditTemplatesPage'
+import AuditTemplateWizardPage from '@/features/quality-audits/pages/AuditTemplateWizardPage'
+import AuditSchedulesPage from '@/features/quality-audits/pages/AuditSchedulesPage'
+import CqcDashboardPage from '@/features/cqc-dashboard/pages/CqcDashboardPage'
+import CqcReportsPage from '@/features/cqc-dashboard/pages/CqcReportsPage'
+import ReadyMadeInspectionsPage from '@/features/cqc-mock-inspection/pages/ReadyMadeInspectionsPage'
+import MockInspectionSettingsPage from '@/features/cqc-mock-inspection/pages/MockInspectionSettingsPage'
+import ReadyMadeInspectionPage from '@/features/cqc-mock-inspection/pages/ReadyMadeInspectionPage'
+import CqcNotificationsPage from '@/features/cqc-notifications/pages/CqcNotificationsPage'
+import CqcEvidencePage from '@/features/cqc-evidence/pages/CqcEvidencePage'
+import CqcNotificationPage from '@/features/cqc-notifications/pages/CqcNotificationPage'
 import ServiceUserAlertsPage from '@/features/alerts/pages/ServiceUserAlertsPage'
 import BillingManagementPage from '@/features/billing/pages/BillingManagementPage'
 import InvoiceRunDetailPage from '@/features/billing/pages/InvoiceRunDetailPage'
@@ -210,10 +228,15 @@ import PayrollEmployeeDetailPage from '@/features/payroll/pages/PayrollEmployeeD
 import OfficeSalariesPage from '@/features/office-salaries/pages/OfficeSalariesPage'
 import SetupChecklistPage from '@/features/setup-checklist/pages/SetupChecklistPage'
 import MyTasksPage from '@/features/role-tasks/pages/MyTasksPage'
+import OnboardingQueuePage from '@/features/service-users/onboarding/OnboardingQueuePage'
+import ApprovalsPage from '@/features/approvals/ApprovalsPage'
+import { APPROVALS_QUEUE_PERMISSIONS } from '@/features/approvals/approvals.api'
 import ScriptsPage from '@/features/scripts/pages/ScriptsPage'
 import VisitCreationPage from '@/features/scripts/pages/VisitCreationPage'
 import VisitCompletionPage from '@/features/scripts/pages/VisitCompletionPage'
+import StaffCreationPage from '@/features/scripts/pages/StaffCreationPage'
 import MySurveysPage, { MySurveyAnswerPage } from '@/features/surveys/my-surveys/MySurveysPage'
+import MyCqcActionsPage from '@/features/cqc-mock-inspection/my-actions/MyCqcActionsPage'
 import CarerReportsPage from '@/features/employees/pages/CarerReportsPage'
 import TimebankPage from '@/features/timebank/pages/TimebankPage'
 import TimebankServiceUserPage from '@/features/timebank/pages/TimebankServiceUserPage'
@@ -336,6 +359,7 @@ const pageTitles: Record<string, string> = {
   '/': 'Home',
   '/medication': 'Medication',
   '/body-map/review-queue': 'Body map review queue',
+  '/initial-assessments': 'Initial assessments',
   '/initial-assessments/review-queue': 'Initial assessment review queue',
   '/assessments/review-queue': 'Assessment review queue',
   '/care-plans/reviews': 'Care plan reviews',
@@ -355,6 +379,19 @@ const pageTitles: Record<string, string> = {
   '/policies/ready-made': 'Ready-made policies',
   '/surveys': 'Surveys',
   '/surveys/ready-made': 'Ready-made surveys',
+  '/governance/mock-inspections/ready-made': 'Ready-made inspections',
+  '/governance/mock-inspections/settings': 'CQC settings',
+  '/governance/mock-inspections': 'Mock CQC inspection',
+  '/governance/cqc-dashboard': 'CQC dashboard',
+  '/governance/cqc-reports': 'CQC reports',
+  '/governance/cqc-evidence': 'CQC evidence',
+  '/governance/cqc-notifications': 'CQC notifications',
+  '/governance/audits': 'Audits',
+  '/governance/audits/mine': 'My audits',
+  '/governance/audits/reports': 'Audit reports',
+  '/governance/audits/templates': 'Audit templates',
+  '/governance/audits/templates/new': 'Create a new audit template',
+  '/governance/audits/schedules': 'Audit schedules',
   '/surveys/outside-people': 'Outside people',
   '/surveys/reviewers': 'Independent reviewers',
   '/surveys/follow-ups': 'Survey follow-ups',
@@ -366,6 +403,8 @@ const pageTitles: Record<string, string> = {
   '/service-users': 'Service Users',
   '/service-users/all': 'Service Users',
   '/service-users/hours': 'Service User hours',
+  '/service-users/onboarding': 'Onboarding',
+  '/billing/approvals': 'Approvals',
   '/service-users/calendar': 'Calendar',
   '/service-users/initial-assessment': 'Initial Assessment',
   '/service-users/initial-assessment-checklist': 'Initial Assessment (Legacy)',
@@ -466,7 +505,9 @@ const pageTitles: Record<string, string> = {
   '/scripts': 'Scripts',
   '/scripts/visit-creation': 'Visit Creation',
   '/scripts/visit-completion': 'Visit Completion',
+  '/scripts/staff-creation': 'Staff Creation',
   '/my-surveys': 'My surveys',
+  '/my-cqc-actions': 'My CQC actions',
   '/reports/carers': 'Carer reports',
   '/reports/timebank': 'Timebank',
   '/reports/timebank/$serviceUserId': 'Timebank',
@@ -534,6 +575,8 @@ const SETTINGS_TAB_IDS: SettingsTabId[] = [
   'allergies',
   'tasks-planner',
   'vital-ranges',
+  'observation-ranges',
+  'minimum-wage',
   'welfare-outcomes',
   'clock-in-arrival-reasons',
   'manual-authorisation-reasons',
@@ -638,7 +681,7 @@ function AppRootShell() {
                 ? 'Body Map Review Queue'
               : pathname === '/care-plans/reviews'
                 ? 'Care Plan Reviews'
-            : /^\/service-users\/[^/]+\/care-plan(\/forms\/[^/]+)?$/.test(pathname)
+            : /^\/service-users\/[^/]+\/care-plan(\/forms\/[^/]+(\/view)?)?$/.test(pathname)
               ? 'Care Plan'
             : /^\/service-users\/[^/]+\/visit-plan$/.test(pathname)
               ? 'Visit Plan'
@@ -675,7 +718,7 @@ function AppRootShell() {
     /^\/service-users\/[^/]+\/ecm$/.test(pathname) ||
     /^\/service-users\/[^/]+\/body-map$/.test(pathname) ||
     /^\/service-users\/[^/]+\/documents$/.test(pathname) ||
-    /^\/service-users\/[^/]+\/care-plan(\/forms\/[^/]+)?$/.test(pathname) ||
+    /^\/service-users\/[^/]+\/care-plan(\/forms\/[^/]+(\/view)?)?$/.test(pathname) ||
     /^\/service-users\/[^/]+\/visit-plan$/.test(pathname) ||
     /^\/service-users\/[^/]+\/activity$/.test(pathname) ||
     /^\/service-users\/[^/]+\/tasks-planner$/.test(pathname) ||
@@ -985,6 +1028,8 @@ const indexRoute = createRoute({
   // An independent survey reviewer's account has one page.
   beforeLoad: () => {
     if (useAuthStore.getState().user?.role === 'independent_reviewer') throw redirect({ to: '/survey-reviews' })
+    // A temporary inspector reads their chosen service users only: the office dashboard is not theirs.
+    if (useAuthStore.getState().user?.role === 'temporary_inspector') throw redirect({ to: '/service-users/all' })
   },
   component: HomePage,
 })
@@ -1073,6 +1118,14 @@ const serviceUsersAllRoute = createRoute({
     })
   },
   component: ServiceUsersPage,
+})
+
+// RP-16: who is between conversion and the start of their care, and what holds them.
+const serviceUsersOnboardingRoute = createRoute({
+  getParentRoute: () => appShellRoute,
+  path: '/service-users/onboarding',
+  beforeLoad: requirePermission('service_users.read'),
+  component: OnboardingQueuePage,
 })
 
 const serviceUsersHoursRoute = createRoute({
@@ -1204,13 +1257,13 @@ const serviceUsersMedicationRoute = createRoute({
   validateSearch: (
     raw: Record<string, unknown>,
   ): {
-    view?: 'calendar' | 'supply' | 'packs' | 'events' | 'reviews' | 'export' | 'support' | 'activity' | 'allergies'
+    view?: 'calendar' | 'supply' | 'packs' | 'events' | 'reviews' | 'med-reviews' | 'export' | 'support' | 'activity' | 'allergies'
     from?: string
     submissionId?: string
   } => {
     const v = raw.view
     const out: {
-      view?: 'calendar' | 'supply' | 'packs' | 'events' | 'reviews' | 'export' | 'support' | 'activity' | 'allergies'
+      view?: 'calendar' | 'supply' | 'packs' | 'events' | 'reviews' | 'med-reviews' | 'export' | 'support' | 'activity' | 'allergies'
       from?: string
       submissionId?: string
     } = {}
@@ -1220,6 +1273,7 @@ const serviceUsersMedicationRoute = createRoute({
       v === 'packs' ||
       v === 'events' ||
       v === 'reviews' ||
+      v === 'med-reviews' ||
       v === 'export' ||
       v === 'support' ||
       v === 'activity' ||
@@ -1276,11 +1330,16 @@ const serviceUsersCarePlanFormRoute = createRoute({
   getParentRoute: () => appShellRoute,
   path: '/service-users/$serviceUserId/care-plan/forms/$formId',
   // Opened from an incident "Care plan update" measure: publish links the new version to it.
-  validateSearch: (raw: Record<string, unknown>): Partial<CarePlanIncidentContext> => {
+  // Opened from an Initial Assessment recommendation (`iaSubmissionId`): back and publish return there.
+  validateSearch: (
+    raw: Record<string, unknown>,
+  ): Partial<CarePlanIncidentContext> & { iaSubmissionId?: string } => {
     const str = (v: unknown) => (typeof v === 'string' && v.trim() ? v.trim() : undefined)
+    const iaSubmissionId = str(raw.iaSubmissionId)
+    const fromIa = iaSubmissionId && /^[0-9a-f-]{36}$/i.test(iaSubmissionId) ? { iaSubmissionId } : {}
     const incidentId = str(raw.incidentId)
     const incidentActionId = str(raw.incidentActionId)
-    if (!incidentId || !incidentActionId) return {}
+    if (!incidentId || !incidentActionId) return fromIa
     return {
       incidentId,
       incidentActionId,
@@ -1293,6 +1352,17 @@ const serviceUsersCarePlanFormRoute = createRoute({
     prefetchServiceUserCarePlanFormRoute(qc, serviceUserId, formId)
   },
   component: ServiceUserCarePlanFormPage,
+})
+
+/** The published care plan as a read-only document. */
+const serviceUsersCarePlanViewRoute = createRoute({
+  getParentRoute: () => appShellRoute,
+  path: '/service-users/$serviceUserId/care-plan/forms/$formId/view',
+  beforeLoad: requirePermission('service_users.read'),
+  loader: ({ context: { queryClient: qc }, params: { serviceUserId, formId } }) => {
+    prefetchServiceUserCarePlanFormRoute(qc, serviceUserId, formId)
+  },
+  component: ServiceUserCarePlanViewPage,
 })
 
 const serviceUsersTasksPlannerRoute = createRoute({
@@ -1311,7 +1381,7 @@ const serviceUsersVisitPlanRoute = createRoute({
   validateSearch: (raw: Record<string, unknown>): {
     planId?: string
     view?: 'details'
-    detailsTab?: 'calendar' | 'history' | 'guide' | 'care-pathway' | 'dev-tools'
+    detailsTab?: 'calendar' | 'history' | 'guide' | 'care-pathway'
   } => {
     const planId = raw.planId
     const view = raw.view === 'details' ? 'details' : undefined
@@ -1319,8 +1389,7 @@ const serviceUsersVisitPlanRoute = createRoute({
       raw.detailsTab === 'calendar' ||
       raw.detailsTab === 'history' ||
       raw.detailsTab === 'guide' ||
-      raw.detailsTab === 'care-pathway' ||
-      raw.detailsTab === 'dev-tools'
+      raw.detailsTab === 'care-pathway'
         ? raw.detailsTab
         : undefined
     return {
@@ -1442,6 +1511,14 @@ const bodyMapReviewQueueRoute = createRoute({
   path: '/body-map/review-queue',
   beforeLoad: requirePermission('service_users.read'),
   component: BodyMapReviewQueuePage,
+})
+
+// Organisation-wide list (sidebar "Initial Assessment"); the per-person IA page stays at /service-users/initial-assessment.
+const initialAssessmentListRoute = createRoute({
+  getParentRoute: () => appShellRoute,
+  path: '/initial-assessments',
+  beforeLoad: requireAnyPermission('service_users.initial_assessment.read', 'service_users.initial_assessment.review'),
+  component: InitialAssessmentListPage,
 })
 
 const initialAssessmentReviewQueueRoute = createRoute({
@@ -2014,6 +2091,9 @@ const survey360Route = createRoute({
 const surveyReadyMadeRoute = createRoute({
   getParentRoute: () => appShellRoute,
   path: '/surveys/ready-made',
+  // `?open=<id>` opens one ready-made survey (links from mock CQC inspections).
+  validateSearch: (raw: Record<string, unknown>): { open?: string } =>
+    typeof raw.open === 'string' && raw.open ? { open: raw.open } : {},
   beforeLoad: requirePermission('surveys.read'),
   component: ReadyMadeSurveysPage,
 })
@@ -2142,6 +2222,147 @@ const feedbackDetailRoute = createRoute({
   path: '/incidents/feedback/$feedbackId',
   beforeLoad: requirePermission('complaints.read'),
   component: FeedbackDetailPage,
+})
+
+// Governance → CQC evidence.
+const cqcEvidenceRoute = createRoute({
+  getParentRoute: () => appShellRoute,
+  path: '/governance/cqc-evidence',
+  beforeLoad: requirePermission('cqc_evidence.read'),
+  // `?add=<statementId>` opens "Add evidence" for that statement; `open=<evidenceId>` opens that evidence;
+  // `from=<inspectionId>` offers the way back (links from mock inspections).
+  validateSearch: (raw: Record<string, unknown>): { add?: string; open?: string; from?: string } => ({
+    ...(typeof raw.add === 'string' && raw.add ? { add: raw.add } : {}),
+    ...(typeof raw.open === 'string' && /^[0-9a-f-]{36}$/.test(raw.open) ? { open: raw.open } : {}),
+    ...(typeof raw.from === 'string' && /^[0-9a-f-]{36}$/.test(raw.from) ? { from: raw.from } : {}),
+  }),
+  component: CqcEvidencePage,
+})
+
+// Governance → CQC dashboard and reports (each part needs its own CQC read permission).
+const cqcDashboardRoute = createRoute({
+  getParentRoute: () => appShellRoute,
+  path: '/governance/cqc-dashboard',
+  beforeLoad: requireAnyPermission('cqc_evidence.read', 'cqc_mock_inspection.read', 'cqc_notifications.read'),
+  component: CqcDashboardPage,
+})
+
+const cqcReportsRoute = createRoute({
+  getParentRoute: () => appShellRoute,
+  path: '/governance/cqc-reports',
+  beforeLoad: requireAnyPermission('cqc_evidence.read', 'cqc_mock_inspection.read', 'cqc_notifications.read'),
+  component: CqcReportsPage,
+})
+
+// Governance → Audits.
+const auditsRoute = createRoute({
+  getParentRoute: () => appShellRoute,
+  path: '/governance/audits',
+  beforeLoad: requirePermission('quality_audits.read'),
+  component: AuditDashboardPage,
+})
+
+const myAuditsRoute = createRoute({
+  getParentRoute: () => appShellRoute,
+  path: '/governance/audits/mine',
+  beforeLoad: requirePermission('quality_audits.read'),
+  component: MyAuditsPage,
+})
+
+const auditReportsRoute = createRoute({
+  getParentRoute: () => appShellRoute,
+  path: '/governance/audits/reports',
+  beforeLoad: requirePermission('quality_audits.read'),
+  component: AuditReportsPage,
+})
+
+const auditTemplatesRoute = createRoute({
+  getParentRoute: () => appShellRoute,
+  path: '/governance/audits/templates',
+  beforeLoad: requirePermission('quality_audits.read'),
+  component: AuditTemplatesPage,
+})
+
+const newAuditTemplateRoute = createRoute({
+  getParentRoute: () => appShellRoute,
+  path: '/governance/audits/templates/new',
+  beforeLoad: requirePermission('quality_audits.manage'),
+  // `?copy=<template code>` starts from a copy of that template.
+  validateSearch: (raw: Record<string, unknown>): { copy?: string } =>
+    typeof raw.copy === 'string' && /^(AUD|OWN)-\d{3,4}$/.test(raw.copy) ? { copy: raw.copy } : {},
+  component: AuditTemplateWizardPage,
+})
+
+const editAuditTemplateRoute = createRoute({
+  getParentRoute: () => appShellRoute,
+  path: '/governance/audits/templates/$code/edit',
+  beforeLoad: requirePermission('quality_audits.manage'),
+  component: AuditTemplateWizardPage,
+})
+
+const auditSchedulesRoute = createRoute({
+  getParentRoute: () => appShellRoute,
+  path: '/governance/audits/schedules',
+  beforeLoad: requirePermission('quality_audits.read'),
+  component: AuditSchedulesPage,
+})
+
+const auditRoute = createRoute({
+  getParentRoute: () => appShellRoute,
+  path: '/governance/audits/$auditId',
+  beforeLoad: requirePermission('quality_audits.read'),
+  component: AuditPage,
+})
+
+// Governance → Mock CQC inspection.
+const mockInspectionsRoute = createRoute({
+  getParentRoute: () => appShellRoute,
+  path: '/governance/mock-inspections',
+  beforeLoad: requirePermission('cqc_mock_inspection.read'),
+  component: MockInspectionsPage,
+})
+
+const mockInspectionSettingsRoute = createRoute({
+  getParentRoute: () => appShellRoute,
+  path: '/governance/mock-inspections/settings',
+  beforeLoad: requirePermission('cqc_mock_inspection.read'),
+  component: MockInspectionSettingsPage,
+})
+
+const readyMadeInspectionsRoute = createRoute({
+  getParentRoute: () => appShellRoute,
+  path: '/governance/mock-inspections/ready-made',
+  beforeLoad: requirePermission('cqc_mock_inspection.read'),
+  component: ReadyMadeInspectionsPage,
+})
+
+const readyMadeInspectionRoute = createRoute({
+  getParentRoute: () => appShellRoute,
+  path: '/governance/mock-inspections/ready-made/$templateCode',
+  beforeLoad: requirePermission('cqc_mock_inspection.read'),
+  component: ReadyMadeInspectionPage,
+})
+
+const mockInspectionRoute = createRoute({
+  getParentRoute: () => appShellRoute,
+  path: '/governance/mock-inspections/$inspectionId',
+  beforeLoad: requirePermission('cqc_mock_inspection.read'),
+  component: MockInspectionPage,
+})
+
+// Governance → CQC notifications.
+const cqcNotificationsRoute = createRoute({
+  getParentRoute: () => appShellRoute,
+  path: '/governance/cqc-notifications',
+  beforeLoad: requirePermission('cqc_notifications.read'),
+  component: CqcNotificationsPage,
+})
+
+const cqcNotificationRoute = createRoute({
+  getParentRoute: () => appShellRoute,
+  path: '/governance/cqc-notifications/$notificationId',
+  beforeLoad: requirePermission('cqc_notifications.read'),
+  component: CqcNotificationPage,
 })
 
 const incidentDetailRoute = createRoute({
@@ -2318,6 +2539,8 @@ const GENERAL_SETTINGS_TAB_IDS: GeneralSettingsTabId[] = [
   'general',
   'employee',
   'service-management',
+  'care-start',
+  'financial-approvals',
   'dom-care',
   'dom-care-shifts',
   'dom-rules',
@@ -2492,6 +2715,14 @@ const employeePayCardChangeRoute = createRoute({
   path: '/employee/$employeeId/pay-card/change',
   beforeLoad: requirePermission('billing.pay_cards.manage'),
   component: EmployeePayCardChangePage,
+})
+
+// RP-37: one queue for every request for a second person's approval on money.
+const billingApprovalsRoute = createRoute({
+  getParentRoute: () => appShellRoute,
+  path: '/billing/approvals',
+  beforeLoad: requireAnyPermission(...APPROVALS_QUEUE_PERMISSIONS),
+  component: ApprovalsPage,
 })
 
 const billingVisitReconciliationRoute = createRoute({
@@ -2717,11 +2948,24 @@ const visitCompletionRoute = createRoute({
   component: VisitCompletionPage,
 })
 
+const staffCreationRoute = createRoute({
+  getParentRoute: () => appShellRoute,
+  path: '/scripts/staff-creation',
+  component: StaffCreationPage,
+})
+
 // Any office user who is also a member of staff: surveys sent to them (answered here or in the carer app).
 const mySurveysRoute = createRoute({
   getParentRoute: () => appShellRoute,
   path: '/my-surveys',
   component: MySurveysPage,
+})
+
+// Any office user who is also a member of staff: mock CQC inspection actions given to them.
+const myCqcActionsRoute = createRoute({
+  getParentRoute: () => appShellRoute,
+  path: '/my-cqc-actions',
+  component: MyCqcActionsPage,
 })
 
 const mySurveyAnswerRoute = createRoute({
@@ -2821,8 +3065,9 @@ const learningAssignmentsRoute = createRoute({
   // Dashboard links open a tab / quick filter (17 Nov 2026).
   validateSearch: (
     raw: Record<string, unknown>,
-  ): { tab?: string; filter?: string; source?: string; open?: string } => ({
+  ): { tab?: string; filter?: string; source?: string; open?: string; q?: string } => ({
     ...(typeof raw.tab === 'string' ? { tab: raw.tab } : {}),
+    ...(typeof raw.q === 'string' && raw.q.length <= 120 ? { q: raw.q } : {}),
     ...(typeof raw.filter === 'string' ? { filter: raw.filter } : {}),
     ...(raw.source === 'INCIDENT' ? { source: 'INCIDENT' } : {}),
     ...(typeof raw.open === 'string' && /^[0-9a-f-]{36}$/.test(raw.open) ? { open: raw.open } : {}),
@@ -2834,6 +3079,13 @@ const learningAssignmentsRoute = createRoute({
 const learningComplianceRoute = createRoute({
   getParentRoute: () => appShellRoute,
   path: '/learning/compliance',
+  // Dashboard links prefill the search, or open one carer's view with ?employeeId= (1 Dec 2026).
+  validateSearch: (raw: Record<string, unknown>): { q?: string; employeeId?: string } => ({
+    ...(typeof raw.q === 'string' && raw.q.length <= 120 ? { q: raw.q } : {}),
+    ...(typeof raw.employeeId === 'string' && /^[0-9a-f-]{36}$/i.test(raw.employeeId)
+      ? { employeeId: raw.employeeId }
+      : {}),
+  }),
   beforeLoad: requirePermission('learning.compliance.read'),
   component: LearningCompliancePage,
 })
@@ -2848,6 +3100,11 @@ const learningTrainingEventsRoute = createRoute({
 const learningCertificatesRoute = createRoute({
   getParentRoute: () => appShellRoute,
   path: '/learning/certificates',
+  // Dashboard links open a tab and prefill the search (1 Dec 2026).
+  validateSearch: (raw: Record<string, unknown>): { tab?: string; q?: string } => ({
+    ...(typeof raw.tab === 'string' ? { tab: raw.tab } : {}),
+    ...(typeof raw.q === 'string' && raw.q.length <= 120 ? { q: raw.q } : {}),
+  }),
   beforeLoad: requirePermission('learning.certificates.read'),
   component: LearningCertificatesPage,
 })
@@ -3012,6 +3269,9 @@ const policyTagsRoute = createRoute({
 const policyReadyMadeRoute = createRoute({
   getParentRoute: () => appShellRoute,
   path: '/policies/ready-made',
+  // `?open=<id>` opens one ready-made policy (links from mock CQC inspections).
+  validateSearch: (raw: Record<string, unknown>): { open?: string } =>
+    typeof raw.open === 'string' && raw.open ? { open: raw.open } : {},
   beforeLoad: requirePermission('policies.read'),
   component: ReadyMadePoliciesPage,
 })
@@ -3154,6 +3414,7 @@ const routeTree = rootRoute.addChildren([
     serviceUsersRoute,
     serviceUsersAllRoute,
     serviceUsersHoursRoute,
+    serviceUsersOnboardingRoute,
     serviceUsersCalendarRoute,
     serviceUsersInitialAssessmentEnterpriseRoute,
     serviceUsersInitialAssessmentRoute,
@@ -3165,6 +3426,7 @@ const routeTree = rootRoute.addChildren([
     serviceUsersInitialAssessmentPerUserRoute,
     serviceUsersCarePlanRoute,
     serviceUsersCarePlanFormRoute,
+    serviceUsersCarePlanViewRoute,
     serviceUsersTasksPlannerRoute,
     serviceUsersVisitPlanRoute,
     serviceUsersActivityRoute,
@@ -3175,6 +3437,7 @@ const routeTree = rootRoute.addChildren([
     serviceUsersAlertsRoute,
     serviceUsersDocumentsRoute,
     bodyMapReviewQueueRoute,
+    initialAssessmentListRoute,
     initialAssessmentReviewQueueRoute,
     assessmentReviewQueueRoute,
     carePlanReviewsRoute,
@@ -3246,6 +3509,24 @@ const routeTree = rootRoute.addChildren([
     incidentsAnalyticsRoute,
     complaintsComplimentsRoute,
     feedbackDetailRoute,
+    cqcEvidenceRoute,
+    mockInspectionsRoute,
+    mockInspectionSettingsRoute,
+    readyMadeInspectionsRoute,
+    readyMadeInspectionRoute,
+    mockInspectionRoute,
+    cqcDashboardRoute,
+    cqcReportsRoute,
+    auditsRoute,
+    myAuditsRoute,
+    auditReportsRoute,
+    auditTemplatesRoute,
+    newAuditTemplateRoute,
+    editAuditTemplateRoute,
+    auditSchedulesRoute,
+    auditRoute,
+    cqcNotificationsRoute,
+    cqcNotificationRoute,
     incidentDetailRoute,
     supervisionSessionRoute,
     accountRoute,
@@ -3276,6 +3557,7 @@ const routeTree = rootRoute.addChildren([
     billingWageRecoveriesRoute,
     billingPayItemNewRoute,
     billingVisitReconciliationRoute,
+    billingApprovalsRoute,
     billingPayrollRunsRoute,
     billingSalaryRoute,
     billingEmployeePayoutsRoute,
@@ -3301,8 +3583,10 @@ const routeTree = rootRoute.addChildren([
     scriptsRoute,
     visitCreationRoute,
     visitCompletionRoute,
+    staffCreationRoute,
     mySurveysRoute,
     mySurveyAnswerRoute,
+    myCqcActionsRoute,
     carerReportsRoute,
     timebankRoute,
     timebankServiceUserRoute,

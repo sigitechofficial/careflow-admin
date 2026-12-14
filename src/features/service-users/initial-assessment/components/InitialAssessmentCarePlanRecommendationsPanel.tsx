@@ -46,6 +46,8 @@ type Props = {
   /** When set with layout=lifecycle, only pending recs for these forms (plus uncatalogued) are shown. */
   includePendingFormIds?: ReadonlySet<string>
   cataloguedFormIds?: ReadonlySet<string>
+  /** Care plans opened from here offer "Back to recommendations" and return here after publishing. */
+  returnToAssessment?: boolean
 }
 
 export function InitialAssessmentCarePlanRecommendationsPanel({
@@ -59,9 +61,11 @@ export function InitialAssessmentCarePlanRecommendationsPanel({
   layout = 'full',
   includePendingFormIds,
   cataloguedFormIds,
+  returnToAssessment = false,
 }: Props) {
   const qc = useQueryClient()
   const navigate = useNavigate()
+  const carePlanSearch = returnToAssessment && submissionId ? { iaSubmissionId: submissionId } : {}
   const [dialogOpen, setDialogOpen] = React.useState(false)
   // Every recommendation the open dialog decides: a grouped card decides all of its recommendations.
   const [activeRecs, setActiveRecs] = React.useState<CarePlanRecommendation[]>([])
@@ -123,6 +127,7 @@ export function InitialAssessmentCarePlanRecommendationsPanel({
       void navigate({
         to: '/service-users/$serviceUserId/care-plan/forms/$formId',
         params: { serviceUserId, formId },
+        search: carePlanSearch,
       })
     },
     onError: (e) => toastApiError(e, 'Could not create care plan draft'),
@@ -133,6 +138,7 @@ export function InitialAssessmentCarePlanRecommendationsPanel({
     void navigate({
       to: '/service-users/$serviceUserId/care-plan/forms/$formId',
       params: { serviceUserId, formId },
+      search: carePlanSearch,
     })
 
   const requestCreate = (formId: string) => {
@@ -177,7 +183,7 @@ export function InitialAssessmentCarePlanRecommendationsPanel({
         })
       : recommendations.filter((rec) => rec.status === 'pending')
     : recommendations
-  const createLabel = lifecycle ? 'Create Plan' : 'Create care plan'
+  const createLabel = lifecycle ? 'Create plan' : 'Create care plan'
   const triggerLimit = lifecycle ? 2 : 4
   const lifecycleGroups = lifecycle ? groupPendingRecommendationsByForm(visibleRecommendations) : []
 
@@ -209,7 +215,7 @@ export function InitialAssessmentCarePlanRecommendationsPanel({
         )}
         {reviewPending && lifecycle ? (
           <p className="text-xs text-muted-foreground" data-testid="ia-care-plan-awaiting-review" role="status">
-            Awaiting manager review. Create Plan remains available; the plan may need revisiting after
+            Awaiting manager review. Create plan remains available; the plan may need revisiting after
             review.
           </p>
         ) : null}
@@ -448,7 +454,7 @@ export function InitialAssessmentCarePlanRecommendationsPanel({
                       data-testid="open-linked-care-plan"
                       onClick={() => openCarePlan(rec.linkedCarePlan!.carePathwayFormId)}
                     >
-                      Open Care Plan
+                      Open care plan
                     </Button>
                   </div>
                 ) : rec.status === 'declined' ? null : canCreate || rec.status === 'accepted' ? (

@@ -12,6 +12,7 @@ import { useEmployeeHolidays, useEmployeeSkills } from '@/features/employees/hoo
 import { getApiBaseUrl } from '@/shared/lib/api-base'
 import { resolveMediaUrl } from '@/shared/lib/media-url'
 import { formatDate } from '@/shared/lib/utils'
+import { CarerSuspendedTag } from '@/features/employees/components/CarerSuspendedTag'
 
 type Value = string | number | null | undefined
 
@@ -277,7 +278,10 @@ export function EmployeeEditOverviewPanel({
           <UserCircle className="h-16 w-16 text-muted-foreground" aria-hidden />
         )}
         <div className="min-w-0 flex-1">
-          <h2 className="text-lg font-semibold text-foreground">{fullName || 'Unnamed employee'}</h2>
+          <h2 className="flex flex-wrap items-center gap-2 text-lg font-semibold text-foreground">
+            {fullName || 'Unnamed employee'}
+            <CarerSuspendedTag employeeId={employee.id} link />
+          </h2>
           <p className="text-sm text-muted-foreground">
             {[e.jobTitle?.name, e.role?.name].filter(Boolean).join(' · ') || 'No job title'}
           </p>

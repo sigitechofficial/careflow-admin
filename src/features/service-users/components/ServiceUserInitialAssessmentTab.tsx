@@ -1,5 +1,7 @@
 import * as React from 'react'
-import { Calendar, Camera, Eye, EyeOff, Loader2 } from 'lucide-react'
+import { Calendar, Camera, Loader2 } from 'lucide-react'
+import { KeySafeReveal } from '@/features/service-users/components/KeySafeReveal'
+import { revealServiceUserInitialAssessmentDoorCode } from '@/features/service-users/api/service-users.api'
 import { ApiError } from '@/shared/api/api-client'
 import { toastApiError, toastSuccess } from '@/shared/lib/toast'
 import { resolveMediaUrl } from '@/shared/lib/media-url'
@@ -69,7 +71,6 @@ export function ServiceUserInitialAssessmentTab({ serviceUserId, displayName, da
 
   const [data, setData] = React.useState<ServiceUserInitialAssessmentData | null>(null)
   const [checklist, setChecklist] = React.useState<Record<string, boolean>>(emptyChecklist)
-  const [doorVisible, setDoorVisible] = React.useState(false)
   const picRef = React.useRef<HTMLInputElement>(null)
 
   const loading = assessmentQuery.isLoading
@@ -215,26 +216,41 @@ export function ServiceUserInitialAssessmentTab({ serviceUserId, displayName, da
           </div>
           <div className="grid grid-cols-1 items-start gap-3 md:grid-cols-[minmax(140px,200px)_1fr] md:gap-x-6">
             <div className="flex items-center gap-2 pt-2 text-sm text-muted-foreground">
-              <button
-                type="button"
-                className="rounded p-1 text-foreground hover:bg-muted"
-                title={doorVisible ? 'Hide door code' : 'Show door code'}
-                onClick={() => setDoorVisible((v) => !v)}
-              >
-                {doorVisible ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
-              </button>
               <span>Door Code</span>
             </div>
-            <Input
-              type={doorVisible ? 'text' : 'password'}
-              // Not a login: "off" is ignored on password fields, and the browser then fills the saved
-              // login email into the header search box.
-              autoComplete="new-password"
-              className="max-w-md"
-              disabled={!canUpdate}
-              value={data.doorCode ?? ''}
-              onChange={(e) => setField('doorCode', e.target.value === '' ? null : e.target.value)}
-            />
+            <div className="space-y-1.5">
+              <Input
+                type="password"
+                // Not a login: "off" is ignored on password fields, and the browser then fills the saved
+                // login email into the header search box.
+                autoComplete="new-password"
+                className="max-w-md"
+                disabled={!canUpdate}
+                placeholder={data.hasDoorCode && data.doorCode !== null ? '•••• saved — type to replace' : ''}
+                value={data.doorCode ?? ''}
+                // Empty = keep the saved code (it is never sent to the browser, RP-41).
+                onChange={(e) => setField('doorCode', e.target.value === '' ? undefined : e.target.value)}
+              />
+              {data.hasDoorCode && data.doorCode !== null ? (
+                <div className="flex flex-wrap items-center gap-2">
+                  <KeySafeReveal
+                    serviceUserId={serviceUserId}
+                    hasCode={data.hasDoorCode}
+                    label="Saved code"
+                    reveal={revealServiceUserInitialAssessmentDoorCode}
+                  />
+                  {canUpdate ? (
+                    <button
+                      type="button"
+                      className="text-xs text-muted-foreground underline-offset-2 hover:underline"
+                      onClick={() => setField('doorCode', null)}
+                    >
+                      Remove saved code
+                    </button>
+                  ) : null}
+                </div>
+              ) : null}
+            </div>
           </div>
           <div className="grid grid-cols-1 items-start gap-3 md:grid-cols-[minmax(140px,200px)_1fr] md:gap-x-6">
             <label className="pt-2 text-sm text-muted-foreground">Access Risks</label>

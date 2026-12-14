@@ -43,6 +43,7 @@ import {
 import { useEmployee, useEmployeeLookups } from '@/features/employees/hooks/useEmployees'
 
 import { DateInput } from '@/shared/ui/date-time-input'
+import { operationalTodayIso } from '@/shared/lib/operational-day.util'
 type Mode = 'personal' | 'existing'
 
 function BackToEmployee({ employeeId }: { employeeId: string }) {
@@ -110,7 +111,7 @@ export default function EmployeePayCardChangePage() {
     'this carer'
   const currentCard = resolveQuery.data?.payCard ?? null
   const earliest = historyQuery.data?.earliestEffectiveFrom ?? null
-  const today = new Date().toISOString().slice(0, 10)
+  const today = operationalTodayIso()
   const defaultDate = earliest && earliest > today ? earliest : today
 
   const [mode, setMode] = React.useState<Mode>('personal')

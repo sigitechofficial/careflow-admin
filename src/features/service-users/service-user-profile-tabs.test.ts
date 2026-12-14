@@ -23,6 +23,7 @@ describe('service-user-profile-tabs', () => {
       'privacy',
       'dom',
       'nfc',
+      'care-policies',
       'assessment',
       'referrals',
       'funding',

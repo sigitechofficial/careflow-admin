@@ -27,6 +27,7 @@ import {
 } from '@/features/incidents/types'
 
 import { DateInput, MonthInput } from '@/shared/ui/date-time-input'
+import { CarerSuspendedTag } from '@/features/employees/components/CarerSuspendedTag'
 const inputClass =
   'mt-1 h-9 w-full rounded-md border border-border bg-background px-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-ring'
 
@@ -399,6 +400,7 @@ function StaffActionRow({
         <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-1.5 text-sm font-medium text-foreground">
             {name}
+            <CarerSuspendedTag employeeId={a.employeeId} />
             <Badge size="sm" variant={actionBadge(a.actionType)}>
               {a.actionLabel}
             </Badge>

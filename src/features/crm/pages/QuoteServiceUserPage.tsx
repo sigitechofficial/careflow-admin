@@ -20,7 +20,7 @@ import { Card } from "@/shared/ui/card";
 import { Input } from "@/shared/ui/input";
 import { LoadingSpinner } from "@/shared/ui/page-elements";
 import { useAuthStore } from "@/features/auth/store";
-import { toastApiError, toastSuccess, toastWarning } from "@/shared/lib/toast";
+import { toastApiError, toastSuccess } from "@/shared/lib/toast";
 import { CrmSectionLayout } from "@/features/crm/components/CrmSectionLayout";
 import { PendingFunding } from "@/features/crm/components/quote-editor/QuoteReviewPanels";
 import { percentShares } from "@/features/crm/components/quote-editor/QuotePricingSections";
@@ -29,26 +29,36 @@ import {
   useEnquiry,
 } from "@/features/crm/hooks/useCrm";
 import {
-  useCreateServiceUserFromQuote,
   useQuoteAction,
   useQuoteVersion,
 } from "@/features/crm/hooks/useQuotations";
 import { PAYER_TYPE_LABELS, money } from "@/features/crm/quote-labels";
 import { useServiceUser } from "@/features/service-users/hooks/useServiceUser";
+import {
+  ClientPayerDialog,
+  ClientPaysReasonDialog,
+  FundingTypeMismatchNotice,
+  describeClientPayer,
+} from "@/features/crm/components/quote-editor/QuoteBillingReadiness";
 
 import { formatOrganisationDay } from '@/shared/lib/organisation-display-format.store'
+import { ConvertEnquiryDialog } from '@/features/crm/components/ConvertEnquiryDialog'
+import { useEnquiryDuplicatePrompt } from '@/features/crm/components/EnquiryDuplicatePerson'
 type ServiceUserDetailContact = NonNullable<
   ReturnType<typeof useServiceUser>["data"]
 >["contacts"][number];
 
-/** GP and professionals are contacts by relationship; the rest are family and friends (as on the Contacts tab). */
+/**
+ * RP-56: professionals (the referrer, GP, social worker) are never family / next of kin. A contact
+ * is a professional when the record says so, or by a GP / social worker relationship.
+ */
 function splitContacts(contacts: ServiceUserDetailContact[]) {
   const code = (c: ServiceUserDetailContact) => c.relationshipType?.code ?? "";
+  const professional = (c: ServiceUserDetailContact) =>
+    c.isProfessional === true || ["GP", "SOCIAL_WORKER"].includes(code(c));
   return {
     gp: contacts.filter((c) => code(c) === "GP"),
-    personal: contacts.filter(
-      (c) => !["GP", "SOCIAL_WORKER", "OTHER"].includes(code(c)),
-    ),
+    personal: contacts.filter((c) => !professional(c)),
   };
 }
 
@@ -334,17 +344,16 @@ export default function QuoteServiceUserPage() {
     quotationId,
     versionId,
   );
-  const create = useCreateServiceUserFromQuote(
-    enquiryId,
-    quotationId,
-    versionId,
-  );
+  // RP-10: the page launches the one conversion flow (same dialog as the enquiry and the board).
+  const [converting, setConverting] = React.useState(false);
   const agreement = useQuoteAction(enquiryId, quotationId, versionId);
   const [agreementNote, setAgreementNote] = React.useState("");
-  const [withPackage, setWithPackage] = React.useState(true);
   const [missingOnly, setMissingOnly] = React.useState(false);
+  const [payerOpen, setPayerOpen] = React.useState(false);
+  const [reasonOpen, setReasonOpen] = React.useState(false);
   const suId = enquiry?.convertedServiceUserId ?? null;
   const preAdmit = useCreateEnquiryPreAdmission(enquiryId);
+  const duplicates = useEnquiryDuplicatePrompt(enquiryId);
   const { data: su, isLoading: suLoading } = useServiceUser(
     suId ?? "",
     Boolean(suId) && can("service_users.read"),
@@ -369,7 +378,9 @@ export default function QuoteServiceUserPage() {
     (f) => f.payerType !== "PRIVATE_CLIENT" && f.status !== "CONFIRMED",
   );
   const preAdmission = Boolean(suId);
-  const alreadyActive = preAdmission && enquiry.stage === "WON";
+  // RP-05/RP-10: converted = Won with its person; active comes from the person's own status, never the stage.
+  const converted = preAdmission && enquiry.stage === "WON";
+  const alreadyActive = converted && enquiry.convertedServiceUser?.statusCode === "ACTIVE";
 
   // Each gap opens the form on its field: the enquiry before there is a service user record,
   // then the record's own profile tab. Saving the enquiry comes back here.
@@ -403,11 +414,16 @@ export default function QuoteServiceUserPage() {
             label: "Add on profile",
             onClick: () => {
               if (preAdmit.isPending) return;
-              preAdmit.mutate(undefined, {
-                onSuccess: (r) => void openProfile(r.serviceUserId, tab, field),
-                onError: (e) =>
-                  toastApiError(e, "Could not make the Pre-admission record"),
-              });
+              // A4: a likely existing person is offered for linking first.
+              const run = (confirmDuplicate: boolean) =>
+                preAdmit.mutate(confirmDuplicate ? { confirmDuplicate: true } : undefined, {
+                  onSuccess: (r) => void openProfile(r.serviceUserId, tab, field),
+                  onError: (e) => {
+                    if (duplicates.handle(e, run)) return;
+                    toastApiError(e, "Could not make the Pre-admission record");
+                  },
+                });
+              run(false);
             },
           }
         : undefined;
@@ -471,7 +487,69 @@ export default function QuoteServiceUserPage() {
       label: "Funding",
       done: Boolean(prereq("funding")?.done),
       detail: prereq("funding")?.detail ?? "—",
+      // RP-10: the funding row goes where it is fixed: confirm the quote's pending funding below, or,
+      // once the person exists, their Funding tab (the one place funding lines are kept).
+      go:
+        pendingFundings.length > 0 && can("crm.manage")
+          ? {
+              label: "Confirm funding",
+              onClick: () =>
+                document.getElementById("quote-pending-funding")?.scrollIntoView({ behavior: "smooth", block: "center" }),
+            }
+          : suId && can("service_users.funding.read")
+            ? {
+                label: "Open Funding",
+                onClick: () =>
+                  navigate({ to: "/service-users/$serviceUserId/profile", params: { serviceUserId: suId }, search: { tab: "funding" } }),
+              }
+            : undefined,
     },
+    // The enquiry says council / NHS / DP funds the care: a matching payer on the quote, or a recorded reason.
+    ...(detail.billingReadiness?.thirdPartyExpected
+      ? [
+          {
+            key: "funding-match",
+            label: "Funding matches the enquiry",
+            done: !detail.billingReadiness.blockers.some(
+              (b) => b.code === "FUNDING_TYPE_MISMATCH",
+            ),
+            detail: detail.billingReadiness.blockers.some(
+              (b) => b.code === "FUNDING_TYPE_MISMATCH",
+            )
+              ? `Enquiry: ${enquiry.fundingTypeName ?? "third-party funded"} · no council, NHS or other funder on the quote`
+              : detail.clientPaysReason
+                ? `Client pays: ${detail.clientPaysReason.reason}`
+                : "Funder on the quote",
+            go:
+              can("crm.manage") && can("service_users.funding.approve")
+                ? { label: "Record why the client pays", onClick: () => setReasonOpen(true) }
+                : undefined,
+          } satisfies Check,
+        ]
+      : []),
+    // Who receives and pays the invoices for the client share: named on the quote, never the referrer.
+    ...(detail.billingReadiness?.clientShare
+      ? [
+          {
+            key: "payer",
+            label: "Who pays",
+            done: !detail.billingReadiness.blockers.some(
+              (b) => b.code === "CLIENT_PAYER_MISSING",
+            ),
+            detail:
+              describeClientPayer(detail.clientPayer) ??
+              "Not recorded — the person or family who pays and their invoice address",
+            go: can("crm.manage")
+              ? {
+                  label: describeClientPayer(detail.clientPayer)
+                    ? "Change payer"
+                    : "Record who pays",
+                  onClick: () => setPayerOpen(true),
+                }
+              : undefined,
+          } satisfies Check,
+        ]
+      : []),
     {
       key: "agreement",
       label: "Signed agreement",
@@ -514,13 +592,14 @@ export default function QuoteServiceUserPage() {
 
   const { gp, personal } = splitContacts(su?.contacts ?? []);
   const emergency = (su?.contacts ?? []).filter((c) => c.isEmergencyContact);
-  const enquiryContact = [
-    enquiry.contactName,
-    enquiry.contactPhone,
-    enquiry.contactEmail,
-  ]
-    .filter(Boolean)
-    .join(" · ");
+  // RP-56: a referral's contact is the referrer (a professional), never the family; before the
+  // record exists only a family enquiry's contact counts as family / next of kin.
+  const enquiryContact =
+    enquiry.kind === "REFERRAL"
+      ? ""
+      : [enquiry.contactName, enquiry.contactPhone, enquiry.contactEmail]
+          .filter(Boolean)
+          .join(" · ");
   const address = su?.address
     ? [
         su.address.addressLine1,
@@ -675,30 +754,9 @@ export default function QuoteServiceUserPage() {
     !accepted && "The quote is not accepted yet",
     needsBranch && "Set the branch",
     !canCreate && "You do not have permission to create service users",
+    // What stops this quote becoming the person's billing (the server refuses the same).
+    ...(accepted ? (detail.billingReadiness?.blockers ?? []).map((b) => b.message) : []),
   ].filter(Boolean) as string[];
-
-  const submit = () =>
-    create.mutate(
-      { createCarePackage: withPackage && !detail.convertedVisitPlanId },
-      {
-        onSuccess: (r) => {
-          toastSuccess(
-            r.created ? "Service user created" : "Service user made active",
-            `${name} is now an active service user.`,
-          );
-          if (r.carePackage.error)
-            toastWarning(
-              "The draft care package was not made",
-              r.carePackage.error,
-            );
-          navigate({
-            to: "/service-users/$serviceUserId/view",
-            params: { serviceUserId: r.serviceUserId },
-          });
-        },
-        onError: (e) => toastApiError(e, "Could not create the service user"),
-      },
-    );
 
   return (
     <CrmSectionLayout
@@ -712,6 +770,7 @@ export default function QuoteServiceUserPage() {
       ]}
     >
       <div className="flex flex-col gap-5">
+        {duplicates.prompt}
         <Button
           variant="ghost"
           size="sm"
@@ -798,6 +857,23 @@ export default function QuoteServiceUserPage() {
         </Card>
 
         <WhoPays detail={detail} />
+        <FundingTypeMismatchNotice
+          detail={detail}
+          canRecordReason={can("crm.manage") && can("service_users.funding.approve")}
+          onRecordReason={() => setReasonOpen(true)}
+        />
+        <ClientPayerDialog
+          enquiryId={enquiryId}
+          detail={detail}
+          open={payerOpen}
+          onOpenChange={setPayerOpen}
+        />
+        <ClientPaysReasonDialog
+          enquiryId={enquiryId}
+          detail={detail}
+          open={reasonOpen}
+          onOpenChange={setReasonOpen}
+        />
 
         <div className="grid items-start gap-5 lg:grid-cols-3">
           <div className="flex flex-col gap-4 lg:col-span-2">
@@ -843,7 +919,7 @@ export default function QuoteServiceUserPage() {
               missingOnly={missingOnly}
             >
               {pendingFundings.length > 0 && can("crm.manage") && (
-                <ul className="flex flex-col gap-2 border-t border-border px-5 py-3">
+                <ul id="quote-pending-funding" className="flex flex-col gap-2 border-t border-border px-5 py-3">
                   {pendingFundings.map((f) => (
                     <PendingFunding
                       key={f.id}
@@ -877,16 +953,18 @@ export default function QuoteServiceUserPage() {
               <h3 className="text-base font-semibold">
                 {alreadyActive
                   ? "Service user is active"
-                  : preAdmission
-                    ? "Make service user active"
-                    : "Create service user"}
+                  : converted
+                    ? "Converted — onboarding"
+                    : "Convert to service user"}
               </h3>
               <p className="mt-1 text-sm text-muted-foreground">
                 {alreadyActive
                   ? `${name} was made a service user from this enquiry, and the enquiry is Won.`
-                  : preAdmission
-                    ? `${name} already has a Pre-admission record (made for the initial assessment). It will be made Active and the enquiry marked Won.`
-                    : `A new service user is created for ${name} as Active, and the enquiry is marked Won.`}
+                  : converted
+                    ? `${name} was converted and is ${enquiry.convertedServiceUser?.statusName ?? "Pre-admission"}. Their record shows what is still needed before care starts, and "Make active".`
+                    : preAdmission
+                      ? `${name} already has a Pre-admission record (made for the initial assessment). Converting links this quote, carries it into billing and marks the enquiry Won.`
+                      : `A service user is created for ${name} from this enquiry, the quote is carried into billing and the enquiry is marked Won.`}
               </p>
             </div>
 
@@ -926,26 +1004,13 @@ export default function QuoteServiceUserPage() {
               </ul>
             )}
 
-            {!detail.convertedVisitPlanId ? (
-              !alreadyActive && (
-                <label className="flex items-start gap-2 text-sm">
-                  <input
-                    type="checkbox"
-                    className="mt-0.5"
-                    checked={withPackage}
-                    onChange={(e) => setWithPackage(e.target.checked)}
-                  />
-                  Also create the draft care package from this quote (not
-                  active, no carers assigned)
-                </label>
-              )
-            ) : (
+            {!detail.convertedVisitPlanId ? null : (
               <p className="text-sm text-muted-foreground">
                 The draft care package from this quote already exists.
               </p>
             )}
 
-            {alreadyActive ? (
+            {converted ? (
               <Button
                 variant="outline"
                 className="w-full"
@@ -962,20 +1027,20 @@ export default function QuoteServiceUserPage() {
             ) : (
               <Button
                 className="w-full"
-                disabled={blockers.length > 0 || create.isPending}
-                onClick={submit}
+                disabled={blockers.length > 0}
+                onClick={() => setConverting(true)}
                 data-testid="su-create-button"
               >
-                {create.isPending ? (
-                  <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden />
-                ) : (
-                  <UserPlus className="mr-2 h-4 w-4" aria-hidden />
-                )}
-                {preAdmission
-                  ? "Make service user active"
-                  : "Create service user"}
+                <UserPlus className="mr-2 h-4 w-4" aria-hidden />
+                Convert to service user
               </Button>
             )}
+            <ConvertEnquiryDialog
+              enquiry={enquiry}
+              open={converting}
+              onClose={() => setConverting(false)}
+              quotationVersionId={versionId}
+            />
           </Card>
         </div>
       </div>

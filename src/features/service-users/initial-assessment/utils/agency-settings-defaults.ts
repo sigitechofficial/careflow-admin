@@ -7,4 +7,6 @@ export const DEFAULT_INITIAL_ASSESSMENT_AGENCY_SETTINGS: InitialAssessmentAgency
   notifyManagersOnHighRiskSubmit: true,
   requireAssessorSignOff: true,
   requireNextReviewDate: true,
+  allowSubmitWithoutConsentAndSignOff: false,
+  reviewerMustDifferFromAssessor: true,
 }

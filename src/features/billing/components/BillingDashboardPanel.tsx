@@ -22,7 +22,7 @@ import { Button } from '@/shared/ui/button'
 import { StatCard } from '@/shared/ui/card'
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/shared/ui/tooltip'
 import { cn } from '@/shared/lib/utils'
-import { BILLING_DASHBOARD_STATS } from '@/features/billing/data/billing-mock.data'
+import { useAuthStore } from '@/features/auth/store'
 import { BillingExceptionBadge } from '@/features/billing/components/BillingStatusBadge'
 import { useFundingContractsSummary } from '@/features/billing/hooks/useFundingContracts'
 import {
@@ -32,7 +32,18 @@ import {
 import { usePayrollRunsSummary } from '@/features/billing/hooks/usePayrollRuns'
 import { useInvoiceRunsSummary } from '@/features/billing/hooks/useInvoiceRuns'
 import { usePaymentsSummary } from '@/features/billing/hooks/usePayments'
+import { useOrganisationBillingScope } from '@/features/billing/hooks/useOrganisationBillingScope'
 import { useGlobalLocationScope } from '@/features/locations/hooks/useGlobalLocationScope'
+
+/** A loaded count, or "—" when it is not available (never a placeholder number). */
+function countText(value: number | null): string {
+  return value == null ? '—' : String(value)
+}
+
+function countDetail(value: number | null, singular: string, plural: string, suffix: string): string {
+  if (value == null) return 'Not available right now'
+  return `${value} ${value === 1 ? singular : plural} ${suffix}`
+}
 
 function DashboardHelpIcon({ label, tooltip }: { label: string; tooltip: string }) {
   return (
@@ -134,29 +145,35 @@ function QuickActionLink({
 
 export function BillingDashboardPanel() {
   const { locationId } = useGlobalLocationScope()
-  const summaryQuery = useFundingContractsSummary()
-  const visitSummaryQuery = useVisitReconciliationsSummary(locationId)
-  const payrollSummaryQuery = usePayrollRunsSummary(locationId)
-  const invoiceSummaryQuery = useInvoiceRunsSummary(locationId)
-  const paymentsSummaryQuery = usePaymentsSummary()
-  const exceptionQueueQuery = useVisitReconciliationExceptionQueue(10, locationId)
+  const can = useAuthStore(s => s.can)
+  const canFunding = can('billing.funding_contracts.read')
+  const canVisits = can('billing.visit_reconciliations.read')
+  const canPayroll = can('billing.payroll_runs.read')
+  const canInvoices = can('billing.invoice_runs.read')
+  const canPayments = can('billing.payments.read')
+  // RP-40: payments are organisation-wide, so they also need organisation billing scope.
+  const hasOrganisationBillingScope = useOrganisationBillingScope()
+
+  const summaryQuery = useFundingContractsSummary(undefined, canFunding)
+  const visitSummaryQuery = useVisitReconciliationsSummary(locationId, canVisits)
+  const payrollSummaryQuery = usePayrollRunsSummary(locationId, canPayroll)
+  const invoiceSummaryQuery = useInvoiceRunsSummary(locationId, canInvoices)
+  const paymentsSummaryQuery = usePaymentsSummary(canPayments && hasOrganisationBillingScope)
+  const exceptionQueueQuery = useVisitReconciliationExceptionQueue(10, locationId, canVisits)
+  // Real figures only: null when the summary has not loaded or failed (shown as "—").
   const stats = {
-    ...BILLING_DASHBOARD_STATS,
-    missingFundingContracts:
-      summaryQuery.data?.missingFundingContracts ?? BILLING_DASHBOARD_STATS.missingFundingContracts,
-    visitsReady: visitSummaryQuery.data?.visitsReady ?? BILLING_DASHBOARD_STATS.visitsReady,
-    visitsWithExceptions:
-      visitSummaryQuery.data?.visitsWithExceptions ?? BILLING_DASHBOARD_STATS.visitsWithExceptions,
-    payrollDrafts: payrollSummaryQuery.data?.payrollDrafts ?? BILLING_DASHBOARD_STATS.payrollDrafts,
-    invoiceDrafts: invoiceSummaryQuery.data?.invoiceDrafts ?? BILLING_DASHBOARD_STATS.invoiceDrafts,
-    unmatchedPayments:
-      paymentsSummaryQuery.data?.unmatchedPayments ?? BILLING_DASHBOARD_STATS.unmatchedPayments,
-    overdueInvoices:
-      paymentsSummaryQuery.data?.overdueInvoices ?? BILLING_DASHBOARD_STATS.overdueInvoices,
+    missingFundingContracts: summaryQuery.data?.missingFundingContracts ?? null,
+    visitsReady: visitSummaryQuery.data?.visitsReady ?? null,
+    visitsWithExceptions: visitSummaryQuery.data?.visitsWithExceptions ?? null,
+    payrollDrafts: payrollSummaryQuery.data?.payrollDrafts ?? null,
+    invoiceDrafts: invoiceSummaryQuery.data?.invoiceDrafts ?? null,
+    unmatchedPayments: paymentsSummaryQuery.data?.unmatchedPayments ?? null,
+    overdueInvoices: paymentsSummaryQuery.data?.overdueInvoices ?? null,
   }
   const exceptionQueue = exceptionQueueQuery.data ?? []
   const visitLoading = visitSummaryQuery.isLoading
   const paymentsLoading = paymentsSummaryQuery.isLoading
+  const showStatCards = canVisits || canPayments
 
   return (
     <TooltipProvider delayDuration={200}>
@@ -168,10 +185,13 @@ export function BillingDashboardPanel() {
           description="Visits ready for finance, open exceptions, draft runs, and credit control — at a glance."
         />
 
+        {showStatCards ? (
         <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+          {canVisits ? (
+          <>
           <StatCard
             label="Visits ready"
-            value={stats.visitsReady}
+            value={countText(stats.visitsReady)}
             hint="Approved for pay / invoice"
             loading={visitLoading}
             icon={<CheckCircle2 className="h-5 w-5" aria-hidden />}
@@ -181,7 +201,7 @@ export function BillingDashboardPanel() {
           />
           <StatCard
             label="Exceptions"
-            value={stats.visitsWithExceptions}
+            value={countText(stats.visitsWithExceptions)}
             hint="Need attention before billing"
             loading={visitLoading}
             icon={<CircleAlert className="h-5 w-5" aria-hidden />}
@@ -189,9 +209,13 @@ export function BillingDashboardPanel() {
             tooltip="Visit reconciliations with unresolved finance exceptions — missing cards, funding, or times."
             to="/billing/visit-reconciliation"
           />
+          </>
+          ) : null}
+          {canPayments ? (
+          <>
           <StatCard
             label="Overdue invoices"
-            value={stats.overdueInvoices}
+            value={countText(stats.overdueInvoices)}
             hint="Unpaid over 7 days"
             loading={paymentsLoading}
             icon={<Receipt className="h-5 w-5" aria-hidden />}
@@ -201,7 +225,7 @@ export function BillingDashboardPanel() {
           />
           <StatCard
             label="Unmatched payments"
-            value={stats.unmatchedPayments}
+            value={countText(stats.unmatchedPayments)}
             hint="Received, not fully linked"
             loading={paymentsLoading}
             icon={<Link2 className="h-5 w-5" aria-hidden />}
@@ -209,9 +233,13 @@ export function BillingDashboardPanel() {
             tooltip="Payments received but not fully matched to invoice runs."
             to="/billing/payments"
           />
+          </>
+          ) : null}
         </div>
+        ) : null}
 
         <div className="grid gap-4 lg:grid-cols-3">
+          {canVisits ? (
           <ContentCard className="space-y-4 lg:col-span-2">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <DashboardSectionHeading
@@ -229,7 +257,15 @@ export function BillingDashboardPanel() {
               </Button>
             </div>
 
-            {exceptionQueue.length === 0 ? (
+            {exceptionQueueQuery.isError ? (
+              <div className="rounded-xl border border-dashed border-border bg-muted/10 px-4 py-10 text-center text-sm text-muted-foreground">
+                Could not load the exception queue. Open Visit reconciliation to review exceptions.
+              </div>
+            ) : exceptionQueueQuery.isLoading ? (
+              <div className="rounded-xl border border-dashed border-border bg-muted/10 px-4 py-10 text-center text-sm text-muted-foreground">
+                Loading exceptions…
+              </div>
+            ) : exceptionQueue.length === 0 ? (
               <div className="flex flex-col items-center justify-center gap-2 rounded-xl border border-dashed border-border bg-muted/10 px-4 py-10 text-center">
                 <span className="inline-flex h-10 w-10 items-center justify-center rounded-xl bg-emerald-500/10 text-emerald-700 dark:text-emerald-300">
                   <CheckCircle2 className="h-5 w-5" aria-hidden />
@@ -272,6 +308,7 @@ export function BillingDashboardPanel() {
               </div>
             )}
           </ContentCard>
+          ) : null}
 
           <ContentCard className="space-y-4">
             <DashboardSectionHeading
@@ -281,6 +318,7 @@ export function BillingDashboardPanel() {
               tooltip="Shortcuts to payroll, invoices, setup gaps, and payment matching."
             />
             <ul className="space-y-2">
+              {canPayroll ? (
               <li>
                 <QuickActionLink
                   to="/billing/payroll-runs"
@@ -288,9 +326,11 @@ export function BillingDashboardPanel() {
                   iconClassName="bg-sky-500/10 text-sky-700 dark:text-sky-300"
                   title="Payroll drafts"
                   tooltip="Payroll runs still in draft or ready for review. Calculate and approve before locking for export."
-                  detail={`${stats.payrollDrafts} run${stats.payrollDrafts === 1 ? '' : 's'} awaiting review`}
+                  detail={countDetail(stats.payrollDrafts, 'run', 'runs', 'awaiting review')}
                 />
               </li>
+              ) : null}
+              {canInvoices ? (
               <li>
                 <QuickActionLink
                   to="/billing/invoice-runs"
@@ -298,9 +338,11 @@ export function BillingDashboardPanel() {
                   iconClassName="bg-indigo-500/10 text-indigo-700 dark:text-indigo-300"
                   title="Invoice drafts"
                   tooltip="Invoice runs not yet locked or sent. Pulls approved billable visits for a period."
-                  detail={`${stats.invoiceDrafts} run${stats.invoiceDrafts === 1 ? '' : 's'} in progress`}
+                  detail={countDetail(stats.invoiceDrafts, 'run', 'runs', 'in progress')}
                 />
               </li>
+              ) : null}
+              {canFunding ? (
               <li>
                 <QuickActionLink
                   to="/billing"
@@ -308,10 +350,17 @@ export function BillingDashboardPanel() {
                   icon={<AlertTriangle className="h-4 w-4" aria-hidden />}
                   iconClassName="bg-amber-500/10 text-amber-800 dark:text-amber-300"
                   title="Setup gaps"
-                  tooltip="Service users missing pay cards, charge cards, or funding contracts needed for clean billing."
-                  detail={`${stats.missingRateCards} rate cards · ${stats.missingFundingContracts} contracts`}
+                  tooltip="Active service users without a ready funding contract (missing or incomplete), needed for clean billing."
+                  detail={countDetail(
+                    stats.missingFundingContracts,
+                    'service user',
+                    'service users',
+                    'without a ready funding contract',
+                  )}
                 />
               </li>
+              ) : null}
+              {canPayments ? (
               <li>
                 <QuickActionLink
                   to="/billing/payments"
@@ -319,9 +368,10 @@ export function BillingDashboardPanel() {
                   iconClassName="bg-emerald-500/10 text-emerald-700 dark:text-emerald-300"
                   title="Credit control"
                   tooltip="Record remittances, match them to invoices, and track aged debt."
-                  detail={`${stats.unmatchedPayments} unmatched payment${stats.unmatchedPayments === 1 ? '' : 's'}`}
+                  detail={countDetail(stats.unmatchedPayments, 'payment', 'payments', 'not fully linked')}
                 />
               </li>
+              ) : null}
             </ul>
           </ContentCard>
         </div>

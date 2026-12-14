@@ -34,10 +34,11 @@ export function usePayrollRun(id: string | undefined) {
   })
 }
 
-export function usePayrollRunsSummary(locationId?: string | null) {
+export function usePayrollRunsSummary(locationId?: string | null, enabled = true) {
   return useQuery({
     queryKey: billingKeys.payrollRunsSummary(locationId),
     queryFn: () => fetchPayrollRunsSummary(locationId ?? undefined),
+    enabled,
   })
 }
 

@@ -5,13 +5,10 @@ import { toastApiError, toastSuccess } from '@/shared/lib/toast'
 import { useSharedLinkLimit, type ShareLinks } from '@/features/surveys/sharing/survey-sharing.api'
 
 import { DateTimeInput } from '@/shared/ui/date-time-input'
+import { isoToOrgDatetimeLocal, orgDatetimeLocalToIso } from '@/shared/lib/operational-day.util'
 const when = (iso: string) => new Date(iso).toLocaleString('en-GB', { dateStyle: 'medium', timeStyle: 'short' })
 /** A time as a datetime-local input takes it (local time, to the minute). */
-const localInput = (ms: number) => {
-  const d = new Date(ms)
-  const p = (x: number) => String(x).padStart(2, '0')
-  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}T${p(d.getHours())}:${p(d.getMinutes())}`
-}
+const localInput = (ms: number) => isoToOrgDatetimeLocal(new Date(ms).toISOString())
 
 /**
  * Shared links take at most a set number of answers per 10 minutes (spam protection). For a planned
@@ -35,7 +32,7 @@ export function SharedLinkLimit({ surveyId, limit }: { surveyId: string; limit: 
   const n = Number(value)
   const now = Date.now()
   const latest = now + limit.maxDays * 24 * 60 * 60_000
-  const untilMs = until ? new Date(until).getTime() : NaN
+  const untilMs = until ? Date.parse(orgDatetimeLocalToIso(until)) : NaN
   const numberOk = value.trim() !== '' && Number.isInteger(n) && n > limit.standard && n <= limit.max
   const untilOk = Number.isFinite(untilMs) && untilMs > now && untilMs <= latest
   const valid = numberOk && untilOk
@@ -122,7 +119,7 @@ export function SharedLinkLimit({ surveyId, limit }: { surveyId: string; limit: 
               disabled={!valid || save.isPending}
               onClick={() =>
                 save.mutate(
-                  { limit: n, until: new Date(until).toISOString() },
+                  { limit: n, until: orgDatetimeLocalToIso(until) },
                   { onSuccess: done('Higher limit set'), onError: e => toastApiError(e, 'Could not save') },
                 )
               }

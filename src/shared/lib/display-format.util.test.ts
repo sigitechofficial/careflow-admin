@@ -21,6 +21,15 @@ describe('formatDisplayDate', () => {
   it('formats YYYY-MM-DD', () => {
     expect(formatDisplayDate('2026-06-15', 'YYYY_MM_DD')).toBe('2026-06-15')
   })
+
+  it('B7: shows a full timestamp as its organisation-time day, never the raw value', () => {
+    expect(formatDisplayDate('2026-12-14T06:56:46.526Z')).toBe('14/12/2026')
+    // 23:30Z in British Summer Time is 00:30 the next day in London.
+    expect(formatDisplayDate('2026-07-14T23:30:00.000Z')).toBe('15/07/2026')
+    // A stored date-only value (UTC midnight) keeps its calendar day.
+    expect(formatDisplayDate('1941-03-12T00:00:00.000Z')).toBe('12/03/1941')
+    expect(formatDisplayDate('not a date')).toBe('not a date')
+  })
 })
 
 describe('formatDisplayDateLong', () => {

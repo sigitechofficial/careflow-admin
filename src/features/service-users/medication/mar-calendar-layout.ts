@@ -244,7 +244,7 @@ export function marCellInnerClass(cell: MarChartCell): string {
 
 /** Same fills as legend — colours come from MedicationStatusCode via chart API. */
 export function marCellInnerStyle(cell: MarChartCell): CSSProperties | undefined {
-  if (cell.cellState !== 'recorded' || !cell.color) return undefined
+  if ((cell.cellState !== 'recorded' && cell.cellState !== 'not_on_visit') || !cell.color) return undefined
   return {
     backgroundColor: cell.color,
     color: cell.textColor ?? '#FFFFFF',

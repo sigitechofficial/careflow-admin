@@ -2,10 +2,18 @@ import { apiJson, type ApiEnvelope } from '@/shared/api/api-client'
 import type {
   CarerSosAlertDto,
   EcmExceptionRow,
+  EcmExceptionQueueMeta,
+  EcmAlertChannelStatus,
+  EcmExceptionQueuePage,
+  EcmExceptionQueueVisit,
   EcmLiveDashboardData,
   EcmReasonCode,
   EcmVisitDetail,
   EcmVisitsTableData,
+  SuVisitBucketKey,
+  SuVisitCounts,
+  SuVisitPage,
+  SuVisitPeriod,
 } from '@/features/ecm/types/ecm.types'
 
 export type EcmAuditEventRow = {
@@ -47,6 +55,8 @@ export type EcmHealthData = {
     lateAlertLogsLast24h: number
   }
   guidance: string
+  /** A6 / A12 (D6): how alert email and on-call texts are set up. */
+  channels?: EcmAlertChannelStatus | null
 }
 
 export type EcmDailyOpsReportRow = {
@@ -211,6 +221,38 @@ export async function fetchEcmVisitsTable(params: {
   return res.data as EcmVisitsTableData
 }
 
+function suVisitQs(serviceUserId: string, period: SuVisitPeriod): URLSearchParams {
+  const qs = new URLSearchParams({ serviceUserId })
+  if (period.dateFrom) qs.set('dateFrom', period.dateFrom)
+  if (period.dateTo) qs.set('dateTo', period.dateTo)
+  return qs
+}
+
+/** SU Visits tab counts (All / Completed / Upcoming / In progress / Past) for a period or all time. */
+export async function fetchServiceUserVisitCounts(
+  serviceUserId: string,
+  period: SuVisitPeriod,
+): Promise<SuVisitCounts> {
+  const res = await apiJson<ApiEnvelope<SuVisitCounts>>(
+    `/ecm/visits/service-user/counts?${suVisitQs(serviceUserId, period).toString()}`,
+  )
+  return res.data as SuVisitCounts
+}
+
+/** SU Visits tab: one page of visit rows, newest first, optionally one group. */
+export async function fetchServiceUserVisitPage(
+  serviceUserId: string,
+  period: SuVisitPeriod,
+  opts: { bucket?: SuVisitBucketKey | null; page: number; limit: number },
+): Promise<SuVisitPage> {
+  const qs = suVisitQs(serviceUserId, period)
+  if (opts.bucket && opts.bucket !== 'all') qs.set('bucket', opts.bucket)
+  qs.set('page', String(opts.page))
+  qs.set('limit', String(opts.limit))
+  const res = await apiJson<ApiEnvelope<SuVisitPage>>(`/ecm/visits/service-user?${qs.toString()}`)
+  return res.data as SuVisitPage
+}
+
 export async function fetchEcmVisitDetail(jobId: string): Promise<EcmVisitDetail> {
   const res = await apiJson<ApiEnvelope<EcmVisitDetail>>(`/ecm/visits/${jobId}`, {
     method: 'GET',
@@ -251,6 +293,40 @@ export async function fetchEcmExceptions(params?: {
     { method: 'GET' },
   )
   return res.data
+}
+
+/** A3: open alerts grouped by visit, paged per visit, with tag counts across every page. */
+export async function fetchEcmExceptionQueue(params: {
+  page?: number
+  limit?: number
+  serviceUserId?: string
+  locationId?: string
+  dateFrom?: string
+  dateTo?: string
+  tag?: string
+  focusJobId?: string
+}): Promise<EcmExceptionQueuePage> {
+  const qs = new URLSearchParams()
+  for (const [key, value] of Object.entries(params)) {
+    if (value !== undefined && value !== '') qs.set(key, String(value))
+  }
+  const res = await apiJson<ApiEnvelope<EcmExceptionQueueVisit[]>>(
+    `/ecm/exception-queue?${qs.toString()}`,
+    { method: 'GET' },
+  )
+  const meta = (res.meta ?? {}) as Partial<EcmExceptionQueueMeta>
+  return {
+    visits: res.data ?? [],
+    meta: {
+      page: meta.page ?? 1,
+      limit: meta.limit ?? params.limit ?? 25,
+      total: meta.total ?? 0,
+      totalPages: meta.totalPages ?? 1,
+      openAlerts: meta.openAlerts ?? 0,
+      totalVisits: meta.totalVisits ?? meta.total ?? 0,
+      tagCounts: meta.tagCounts ?? {},
+    },
+  }
 }
 
 export type FcmSendReason =

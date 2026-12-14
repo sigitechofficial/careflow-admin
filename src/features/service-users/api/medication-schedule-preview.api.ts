@@ -13,6 +13,7 @@ export type MedicationSchedulePreviewPayload = {
     dueTime: string
     dueVisitName?: string
     roundId?: string
+    dose?: string
     daysOfWeek?: string[]
   }>
 }
@@ -31,6 +32,20 @@ export type MedicationSchedulePreviewResult = {
   scheduleType: string
   summaryLabel: string
   prnNote?: string
+  /** JRY-144: null for PRN. */
+  visitCoverage?: MedicationVisitCoverage | null
+}
+
+/** Which visit-plan slots cover each dose time (JRY-144). */
+export type MedicationVisitCoverage = {
+  planStatus: 'ACTIVE' | 'NO_ACTIVE_PLAN'
+  uncoveredCount: number
+  uncoveredSummary: string
+  doses: Array<{
+    dueTime: string
+    coveredBy: Array<{ slotCode: string; startHm: string; endHm: string; days: string[] }>
+    uncoveredDays: string[]
+  }>
 }
 
 export async function previewMedicationSchedule(

@@ -1,4 +1,4 @@
-import { formatOpsHm } from './operational-day.util'
+import { dayKeyInTimeZone, formatOpsHm } from './operational-day.util'
 
 export type DateDisplayFormat = 'DD_MM_YYYY' | 'MM_DD_YYYY' | 'YYYY_MM_DD'
 
@@ -23,13 +23,23 @@ function dateParts(
   return { year: String(y), month: m, day: d }
 }
 
+/**
+ * B7: a full timestamp ("2026-12-14T06:56:46.526Z") is shown as its organisation-time day. A stored
+ * date-only value (UTC midnight) keeps its calendar day. Anything else is returned as it is.
+ */
+function instantDay(value: string): string {
+  if (!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/.test(value)) return ''
+  if (/^\d{4}-\d{2}-\d{2}T00:00(:00(\.0+)?)?(Z|[+-]00:?00)$/.test(value)) return value.slice(0, 10)
+  return dayKeyInTimeZone(value)
+}
+
 export function formatDisplayDate(
   isoDate: string,
   format: DateDisplayFormat = DEFAULT_DATE_DISPLAY_FORMAT,
 ): string {
   const trimmed = isoDate?.trim()
   if (!trimmed) return ''
-  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(trimmed)
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(trimmed) ?? /^(\d{4})-(\d{2})-(\d{2})$/.exec(instantDay(trimmed))
   if (!match) return trimmed
   const [, year, month, day] = match
   switch (format) {

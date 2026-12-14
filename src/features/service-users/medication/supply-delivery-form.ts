@@ -1,13 +1,11 @@
 import type { MedicationSupplyCard } from '@/features/service-users/api/medication-mar.api'
 import { formatOrganisationDate } from '@/shared/lib/organisation-display-format.store'
+import { addDaysToOperationalIso } from '@/shared/lib/operational-day.util'
 
 const DEFAULT_CYCLE_DAYS = 28
 
 export function addDaysIsoDate(iso: string, days: number): string {
-  const d = new Date(`${iso.slice(0, 10)}T12:00:00.000Z`)
-  if (Number.isNaN(d.getTime())) return iso
-  d.setUTCDate(d.getUTCDate() + days)
-  return d.toISOString().slice(0, 10)
+  return addDaysToOperationalIso(iso, days)
 }
 
 /** Fallback when quantity unknown — calendar month-style cycle. */

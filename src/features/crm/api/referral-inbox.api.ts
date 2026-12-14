@@ -89,6 +89,8 @@ export type ReferralEmail = {
   bodyText?: string
   locationId: string | null
   checks: Array<{ key: string; label: string; result: 'PASS' | 'WARN' | 'FAIL' | 'UNKNOWN'; detail: string }> | null
+  /** A4b: the person's open enquiry this email matches, until staff add it there or confirm it is someone else. */
+  needsDecision?: { id: string; referenceNumber: string; stage: string; openedAt: string; match: string } | null
   decision: 'YES' | 'POSSIBLY' | 'NEED_INFO' | 'NO' | null
   decisionReasons: string[]
   replySubject: string | null
@@ -128,6 +130,8 @@ export type ReferralAutomationSettings = {
   quoteValidDays: number
   unplacedLocationId: string | null
   standardRates: ReferralStandardRate[]
+  /** RP-07: changes waiting for approval and versions starting later. */
+  standardRateChanges?: ReferralStandardRateChange[]
   coverage: ReferralBranchCoverage[]
   rules: ReferralRules
   screening: ReferralScreening
@@ -185,6 +189,20 @@ export type ReferralStandardRate = {
     wakingNightHourly?: number | null
   } | null
   notes?: string | null
+  /** RP-07: the version in force and the day it took effect. */
+  version?: number
+  effectiveFrom?: string
+}
+
+/** RP-07: a standard rate version waiting for approval, or approved and starting later. */
+export type ReferralStandardRateChange = {
+  id: string
+  locationId: string | null
+  branchName: string
+  hourlyRate: number
+  version: number
+  effectiveFrom: string
+  status: 'WAITING_FOR_APPROVAL' | 'SCHEDULED'
 }
 
 export type MailboxProvider = 'GMAIL' | 'MICROSOFT' | 'IMAP' | 'INBOUND_WEBHOOK'
@@ -269,7 +287,7 @@ export const disconnectReferralMailbox = () => apiJson('/referral-mailbox', { me
 export const checkReferralMailbox = () =>
   data<{ saved: number; read: number; busy: boolean; errors?: string[] }>('/referral-mailbox/check', { method: 'POST' })
 export const insertTestReferral = (scenario: number, mailboxId?: string) =>
-  apiJson<{ message: string }>(
+  apiJson<{ message: string; data?: { message: string; emailId: string | null; readerReady: boolean } }>(
     `/referral-mailbox/test-email?scenario=${scenario}${mailboxId ? `&mailboxId=${encodeURIComponent(mailboxId)}` : ''}`,
     { method: 'POST' },
   )
@@ -312,9 +330,9 @@ export const fetchReferralEmails = (status: string) =>
 export const fetchReferralEmailsForEnquiry = (enquiryId: string) =>
   data<ReferralEmail[]>(`/referral-mailbox/emails?enquiryId=${encodeURIComponent(enquiryId)}`)
 export const fetchReferralSettings = () => data<ReferralAutomationSettings>('/referral-mailbox/settings')
-export const saveReferralSettings = (body: Partial<Omit<ReferralAutomationSettings, 'coverage' | 'id' | 'standardRates' | 'ruleCatalog' | 'emailKinds'>> & {
+export const saveReferralSettings = (body: Partial<Omit<ReferralAutomationSettings, 'coverage' | 'id' | 'standardRates' | 'standardRateChanges' | 'ruleCatalog' | 'emailKinds'>> & {
   coverage?: Array<Omit<ReferralBranchCoverage, 'id' | 'branchName'>>
-  standardRates?: Array<Pick<ReferralStandardRate, 'locationId' | 'hourlyRate' | 'rates' | 'notes'>>
+  standardRates?: Array<Pick<ReferralStandardRate, 'locationId' | 'hourlyRate' | 'rates' | 'notes'> & { effectiveFrom?: string | null }>
 }) => data<ReferralAutomationSettings>('/referral-mailbox/settings', { method: 'POST', body: JSON.stringify(body) })
 export const fetchTestScenarios = () =>
   data<Array<{ index: number; label: string; audience: string }>>('/referral-mailbox/test-emails')
@@ -333,10 +351,17 @@ export const createMailboxFolder = (id: string, name: string) =>
 
 export const readReferralAgain = (id: string) => data<ReferralEmail>(`/referral-mailbox/emails/${id}/read`, { method: 'POST' })
 export const dismissReferral = (id: string) => apiJson(`/referral-mailbox/emails/${id}/dismiss`, { method: 'POST' })
-export const createEnquiryFromReferral = (id: string, locationId: string) =>
+export const createEnquiryFromReferral = (id: string, locationId: string, notSamePersonReason?: string) =>
   data<{ enquiryId: string; referenceNumber: string }>(`/referral-mailbox/emails/${id}/enquiry`, {
     method: 'POST',
-    body: JSON.stringify({ locationId }),
+    body: JSON.stringify(notSamePersonReason ? { locationId, notSamePersonReason } : { locationId }),
+  })
+
+/** A4b: "Add to this referral": the email becomes a further referral on the person's open enquiry. */
+export const addReferralEmailToEnquiry = (id: string, enquiryId: string) =>
+  data<{ enquiryId: string; referenceNumber: string }>(`/referral-mailbox/emails/${id}/add-to-enquiry`, {
+    method: 'POST',
+    body: JSON.stringify({ enquiryId }),
   })
 
 /** An attachment from private storage (signed-in fetch), as a blob for the on-page viewer or a download. */

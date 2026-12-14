@@ -1,3 +1,4 @@
+import type { ApprovalOutcome } from '@/features/approvals/approvals.api'
 import { ApiError, apiJson, type ApiEnvelope } from '@/shared/api/api-client'
 import { getApiBaseUrl } from '@/shared/lib/api-base'
 import { resolveServiceUserIdFromRoute } from '@/features/service-users/service-user-route-id'
@@ -151,7 +152,46 @@ export type ServiceUserDetailContact = {
   isEmergencyContact: boolean
   canReceiveUpdates: boolean
   notes: string | null
+  /** RP-56: a professional (referrer, GP, social worker) — never family / next of kin. */
+  isProfessional?: boolean
+  organisation?: string | null
+  role?: string | null
+  professionalReference?: string | null
   relationshipType: { id: string; name: string; code: string } | null
+}
+
+/** RP-10: the enquiry the person was converted from, and what agreed their care. */
+/** A4: one enquiry or referral in the person's history (newest first). */
+export type ServiceUserReferral = {
+  id: string
+  reference: string
+  kind: 'ENQUIRY' | 'REFERRAL'
+  stage: string
+  isOrigin: boolean
+  referredBy: string | null
+  referrerRole: string | null
+  source: string
+  reason: string | null
+  hoursPerWeek: number | null
+  visitsPerDay: number | null
+  receivedAt: string
+}
+
+export type ServiceUserOriginEnquiry = {
+  id: string
+  reference: string
+  kind: 'ENQUIRY' | 'REFERRAL'
+  stage: string
+  referringOrganisation: string | null
+  acceptedQuote: {
+    quotationId: string
+    versionId: string
+    quotationNumber: string
+    versionNumber: number
+    acceptedAt: string
+    weeklyTotal: number | null
+  } | null
+  commissioning: { reference: string; commissionedBy: string | null; confirmedOn: string | null } | null
 }
 
 export type ServiceUserDetailReference = {
@@ -193,7 +233,9 @@ export type ServiceUserDetailAddress = {
   latitude: unknown
   longitude: unknown
   accessInstructions: string | null
-  keySafeNumber: string | null
+  /** The key-safe code is stored encrypted and never sent; "••••" when one is recorded (RP-41). */
+  keySafeNumberMasked: string | null
+  hasKeySafeNumber: boolean
   accessMethod: string | null
   keySafeLocation: string | null
 } | null
@@ -210,6 +252,10 @@ export type ServiceUserDetailPhoto = {
 
 /** Aligned with Nest `mapServiceUserDetail` JSON shape. */
 export type ServiceUserDetail = {
+  /** RP-10: set when the person came from an enquiry. */
+  originEnquiry?: ServiceUserOriginEnquiry | null
+  /** A4: every enquiry and referral for this person, newest first. */
+  referralHistory?: ServiceUserReferral[]
   id: string
   serviceUserNumber: string | null
   residentId: string | null
@@ -413,10 +459,13 @@ export async function listEnterpriseFundingTypes(options?: { limit?: number }): 
 export async function listEnterpriseFunders(options?: {
   limit?: number
   isActive?: boolean
+  /** Also return this person's own private payer account (their Funding tab); never listed otherwise. */
+  serviceUserId?: string
 }): Promise<EnterpriseFunderRow[]> {
   const qs = new URLSearchParams()
   qs.set('limit', String(Math.min(options?.limit ?? 200, 500)))
   if (options?.isActive !== undefined) qs.set('isActive', String(options.isActive))
+  if (options?.serviceUserId) qs.set('serviceUserId', options.serviceUserId)
   const res = await apiJson<ApiEnvelope<EnterpriseFunderRow[]>>(`/funders?${qs}`, { method: 'GET' })
   return res.data
 }
@@ -505,7 +554,6 @@ export type CreateEnterpriseServiceUserFundingBody = {
   funderId?: string | null
   /** How this line is funded (a funding route under the funder's type). */
   fundingRouteId?: string | null
-  status?: EnterpriseFundingStatus
   fundingReference?: string | null
   approvalReference?: string | null
   packageName?: string | null
@@ -562,6 +610,27 @@ export async function deleteServiceUserEnterpriseFunding(serviceUserId: string, 
   await apiJson<ApiEnvelope<unknown>>(`/service-users/${serviceUserId}/funding/${fundingId}`, { method: 'DELETE' })
 }
 
+export type FundingSplitLineBody = {
+  fundingId: string
+  /** 0–100 (two decimals); null = no split. */
+  splitPercent: number | null
+  splitPriority?: number
+}
+
+/**
+ * Change several lines' splits in one transaction. Splits must total exactly 100% wherever lines
+ * overlap (RP-21), so a 60/40 → 70/30 change cannot be made one line at a time.
+ */
+export async function updateServiceUserFundingSplits(
+  serviceUserId: string,
+  lines: FundingSplitLineBody[],
+): Promise<void> {
+  await apiJson<ApiEnvelope<unknown>>(`/service-users/${serviceUserId}/funding-splits`, {
+    method: 'PUT',
+    body: JSON.stringify({ lines }),
+  })
+}
+
 export async function setPrimaryServiceUserEnterpriseFunding(
   serviceUserId: string,
   fundingId: string,
@@ -577,12 +646,45 @@ export async function approveServiceUserEnterpriseFunding(
   serviceUserId: string,
   fundingId: string,
   body?: { approvalReference?: string | null; notes?: string | null },
-): Promise<EnterpriseServiceUserFundingRow> {
-  const res = await apiJson<ApiEnvelope<EnterpriseServiceUserFundingRow>>(
+): Promise<{ row: EnterpriseServiceUserFundingRow; approval?: ApprovalOutcome }> {
+  // RP-37: approved now (by someone who did not set up / last change the line), or sent for approval.
+  const res = await apiJson<ApiEnvelope<EnterpriseServiceUserFundingRow> & { approval?: ApprovalOutcome }>(
     `/service-users/${serviceUserId}/funding/${fundingId}/approve`,
     { method: 'PATCH', body: JSON.stringify(body ?? {}) },
   )
+  return { row: res.data as EnterpriseServiceUserFundingRow, approval: res.approval }
+}
+
+/**
+ * RP-20: a funding line's status changes only through these commands (the API has no "set status").
+ * Reject: Pending / Unknown. Suspend: Approved / Active. Resume: Suspended, through approval (RP-37).
+ */
+export async function rejectServiceUserEnterpriseFunding(serviceUserId: string, fundingId: string, reason: string) {
+  const res = await apiJson<ApiEnvelope<EnterpriseServiceUserFundingRow>>(
+    `/service-users/${serviceUserId}/funding/${fundingId}/reject`,
+    { method: 'PATCH', body: JSON.stringify({ reason }) },
+  )
   return res.data
+}
+
+export async function suspendServiceUserEnterpriseFunding(serviceUserId: string, fundingId: string, reason: string) {
+  const res = await apiJson<ApiEnvelope<EnterpriseServiceUserFundingRow>>(
+    `/service-users/${serviceUserId}/funding/${fundingId}/suspend`,
+    { method: 'PATCH', body: JSON.stringify({ reason }) },
+  )
+  return res.data
+}
+
+export async function resumeServiceUserEnterpriseFunding(
+  serviceUserId: string,
+  fundingId: string,
+  notes?: string,
+): Promise<{ row: EnterpriseServiceUserFundingRow; approval?: ApprovalOutcome }> {
+  const res = await apiJson<ApiEnvelope<EnterpriseServiceUserFundingRow> & { approval?: ApprovalOutcome }>(
+    `/service-users/${serviceUserId}/funding/${fundingId}/resume`,
+    { method: 'PATCH', body: JSON.stringify({ notes: notes || undefined }) },
+  )
+  return { row: res.data as EnterpriseServiceUserFundingRow, approval: res.approval }
 }
 
 export async function endServiceUserEnterpriseFunding(
@@ -1059,6 +1161,11 @@ export type CreateServiceUserMedicationPayload = {
   status?: 'ACTIVE' | 'ENDED' | 'PAUSED' | 'CANCELLED'
   /** One schedule row per administration time (e.g. 3× daily → 3 rows). */
   schedules?: CreateMedicationScheduleItemPayload[]
+  /** Manager override when the medicine conflicts with a recorded allergy (JRY-134). */
+  allergyOverrideReason?: string
+  /** How dose times that no visit covers will be given (JRY-144), with a note. */
+  doseCoverageResolution?: 'FAMILY_OR_SELF' | 'VISIT_TO_BE_ADDED'
+  doseCoverageNote?: string
 }
 
 export async function createServiceUserMedication(
@@ -1107,14 +1214,72 @@ export async function updateServiceUserMedication(
   return res.data
 }
 
+/** JRY-145: why a medicine is paused, stopped, cancelled or restarted, and who authorised it. */
+export type MedicationStatusChangeDetails = {
+  reasonCode?: string
+  reasonNotes?: string
+  authorisedByRole?: string
+  authorisedByName?: string
+  sourceReference?: string
+  /** ISO date-time; now or up to 7 days back. */
+  effectiveAt?: string
+}
+
+export type MedicationStatusImpact = {
+  medicationId: string
+  medicationName: string
+  status: MedicationRecordStatusValue
+  upcomingVisitDoses: Array<{ date: string; dueTime: string }>
+  upcomingVisitDoseCount: number
+  pack: { id: string; name: string } | null
+  recordedToday: number
+  reasons: Array<{ code: string; label: string }>
+  authorisers: string[]
+}
+
+export type MedicationStatusChangeRow = {
+  id: string
+  fromStatus: MedicationRecordStatusValue
+  toStatus: MedicationRecordStatusValue
+  reasonCode: string | null
+  reasonLabel: string | null
+  reasonNotes: string | null
+  authorisedByRole: string | null
+  authorisedByName: string | null
+  sourceReference: string | null
+  effectiveAt: string
+  createdAt: string
+}
+
+export async function getMedicationStatusImpact(
+  serviceUserId: string,
+  medicationId: string,
+): Promise<MedicationStatusImpact> {
+  const res = await apiJson<ApiEnvelope<MedicationStatusImpact>>(
+    `/service-users/${serviceUserId}/medications/${medicationId}/status-impact`,
+  )
+  return res.data
+}
+
+export async function listMedicationStatusChanges(
+  serviceUserId: string,
+  medicationId: string,
+): Promise<MedicationStatusChangeRow[]> {
+  const res = await apiJson<ApiEnvelope<MedicationStatusChangeRow[]>>(
+    `/service-users/${serviceUserId}/medications/${medicationId}/status-changes`,
+  )
+  return res.data
+}
+
 export async function patchServiceUserMedicationStatus(
   serviceUserId: string,
   medicationId: string,
   status: MedicationRecordStatusValue,
+  details: MedicationStatusChangeDetails = {},
 ): Promise<ServiceUserMedicationRow> {
   const res = await apiJson<ApiEnvelope<ServiceUserMedicationRow>>(
     `/service-users/${serviceUserId}/medications/${medicationId}/status`,
-    { method: 'PATCH', body: JSON.stringify({ status }) },
+    { method: 'PATCH', body: JSON.stringify({ status, ...details }) },
   )
   return unwrapMedicationRow(
     res as ApiEnvelope<ServiceUserMedicationRow> | ServiceUserMedicationRow,
@@ -1984,6 +2149,12 @@ export type PatchServiceUserAddressPayload = {
 
 /** Payload aligned with Nest `CreateServiceUserDto` (optional fields omitted when empty). */
 export type CreateServiceUserPayload = {
+  /** RP-12 duplicate check: matched with the name against existing people (the address is saved separately). */
+  postcode?: string
+  /** RP-12: create although a person with the same name and date of birth / postcode exists. */
+  confirmDuplicate?: boolean
+  /** RP-12: manager override reason when creating someone as Active before the care-start checks are met. */
+  overrideReason?: string
   firstName: string
   lastName: string
   middleName?: string
@@ -2039,6 +2210,33 @@ export async function createServiceUser(body: CreateServiceUserPayload): Promise
   return res.data!
 }
 
+/** The old DOM Care door code in plain text (key-safe reveal permission; logged by the API). */
+export async function revealServiceUserDomCareDoorCode(serviceUserId: string): Promise<string | null> {
+  const res = await apiJson<ApiEnvelope<{ accessCode: string | null }>>(
+    `/service-users/${serviceUserId}/dom-care/door-code/reveal`,
+    { method: 'POST', body: JSON.stringify({}) },
+  )
+  return res.data?.accessCode ?? null
+}
+
+/** The legacy initial assessment door code in plain text (key-safe reveal permission; logged by the API). */
+export async function revealServiceUserInitialAssessmentDoorCode(serviceUserId: string): Promise<string | null> {
+  const res = await apiJson<ApiEnvelope<{ accessCode: string | null }>>(
+    `/service-users/${serviceUserId}/initial-assessment/door-code/reveal`,
+    { method: 'POST', body: JSON.stringify({}) },
+  )
+  return res.data?.accessCode ?? null
+}
+
+/** The key-safe code in plain text (needs service_users.key_safe.reveal; the API logs every reveal). */
+export async function revealServiceUserKeySafe(serviceUserId: string): Promise<string | null> {
+  const res = await apiJson<ApiEnvelope<{ keySafeCode: string | null }>>(
+    `/service-users/${serviceUserId}/address/key-safe/reveal`,
+    { method: 'POST', body: JSON.stringify({}) },
+  )
+  return res.data?.keySafeCode ?? null
+}
+
 export async function patchServiceUserAddress(
   serviceUserId: string,
   body: PatchServiceUserAddressPayload,
@@ -2065,6 +2263,11 @@ export type CreateServiceUserContactPayload = {
   isEmergencyContact?: boolean
   canReceiveUpdates?: boolean
   notes?: string
+  /** RP-56: a professional (never family / next of kin), with their organisation, role and reference. */
+  isProfessional?: boolean
+  organisation?: string
+  role?: string
+  professionalReference?: string
 }
 
 /** null clears a field (an emptied email, mobile…); a field left out is kept as it is. */
@@ -2121,7 +2324,11 @@ export type ServiceUserDomCareData = {
   serviceUserId: string
   accessInstruction: string
   accessRisks: string
-  doorCode: string | null
+  /** The old door code is stored encrypted and never sent (RP-41). */
+  hasDoorCode: boolean
+  doorCodeMasked: string | null
+  /** Worked out on the server: the old door code differs from the Home & access key-safe code (RP-41). */
+  doorCodeDiffersFromKeySafe?: boolean
   careInstructions: string
   weeklyContractedHours: string | null
   contractDocumentUrl: string | null
@@ -2215,7 +2422,11 @@ export type ServiceUserInitialAssessmentData = {
   serviceUserId: string
   numberOfCarers: number
   likesToBeKnownAs: string | null
-  doorCode: string | null
+  /** Never sent by the API (stored encrypted, RP-41); "••••" when one is saved. */
+  hasDoorCode: boolean
+  doorCodeMasked: string | null
+  /** Local only: a new code typed here (undefined = keep the saved one; null = remove it). */
+  doorCode?: string | null
   accessRisks: string
   accessInstruction: string
   reasonForAdmission: string
@@ -2573,7 +2784,9 @@ export async function fetchServiceUserFlashMessage(
     `/service-users/${id}/flash-message`,
     { method: 'GET', ...init },
   )
-  return res.data ?? null
+  // With no active message the API's envelope falls back to `{ message, data: null }` as data, which is not a flash row.
+  const row = res.data as Partial<ServiceUserFlashMessageRow> | null | undefined
+  return row?.id ? (row as ServiceUserFlashMessageRow) : null
 }
 
 export type UpsertServiceUserFlashMessagePayload = {

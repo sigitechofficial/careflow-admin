@@ -1,7 +1,7 @@
 import type { MarChartCell, MarChartMedicationRow } from '@/features/service-users/api/medication-mar.api'
 import { operationalTodayIso } from '@/shared/lib/operational-day.util'
 
-export type MarCellTypeFilter = 'due' | 'na' | 'prn' | 'recorded'
+export type MarCellTypeFilter = 'due' | 'na' | 'prn' | 'recorded' | 'not_on_visit'
 export type MarScheduleFilter =
   | 'all'
   | 'daily'
@@ -42,7 +42,7 @@ export function rowMatchesFilters(row: MarChartMedicationRow, filters: MarCalend
 export function cellMatchesCellFilters(cell: MarChartCell, filters: MarCalendarFilters): boolean {
   if (filters.cellTypes.size > 0 && !filters.cellTypes.has(cell.cellState)) return false
   if (filters.statusCodes.size > 0) {
-    if (cell.cellState === 'recorded' && cell.statusCode) {
+    if ((cell.cellState === 'recorded' || cell.cellState === 'not_on_visit') && cell.statusCode) {
       if (!filters.statusCodes.has(cell.statusCode)) return false
     } else if (cell.cellState === 'due' && !filters.statusCodes.has('Due')) {
       return false

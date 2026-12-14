@@ -32,6 +32,8 @@ import {
   updateIncidentExternalBody,
   deleteIncidentExternalBody,
   liftIncidentCarerSuspension,
+  previewIncidentCarerSuspension,
+  fetchOpenCarerSuspensions,
   extendIncidentCarerSuspension,
   continueIncidentCarerSuspension,
   createIncidentStaffAction,
@@ -243,6 +245,21 @@ export function useSuspendIncidentCarer(id: string) {
   })
 }
 
+/** Visits that suspending this carer would unassign (suspend confirmation). Always fresh. */
+export function useIncidentSuspensionPreview(
+  id: string,
+  input: { employeeId: string; suspendFrom: string; suspendTo: string } | null,
+) {
+  return useQuery({
+    queryKey: ['incident-suspension-preview', id, input],
+    queryFn: () => previewIncidentCarerSuspension(id, input!),
+    enabled: Boolean(input),
+    staleTime: 0,
+    gcTime: 0,
+    retry: false,
+  })
+}
+
 export function useLiftIncidentCarerSuspension(id: string) {
   const qc = useQueryClient()
   return useMutation({
@@ -314,6 +331,20 @@ export function useRemoveIncidentStaffAction(id: string) {
 }
 
 /** A carer's suspension history across incidents (employee record). */
+/**
+ * Open carer suspensions keyed by employee, for the "Suspended" tag. One shared request for the
+ * whole admin (refreshed every minute); a viewer without access simply gets no tags.
+ */
+export function useOpenCarerSuspensions() {
+  return useQuery({
+    queryKey: [...incidentKeys.all(), 'open-carer-suspensions'] as const,
+    queryFn: ({ signal }) => fetchOpenCarerSuspensions({ signal }),
+    staleTime: 60_000,
+    retry: false,
+    select: (rows) => new Map(rows.map((r) => [r.employeeId, r])),
+  })
+}
+
 export function useEmployeeIncidentSuspensions(employeeId: string | undefined) {
   return useQuery({
     queryKey: incidentKeys.employeeSuspensions(employeeId ?? ''),

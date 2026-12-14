@@ -444,9 +444,25 @@ describe('partial draft round-trip', () => {
       source: 'EDITOR',
       // Always sent, so unticking "Staff must read and acknowledge" on edit is saved.
       acknowledgementRequired: false,
+      // Always sent, so clearing the key points on edit is saved.
+      keyPoints: { intro: null, points: [] },
       ownerId: 'u1',
     })
     expect(payload.applicability).toBeUndefined()
     expect(payload.contentHtml).toBeUndefined()
+  })
+})
+
+describe('key points for staff', () => {
+  it('sends key points as plain lists without empty rows', () => {
+    const payload = policyFormToWriteInput({
+      ...emptyPolicyForm('u1', true),
+      title: 'Pressure care',
+      reference: 'POL-1',
+      primaryCategoryId: 'c1',
+      keyPointsIntro: '  In brief ',
+      keyPoints: [' Check skin ', '', 'Report damage'],
+    })
+    expect(payload.keyPoints).toEqual({ intro: 'In brief', points: ['Check skin', 'Report damage'] })
   })
 })

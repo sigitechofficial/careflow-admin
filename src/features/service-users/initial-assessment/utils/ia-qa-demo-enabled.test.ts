@@ -27,3 +27,19 @@ describe('IA QA Demo UI visibility', () => {
     expect(isIaQaDemoUiEnabled(env)).toBe(true)
   })
 })
+
+describe('IA QA Demo is never baked into a deployed build', () => {
+  it('no GitHub workflow sets VITE_ENABLE_IA_QA_DEMO', async () => {
+    const { readdirSync, readFileSync } = await import('node:fs')
+    const { join } = await import('node:path')
+    const dir = join(__dirname, '../../../../../.github/workflows')
+    const offenders = readdirSync(dir)
+      .filter(f => /\.ya?ml$/.test(f))
+      .filter(f =>
+        readFileSync(join(dir, f), 'utf8')
+          .split(/\r?\n/)
+          .some(line => !line.trim().startsWith('#') && /VITE_ENABLE_IA_QA_DEMO\s*:/.test(line)),
+      )
+    expect(offenders).toEqual([])
+  })
+})

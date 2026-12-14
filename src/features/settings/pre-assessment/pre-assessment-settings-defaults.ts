@@ -83,6 +83,8 @@ export const DEFAULT_PRE_ASSESSMENT_FORMS: PreAssessmentChecklistItem[] = [
 
 export const DEFAULT_PRE_ASSESSMENT_SETTINGS: OrganisationPreAssessmentSettings = {
   careAssessmentRequired: true,
+  reviewerMustDifferFromAssessor: true,
+  allowSubmitWithoutConsentAndSignOff: false,
   assessmentComponents: DEFAULT_PRE_ASSESSMENT_COMPONENTS,
   assessmentForms: DEFAULT_PRE_ASSESSMENT_FORMS,
 }
@@ -90,6 +92,10 @@ export const DEFAULT_PRE_ASSESSMENT_SETTINGS: OrganisationPreAssessmentSettings 
 export const PRE_ASSESSMENT_TOOLTIPS = {
   careAssessmentRequired:
     'When enabled, care assessments are required as part of the pre-assessment process for service users.',
+  reviewerMustDifferFromAssessor:
+    'When enabled, the person who reviews and approves an initial assessment must be a different person from the assessor who submitted it.',
+  allowSubmitWithoutConsentAndSignOff:
+    'When enabled, an initial assessment can be submitted without recorded consent and assessor sign-off; the reviewer sees what is missing. When disabled, both are required before it can be submitted.',
   assessmentComponents:
     'Select which sections appear on the pre-assessment checklist for staff to complete.',
   assessmentForms:
@@ -99,6 +105,8 @@ export const PRE_ASSESSMENT_TOOLTIPS = {
 export function preAssessmentSettingsToPayload(s: OrganisationPreAssessmentSettings) {
   return {
     preAssessmentCareRequired: s.careAssessmentRequired,
+    preAssessmentReviewerMustDiffer: s.reviewerMustDifferFromAssessor,
+    preAssessmentAllowNoConsentSignOff: s.allowSubmitWithoutConsentAndSignOff,
     preAssessmentComponents: s.assessmentComponents,
     preAssessmentForms: s.assessmentForms,
   }

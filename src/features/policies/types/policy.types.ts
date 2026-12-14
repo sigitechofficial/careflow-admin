@@ -101,6 +101,8 @@ export type PolicyLink = {
   label: string | null
 }
 
+export type PolicyKeyPoints = { intro: string | null; points: string[] }
+
 export type PolicyVersion = {
   id: string
   documentId: string
@@ -111,6 +113,8 @@ export type PolicyVersion = {
   titleSnapshot: string | null
   contentJson: Record<string, unknown> | null
   contentHtml: string | null
+  /** Key points for staff, shown first in the carer app. Null when there are none. */
+  keyPoints?: PolicyKeyPoints | null
   changeSummary: string | null
   fileName: string | null
   mimeType: string | null
@@ -227,6 +231,8 @@ export type PolicyWriteInput = {
   approverId?: string
   contentJson?: Record<string, unknown>
   contentHtml?: string
+  /** Empty points clear them. */
+  keyPoints?: PolicyKeyPoints
   effectiveDate?: string
   reviewDate?: string
   acknowledgementRequired?: boolean
@@ -335,6 +341,31 @@ export type PolicyAcknowledgementReportRow = {
   acknowledgedAt: string | null
   dueAt: string | null
   overdue: boolean
+  /** WEB | EMPLOYEE_APP: where the acknowledgement was made. */
+  acknowledgedVia?: string | null
+}
+
+/** Carer profile → Policies tab (10 Dec 2026): what the carer sees in the app, with status. */
+export type EmployeePolicyAcknowledgementRow = {
+  documentId: string
+  reference: string
+  title: string
+  category: string | null
+  versionLabel: string
+  publishedAt: string | null
+  acknowledgementRequired: boolean
+  status: PolicyAcknowledgementStatus
+  acknowledgedAt: string | null
+  dueAt: string | null
+  overdue: boolean
+  acknowledgedVia: string | null
+}
+
+export type EmployeePolicyAcknowledgements = {
+  employeeId: string
+  name: string
+  totals: { total: number; acknowledged: number; notAcknowledged: number; overdue: number }
+  rows: EmployeePolicyAcknowledgementRow[]
 }
 
 export type PolicyAcknowledgementReport = {
@@ -370,6 +401,8 @@ export type PolicyAcknowledgementSummaryRow = {
   reference: string
   title: string
   versionLabel: string
+  /** False: optional acknowledgement (no due date or reminders). */
+  acknowledgementRequired?: boolean
   required: number
   acknowledged: number
   overdue: number

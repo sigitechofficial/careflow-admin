@@ -1,5 +1,5 @@
 import { useCallback } from 'react'
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import {
   acknowledgeEcmException,
   allowVisitContinue,
@@ -14,11 +14,14 @@ import {
   fetchEcmComplianceReport,
   fetchEcmDailyOpsReport,
   fetchEcmExceptions,
+  fetchEcmExceptionQueue,
   fetchEcmVisitSos,
   fetchEcmGraphDashboard,
   fetchEcmHealth,
   fetchEcmLiveDashboard,
   fetchEcmVisitsTable,
+  fetchServiceUserVisitCounts,
+  fetchServiceUserVisitPage,
   fetchEcmNotifications,
   fetchEcmReasonCodes,
   fetchEcmVisitDetail,
@@ -29,7 +32,13 @@ import {
   updateEcmThresholdLookup,
 } from '@/features/ecm/api/ecm.api'
 import { ecmKeys } from '@/features/ecm/keys'
-import type { EcmExceptionRow } from '@/features/ecm/types/ecm.types'
+import type {
+  EcmExceptionRow,
+  EcmExceptionQueuePage,
+  EcmLiveVisitRow,
+  SuVisitBucketKey,
+  SuVisitPeriod,
+} from '@/features/ecm/types/ecm.types'
 import {
   markCheckInRequestDecided,
   markLeftVisitAreaAllowed,
@@ -74,6 +83,46 @@ export function useEcmVisitsTable(
     queryFn: () => fetchEcmVisitsTable(params),
     enabled: enabled && Boolean(params.serviceUserId || params.employeeId),
   })
+}
+
+/** SU Visits tab counts for a period (all time when no dates). */
+export function useServiceUserVisitCounts(serviceUserId: string, period: SuVisitPeriod, enabled = true) {
+  return useQuery({
+    queryKey: [...ecmKeys.all, 'su-visit-counts', serviceUserId, period] as const,
+    queryFn: () => fetchServiceUserVisitCounts(serviceUserId, period),
+    enabled: enabled && Boolean(serviceUserId),
+  })
+}
+
+/** SU Visits tab: one page of visit rows (newest first), optionally one group. */
+export function useServiceUserVisitPage(
+  serviceUserId: string,
+  period: SuVisitPeriod,
+  opts: { bucket: SuVisitBucketKey | null; page: number; limit: number },
+  enabled = true,
+) {
+  return useQuery({
+    queryKey: [...ecmKeys.all, 'su-visit-page', serviceUserId, period, opts] as const,
+    queryFn: () => fetchServiceUserVisitPage(serviceUserId, period, opts),
+    enabled: enabled && Boolean(serviceUserId),
+    placeholderData: prev => prev,
+  })
+}
+
+/** SU Visits tab CSV: every visit in the period (and group), fetched 100 at a time. */
+export function useFetchAllServiceUserVisits() {
+  return useCallback(
+    async (serviceUserId: string, period: SuVisitPeriod, bucket: SuVisitBucketKey | null) => {
+      const rows: EcmLiveVisitRow[] = []
+      for (let page = 1; page <= 50; page++) {
+        const res = await fetchServiceUserVisitPage(serviceUserId, period, { bucket, page, limit: 100 })
+        rows.push(...res.rows)
+        if (rows.length >= res.total || res.rows.length === 0) break
+      }
+      return rows
+    },
+    [],
+  )
 }
 
 /** Invalidate all ECM queries (live tiles, exceptions, visit detail, etc.). */
@@ -124,6 +173,29 @@ export function useEcmExceptions(
     queryKey: ecmKeys.exceptions({ limit, serviceUserId, locationId }),
     queryFn: () => fetchEcmExceptions({ limit, serviceUserId, locationId }),
     enabled,
+    refetchInterval: 60_000,
+    refetchOnMount: 'always',
+    refetchOnWindowFocus: true,
+    staleTime: 0,
+  })
+}
+
+/** A3: the office queue, one item per visit, paged per visit. */
+export function useEcmExceptionQueue(filters: {
+  page: number
+  limit?: number
+  serviceUserId?: string
+  locationId?: string
+  dateFrom?: string
+  dateTo?: string
+  tag?: string
+  focusJobId?: string
+}) {
+  const params = { ...filters, limit: filters.limit ?? 25 }
+  return useQuery({
+    queryKey: ecmKeys.exceptionQueue(params),
+    queryFn: () => fetchEcmExceptionQueue(params),
+    placeholderData: keepPreviousData,
     refetchInterval: 60_000,
     refetchOnMount: 'always',
     refetchOnWindowFocus: true,
@@ -221,6 +293,7 @@ function useInvalidateEcmExceptions() {
     // Inactive Schedule Jobs observers must refetch too — they use a different
     // exceptions query key (limit) and otherwise keep the unacked SOS popup.
     void qc.invalidateQueries({ queryKey: [...ecmKeys.all, 'exceptions'], refetchType: 'all' })
+    void qc.invalidateQueries({ queryKey: [...ecmKeys.all, 'exception-queue'], refetchType: 'all' })
     void qc.invalidateQueries({ queryKey: ecmKeys.all, refetchType: 'active' })
   }
 }
@@ -233,6 +306,15 @@ function patchExceptionsCache(
     if (!Array.isArray(current)) return current
     return patch(current as EcmExceptionRow[])
   })
+  // A3: the per-visit queue holds the same rows inside each visit.
+  qc.setQueriesData<EcmExceptionQueuePage>({ queryKey: [...ecmKeys.all, 'exception-queue'] }, (current) =>
+    current
+      ? {
+          ...current,
+          visits: current.visits.map((v) => ({ ...v, exceptions: patch(v.exceptions) })),
+        }
+      : current,
+  )
 }
 
 export function useAllowVisitContinue() {

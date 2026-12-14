@@ -18,6 +18,7 @@ import {
   REFERRAL_VIA_LABEL,
 } from '@/features/service-users/referrals/referral-labels'
 import { Input } from '@/shared/ui/input'
+import { ukPhoneError } from '@/shared/lib/uk-phone'
 
 import { DateInput, DateTimeInput } from '@/shared/ui/date-time-input'
 export const referralSelectClass =
@@ -117,6 +118,9 @@ export function validateReferralForm(f: ReferralFormState): string | null {
   if (!f.sourceType) return 'Select the referral source.'
   if (!f.receivedAt) return 'Enter when the referral was received.'
   if (f.requestedHoursPerWeek && !(Number(f.requestedHoursPerWeek) >= 0)) return 'Hours per week must be a number.'
+  // B6: the same UK phone rule as the server.
+  const phone = ukPhoneError(f.referrerPhone)
+  if (phone) return `Referrer phone: ${phone}.`
   return null
 }
 
@@ -159,11 +163,25 @@ const ORG_LABEL: Partial<Record<ReferralSourceType, string>> = {
 /** Privately funded: the payer is a person, captured on the quotation instead of a funding organisation. */
 const PRIVATE_CODES = new Set(['PRIVATE', 'SELF_FUNDED', 'FAMILY_FUNDED'])
 
-function Field({ label, hint, className, children }: { label: string; hint?: string; className?: string; children: React.ReactNode }) {
+function Field({
+  label,
+  hint,
+  error,
+  className,
+  children,
+}: {
+  label: string
+  hint?: string
+  /** B6: shown in red under the field. */
+  error?: string
+  className?: string
+  children: React.ReactNode
+}) {
   return (
     <div className={className ?? 'space-y-1.5'}>
       <label className="text-xs font-medium text-muted-foreground">{label}</label>
       {children}
+      {error ? <p className="text-[11px] font-medium text-red-600">{error}</p> : null}
       {hint ? <p className="text-[11px] text-muted-foreground">{hint}</p> : null}
     </div>
   )
@@ -252,8 +270,13 @@ export function ReferralFormFields({
             <Input value={value.referrerRole} onChange={e => set('referrerRole')(e.target.value)} placeholder="e.g. Social worker" />
           </Field>
         ) : null}
-        <Field label="Phone">
-          <Input value={value.referrerPhone} onChange={e => set('referrerPhone')(e.target.value)} />
+        <Field label="Phone" error={ukPhoneError(value.referrerPhone)}>
+          <Input
+            value={value.referrerPhone}
+            onChange={e => set('referrerPhone')(e.target.value)}
+            inputMode="tel"
+            aria-invalid={Boolean(ukPhoneError(value.referrerPhone))}
+          />
         </Field>
         <Field label="Email">
           <Input type="email" value={value.referrerEmail} onChange={e => set('referrerEmail')(e.target.value)} />

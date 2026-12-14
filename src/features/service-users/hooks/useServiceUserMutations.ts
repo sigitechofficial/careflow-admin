@@ -1,6 +1,9 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import {
   approveServiceUserEnterpriseFunding,
+  rejectServiceUserEnterpriseFunding,
+  resumeServiceUserEnterpriseFunding,
+  suspendServiceUserEnterpriseFunding,
   addServiceUserLiveInBlockedCarer,
   addServiceUserLiveInPreferredCarer,
   clearServiceUserFlashMessage,
@@ -21,6 +24,8 @@ import {
   deleteServiceUserContact,
   deleteServiceUserDolsRecord,
   deleteServiceUserEnterpriseFunding,
+  updateServiceUserFundingSplits,
+  type FundingSplitLineBody,
   deleteServiceUserInventoryItem,
   deleteServiceUserLiveInContract,
   deleteServiceUserLiveInProfile,
@@ -555,6 +560,19 @@ export function useDeleteServiceUserEnterpriseFunding(serviceUserId: string) {
   })
 }
 
+/** Several lines' split percentages in one transaction (RP-21: overlapping splits total exactly 100%). */
+export function useUpdateServiceUserFundingSplits(serviceUserId: string) {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: (lines: FundingSplitLineBody[]) => updateServiceUserFundingSplits(serviceUserId, lines),
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: serviceUserKeys.funding(serviceUserId) })
+      invalidateDetail(qc, serviceUserId)
+      invalidateBillingAfterFundingChange(qc)
+    },
+  })
+}
+
 export function usePatchServiceUserFundingRefs(serviceUserId: string) {
   const qc = useQueryClient()
   return useMutation({
@@ -601,6 +619,24 @@ export function useApproveServiceUserEnterpriseFunding(serviceUserId: string) {
     }) => approveServiceUserEnterpriseFunding(serviceUserId, fundingId, body),
     onSuccess: () => {
       void qc.invalidateQueries({ queryKey: serviceUserKeys.funding(serviceUserId) })
+      invalidateDetail(qc, serviceUserId)
+      invalidateBillingAfterFundingChange(qc)
+    },
+  })
+}
+
+/** RP-20: reject / suspend / resume a funding line (status changes are commands, not edits). */
+export function useFundingStatusCommand(serviceUserId: string) {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: async (input: { fundingId: string; command: 'reject' | 'suspend' | 'resume'; reason?: string }) => {
+      if (input.command === 'reject') return { row: await rejectServiceUserEnterpriseFunding(serviceUserId, input.fundingId, input.reason ?? '') }
+      if (input.command === 'suspend') return { row: await suspendServiceUserEnterpriseFunding(serviceUserId, input.fundingId, input.reason ?? '') }
+      return resumeServiceUserEnterpriseFunding(serviceUserId, input.fundingId, input.reason)
+    },
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: serviceUserKeys.funding(serviceUserId) })
+      void qc.invalidateQueries({ queryKey: ['approvals'] })
       invalidateDetail(qc, serviceUserId)
       invalidateBillingAfterFundingChange(qc)
     },

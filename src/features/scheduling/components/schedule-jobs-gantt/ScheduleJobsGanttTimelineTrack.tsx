@@ -41,6 +41,8 @@ export type ScheduleJobsGanttTimelineTrackProps = {
   dayPattern?: EmployeeDayPattern | null
   showCarerAvailability?: boolean
   onHoliday?: boolean
+  /** Carer is suspended: the lane is striped red (no visits can be given). */
+  suspended?: boolean
   excessContractedJobIds?: Set<string>
   outsidePatternJobIds?: Set<string>
   overAllocatedJobIds?: Set<string>
@@ -77,6 +79,7 @@ export const ScheduleJobsGanttTimelineTrack = React.memo(function ScheduleJobsGa
   dayPattern,
   showCarerAvailability,
   onHoliday,
+  suspended,
   excessContractedJobIds,
   outsidePatternJobIds,
   overAllocatedJobIds,
@@ -167,6 +170,14 @@ export const ScheduleJobsGanttTimelineTrack = React.memo(function ScheduleJobsGa
       className={cn('relative h-full min-h-full shrink-0 overflow-visible', className)}
       style={{ width: viewport.trackWidth, minWidth: viewport.trackWidth }}
     >
+      {suspended ? (
+        <div
+          aria-hidden
+          title="Suspended — can’t be given visits"
+          className="pointer-events-none absolute inset-0 z-[1] bg-[repeating-linear-gradient(135deg,rgb(239_68_68/0.10)_0_8px,transparent_8px_16px)] dark:bg-[repeating-linear-gradient(135deg,rgb(248_113_113/0.14)_0_8px,transparent_8px_16px)]"
+          data-testid="schedule-row-suspended"
+        />
+      ) : null}
       <div
         className="absolute inset-y-0 left-0 flex"
         style={{ width: viewport.gridWidth }}

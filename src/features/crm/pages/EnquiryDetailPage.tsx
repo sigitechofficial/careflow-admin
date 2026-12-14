@@ -23,6 +23,8 @@ import { Button } from '@/shared/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/shared/ui/card'
 import { EmptyState, LoadingSpinner } from '@/shared/ui/page-elements'
 import { useAuthStore } from '@/features/auth/store'
+import { useDocumentTitle } from '@/shared/lib/use-document-title'
+import { storedPhoneFlag } from '@/shared/lib/uk-phone'
 import { toastApiError, toastSuccess } from '@/shared/lib/toast'
 import { CrmSectionLayout } from '@/features/crm/components/CrmSectionLayout'
 import { QuoteActions, QuoteSummary } from '@/features/crm/components/QuoteSummaryCard'
@@ -34,6 +36,9 @@ import {
   useEnquiry,
   useMoveEnquiry,
 } from '@/features/crm/hooks/useCrm'
+import { ConvertEnquiryDialog } from '@/features/crm/components/ConvertEnquiryDialog'
+import { ReopenEnquiryDialog, RequestConversionDialog } from '@/features/crm/components/EnquiryStageDialogs'
+import { AssessmentVisitOutcome } from '@/features/crm/components/AssessmentVisitOutcome'
 import {
   ENQUIRY_TYPE_LABELS,
   LOST_REASON_LABELS,
@@ -49,6 +54,8 @@ import {
 import type { Enquiry, EnquiryLostReason, EnquiryStage } from '@/features/crm/types/crm.types'
 
 import { formatOrganisationDate, formatOrganisationDateTime } from '@/shared/lib/organisation-display-format.store'
+import { EnquiryPossiblePeople } from '@/features/crm/components/EnquiryDuplicatePerson'
+import { FurtherReferralsCard, MergedIntoBanner, PossibleDuplicateBanner } from '@/features/crm/components/EnquiryMergeParts'
 const fmtDateTime = (iso: string | null) => (iso ? formatOrganisationDateTime(iso) : '—')
 const fmtDate = (iso: string | null) => (iso ? formatOrganisationDate(iso) : '—')
 
@@ -176,6 +183,7 @@ function HeaderShortcuts({ enquiry, canManage }: { enquiry: Enquiry; canManage: 
           {assessment.label}
         </Button>
       )}
+      {assessment.prompt}
       {/* With a quotation, its actions sit in the quote bar below. */}
       {!current &&
         canManage &&
@@ -435,12 +443,22 @@ function DetailsCard({ enquiry, canManage }: { enquiry: Enquiry; canManage: bool
             },
             {
               label: 'Phone',
-              value: orNull(enquiry.contactPhone, v => (
-                <a href={`tel:${v}`} className="inline-flex items-center gap-1.5 text-primary hover:underline">
-                  <Phone className="h-3.5 w-3.5" aria-hidden />
-                  {v}
-                </a>
-              )),
+              value: orNull(enquiry.contactPhone, v =>
+                // B6: a number saved before the UK phone check is flagged here, never changed.
+                storedPhoneFlag(v) ? (
+                  <span className="inline-flex flex-col">
+                    <span>{v}</span>
+                    <span className="text-xs font-medium text-amber-700" data-testid="enquiry-phone-flag">
+                      {storedPhoneFlag(v)}
+                    </span>
+                  </span>
+                ) : (
+                  <a href={`tel:${v}`} className="inline-flex items-center gap-1.5 text-primary hover:underline">
+                    <Phone className="h-3.5 w-3.5" aria-hidden />
+                    {v}
+                  </a>
+                ),
+              ),
             },
             {
               label: 'Email',
@@ -493,8 +511,14 @@ function ActionsCard({ enquiry }: { enquiry: Enquiry }) {
   const move = useMoveEnquiry(enquiry.id)
   const navigate = useNavigate()
   const canCreateServiceUser = useAuthStore(s => s.can)('service_users.create')
+  const canReopen = useAuthStore(s => s.can)('crm.enquiries.reopen')
+  const [reopening, setReopening] = React.useState(false)
+  const [requesting, setRequesting] = React.useState(false)
+  // RP-05: Won is terminal (converted); a lost enquiry moves again only when a manager reopens it.
+  const decided = enquiry.stage === 'WON' || enquiry.stage === 'LOST'
   const [nextStage, setNextStage] = React.useState<EnquiryStage | ''>('')
   const [losing, setLosing] = React.useState(false)
+  const [winning, setWinning] = React.useState(false)
   const [reasonCode, setReasonCode] = React.useState<EnquiryLostReason | ''>('')
   const [reason, setReason] = React.useState('')
   const needsDetail = reasonCode === 'OTHER'
@@ -508,7 +532,7 @@ function ActionsCard({ enquiry }: { enquiry: Enquiry }) {
           toastSuccess(`Moved to ${STAGE_LABELS[stage]}`)
           onDone?.()
         },
-        onError: e => toastApiError(e, 'Could not move enquiry'),
+        onError: e => toastApiError(e, 'Move refused'),
       },
     )
 
@@ -526,12 +550,8 @@ function ActionsCard({ enquiry }: { enquiry: Enquiry }) {
       },
     )
 
-  const createServiceUser = () =>
-    navigate({
-      to: '/service-users/add',
-      // Only the enquiry id goes in the URL; the add page fills the name and date of birth from it.
-      search: { enquiryId: enquiry.id },
-    })
+  // RP-10: "Mark as won" and "Create service user" are the same conversion.
+  const createServiceUser = () => setWinning(true)
 
   const stageOptions = OPEN_STAGES.filter(s => s !== enquiry.stage)
 
@@ -541,7 +561,26 @@ function ActionsCard({ enquiry }: { enquiry: Enquiry }) {
         <CardTitle className="text-base">Actions</CardTitle>
       </CardHeader>
       <CardContent className="flex flex-col gap-4">
-        <div className="flex flex-col gap-1.5">
+        {enquiry.stage === 'WON' ? (
+          <p className="text-sm text-muted-foreground" data-testid="enquiry-won-terminal">
+            Converted to a service user, so the stage no longer changes. To end their care, discharge the person from their record.
+          </p>
+        ) : null}
+        {enquiry.stage === 'LOST' && enquiry.lostReasonCode === 'MERGED' ? (
+          <p className="text-sm text-muted-foreground" data-testid="enquiry-merged-terminal">
+            Merged into another enquiry, so it stays closed. Continue on {enquiry.mergedInto?.referenceNumber ?? 'the kept enquiry'}.
+          </p>
+        ) : enquiry.stage === 'LOST' ? (
+          <div className="flex flex-col gap-2">
+            <p className="text-sm text-muted-foreground">Lost enquiries move again only when a manager reopens them, with a reason.</p>
+            {canReopen ? (
+              <Button variant="outline" size="sm" onClick={() => setReopening(true)} data-testid="enquiry-reopen">
+                Reopen enquiry
+              </Button>
+            ) : null}
+          </div>
+        ) : null}
+        <div className={decided ? 'hidden' : 'flex flex-col gap-1.5'}>
           <label className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
             Change stage
           </label>
@@ -571,13 +610,19 @@ function ActionsCard({ enquiry }: { enquiry: Enquiry }) {
         </div>
 
         <div className="flex flex-col gap-2 border-t border-border pt-4">
-          {enquiry.stage !== 'WON' && (
-            <Button className="w-full justify-start" onClick={() => moveTo('WON')} disabled={move.isPending}>
+          {!decided && canCreateServiceUser && (
+            <Button className="w-full justify-start" onClick={() => setWinning(true)} disabled={move.isPending}>
               <CheckCircle2 className="mr-2 h-4 w-4" aria-hidden />
               Mark as won
             </Button>
           )}
-          {enquiry.stage !== 'LOST' && (
+          {!decided && !canCreateServiceUser && (
+            <Button className="w-full justify-start" variant="outline" onClick={() => setRequesting(true)} data-testid="enquiry-request-conversion">
+              <CheckCircle2 className="mr-2 h-4 w-4" aria-hidden />
+              Request conversion
+            </Button>
+          )}
+          {!decided && (
             <Button
               variant="outline"
               className="w-full justify-start text-red-600 hover:text-red-700"
@@ -610,6 +655,10 @@ function ActionsCard({ enquiry }: { enquiry: Enquiry }) {
             )
           )}
         </div>
+
+        <ConvertEnquiryDialog enquiry={enquiry} open={winning} onClose={() => setWinning(false)} />
+        <ReopenEnquiryDialog enquiry={reopening ? enquiry : null} onClose={() => setReopening(false)} />
+        <RequestConversionDialog enquiry={requesting ? enquiry : null} onClose={() => setRequesting(false)} />
 
         {losing && (
           <div className="flex flex-col gap-2 rounded-lg border border-red-200 bg-red-50/50 p-3 dark:border-red-900 dark:bg-red-950/30">
@@ -711,6 +760,15 @@ function PlanCard({ enquiry, canManage }: { enquiry: Enquiry; canManage: boolean
   const edit = canManage
     ? () => navigate({ to: '/crm/$enquiryId/edit', params: { enquiryId: enquiry.id } })
     : undefined
+  // C2: booking the assessment opens the form at its Assessment section.
+  const bookAssessment = canManage
+    ? () =>
+        navigate({
+          to: '/crm/$enquiryId/edit',
+          params: { enquiryId: enquiry.id },
+          search: { focus: 'Assessment date & time' },
+        })
+    : undefined
   const overdue = isFollowUpOverdue(enquiry)
   const hasFollowUp = Boolean(enquiry.nextFollowUpAt || enquiry.nextAction)
   const booked = Boolean(enquiry.assessmentAt)
@@ -763,7 +821,7 @@ function PlanCard({ enquiry, canManage }: { enquiry: Enquiry; canManage: boolean
           badge={
             booked ? (
               <span className="rounded-full bg-amber-100 px-2 py-0.5 text-[11px] font-semibold text-amber-800 dark:bg-amber-950 dark:text-amber-300">
-                Booked
+                {enquiry.assessmentOutcome === 'ATTENDED' ? 'Visit attended' : enquiry.assessmentOutcome === 'NO_SHOW' ? 'Visit missed' : 'Booked'}
               </span>
             ) : null
           }
@@ -778,9 +836,11 @@ function PlanCard({ enquiry, canManage }: { enquiry: Enquiry; canManage: boolean
               : []
           }
           actionLabel={booked ? 'Change assessment visit' : 'Book assessment visit'}
-          onAction={edit}
+          onAction={bookAssessment}
         >
+          <AssessmentVisitOutcome enquiry={enquiry} canManage={canManage} onRebook={bookAssessment} />
           <EnquiryInitialAssessment enquiry={enquiry} canManage={canManage} />
+          <EnquiryPossiblePeople enquiryId={enquiry.id} linked={Boolean(enquiry.convertedServiceUserId)} />
         </PlanRow>
         <div className="border-t border-border" />
         <QuoteSummary enquiry={enquiry} canManage={canManage} />
@@ -807,7 +867,12 @@ function OutcomeCard({ enquiry }: { enquiry: Enquiry }) {
             View linked service user →
           </Link>
         )}
-        {lost && (
+        {lost && enquiry.lostReasonCode === 'MERGED' ? (
+          <p>
+            <span className="text-muted-foreground">Closed: </span>
+            {enquiry.lostReason ?? 'Merged into another enquiry'} (not counted as lost)
+          </p>
+        ) : lost && (
           <p>
             <span className="text-muted-foreground">Lost reason: </span>
             {[enquiry.lostReasonCode ? LOST_REASON_LABELS[enquiry.lostReasonCode] : null, enquiry.lostReason]
@@ -917,6 +982,9 @@ export default function EnquiryDetailPage() {
   const { data: enquiry, isLoading } = useEnquiry(params.enquiryId)
   const canManage = useAuthStore(s => s.can)('crm.manage')
   const navigate = useNavigate()
+  // C9: the browser tab names the person and the reference, not the organisation.
+  const personName = enquiry ? `${enquiry.firstName ?? ''} ${enquiry.lastName ?? ''}`.trim() : ''
+  useDocumentTitle(enquiry ? `${personName ? `${personName} · ` : ''}${enquiry.referenceNumber} – CareAdmin` : null)
 
   const backButton = (
     <div>
@@ -958,11 +1026,14 @@ export default function EnquiryDetailPage() {
     >
       <div className="flex flex-col gap-4">
         {backButton}
+        <MergedIntoBanner enquiry={enquiry} />
+        <PossibleDuplicateBanner enquiry={enquiry} canManage={canManage} />
         <EnquiryHeader enquiry={enquiry} canManage={canManage} />
 
         <div className="grid items-start gap-6 lg:grid-cols-3">
           <div className="flex flex-col gap-6 lg:col-span-2">
             <DetailsCard enquiry={enquiry} canManage={canManage} />
+            <FurtherReferralsCard enquiry={enquiry} />
             <EnquiryReferralEmailCard enquiryId={enquiry.id} />
             <ActivityCard enquiry={enquiry} />
           </div>

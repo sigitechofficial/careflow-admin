@@ -46,9 +46,12 @@ import { Checkbox } from '@/shared/ui/toggle-controls'
 
 const PROF_CODES = new Set(['SOCIAL_WORKER', 'OTHER'])
 
+/** RP-56: a contact marked professional (e.g. the referrer) is never listed with family. */
 function splitContacts(contacts: ServiceUserDetailContact[]) {
   const gp = contacts.filter((c) => c.relationshipType?.code === 'GP')
-  const professional = contacts.filter((c) => PROF_CODES.has(c.relationshipType?.code ?? ''))
+  const professional = contacts.filter(
+    (c) => c.relationshipType?.code !== 'GP' && (c.isProfessional === true || PROF_CODES.has(c.relationshipType?.code ?? '')),
+  )
   const gpIds = new Set(gp.map((c) => c.id))
   const profIds = new Set(professional.map((c) => c.id))
   const personal = contacts.filter((c) => !gpIds.has(c.id) && !profIds.has(c.id))
@@ -86,6 +89,9 @@ export type ContactFormState = {
   isPrimary: boolean
   isEmergencyContact: boolean
   canReceiveUpdates: boolean
+  organisation: string
+  role: string
+  professionalReference: string
 }
 
 function emptyForm(defaultRelationshipId: string): ContactFormState {
@@ -101,6 +107,9 @@ function emptyForm(defaultRelationshipId: string): ContactFormState {
     isPrimary: false,
     isEmergencyContact: false,
     canReceiveUpdates: false,
+    organisation: '',
+    role: '',
+    professionalReference: '',
   }
 }
 
@@ -117,11 +126,22 @@ function contactToForm(c: ServiceUserDetailContact): ContactFormState {
     isPrimary: c.isPrimary,
     isEmergencyContact: c.isEmergencyContact,
     canReceiveUpdates: c.canReceiveUpdates,
+    organisation: c.organisation ?? '',
+    role: c.role ?? '',
+    professionalReference: c.professionalReference ?? '',
   }
 }
 
-function formToPayload(f: ContactFormState): CreateServiceUserContactPayload {
+function formToPayload(f: ContactFormState, kind: ContactSectionKind = 'personal'): CreateServiceUserContactPayload {
   return {
+    isProfessional: kind !== 'personal',
+    ...(kind !== 'personal'
+      ? {
+          organisation: f.organisation.trim() || undefined,
+          role: f.role.trim() || undefined,
+          professionalReference: f.professionalReference.trim() || undefined,
+        }
+      : {}),
     firstName: f.firstName.trim(),
     lastName: f.lastName.trim() || undefined,
     relationshipTypeId: f.relationshipTypeId.trim() || undefined,
@@ -140,9 +160,12 @@ function formToPayload(f: ContactFormState): CreateServiceUserContactPayload {
  * Editing: a field emptied in the form is sent as null so it is cleared. Left out, the API keeps the
  * old value, so a removed email or mobile came back when the contact was opened again.
  */
-export function formToUpdatePayload(f: ContactFormState): UpdateServiceUserContactPayload {
+export function formToUpdatePayload(f: ContactFormState, kind: ContactSectionKind = 'personal'): UpdateServiceUserContactPayload {
   const cleared = (v: string) => v.trim() || null
   return {
+    ...(kind !== 'personal'
+      ? { isProfessional: true, organisation: f.organisation.trim(), role: f.role.trim(), professionalReference: f.professionalReference.trim() }
+      : {}),
     firstName: f.firstName.trim(),
     lastName: cleared(f.lastName),
     phone: cleared(f.phone),
@@ -223,10 +246,10 @@ export function ServiceUserContactsTab({
     try {
       if (editingId) {
         if (!canContactsUpdate) return
-        await updateContactMutation.mutateAsync({ contactId: editingId, body: formToUpdatePayload(form) })
+        await updateContactMutation.mutateAsync({ contactId: editingId, body: formToUpdatePayload(form, dialogKind) })
       } else {
         if (!canContactsCreate) return
-        await createContactMutation.mutateAsync(formToPayload(form))
+        await createContactMutation.mutateAsync(formToPayload(form, dialogKind))
       }
       setDialogOpen(false)
       onSaved(detail)
@@ -332,6 +355,25 @@ export function ServiceUserContactsTab({
                 <label className="text-sm text-muted-foreground">Last name</label>
                 <Input value={form.lastName} onChange={(e) => setForm((p) => ({ ...p, lastName: e.target.value }))} />
               </div>
+              {dialogKind === 'professional' && (
+                <>
+                  <div className="space-y-1">
+                    <label className="text-sm text-muted-foreground">Organisation</label>
+                    <Input value={form.organisation} onChange={(e) => setForm((p) => ({ ...p, organisation: e.target.value }))} />
+                  </div>
+                  <div className="space-y-1">
+                    <label className="text-sm text-muted-foreground">Role</label>
+                    <Input value={form.role} onChange={(e) => setForm((p) => ({ ...p, role: e.target.value }))} />
+                  </div>
+                  <div className="space-y-1 sm:col-span-2">
+                    <label className="text-sm text-muted-foreground">Their reference for this person</label>
+                    <Input
+                      value={form.professionalReference}
+                      onChange={(e) => setForm((p) => ({ ...p, professionalReference: e.target.value }))}
+                    />
+                  </div>
+                </>
+              )}
               <div className="space-y-1 sm:col-span-2">
                 <label className="text-sm text-muted-foreground">Relationship</label>
                 <Select
@@ -439,7 +481,7 @@ export function ServiceUserContactsTab({
   )
 }
 
-function ContactTableSection({
+export function ContactTableSection({
   title,
   variant,
   rows,
@@ -460,7 +502,10 @@ function ContactTableSection({
   canUpdate: boolean
   canDelete: boolean
 }) {
-  const compact = variant === 'gp' || variant === 'professional'
+  const compact = variant === 'gp'
+  // RP-64: referrers and other professionals are told apart by organisation, role and their reference.
+  const professional = variant === 'professional'
+  const columns = compact ? 5 : professional ? 8 : 7
   return (
     <section className="rounded-xl border border-border bg-card p-4 shadow-sm sm:p-6">
       <div className="mb-4 flex items-center justify-between gap-2">
@@ -490,11 +535,22 @@ function ContactTableSection({
                   <th className="px-3 py-2 text-left font-medium text-muted-foreground">Portal Access</th>
                   <th className="px-3 py-2 text-left font-medium text-muted-foreground">Action</th>
                 </>
+              ) : professional ? (
+                <>
+                  <th className="px-3 py-2 text-left font-medium text-muted-foreground">Name</th>
+                  <th className="px-3 py-2 text-left font-medium text-muted-foreground">Organisation</th>
+                  <th className="px-3 py-2 text-left font-medium text-muted-foreground">Role</th>
+                  <th className="px-3 py-2 text-left font-medium text-muted-foreground">Their reference</th>
+                  <th className="px-3 py-2 text-left font-medium text-muted-foreground">Phone</th>
+                  <th className="px-3 py-2 text-left font-medium text-muted-foreground">Other Phone</th>
+                  <th className="px-3 py-2 text-left font-medium text-muted-foreground">Portal Access</th>
+                  <th className="px-3 py-2 text-left font-medium text-muted-foreground">Action</th>
+                </>
               ) : (
                 <>
                   <th className="px-3 py-2 text-left font-medium text-muted-foreground">Name</th>
                   <th className="px-3 py-2 text-left font-medium text-muted-foreground">Relationship</th>
-                  <th className="px-3 py-2 text-left font-medium text-muted-foreground">Role</th>
+                  <th className="px-3 py-2 text-left font-medium text-muted-foreground">Notes</th>
                   <th className="px-3 py-2 text-left font-medium text-muted-foreground">Phone</th>
                   <th className="px-3 py-2 text-left font-medium text-muted-foreground">Other Phone</th>
                   <th className="px-3 py-2 text-left font-medium text-muted-foreground">Portal Access</th>
@@ -506,7 +562,7 @@ function ContactTableSection({
           <tbody>
             {rows.length === 0 ? (
               <tr>
-                <td colSpan={compact ? 5 : 7} className="px-3 py-8 text-center text-muted-foreground">
+                <td colSpan={columns} className="px-3 py-8 text-center text-muted-foreground">
                   No contacts in this category.
                 </td>
               </tr>
@@ -514,12 +570,24 @@ function ContactTableSection({
               rows.map((c) => (
                 <tr key={c.id} className="border-b border-border last:border-0">
                   <td className="px-3 py-2 font-medium">{contactName(c)}</td>
-                  {!compact && (
+                  {professional ? (
+                    <>
+                      <td className="px-3 py-2 text-muted-foreground" data-testid="professional-contact-organisation">
+                        {c.organisation?.trim() || '—'}
+                      </td>
+                      <td className="px-3 py-2 text-muted-foreground" data-testid="professional-contact-role">
+                        {c.role?.trim() || c.relationshipType?.name || '—'}
+                      </td>
+                      <td className="px-3 py-2 text-muted-foreground" data-testid="professional-contact-reference">
+                        {c.professionalReference?.trim() || '—'}
+                      </td>
+                    </>
+                  ) : !compact ? (
                     <>
                       <td className="px-3 py-2 text-muted-foreground">{c.relationshipType?.name ?? '—'}</td>
                       <td className="px-3 py-2 text-muted-foreground">{c.notes?.trim() || '—'}</td>
                     </>
-                  )}
+                  ) : null}
                   <td className="px-3 py-2 text-muted-foreground">{contactPhone(c)}</td>
                   <td className="px-3 py-2 text-muted-foreground">{contactOtherPhone(c)}</td>
                   <td className="px-3 py-2 text-muted-foreground">{c.canReceiveUpdates ? 'Yes' : 'No'}</td>

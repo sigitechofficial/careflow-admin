@@ -1,7 +1,10 @@
 ﻿import type { LucideIcon } from 'lucide-react'
 import {
   AlertTriangle,
+  Pill,
   Bell,
+  ClipboardCheck,
+  ShieldCheck,
   CalendarClock,
   ClipboardList,
   Home,
@@ -32,15 +35,21 @@ import { GeneralSettingsReviewsPanel } from '@/features/settings/components/Gene
 import { GeneralSettingsOptionalPanel } from '@/features/settings/components/GeneralSettingsOptionalPanel'
 import { GeneralSettingsPreAssessmentPanel } from '@/features/settings/components/GeneralSettingsPreAssessmentPanel'
 import { GeneralSettingsAlertsPanel } from '@/features/settings/components/GeneralSettingsAlertsPanel'
+import { CarePoliciesPanel } from '@/features/settings/care-policies/CarePoliciesPanel'
 import { GeneralSettingsCriticalInformationPanel } from '@/features/settings/components/GeneralSettingsCriticalInformationPanel'
 import { GeneralSettingsAppSettingPanel } from '@/features/settings/components/GeneralSettingsAppSettingPanel'
 import { GeneralSettingsPrivacyPanel } from '@/features/settings/components/GeneralSettingsPrivacyPanel'
 import { GeneralSettingsCarerNotificationsPanel } from '@/features/settings/components/GeneralSettingsCarerNotificationsPanel'
+import { GeneralSettingsCareStartPanel } from '@/features/settings/components/GeneralSettingsCareStartPanel'
+import { GeneralSettingsFinancialApprovalsPanel } from '@/features/settings/components/GeneralSettingsFinancialApprovalsPanel'
+import { GeneralSettingsOfficeAlertsPanel } from '@/features/settings/components/GeneralSettingsOfficeAlertsPanel'
 
 export type GeneralSettingsTabId =
   | 'general'
   | 'employee'
   | 'service-management'
+  | 'care-start'
+  | 'financial-approvals'
   | 'dom-care'
   | 'dom-care-shifts'
   | 'dom-rules'
@@ -50,6 +59,8 @@ export type GeneralSettingsTabId =
   | 'optional'
   | 'pre-assessment'
   | 'alerts'
+  | 'care-policies'
+  | 'medication-tasks'
   | 'critical-information'
   | 'app-setting'
   | 'carer-notifications'
@@ -59,6 +70,8 @@ const GENERAL_SETTINGS_TABS: { id: GeneralSettingsTabId; label: string; Icon: Lu
   { id: 'general', label: 'General', Icon: Settings },
   { id: 'employee', label: 'Employee Settings', Icon: Users },
   { id: 'service-management', label: 'Service Management', Icon: Workflow },
+  { id: 'care-start', label: 'Care start readiness', Icon: ClipboardCheck },
+  { id: 'financial-approvals', label: 'Financial approvals', Icon: ShieldCheck },
   { id: 'dom-care', label: 'Dom Care Settings', Icon: Home },
   { id: 'dom-care-shifts', label: 'Dom Care Shifts & Allocation', Icon: ListChecks },
   { id: 'dom-rules', label: 'Dom Rules', Icon: Scale },
@@ -68,6 +81,8 @@ const GENERAL_SETTINGS_TABS: { id: GeneralSettingsTabId; label: string; Icon: Lu
   { id: 'optional', label: 'Optional Settings', Icon: SlidersHorizontal },
   { id: 'pre-assessment', label: 'Pre Assessment', Icon: ClipboardList },
   { id: 'alerts', label: 'Alerts', Icon: Bell },
+  { id: 'care-policies', label: 'Care policies', Icon: ShieldCheck },
+  { id: 'medication-tasks', label: 'Medication Task Settings', Icon: Pill },
   { id: 'critical-information', label: 'Critical Information', Icon: Info },
   { id: 'app-setting', label: 'App Setting', Icon: Smartphone },
   { id: 'carer-notifications', label: 'Carer Notifications', Icon: Megaphone },
@@ -146,6 +161,8 @@ export default function GeneralSettingsPage() {
           {activeTab === 'general' && <GeneralSettingsGeneralPanel />}
           {activeTab === 'employee' && <GeneralSettingsEmployeeSection />}
           {activeTab === 'service-management' && <GeneralSettingsServiceManagementPanel />}
+          {activeTab === 'care-start' && <GeneralSettingsCareStartPanel />}
+          {activeTab === 'financial-approvals' && <GeneralSettingsFinancialApprovalsPanel />}
           {activeTab === 'dom-care' && <GeneralSettingsDomCarePanel />}
           {activeTab === 'dom-care-shifts' && <GeneralSettingsDomCareShiftsPanel />}
           {activeTab === 'dom-rules' && <GeneralSettingsDomRulesPanel />}
@@ -154,10 +171,34 @@ export default function GeneralSettingsPage() {
           {activeTab === 'reviews' && <GeneralSettingsReviewsPanel />}
           {activeTab === 'optional' && <GeneralSettingsOptionalPanel />}
           {activeTab === 'pre-assessment' && <GeneralSettingsPreAssessmentPanel />}
-          {activeTab === 'alerts' && <GeneralSettingsAlertsPanel />}
+          {activeTab === 'alerts' && (
+            <div className="space-y-6">
+              <GeneralSettingsAlertsPanel />
+              <GeneralSettingsOfficeAlertsPanel />
+            </div>
+          )}
+          {activeTab === 'care-policies' && <CarePoliciesPanel level="ORGANISATION" />}
+          {activeTab === 'medication-tasks' && (
+            <CarePoliciesPanel
+              level="ORGANISATION"
+              ruleKeys={['MEDICATION_PROMPT_TASK']}
+              title="Medication Task Settings"
+              description="How the visit's Medication prompt task is completed in the carer app. Auto-complete from MAR closes it once every dose due on the visit is recorded on the MAR (Partial, naming any dose not given). Require separate sign-off leaves it for the carer to save. A client can have their own setting on their profile's Care policies tab."
+            />
+          )}
           {activeTab === 'critical-information' && <GeneralSettingsCriticalInformationPanel />}
           {activeTab === 'app-setting' && <GeneralSettingsAppSettingPanel />}
-          {activeTab === 'carer-notifications' && <GeneralSettingsCarerNotificationsPanel />}
+          {activeTab === 'carer-notifications' && (
+            <div className="space-y-6">
+              <GeneralSettingsCarerNotificationsPanel />
+              <CarePoliciesPanel
+                level="ORGANISATION"
+                ruleKeys={['CARER_NOTIFICATION_RETENTION_DAYS']}
+                title="Carer notification inbox"
+                description="Every notification sent to a carer is kept in the app's notification list (the bell) for this long, read or not."
+              />
+            </div>
+          )}
           {activeTab === 'privacy' && <GeneralSettingsPrivacyPanel />}
         </div>
       </div>

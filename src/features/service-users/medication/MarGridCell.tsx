@@ -27,7 +27,10 @@ export function MarGridCell({
   const label = cellDisplayLabel(cell)
   const dimmed = cellShouldDim(cell, filters)
   const interactive =
-    cell.cellState === 'due' || cell.cellState === 'recorded' || cell.cellState === 'prn'
+    cell.cellState === 'due' ||
+    cell.cellState === 'recorded' ||
+    cell.cellState === 'prn' ||
+    cell.cellState === 'not_on_visit'
 
   const innerClass = [
     marCellInnerClass(cell),

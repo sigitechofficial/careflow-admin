@@ -58,6 +58,7 @@ import { Button } from '@/shared/ui/button'
 import { Badge } from '@/shared/ui/badge'
 import { StatCard } from '@/shared/ui/card'
 import { cn } from '@/shared/lib/utils'
+import { CarerSuspendedTag } from '@/features/employees/components/CarerSuspendedTag'
 
 function formatGbp(amount: number) {
   return new Intl.NumberFormat('en-GB', {
@@ -570,6 +571,7 @@ export default function UkPayrollRunDetailPage() {
                                       : item.scope === 'run'
                                         ? 'Run'
                                         : item.scope)}
+                                <CarerSuspendedTag employeeId={item.employeeId} className="ml-1.5 align-middle" />
                               </td>
                               <td className="px-3 py-2 text-muted-foreground">{item.message}</td>
                             </tr>

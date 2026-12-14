@@ -73,6 +73,7 @@ import {
   ShieldAlert,
   PenLine,
   Scale,
+  BookCopy,
   AlertOctagon,
   Send,
   CreditCard,
@@ -109,6 +110,7 @@ import { portalNavItems } from '@/features/service-user-portal/portal-nav'
 import { NAV_MODULES, moduleLabelForSlug, moduleLandingPath } from '@/components/layout/nav-modules'
 import { ModuleIllustration, PageIllustration } from '@/components/layout/NavIllustration'
 import type { LayoutVariant, NavItem, SubNavItem } from '@/components/layout/sidebar-types'
+import { APPROVALS_QUEUE_PERMISSIONS } from '@/features/approvals/approvals.api'
 
 export type { LayoutVariant, NavItem, SubNavItem } from '@/components/layout/sidebar-types'
 
@@ -181,7 +183,6 @@ const reviewerOnlyNavItems: NavItem[] = [
 ]
 
 const inspectorOnlyNavItems: NavItem[] = [
-  { label: 'Home', icon: <Home className="h-5 w-5" />, href: '/' },
   {
     label: 'Service Users',
     icon: <Users className="h-5 w-5" />,
@@ -194,13 +195,7 @@ const inspectorOnlyNavItems: NavItem[] = [
         permission: 'service_users.read',
         navTestId: 'nav-service-users-all',
       },
-      {
-        label: 'Calendar',
-        icon: <CalendarDays className="h-4 w-4" />,
-        href: '/service-users/calendar',
-        permission: 'service_users.calendar.read',
-        navTestId: 'nav-service-users-calendar',
-      },
+      // No Calendar: the all-service-users calendar covers people outside the inspector's chosen ones.
     ],
   },
 ]
@@ -215,8 +210,6 @@ const navItems: NavItem[] = [
   { label: 'Home', icon: <Home className="h-5 w-5" />, href: '/' },
   // Tasks given to the user's roles — every office user (managers open Role tasks from the page).
   { label: 'My tasks', icon: <ClipboardCheck className="h-5 w-5" />, href: '/my-tasks' },
-  // Surveys sent to the user as a member of staff (answered here or in the carer app).
-  { label: 'My surveys', icon: <ClipboardList className="h-5 w-5" />, href: '/my-surveys' },
   {
     label: 'Service Users',
     icon: <Users className="h-5 w-5" />,
@@ -225,6 +218,8 @@ const navItems: NavItem[] = [
     children: [
       { section: 'People', label: 'All Service Users', icon: <Users className="h-4 w-4" />, href: '/service-users/all', permission: 'service_users.read', navTestId: 'nav-service-users-all' },
       { section: 'People', label: 'Add Service User', icon: <UserRoundPlus className="h-4 w-4" />, href: '/service-users/add', permission: 'service_users.create', navTestId: 'nav-service-users-add' },
+      // RP-16: everyone between conversion and the start of their care, with what holds them.
+      { section: 'People', label: 'Onboarding', icon: <ListChecks className="h-4 w-4" />, href: '/service-users/onboarding', permission: 'service_users.read', navTestId: 'nav-service-users-onboarding' },
       {
         section: 'People',
         label: 'Service User hours',
@@ -251,7 +246,8 @@ const navItems: NavItem[] = [
         section: 'Assessment & care plans',
         label: 'Initial Assessment',
         icon: <ClipboardList className="h-4 w-4" />,
-        href: '/service-users/initial-assessment',
+        // All service users and their latest IA; Open / Start goes to /service-users/initial-assessment.
+        href: '/initial-assessments',
         permission: 'service_users.initial_assessment.read',
         navTestId: 'nav-service-users-initial-assessment',
       },
@@ -745,11 +741,69 @@ const navItems: NavItem[] = [
         navTestId: 'nav-surveys-all',
       },
       { section: 'Feedback', label: 'Independent reviewers', icon: <UserCheck className="h-4 w-4" />, href: '/surveys/reviewers', permission: 'surveys.manage', navTestId: 'nav-surveys-reviewers' },
+      // Surveys sent to the user as a member of staff (answered here or in the carer app).
+      { section: 'Feedback', label: 'My surveys', icon: <ClipboardList className="h-4 w-4" />, href: '/my-surveys', everyone: true, navTestId: 'nav-my-surveys' },
       planned("Governance", "Audits", <ClipboardList className="h-4 w-4" />, "An audit library, custom audits and due dates for each location."),
-      planned("Governance", "Mock CQC inspection", <Scale className="h-4 w-4" />, "Work through the five key questions and quality statements and get a mock rating for each service."),
+      {
+        section: 'Governance',
+        label: 'CQC dashboard',
+        icon: <LayoutDashboard className="h-4 w-4" />,
+        href: '/governance/cqc-dashboard',
+        anyPermission: ['cqc_evidence.read', 'cqc_mock_inspection.read', 'cqc_notifications.read'],
+        navTestId: 'nav-cqc-dashboard',
+      },
+      {
+        section: 'Governance',
+        label: 'CQC reports',
+        icon: <FileBarChart2 className="h-4 w-4" />,
+        href: '/governance/cqc-reports',
+        anyPermission: ['cqc_evidence.read', 'cqc_mock_inspection.read', 'cqc_notifications.read'],
+        navTestId: 'nav-cqc-reports',
+      },
+      {
+        section: 'Governance',
+        label: 'CQC evidence',
+        icon: <ShieldCheck className="h-4 w-4" />,
+        href: '/governance/cqc-evidence',
+        permission: 'cqc_evidence.read',
+        navTestId: 'nav-cqc-evidence',
+      },
+      {
+        section: 'Governance',
+        label: 'Mock CQC inspection',
+        icon: <Scale className="h-4 w-4" />,
+        href: '/governance/mock-inspections',
+        permission: 'cqc_mock_inspection.read',
+        navTestId: 'nav-mock-cqc-inspection',
+      },
+      {
+        section: 'Governance',
+        label: 'Ready-made inspections',
+        icon: <BookCopy className="h-4 w-4" />,
+        href: '/governance/mock-inspections/ready-made',
+        permission: 'cqc_mock_inspection.read',
+        navTestId: 'nav-ready-made-inspections',
+      },
+      // Mock CQC inspection actions given to the user as a member of staff ("Assign to").
+      { section: 'Governance', label: 'My CQC actions', icon: <ListChecks className="h-4 w-4" />, href: '/my-cqc-actions', everyone: true, navTestId: 'nav-my-cqc-actions' },
       planned("Governance", "Action plans & evidence", <ListChecks className="h-4 w-4" />, "One action plan for audits, incidents and complaints, with linked evidence."),
       planned("Governance", "Risk & assurance register", <AlertOctagon className="h-4 w-4" />, "Organisational risks, controls, owners and review dates."),
-      planned("Governance", "CQC notifications", <Send className="h-4 w-4" />, "Prepare and track statutory notifications to the CQC."),
+      {
+        section: 'Governance',
+        label: 'CQC notifications',
+        icon: <Send className="h-4 w-4" />,
+        href: '/governance/cqc-notifications',
+        permission: 'cqc_notifications.read',
+        navTestId: 'nav-cqc-notifications',
+      },
+      {
+        section: 'Governance',
+        label: 'CQC settings',
+        icon: <Settings2 className="h-4 w-4" />,
+        href: '/governance/mock-inspections/settings',
+        permission: 'cqc_mock_inspection.read',
+        navTestId: 'nav-cqc-settings',
+      },
     ],
   },
   {
@@ -772,6 +826,15 @@ const navItems: NavItem[] = [
           'billing.payments.read',
         ],
         navTestId: 'nav-billing-management',
+      },
+      {
+        // RP-37: money waiting for a second person's approval.
+        section: 'Billing',
+        label: 'Approvals',
+        icon: <ShieldCheck className="h-4 w-4" />,
+        href: '/billing/approvals',
+        anyPermission: APPROVALS_QUEUE_PERMISSIONS,
+        navTestId: 'nav-billing-approvals',
       },
       {
         section: 'Billing',
@@ -1123,6 +1186,7 @@ export function navChildAllowed(
   if (child.ready === false) return false
   if (role && child.hideForRoles?.includes(role)) return false
   if (child.organisationPayScope && !organisationPayScope) return false
+  if (child.everyone) return true
   if (child.anyPermission?.length) return child.anyPermission.some((p) => can(p))
   if (child.permission) return can(child.permission)
   // No permission key → hide (prevents tabs for modules the user cannot access).

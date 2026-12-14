@@ -1,5 +1,6 @@
 import { apiJson, type ApiEnvelope } from '@/shared/api/api-client'
 import type {
+  ChargeCardVersions,
   ChargeCard,
   ChargeCardAssignmentPreview,
   ChargeCardInput,
@@ -57,12 +58,25 @@ export async function createChargeCard(body: ChargeCardInput): Promise<ChargeCar
   return normalizeChargeCard(res.data)
 }
 
-export async function updateChargeCard(id: string, body: Partial<ChargeCardInput>): Promise<ChargeCard> {
-  const res = await apiJson<ApiEnvelope<ChargeCard>>(`/billing/charge-cards/${id}`, {
-    method: 'PATCH',
-    body: JSON.stringify(body),
-  })
-  return normalizeChargeCard(res.data)
+export async function updateChargeCard(
+  id: string,
+  body: Partial<ChargeCardInput>,
+): Promise<ChargeCard & { rateApproval?: { outcome: 'APPLIED' | 'PENDING'; requestId: string } | null }> {
+  // RP-07: new rates on a card in use are a new version waiting for approval (approval.outcome PENDING).
+  const res = await apiJson<ApiEnvelope<ChargeCard> & { approval?: { outcome: 'APPLIED' | 'PENDING'; requestId: string } | null }>(
+    `/billing/charge-cards/${id}`,
+    {
+      method: 'PATCH',
+      body: JSON.stringify(body),
+    },
+  )
+  return { ...normalizeChargeCard(res.data), rateApproval: res.approval ?? null }
+}
+
+/** RP-07: the card's rate versions and any rate change waiting for approval. */
+export async function fetchChargeCardVersions(id: string): Promise<ChargeCardVersions> {
+  const res = await apiJson<ApiEnvelope<ChargeCardVersions>>(`/billing/charge-cards/${id}/versions`, { method: 'GET' })
+  return res.data as ChargeCardVersions
 }
 
 export async function deleteChargeCard(id: string): Promise<void> {

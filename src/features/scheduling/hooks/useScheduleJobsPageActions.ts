@@ -41,6 +41,7 @@ import {
 import type { ScheduleJobsBoardRowAxis } from '@/features/scheduling/utils/schedule-jobs-board-axis.util'
 import { toastApiError, toastSuccess, toastWarning } from '@/shared/lib/toast'
 import type { UseQueryResult } from '@tanstack/react-query'
+import { useOpenCarerSuspensions } from '@/features/incidents/hooks/useIncidents'
 import type { ScheduleJobsUrlUpdatePartial } from '@/features/scheduling/hooks/useScheduleJobsBoardData'
 
 type DayBoardQueries = {
@@ -288,6 +289,8 @@ export function useScheduleJobsPageActions({
     ],
   )
 
+  const { data: openSuspensions } = useOpenCarerSuspensions()
+
   const handleJobDrop = React.useCallback(
     async (payload: JobDropPayload) => {
       const { job, sourceRow, targetRow, scheduledStartDateTime, scheduledEndDateTime } = payload
@@ -350,6 +353,12 @@ export function useScheduleJobsPageActions({
           toastWarning('Carer clocked in', clockedIn)
           return
         }
+      }
+
+      if (targetCarerId && targetCarerId !== sourceCarerId && openSuspensions?.get(targetCarerId)?.status === 'ACTIVE') {
+        // Suspended carers can't be given visits; say so before trying (2 Dec 2026).
+        toastWarning('Carer suspended', 'This carer is suspended and can’t be given visits.')
+        return
       }
 
       if (targetCarerId && targetCarerId !== sourceCarerId && targetRow.kind === 'carer') {
@@ -473,6 +482,7 @@ export function useScheduleJobsPageActions({
       boardAfterRequiredCarersAllJobs,
       employeeLocationCatalog,
       locationNameMap,
+      openSuspensions,
       refetchDayBoard,
       rowAxis,
       setSavingJobId,

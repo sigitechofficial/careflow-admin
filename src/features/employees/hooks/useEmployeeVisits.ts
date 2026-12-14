@@ -18,7 +18,7 @@ export function classifyEmployeeVisit(
   const status = (job.status ?? '').toUpperCase()
   if (status === 'COMPLETED' || status === 'PARTIALLY_COMPLETED') return 'completed'
   if (status === 'IN_PROGRESS') return 'ongoing'
-  if (status === 'MISSED' || status === 'CANCELLED' || status === 'CALLED_OFF') return 'other'
+  if (status === 'MISSED' || status === 'CANCELLED' || status === 'CALLED_OFF' || status === 'NOT_DELIVERED') return 'other'
 
   const start = new Date(job.scheduledStartDateTime)
   if (Number.isNaN(start.getTime())) return 'other'
@@ -42,6 +42,7 @@ export function employeeVisitOutcomeLabel(
   if (status === 'CALLED_OFF') return 'Called off'
   if (status === 'COMPLETED') return 'Completed'
   if (status === 'PARTIALLY_COMPLETED') return 'Partially completed'
+  if (status === 'NOT_DELIVERED') return 'Not delivered'
   if (status === 'IN_PROGRESS') return 'In progress'
   if (status === 'NEEDS_ATTENTION') return 'Needs attention'
   if (bucket === 'other') return 'Not completed'
@@ -58,7 +59,7 @@ export function employeeVisitOutcomeBadgeClass(
   if (status === 'COMPLETED') return 'bg-success/10 text-success border-success/20'
   if (status === 'PARTIALLY_COMPLETED') return 'bg-amber-500/10 text-amber-800 border-amber-500/30 dark:text-amber-200'
   if (status === 'IN_PROGRESS') return 'bg-primary/10 text-primary border-primary/20'
-  if (status === 'MISSED') return 'bg-destructive/10 text-destructive border-destructive/20'
+  if (status === 'MISSED' || status === 'NOT_DELIVERED') return 'bg-destructive/10 text-destructive border-destructive/20'
   if (status === 'CANCELLED' || status === 'CALLED_OFF') {
     return 'bg-orange-500/10 text-orange-800 border-orange-500/30 dark:text-orange-200'
   }

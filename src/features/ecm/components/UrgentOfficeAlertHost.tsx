@@ -4,13 +4,29 @@ import { UrgentOfficeAlertDialog } from '@/features/ecm/components/UrgentOfficeA
 import { useEcmExceptions } from '@/features/ecm/hooks/useEcm'
 import { useUrgentOfficeAlertStore } from '@/features/ecm/store/urgent-office-alert.store'
 import {
+  isCareAlertKind,
+  isClosedEcmExceptionLifecycle,
   isLiveCarerSos,
   isLiveLeftVisitArea,
   isLiveOutsideAreaCheckIn,
   type UrgentOfficeDialogKind,
 } from '@/features/ecm/utils/ecm-urgent-alert.util'
+import { useRouterState } from '@tanstack/react-router'
+import { displayedUrgentOfficeJobId } from '@/features/ecm/utils/ecm-urgent-dialog.util'
+
+/** A8: the visit open in ECM live monitoring (/ecm/live?jobId=…), if any. */
+function useEcmViewingJobId(): string | null {
+  return useRouterState({
+    select: s => {
+      if (s.location.pathname !== '/ecm/live') return null
+      const jobId = (s.location.search as Record<string, unknown>).jobId
+      return typeof jobId === 'string' && jobId.trim() ? jobId.trim() : null
+    },
+  })
+}
 
 export function UrgentOfficeAlertHost() {
+  const viewingJobId = useEcmViewingJobId()
   const isAuthed = useAuthStore(s => s.isAuthenticated())
   const visits = useUrgentOfficeAlertStore(s => s.visits)
   const activeJobId = useUrgentOfficeAlertStore(s => s.activeJobId)
@@ -63,21 +79,30 @@ export function UrgentOfficeAlertHost() {
         if (alert.kind === 'OUTSIDE_AREA_CHECK_IN_REQUEST' && !isLiveOutsideAreaCheckIn(row)) {
           removeException(alert.exceptionId)
         }
+        // A care alert someone else acknowledged or closed leaves every office popup.
+        if (
+          isCareAlertKind(alert.kind) &&
+          (isClosedEcmExceptionLifecycle(row.lifecycle) || row.lifecycle === 'ACKNOWLEDGED' || row.acknowledgedAt)
+        ) {
+          removeException(alert.exceptionId)
+        }
       }
     }
   }, [exceptionsQuery.data, removeException, visits])
 
-  const rows = (exceptionsQuery.data ?? []).filter(row => row.scheduledJobId === activeJobId)
+  const shownJobId = displayedUrgentOfficeJobId({ visits, activeJobId, pickerOpen }, viewingJobId)
+  const rows = (exceptionsQuery.data ?? []).filter(row => row.scheduledJobId === shownJobId)
 
   return (
     <UrgentOfficeAlertDialog
-      state={{ visits, activeJobId, pickerOpen }}
+      state={{ visits, activeJobId: shownJobId, pickerOpen }}
       rows={rows}
       onSelectVisit={selectVisit}
       onLater={later}
       onRemoveKind={kind => {
-        if (activeJobId) removeKind(activeJobId, kind as UrgentOfficeDialogKind)
+        if (shownJobId) removeKind(shownJobId, kind as UrgentOfficeDialogKind)
       }}
+      onRemoveException={removeException}
       onPickerOpenChange={setPickerOpen}
     />
   )

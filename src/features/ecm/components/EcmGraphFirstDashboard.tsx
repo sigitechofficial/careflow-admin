@@ -52,6 +52,7 @@ const STATUS_LABELS: Record<string, string> = {
   late: 'Late arrival',
   potentialMissed: 'Potentially missed',
   missed: 'Missed',
+  notDelivered: 'Not delivered',
   unassigned: 'Unassigned',
   other: 'Other',
 }
@@ -62,6 +63,7 @@ const STATUS_COLORS: Record<string, string> = {
   late: '#dc2626',
   potentialMissed: '#ea580c',
   missed: '#b91c1c',
+  notDelivered: '#9333ea',
   unassigned: '#64748b',
   other: '#94a3b8',
 }

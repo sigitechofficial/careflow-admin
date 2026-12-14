@@ -1,6 +1,7 @@
 import * as React from 'react'
 import { Badge } from '@/shared/ui/badge'
 import { cn } from '@/shared/lib/utils'
+import { CarerSuspendedTag } from '@/features/employees/components/CarerSuspendedTag'
 
 type Fmt = { formatDate: (iso: string) => string }
 type Emp = {
@@ -82,7 +83,10 @@ function Summary({ items }: { items: Array<{ label: string; value: React.ReactNo
 function CarerCell({ e }: { e: Emp }) {
   return (
     <div>
-      <p className="font-medium text-foreground">{e.name}</p>
+      <p className="font-medium text-foreground">
+        {e.name}
+        <CarerSuspendedTag employeeId={e.id} className="ml-1.5 align-middle" />
+      </p>
       <p className="text-xs text-muted-foreground">
         {[e.employeeNumber, e.isActive ? null : 'Inactive'].filter(Boolean).join(' · ') || ' '}
       </p>
@@ -317,7 +321,10 @@ export const CARER_REPORTS: CarerReportDef[] = [
         <Table head={['Carer', 'Role / job title', 'Compliance', 'Status', 'Blocking', 'Issues', 'Next expiry']} minWidth={980}>
           {(rows as DetailRow[]).map((r) => (
             <tr key={r.employeeId}>
-              <td className={cn(td, 'font-medium')}>{r.employeeName}</td>
+              <td className={cn(td, 'font-medium')}>
+                {r.employeeName}
+                <CarerSuspendedTag employeeId={r.employeeId} className="ml-1.5 align-middle" />
+              </td>
               <td className={cn(td, 'text-muted-foreground')}>{[r.roleName, r.jobTitle].filter(Boolean).join(' · ') || '—'}</td>
               <td className={cn(td, 'tabular-nums')}>{r.compliancePercent == null ? '—' : `${r.compliancePercent}%`}</td>
               <td className={td}>

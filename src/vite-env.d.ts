@@ -2,6 +2,8 @@
 
 interface ImportMetaEnv {
   readonly VITE_API_BASE_URL?: string
+  /** JRY-47: show the financial test-data reset buttons (test builds only). */
+  readonly VITE_ALLOW_FINANCIAL_TEST_RESET?: string
   /** Per-request timeout in milliseconds (default 30000). */
   readonly VITE_API_TIMEOUT_MS?: string
   /** Google Maps JavaScript API key (Places Autocomplete for branch addresses). */

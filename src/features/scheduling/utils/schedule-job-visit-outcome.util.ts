@@ -1,10 +1,10 @@
 import {
-  VISIT_PLAN_CALENDAR_OUTCOME_OPTIONS,
+  VISIT_PLAN_CALENDAR_OUTCOME_CHOICES,
   type VisitPlanCalendarOutcomeStatus,
 } from '@/features/service-users/visit-plan/visit-plan-calendar-outcome.constants'
 import type { TimelineJob } from '@/features/scheduling/types/scheduling.types'
 
-export const SCHEDULE_JOB_VISIT_OUTCOME_OPTIONS = VISIT_PLAN_CALENDAR_OUTCOME_OPTIONS.filter(
+export const SCHEDULE_JOB_VISIT_OUTCOME_OPTIONS = VISIT_PLAN_CALENDAR_OUTCOME_CHOICES.filter(
   (option) => option.value !== 'NOT_GENERATED',
 )
 
@@ -15,6 +15,8 @@ const JOB_STATUS_TO_VISIT_OUTCOME: Partial<Record<string, VisitPlanCalendarOutco
   IN_PROGRESS: 'STARTED',
   COMPLETED: 'COMPLETED',
   PARTIALLY_COMPLETED: 'PARTIALLY_COMPLETED',
+  // D1: Record visit shows not delivered as Completed + "care not delivered" with its reason.
+  NOT_DELIVERED: 'COMPLETED',
   MISSED: 'MISSED',
   CANCELLED: 'CANCELLED',
   CALLED_OFF: 'CALLED_OFF',
@@ -25,6 +27,7 @@ export function defaultScheduleJobVisitOutcome(
   job: Pick<TimelineJob, 'status' | 'visits'>,
 ): VisitPlanCalendarOutcomeStatus {
   const visitStatus = job.visits?.[0]?.status
+  if (visitStatus === 'NOT_DELIVERED') return 'COMPLETED'
   if (visitStatus && visitStatus !== 'NOT_GENERATED') {
     return visitStatus as VisitPlanCalendarOutcomeStatus
   }

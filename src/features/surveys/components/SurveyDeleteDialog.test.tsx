@@ -4,7 +4,7 @@ import userEvent from '@testing-library/user-event'
 import { ApiError } from '@/shared/api/api-client'
 
 const { state, deleteSurvey, deleteAnyway, toast } = vi.hoisted(() => ({
-  state: { user: null as null | { backendRoles?: string[]; assignedLocationIds?: string[] | null } },
+  state: { user: null as null | { role?: string; backendRoles?: string[]; assignedLocationIds?: string[] | null } },
   deleteSurvey: vi.fn(),
   deleteAnyway: vi.fn(),
   toast: { toastSuccess: vi.fn(), toastApiError: vi.fn() },
@@ -53,7 +53,7 @@ describe('SurveyDeleteDialog', () => {
   })
 
   it('when the evidence cannot be taken, shows the real reason (not "try again in a few minutes")', async () => {
-    state.user = { backendRoles: ['Manager'], assignedLocationIds: ['loc-1'] }
+    state.user = { role: 'manager', backendRoles: ['Manager'], assignedLocationIds: ['loc-1'] }
     deleteSurvey.mockRejectedValue(captureFailed())
     const { dialog, onClose } = open()
     await userEvent.click(dialog.getByRole('button', { name: 'Delete' }))
@@ -67,7 +67,16 @@ describe('SurveyDeleteDialog', () => {
   })
 
   it('a branch-limited admin is not offered delete anyway either', async () => {
-    state.user = { backendRoles: ['Admin'], assignedLocationIds: ['loc-1'] }
+    state.user = { role: 'admin', backendRoles: ['Admin'], assignedLocationIds: ['loc-1'] }
+    deleteSurvey.mockRejectedValue(captureFailed())
+    const { dialog } = open()
+    await userEvent.click(dialog.getByRole('button', { name: 'Delete' }))
+    await dialog.findByRole('alert')
+    expect(dialog.queryByRole('button', { name: /without CQC evidence/ })).not.toBeInTheDocument()
+  })
+
+  it('a custom role merely NAMED "Admin" is not an admin (RP-91: the role comes from system keys)', async () => {
+    state.user = { role: 'staff', backendRoles: ['Admin'], assignedLocationIds: null }
     deleteSurvey.mockRejectedValue(captureFailed())
     const { dialog } = open()
     await userEvent.click(dialog.getByRole('button', { name: 'Delete' }))
@@ -76,7 +85,7 @@ describe('SurveyDeleteDialog', () => {
   })
 
   it('a company-wide admin can delete anyway after the failure, with a 5–300 character reason', async () => {
-    state.user = { backendRoles: ['Admin'], assignedLocationIds: null }
+    state.user = { role: 'admin', backendRoles: ['Admin'], assignedLocationIds: null }
     deleteSurvey.mockRejectedValue(captureFailed())
     const { dialog, onClose } = open()
     // Not before a failure.
@@ -96,7 +105,7 @@ describe('SurveyDeleteDialog', () => {
   })
 
   it('any other error is shown as before (a toast), with no delete anyway', async () => {
-    state.user = { backendRoles: ['Super Admin'], assignedLocationIds: null }
+    state.user = { role: 'super_admin', backendRoles: ['Super Admin'], assignedLocationIds: null }
     deleteSurvey.mockRejectedValue(new ApiError('Survey not found', 404, { success: false, message: 'Survey not found' }))
     const { dialog } = open()
     await userEvent.click(dialog.getByRole('button', { name: 'Delete' }))

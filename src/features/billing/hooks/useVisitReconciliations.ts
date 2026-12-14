@@ -49,18 +49,24 @@ export function useVisitReconciliation(id: string | undefined) {
   })
 }
 
-export function useVisitReconciliationsSummary(locationId?: string | null) {
+export function useVisitReconciliationsSummary(locationId?: string | null, enabled = true) {
   return useQuery({
     queryKey: billingKeys.visitReconciliationsSummary(locationId),
     queryFn: () => fetchVisitReconciliationsSummary(locationId ?? undefined),
+    enabled,
   })
 }
 
 /** `locationId`: a branch-limited user must name one of their branches. */
-export function useVisitReconciliationExceptionQueue(limit = 10, locationId?: string | null) {
+export function useVisitReconciliationExceptionQueue(
+  limit = 10,
+  locationId?: string | null,
+  enabled = true,
+) {
   return useQuery({
     queryKey: billingKeys.visitReconciliationExceptionQueue(limit, locationId),
     queryFn: () => fetchVisitReconciliationExceptionQueue(limit, locationId ?? undefined),
+    enabled,
   })
 }
 

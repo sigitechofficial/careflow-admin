@@ -12,6 +12,8 @@ import {
 } from '@/features/service-users/hooks/useServiceUserMedicationMutations'
 import { useMedicationSchedulePreview } from '@/features/service-users/hooks/useMedicationSchedulePreview'
 import type { MedicationSchedulePreviewPayload } from '@/features/service-users/api/medication-schedule-preview.api'
+import { useMedicationSaveGates } from './useMedicationSaveGates'
+import { DoseVisitCoverage } from './DoseVisitCoverage'
 import { toastApiError, toastError, toastSuccess } from '@/shared/lib/toast'
 import { Button } from '@/shared/ui/button'
 import {
@@ -136,6 +138,7 @@ export function AddMedicationDialog({
 
   const navigate = useNavigate()
   const createMedication = useCreateServiceUserMedication()
+  const saveGates = useMedicationSaveGates()
   const createPack = useCreateMedicationPack()
   const addPackItemMutation = useAddMedicationPackItem()
 
@@ -442,13 +445,17 @@ export function AddMedicationDialog({
     setFormError(null)
 
     try {
-      const res = await createMedication.mutateAsync({
-        serviceUserId,
-        body: {
-          medicationName: name,
-          ...sharedMedicationPayload(schedules),
-        },
-      })
+      const res = await saveGates.run(extras =>
+        createMedication.mutateAsync({
+          serviceUserId,
+          body: {
+            medicationName: name,
+            ...sharedMedicationPayload(schedules),
+            ...extras,
+          },
+        }),
+      )
+      if (!res) return
       onOpenChange(false)
       resetForm()
       await onSaved()
@@ -542,15 +549,23 @@ export function AddMedicationDialog({
 
       let firstSiteMed: { id: string; name: string } | null = null
       for (const item of items) {
-        const res = await createMedication.mutateAsync({
-          serviceUserId,
-          body: {
-            medicationName: item.medicationName,
-            strength: item.strength,
-            medicationPackId: packId,
-            ...sharedMedicationPayload(schedules),
-          },
-        })
+        const res = await saveGates.run(extras =>
+          createMedication.mutateAsync({
+            serviceUserId,
+            body: {
+              medicationName: item.medicationName,
+              strength: item.strength,
+              medicationPackId: packId,
+              ...sharedMedicationPayload(schedules),
+              ...extras,
+            },
+          }),
+        )
+        if (!res) {
+          setFormError(`${item.medicationName} was not added was not added. Items before it were saved to the pack.`)
+          await onSaved()
+          return
+        }
         if (
           !firstSiteMed &&
           medicationRequiresBodyMapFromLookupIds(lookups, medicationTypeId, routeId) &&
@@ -615,6 +630,7 @@ export function AddMedicationDialog({
 
   return (
     <>
+    {saveGates.dialog}
     <Dialog
       open={Boolean(bodyMapPrompt)}
       onOpenChange={open => {
@@ -1197,6 +1213,7 @@ export function AddMedicationDialog({
                         ))}
                       </ul>
                     ) : null}
+                    <DoseVisitCoverage coverage={schedulePreview.visitCoverage} />
                   </div>
                 ) : schedulePreviewQuery.isError ? (
                   <span className="text-destructive">Could not load schedule preview</span>

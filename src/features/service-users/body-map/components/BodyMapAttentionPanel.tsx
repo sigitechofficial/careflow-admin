@@ -14,6 +14,7 @@ import type { BodyMapSummary } from '@/features/service-users/body-map/types'
 import { canReviewBodyMap } from '@/features/service-users/body-map/body-map-permissions'
 import { useAuthStore } from '@/features/auth/store'
 import { toastApiError, toastSuccess } from '@/shared/lib/toast'
+import { bodyMapMarkerLocation } from '@/features/service-users/body-map/utils/body-map-location.util'
 
 export function useBodyMapAttentionData(
   serviceUserId: string,
@@ -102,7 +103,7 @@ function AttentionContent({
             {handover.concerns.slice(0, 3).map(c => (
               <li key={c.recordId}>
                 {recordTypeLabel(c.recordType as BodyMapRecordTypeCode)}
-                {c.bodyPart ? ` · ${c.bodyPart}` : ''}
+                {bodyMapMarkerLocation(c) ? ` · ${bodyMapMarkerLocation(c)}` : ''}
                 {c.reviewOverdue ? ' · overdue' : ''}
               </li>
             ))}

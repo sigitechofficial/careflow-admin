@@ -24,26 +24,11 @@ import {
 import { ReferralFullDetails } from '@/features/crm/components/ReferralFullDetails'
 import { ReferralAttachments } from '@/features/crm/components/ReferralAttachments'
 import { ReferralMailboxesBar, ReferralMailboxesDialog, mailboxName } from '@/features/crm/components/ReferralMailboxes'
-import {
-  checkOneMailbox,
-  checkReferralMailbox,
-  createEnquiryFromReferral,
-  dismissReferral,
-  fetchReferralEmail,
-  fetchReferralEmails,
-  fetchReferralMailbox,
-  fetchReferralSettings,
-  fetchTestScenarios,
-  insertTestReferral,
-  readReferralAgain,
-  recheckReferral,
-  type ReferralEmail,
-  type ReferralExtraction,
-  type ReferralMailboxStatus,
-} from '@/features/crm/api/referral-inbox.api'
+import { checkOneMailbox, checkReferralMailbox, createEnquiryFromReferral, dismissReferral, fetchReferralEmail, fetchReferralEmails, fetchReferralMailbox, fetchReferralSettings, fetchTestScenarios, insertTestReferral, readReferralAgain, recheckReferral, type ReferralEmail, type ReferralExtraction, type ReferralMailboxStatus, addReferralEmailToEnquiry } from '@/features/crm/api/referral-inbox.api'
 
 
 import { formatOrganisationTime } from '@/shared/lib/organisation-display-format.store'
+import { OpenEnquiryDecision } from '@/features/crm/components/OpenEnquiryDecision'
 /** Kinds of email staff act on themselves (see the API's referral-rules.util). */
 const STAFF_KINDS: string[] = ['FOLLOW_UP', 'REFERRAL_WITHDRAWN', 'EXISTING_CLIENT', 'COMPLAINT', 'SAFEGUARDING_CONCERN']
 const STAFF_KIND_ADVICE: Record<string, string> = {
@@ -89,13 +74,18 @@ const personName = (e: ReferralExtraction | null) =>
   e ? [e.person.firstName, e.person.lastName].filter(Boolean).join(' ') : ''
 
 /** What the row and the header say about where an email stands. */
-function stateOf(r: ReferralEmail): { label: string; tone: 'muted' | 'warning' | 'destructive' | 'success' | 'info' } {
-  if (r.status === 'RECEIVED') return { label: 'Claude is reading…', tone: 'muted' }
+function stateOf(
+  r: ReferralEmail,
+  /** B8: false when the referral reader (AI_API_KEY) is not set up: a received email waits, it is not being read. */
+  readerReady = true,
+): { label: string; tone: 'muted' | 'warning' | 'destructive' | 'success' | 'info' } {
+  if (r.status === 'RECEIVED') return readerReady ? { label: 'Claude is reading…', tone: 'muted' } : { label: 'Waiting to be read', tone: 'warning' }
   if (r.status === 'FAILED') return { label: 'Could not read', tone: 'destructive' }
   if (r.status === 'DISMISSED') return { label: 'Dismissed', tone: 'muted' }
   if (r.status === 'FOLLOW_UP') return { label: 'Reply from referrer', tone: 'info' }
   if (r.status === 'NOT_A_REFERRAL' && r.screening?.decision === 'SKIP') return { label: 'Filtered out', tone: 'muted' }
   if (r.status === 'NOT_A_REFERRAL') return { label: 'Not a referral?', tone: 'warning' }
+  if (r.needsDecision && !r.enquiryId) return { label: 'Needs a decision', tone: 'warning' }
   if (r.replySentAt) return { label: 'Replied', tone: 'success' }
   if (r.replyText || r.replyHtml) return { label: r.decision === 'NO' ? 'Decline waiting' : 'Reply waiting', tone: 'warning' }
   return { label: 'To review', tone: 'info' }
@@ -248,6 +238,7 @@ function EmailDetail({
     // Keep checking while Claude reads it.
     refetchInterval: query => (query.state.data?.status === 'RECEIVED' ? 4000 : false),
   })
+  const readerReady = useQuery({ queryKey: keys.mailbox, queryFn: fetchReferralMailbox }).data?.aiConfigured !== false
   const m = q.data
   const [tab, setTab] = React.useState('overview')
   React.useEffect(() => {
@@ -276,13 +267,23 @@ function EmailDetail({
     onError: e => toastApiError(e, 'Could not run the checks'),
   })
   const create = useMutation({
-    mutationFn: () => createEnquiryFromReferral(id, branchId),
+    mutationFn: (notSamePersonReason?: string) => createEnquiryFromReferral(id, branchId || q.data?.locationId || '', notSamePersonReason),
     onSuccess: r => {
       toastSuccess(`Enquiry ${r.referenceNumber} created`)
       refresh()
       void navigate({ to: '/crm/$enquiryId', params: { enquiryId: r.enquiryId } })
     },
     onError: e => toastApiError(e, 'Could not create the enquiry'),
+  })
+  // A4b: the person already has an open enquiry: staff add this email to it, or confirm it is someone else.
+  const addToOpen = useMutation({
+    mutationFn: (enquiryId: string) => addReferralEmailToEnquiry(id, enquiryId),
+    onSuccess: r => {
+      toastSuccess(`Added to ${r.referenceNumber} as a further referral`)
+      refresh()
+      void navigate({ to: '/crm/$enquiryId', params: { enquiryId: r.enquiryId } })
+    },
+    onError: e => toastApiError(e, 'Could not add the referral'),
   })
   const dismiss = useMutation({
     mutationFn: () => dismissReferral(id),
@@ -301,12 +302,13 @@ function EmailDetail({
     )
   }
   const e = m.extraction
-  const state = stateOf(m)
+  const state = stateOf(m, readerReady)
   const d = m.decision ? DECISION[m.decision] : null
   const name = personName(e)
   // Complaints, safeguarding, follow-ups…: for staff to act on, never an enquiry or a referral decision.
   const staffKind = !!e?.emailKind && STAFF_KINDS.includes(e.emailKind)
-  const canCreate = canManage && !m.enquiryId && m.status !== 'DISMISSED' && !!e && !staffKind
+  const decide = canManage && !m.enquiryId && m.status !== 'DISMISSED' && !!e && !staffKind ? (m.needsDecision ?? null) : null
+  const canCreate = canManage && !m.enquiryId && m.status !== 'DISMISSED' && !!e && !staffKind && !decide
 
   return (
     <div className="flex h-full flex-col" data-testid="referral-detail">
@@ -421,6 +423,15 @@ function EmailDetail({
             </ul>
           </div>
         ) : null}
+        {decide ? (
+          <OpenEnquiryDecision
+            match={decide}
+            adding={addToOpen.isPending}
+            creating={create.isPending}
+            onAdd={() => addToOpen.mutate(decide.id)}
+            onNotSame={reason => create.mutate(reason)}
+          />
+        ) : null}
         {canCreate ? (
           <div className="flex flex-wrap items-end gap-2 rounded-md border border-dashed border-border p-3">
             <div className="mr-auto text-sm">
@@ -444,14 +455,25 @@ function EmailDetail({
                 </option>
               ))}
             </select>
-            <Button type="button" disabled={!branchId || create.isPending} onClick={() => create.mutate()} data-testid="referral-create-enquiry">
+            <Button type="button" disabled={!branchId || create.isPending} onClick={() => create.mutate(undefined)} data-testid="referral-create-enquiry">
               {create.isPending ? 'Creating…' : 'Create enquiry'}
             </Button>
           </div>
         ) : null}
       </div>
 
-      {m.status === 'RECEIVED' ? (
+      {m.status === 'RECEIVED' && !readerReady ? (
+        // B8: saved, but nothing can read it here: say so and show the email itself.
+        <div className="space-y-3 p-4 text-sm" data-testid="referral-waiting-to-be-read">
+          <p className="rounded-md border border-amber-300 bg-amber-50 px-3 py-2 text-amber-900 dark:border-amber-900 dark:bg-amber-950/40 dark:text-amber-100">
+            Waiting to be read: the referral reader (AI) is not set up on this system, so this email is not read
+            automatically. It is read once AI_API_KEY is set on the server.
+          </p>
+          <pre className="max-h-[480px] overflow-auto whitespace-pre-wrap rounded-md border border-border bg-muted/20 p-4 font-sans">
+            {m.bodyText || '(no text)'}
+          </pre>
+        </div>
+      ) : m.status === 'RECEIVED' ? (
         <div className="flex items-center gap-2 p-6 text-sm text-muted-foreground">
           <Loader2 className="h-4 w-4 animate-spin" /> Claude is reading the email and its attachments…
         </div>
@@ -530,10 +552,13 @@ function TestReferralDialog({
   open,
   onOpenChange,
   mailboxes,
+  onAdded,
 }: {
   open: boolean
   onOpenChange: (v: boolean) => void
   mailboxes: ReferralMailboxStatus['mailboxes']
+  /** B8: the new email, to open it in the list (null when it shows only after the mailbox check). */
+  onAdded?: (emailId: string | null) => void
 }) {
   const qc = useQueryClient()
   const scenarios = useQuery({ queryKey: ['referral-inbox', 'test-scenarios'], queryFn: fetchTestScenarios, enabled: open })
@@ -543,13 +568,19 @@ function TestReferralDialog({
   const target = usable.find(m => m.id === mailboxId) ?? usable[0]
   const add = async (indexes: number[]) => {
     try {
-      for (const i of indexes) await insertTestReferral(i, target?.id)
+      // B8: the server says where each one is now (in the inbox and being read, or waiting to be read).
+      const results: Array<{ message: string; emailId: string | null }> = []
+      for (const i of indexes) {
+        const res = await insertTestReferral(i, target?.id)
+        results.push({ message: res.data?.message ?? res.message, emailId: res.data?.emailId ?? null })
+      }
       if (target && target.provider !== 'INBOUND_WEBHOOK') await checkOneMailbox(target.id)
       toastSuccess(
         indexes.length === 1 ? 'Test referral added' : `${indexes.length} test referrals added`,
-        target?.provider === 'GMAIL' ? 'Claude is reading them now; a copy of each went to the reply-copy addresses.' : 'Claude is reading them now.',
+        results.length === 1 ? results[0]?.message : results.map(r => r.message).join('\n'),
       )
-      void qc.invalidateQueries({ queryKey: ['referral-inbox'] })
+      await qc.invalidateQueries({ queryKey: ['referral-inbox'] })
+      onAdded?.(results.find(r => r.emailId)?.emailId ?? null)
       onOpenChange(false)
     } catch (err) {
       toastApiError(err, 'Could not add the test referral')
@@ -637,6 +668,8 @@ export default function ReferralInboxPage() {
   const [settingsOpen, setSettingsOpen] = React.useState(false)
   const [testOpen, setTestOpen] = React.useState(false)
   const [mailboxesOpen, setMailboxesOpen] = React.useState(false)
+  // Connecting, changing and removing mailboxes is organisation-level (crm.mailboxes.manage).
+  const canManageMailboxes = useAuthStore(s => s.can('crm.mailboxes.manage'))
 
   const mailboxQ = useQuery({ queryKey: keys.mailbox, queryFn: fetchReferralMailbox })
   const settingsQ = useQuery({ queryKey: keys.settings, queryFn: fetchReferralSettings, enabled: !!mailboxQ.data?.mailbox })
@@ -698,7 +731,8 @@ export default function ReferralInboxPage() {
   const testMode = Boolean(st?.testMode)
   // Test referrals: everyone who manages CRM while testing; only a Super Admin on the live system (their made-up
   // senders use .test addresses, so replies to them go to the mailbox itself).
-  const isSuperAdmin = useAuthStore(s => s.user?.role === 'super_admin' || Boolean(s.user?.backendRoles?.includes('Super Admin')))
+  // The UI role comes from the API's system role keys (RP-91), never a role's editable name.
+  const isSuperAdmin = useAuthStore(s => s.user?.role === 'super_admin')
   const canAddTest = testMode || isSuperAdmin
   const copyTo = settingsQ.data?.copyRepliesTo ?? []
 
@@ -761,7 +795,7 @@ export default function ReferralInboxPage() {
         {mailboxQ.isLoading ? (
           <p className="text-sm text-muted-foreground">Loading…</p>
         ) : st && st.mailboxes.length ? (
-          <ReferralMailboxesBar status={st} canManage={canManage} onManage={() => setMailboxesOpen(true)} />
+          <ReferralMailboxesBar status={st} canManage={canManageMailboxes} onManage={() => setMailboxesOpen(true)} />
         ) : (
           <div className="space-y-2 rounded-lg border border-border bg-card p-4 text-sm">
             <p className="font-medium">No referrals mailbox connected</p>
@@ -770,7 +804,7 @@ export default function ReferralInboxPage() {
               that posts to CareFlow (Brevo). CareFlow reads one label or folder in each, so a mail rule can move referrals there.
             </p>
             {!st?.aiConfigured ? <p className="text-destructive">Claude is not set up on the server yet (AI_API_KEY).</p> : null}
-            {canManage ? (
+            {canManageMailboxes ? (
               <Button type="button" onClick={() => setMailboxesOpen(true)}>
                 Add a mailbox
               </Button>
@@ -818,7 +852,7 @@ export default function ReferralInboxPage() {
             ) : (
               <ul className="flex-1 divide-y divide-border overflow-y-auto" data-testid="referral-list">
                 {rows.map(r => {
-                  const s = stateOf(r)
+                  const s = stateOf(r, st?.aiConfigured !== false)
                   const name = personName(r.extraction)
                   const dc = r.decision ? DECISION[r.decision] : null
                   return (
@@ -881,8 +915,17 @@ export default function ReferralInboxPage() {
         </div>
       </div>
       {canManage ? <ReferralSettingsDialog open={settingsOpen} onOpenChange={setSettingsOpen} /> : null}
-      {mb && canAddTest ? <TestReferralDialog open={testOpen} onOpenChange={setTestOpen} mailboxes={mailboxes} /> : null}
-      <ReferralMailboxesDialog open={mailboxesOpen} onOpenChange={setMailboxesOpen} status={st} />
+      {mb && canAddTest ? <TestReferralDialog
+          open={testOpen}
+          onOpenChange={setTestOpen}
+          mailboxes={mailboxes}
+          onAdded={emailId => {
+            if (!emailId) return
+            setFolder('all')
+            setSelectedId(emailId)
+          }}
+        /> : null}
+      {canManageMailboxes ? <ReferralMailboxesDialog open={mailboxesOpen} onOpenChange={setMailboxesOpen} status={st} /> : null}
     </CrmSectionLayout>
   )
 }

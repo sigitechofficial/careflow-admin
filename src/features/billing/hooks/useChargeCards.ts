@@ -8,6 +8,7 @@ import {
   fetchChargeCards,
   resolveServiceUserChargeCard,
   updateChargeCard,
+  fetchChargeCardVersions,
 } from '@/features/billing/api/charge-cards.api'
 import { billingKeys } from '@/features/billing/keys'
 import type { ChargeCardInput } from '@/features/billing/types/billing-cards.types'
@@ -84,5 +85,14 @@ export function useResolveServiceUserChargeCard(serviceUserId: string | null, en
     queryKey: billingKeys.chargeCardResolve(serviceUserId ?? ''),
     queryFn: () => resolveServiceUserChargeCard(serviceUserId!),
     enabled: enabled && !!serviceUserId,
+  })
+}
+
+/** RP-07: rate versions of a card (effective dates, rates, approvals). */
+export function useChargeCardVersions(id: string | undefined) {
+  return useQuery({
+    queryKey: [...billingKeys.chargeCard(id ?? ''), 'versions'],
+    queryFn: () => fetchChargeCardVersions(id as string),
+    enabled: Boolean(id),
   })
 }

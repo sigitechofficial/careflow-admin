@@ -4,6 +4,7 @@ import {
   createWorkingPattern,
   deleteEmergencyContact,
   deleteEmployeeDocument,
+  updateEmployeeDocument,
   deleteWorkingPattern,
   fetchEmployeeDocuments,
   listEmergencyContacts,
@@ -37,6 +38,17 @@ export function useUploadEmployeeDocument(employeeId: string) {
       description?: string
       complianceTypeId?: string
     }) => uploadEmployeeDocument(employeeId, file, { name, description, complianceTypeId }),
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: employeeKeys.documents(employeeId) })
+    },
+  })
+}
+
+export function useUpdateEmployeeDocument(employeeId: string) {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: ({ documentId, name, description }: { documentId: string; name?: string; description?: string }) =>
+      updateEmployeeDocument(employeeId, documentId, { name, description }),
     onSuccess: () => {
       void qc.invalidateQueries({ queryKey: employeeKeys.documents(employeeId) })
     },

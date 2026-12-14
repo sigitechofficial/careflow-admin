@@ -45,6 +45,7 @@ import {
   AddExtraHoursDialog,
   EXTRA_HOURS_PERMISSION,
 } from '@/features/hours-approvals/components/CarerExtraHours'
+import { CarerSuspendedTag } from '@/features/employees/components/CarerSuspendedTag'
 
 const TABS: { id: HoursApprovalStatus; label: string }[] = [
   { id: 'PENDING', label: 'Pending' },
@@ -577,6 +578,7 @@ export default function HoursApprovalsPage() {
                           ) : (
                             <span className="text-muted-foreground">—</span>
                           )}
+                          <CarerSuspendedTag employeeId={r.employeeId} className="ml-1.5 align-middle" />
                           {contracted ? (
                             <div className="mt-1">
                               <Badge variant="outline" size="sm">

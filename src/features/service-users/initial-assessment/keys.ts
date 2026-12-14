@@ -19,6 +19,8 @@ export const initialAssessmentKeys = {
     [...initialAssessmentKeys.submission(serviceUserId, submissionId), 'care-plan-triggers'] as const,
   validate: (serviceUserId: string, submissionId: string) =>
     [...initialAssessmentKeys.submission(serviceUserId, submissionId), 'validate'] as const,
+  reviewCheck: (serviceUserId: string, submissionId: string) =>
+    [...initialAssessmentKeys.submission(serviceUserId, submissionId), 'review-check'] as const,
   actions: (serviceUserId: string, submissionId: string) =>
     [...initialAssessmentKeys.submission(serviceUserId, submissionId), 'actions'] as const,
   attachments: (serviceUserId: string, submissionId: string) =>
@@ -39,4 +41,12 @@ export const initialAssessmentKeys = {
       overdueActionsOnly ?? false,
       locationId ?? '',
     ] as const,
+  list: (params: {
+    view: string
+    sort: string
+    search: string
+    locationId: string
+    startedByRole: string
+    page: number
+  }) => [...initialAssessmentKeys.all(), 'list', params] as const,
 }

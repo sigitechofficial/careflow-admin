@@ -28,6 +28,7 @@ import { toastApiError } from '@/shared/lib/toast'
 import { DateInput } from '@/shared/ui/date-time-input'
 function visitStatusLabel(status: string): string {
   if (status === 'PARTIALLY_COMPLETED') return 'Partially completed'
+  if (status === 'NOT_DELIVERED') return 'Not delivered'
   if (status === 'COMPLETED') return 'Completed'
   if (status === 'PLANNED') return 'Planned'
   if (status === 'STARTED') return 'In progress'

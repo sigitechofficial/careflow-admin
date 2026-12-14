@@ -19,6 +19,7 @@ import {
   type ServiceUserCarerPreferencesState,
 } from '@/features/service-users/components/ServiceUserCarerPreferencesSection'
 import { useAuthStore } from '@/features/auth/store'
+import { ServiceUserStatusChangeDialog } from '@/features/service-users/care-start/ServiceUserStatusChangeDialog'
 import { Button } from '@/shared/ui/button'
 import { Input } from '@/shared/ui/input'
 import {
@@ -37,6 +38,7 @@ import {
   ContactEmailRows,
   ContactOtherMethodRows,
   ContactPhoneRows,
+  contactPhoneRowsError,
   firstMobileNumber,
   preferenceText,
   readContactExtras,
@@ -55,6 +57,7 @@ import {
 } from '@/features/service-users/utils/service-user-profile-refs'
 
 import { DateInput } from '@/shared/ui/date-time-input'
+import { CarerSuspendedTag } from '@/features/employees/components/CarerSuspendedTag'
 /** @deprecated use SU_PROFILE_REF — kept for local aliases in this file */
 const PROFILE_REF = SU_PROFILE_REF
 
@@ -153,7 +156,6 @@ function employeeLabel(e: { firstName: string | null; lastName: string | null; i
 type FormState = {
   nhsNumber: string
   nhsNumberStatus: string
-  statusId: string
   firstName: string
   middleName: string
   lastName: string
@@ -273,7 +275,6 @@ function detailToForm(d: ServiceUserDetail, lookups?: ServiceUserLookupsBundle):
   return {
     nhsNumber: d.nhsNumber ?? '',
     nhsNumberStatus: extValue(r, PROFILE_REF.nhsNumberStatus),
-    statusId: d.status?.id ?? '',
     firstName: d.firstName,
     middleName: d.middleName ?? '',
     lastName: d.lastName,
@@ -312,7 +313,8 @@ function detailToForm(d: ServiceUserDetail, lookups?: ServiceUserLookupsBundle):
     latitude: decStr(d.address?.latitude),
     longitude: decStr(d.address?.longitude),
     accessInstructions: d.address?.accessInstructions ?? '',
-    keySafeNumber: d.address?.keySafeNumber ?? '',
+    // Never sent to the browser (RP-41); edited in Home & access.
+    keySafeNumber: '',
     accessMethod: d.address?.accessMethod ?? '',
     keySafeLocation: d.address?.keySafeLocation ?? '',
     serviceUserNumber: d.serviceUserNumber ?? '',
@@ -483,6 +485,11 @@ export function ServiceUserPersonalDetailsForm({
   onOpenFunding?: () => void
 }) {
   const canUpdate = useAuthStore((s) => s.can('service_users.update'))
+  // RP-60: the status is changed by its own action (care-start checks, override, audit), not by this save.
+  const canChangeStatus = useAuthStore(
+    (s) => s.can('service_users.status.update') || s.can('service_users.care_start.activate'),
+  )
+  const [statusDialogOpen, setStatusDialogOpen] = React.useState(false)
   const canDomCare =
     useAuthStore((s) => s.can('service_users.dom_care.update')) || canUpdate
   const updateMutation = useUpdateServiceUser(serviceUserId)
@@ -587,9 +594,9 @@ export function ServiceUserPersonalDetailsForm({
       toastError('Cannot save', 'First name and last name are required.')
       return
     }
-    if (!form.statusId.trim()) {
-      setSaveError('Please select a status.')
-      toastError('Cannot save', 'Please select a status.')
+    const phoneProblem = contactPhoneRowsError(form.phones)
+    if (phoneProblem) {
+      setSaveError(phoneProblem)
       return
     }
     try {
@@ -658,7 +665,6 @@ export function ServiceUserPersonalDetailsForm({
         titleId: form.titleId || undefined,
         genderId: form.genderId || undefined,
         maritalStatusId: form.maritalStatusId || undefined,
-        statusId: form.statusId || undefined,
         careTypeId: form.careTypeId || undefined,
         careLevel: (form.careLevel || undefined) as 'STANDARD' | 'COMPLEX' | undefined,
         riskLevelId: form.riskLevelId || undefined,
@@ -695,6 +701,13 @@ export function ServiceUserPersonalDetailsForm({
 
   return (
     <TooltipProvider delayDuration={200}>
+    <ServiceUserStatusChangeDialog
+      open={statusDialogOpen}
+      onOpenChange={setStatusDialogOpen}
+      serviceUserId={serviceUserId}
+      name={`${detail.firstName ?? ''} ${detail.lastName ?? ''}`.trim() || 'this person'}
+      current={detail.status}
+    />
     <form className="space-y-8" onSubmit={onSave}>
       {saveError && (
         <div className="rounded-lg border border-destructive/40 bg-destructive/10 px-4 py-3 text-sm text-destructive">
@@ -722,15 +735,23 @@ export function ServiceUserPersonalDetailsForm({
             value={form.nhsNumberStatus}
             onChange={set('nhsNumberStatus')}
           />
-          <LookupSelect
-            label="Status"
-            tooltip={FIELD_HELP.status}
-            value={form.statusId}
-            onChange={set('statusId')}
-            rows={lookups.statuses}
-            required
-            placeholder="Select status"
-          />
+          <div className="space-y-1" data-testid="service-user-status-field">
+            <LabelWithTooltip label="Status" tooltip={FIELD_HELP.status} />
+            <div className="flex items-center gap-2">
+              <span
+                className="flex h-9 flex-1 items-center rounded-md border border-input bg-muted/40 px-3 text-sm"
+                data-testid="service-user-status-value"
+              >
+                {detail.status?.name ?? 'No status'}
+              </span>
+              {canChangeStatus ? (
+                <Button type="button" variant="outline" size="sm" onClick={() => setStatusDialogOpen(true)} data-testid="service-user-change-status">
+                  Change status
+                </Button>
+              ) : null}
+            </div>
+            <p className="text-xs text-muted-foreground">Changed on its own, not by saving these details.</p>
+          </div>
         </div>
       </section>
 
@@ -950,6 +971,7 @@ export function ServiceUserPersonalDetailsForm({
             {form.keyWorkerId && (
               <p className="text-xs text-muted-foreground">
                 Selected: {kwLabel || form.keyWorkerId}{' '}
+                <CarerSuspendedTag employeeId={form.keyWorkerId} className="mr-1.5 align-middle" />
                 <button type="button" className="text-primary underline" onClick={() => { setForm((p) => ({ ...p, keyWorkerId: '' })); setKwLabel(''); setKwSearch('') }}>
                   Clear
                 </button>
@@ -969,6 +991,7 @@ export function ServiceUserPersonalDetailsForm({
                       }}
                     >
                       {r.fullName ?? ([r.firstName, r.lastName].filter(Boolean).join(' ') || r.id)}
+                      <CarerSuspendedTag employeeId={r.id} className="ml-1.5 align-middle" />
                     </button>
                   </li>
                 ))}
@@ -991,6 +1014,7 @@ export function ServiceUserPersonalDetailsForm({
             {form.namedNurseId && (
               <p className="text-xs text-muted-foreground">
                 Selected: {nnLabel || form.namedNurseId}{' '}
+                <CarerSuspendedTag employeeId={form.namedNurseId} className="mr-1.5 align-middle" />
                 <button type="button" className="text-primary underline" onClick={() => { setForm((p) => ({ ...p, namedNurseId: '' })); setNnLabel(''); setNnSearch('') }}>
                   Clear
                 </button>
@@ -1010,6 +1034,7 @@ export function ServiceUserPersonalDetailsForm({
                       }}
                     >
                       {r.fullName ?? ([r.firstName, r.lastName].filter(Boolean).join(' ') || r.id)}
+                      <CarerSuspendedTag employeeId={r.id} className="ml-1.5 align-middle" />
                     </button>
                   </li>
                 ))}

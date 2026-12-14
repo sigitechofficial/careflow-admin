@@ -34,9 +34,12 @@ describe('EnquiryForm — enquiry or referral', () => {
 
     await userEvent.type(screen.getByLabelText(/First name/), 'Arbab')
     await userEvent.type(screen.getByLabelText(/Last name/), 'Hassan')
-    // The organisation is required for a referral.
+    // The organisation is required for a referral. C1: every missing field is shown at once,
+    // under the field, not as a toast.
     await userEvent.click(screen.getByRole('button', { name: 'Create referral' }))
-    expect(toastError).toHaveBeenCalledWith(null, 'Enter the referring organisation')
+    expect(screen.getByText('Enter the referring organisation')).toBeInTheDocument()
+    expect(screen.getByText('Enter the hours per week')).toBeInTheDocument()
+    expect(toastError).not.toHaveBeenCalled()
     expect(onSubmit).not.toHaveBeenCalled()
 
     await userEvent.type(screen.getByLabelText(/Referring organisation/), 'Croydon Council Adult Social Care')
@@ -44,7 +47,8 @@ describe('EnquiryForm — enquiry or referral', () => {
     await userEvent.type(screen.getByLabelText(/^Role/), 'Social worker')
     // The hours per week are required too: they cap the quote's visits.
     await userEvent.click(screen.getByRole('button', { name: 'Create referral' }))
-    expect(toastError).toHaveBeenCalledWith(null, 'Enter the hours per week')
+    expect(screen.queryByText('Enter the referring organisation')).toBeNull()
+    expect(screen.getByText('Enter the hours per week')).toBeInTheDocument()
     expect(onSubmit).not.toHaveBeenCalled()
 
     await userEvent.type(screen.getByLabelText(/Hours per week/), '14')

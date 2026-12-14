@@ -14,10 +14,14 @@ import {
   pauseSafeguardingInvestigation,
   resumeSafeguardingInvestigation,
   upsertSafeguardingInvestigation,
+  listMissedVisitsForReview,
+  decideMissedVisit,
+  getMissedVisitDecision,
 } from '@/features/safeguarding/api/safeguarding.api'
 import type {
   CreateSafeguardingInput,
   ListSafeguardingParams,
+  MissedVisitDecisionInput,
   TransitionInput,
   UpdateSafeguardingInput,
   UpsertSafeguardingInvestigationInput,
@@ -144,5 +148,30 @@ export function useAddSafeguardingNote(id: string) {
   return useMutation({
     mutationFn: (note: string) => addSafeguardingNote(id, note),
     onSuccess: invalidate,
+  })
+}
+
+export function useMissedVisitsForReview(locationId?: string, enabled = true) {
+  return useQuery({
+    queryKey: safeguardingKeys.missedVisits(locationId),
+    queryFn: () => listMissedVisitsForReview(locationId),
+    enabled,
+  })
+}
+
+export function useDecideMissedVisit() {
+  const invalidate = useInvalidateAll()
+  return useMutation({
+    mutationFn: ({ jobId, ...body }: MissedVisitDecisionInput & { jobId: string }) => decideMissedVisit(jobId, body),
+    onSuccess: invalidate,
+  })
+}
+
+/** The safeguarding decision on a visit (null when none was made). */
+export function useMissedVisitDecision(jobId: string, enabled = true) {
+  return useQuery({
+    queryKey: safeguardingKeys.visitDecision(jobId),
+    queryFn: () => getMissedVisitDecision(jobId),
+    enabled: enabled && Boolean(jobId),
   })
 }

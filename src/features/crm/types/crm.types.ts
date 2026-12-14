@@ -45,10 +45,13 @@ export type EnquiryLostReason =
   | 'NO_RESPONSE'
   | 'FUNDING_DECLINED'
   | 'OTHER'
+  /** A4b: merged into another open enquiry for the same person (not a genuine loss). */
+  | 'MERGED'
 
+/** A4: `match` says why a record matched when it is a strong match ("Same NHS number"). */
 export type EnquiryDuplicates = {
-  enquiries: { id: string; referenceNumber: string; name: string; stage: EnquiryStage }[]
-  serviceUsers: { id: string; name: string; dateOfBirth: string | null }[]
+  enquiries: { id: string; referenceNumber: string; name: string; stage: EnquiryStage; match?: string; strong?: boolean }[]
+  serviceUsers: { id: string; name: string; dateOfBirth: string | null; match?: string; strong?: boolean }[]
 }
 
 /** A published care plan (Settings → Care pathway) that an enquiry can list under care needs. */
@@ -105,6 +108,8 @@ export type Enquiry = {
   receivedAt: string | null
   addressLine: string | null
   postcode: string | null
+  /** A4: NHS number (10 digits), optional. */
+  nhsNumber?: string | null
   /** Map position of the address (from Google Places). */
   latitude: number | null
   longitude: number | null
@@ -122,13 +127,24 @@ export type Enquiry = {
   assessorId: string | null
   assessorName: string | null
   assessmentLocation: string | null
-  quoteWeeklyAmount: number | null
-  quoteHourlyRate: number | null
+  // RP-35: exact pounds and pence from the API (e.g. "540.00").
+  quoteWeeklyAmount: string | null
+  quoteHourlyRate: string | null
   quoteSentAt: string | null
   quoteNotes: string | null
   lostReasonCode: EnquiryLostReason | null
   lostReason: string | null
+  /** A4b: set when this enquiry was merged into another. */
+  mergedIntoEnquiryId?: string | null
+  mergedAt?: string | null
+  mergedInto?: { id: string; referenceNumber: string } | null
+  mergedFrom?: { id: string; referenceNumber: string; mergedAt: string | null }[]
+  furtherReferrals?: EnquiryFurtherReferral[]
   convertedServiceUserId: string | null
+  /** RP-05/RP-10: the converted person's status (never inferred from the stage). */
+  convertedServiceUser?: { id: string; statusCode: string | null; statusName: string | null } | null
+  /** RP-10: a council / NHS commissioned package converted on the commissioner's confirmation. */
+  commissioning?: { reference: string; commissionedBy: string | null; confirmedOn: string | null; note: string | null; recordedAt: string | null } | null
   /** Latest full initial assessment of the linked service user (archived and cancelled ones left out). */
   initialAssessment: {
     id: string
@@ -138,8 +154,18 @@ export type Enquiry = {
   recordedById: string | null
   recordedByName: string | null
   stageChangedAt: string
+  /** RP-09: what happened at the booked assessment visit (null until recorded; cleared on rebooking). */
+  assessmentOutcome?: 'ATTENDED' | 'NO_SHOW' | null
+  assessmentOutcomeAt?: string | null
+  assessmentOutcomeNote?: string | null
+  /** RP-16: the converted person's onboarding stage (Won enquiries only). */
+  onboarding?: { stage: string; stageLabel: string; complete: boolean; blocker: string | null; daysInStage: number } | null
+  /** RP-06: the enquiry's one accepted quote version (null until a quote is accepted). */
+  acceptedQuotationVersionId?: string | null
   /** Files that came with the referral email(s), kept in storage (0 when none). */
   attachmentCount?: number
+  /** C7: false for a self- or family-funded enquiry: it is won from an accepted quote, not a commissioner's reference. */
+  commissioningAllowed?: boolean
   createdAt: string
   updatedAt: string
   events: EnquiryEvent[]
@@ -182,6 +208,7 @@ export type EnquiryWriteInput = {
   dateOfBirth?: string | null
   addressLine?: string | null
   postcode?: string | null
+  nhsNumber?: string | null
   latitude?: number | null
   longitude?: number | null
   contactName?: string | null
@@ -215,7 +242,10 @@ export type EnquiryWriteInput = {
   quoteNotes?: string | null
 }
 
-export type CreateEnquiryInput = EnquiryWriteInput
+export type CreateEnquiryInput = EnquiryWriteInput & {
+  /** A4b: the person matches an open enquiry and staff confirm this is someone else. */
+  notSamePersonReason?: string
+}
 export type UpdateEnquiryInput = Partial<EnquiryWriteInput>
 
 export type MoveEnquiryInput = {
@@ -223,4 +253,76 @@ export type MoveEnquiryInput = {
   note?: string
   lostReasonCode?: EnquiryLostReason
   lostReason?: string
+}
+
+/** A4b: another referral for the person, added to their open enquiry (or kept from a merged one). */
+export type EnquiryFurtherReferral = {
+  id: string
+  kind: EnquiryKind
+  source: string
+  referredBy: string | null
+  referringOrganisation: string | null
+  referrerRole: string | null
+  referralReference: string | null
+  referralDate: string | null
+  contactName: string | null
+  contactRelationship: string | null
+  contactPhone: string | null
+  contactEmail: string | null
+  receivedAt: string
+  reason: string | null
+  hoursPerWeek: number | null
+  visitsPerDay: number | null
+  requestedStartDate: string | null
+  notes: string | null
+  referralEmailId: string | null
+  mergedFrom: { id: string; referenceNumber: string | null } | null
+  addedBy: string | null
+  createdAt: string
+}
+
+/** A4b: the person's open enquiry a new referral matches ("already in our system"). */
+export type OpenEnquiryMatch = {
+  id: string
+  referenceNumber: string
+  kind: EnquiryKind
+  stage: EnquiryStage
+  name: string
+  openedAt: string
+  referredBy: string | null
+  reasons: Array<'NHS_NUMBER' | 'DATE_OF_BIRTH' | 'POSTCODE'>
+  match: string
+  strong: boolean
+}
+
+/** A4b: one enquiry as shown side by side before a merge. */
+export type EnquiryMergeCard = {
+  id: string
+  referenceNumber: string
+  kind: EnquiryKind
+  stage: EnquiryStage
+  name: string
+  dateOfBirth: string | null
+  postcode: string | null
+  nhsNumber: string | null
+  referredBy: string | null
+  referrerRole: string | null
+  source: string
+  reason: string | null
+  hoursPerWeek: number | null
+  visitsPerDay: number | null
+  receivedAt: string | null
+  createdAt: string
+  nextFollowUpAt: string | null
+  assessmentAt: string | null
+  quotes: { quotationNumber: string; versionNumber: number | null; status: string | null; weeklyTotal: number | null; accepted: boolean }[]
+  serviceUser: { id: string; name: string; statusName: string | null } | null
+  assessment: { status: string; updatedAt: string } | null
+  activityCount: number
+  furtherReferralCount: number
+}
+
+export type EnquiryPossibleDuplicates = {
+  current: EnquiryMergeCard | null
+  candidates: Array<EnquiryMergeCard & { reasons: OpenEnquiryMatch['reasons']; match: string; strong: boolean }>
 }

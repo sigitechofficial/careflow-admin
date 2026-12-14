@@ -74,6 +74,7 @@ import {
   timelineJobCheckInMethodTitle,
 } from '@/features/scheduling/utils/schedule-job-check-in-method.util'
 import { formatOpsHm } from '@/shared/lib/operational-day.util'
+import { JobCarerSuspendedTags } from '@/features/scheduling/components/JobCarerSuspendedTags'
 
 type Props = {
   job: TimelineJob
@@ -626,7 +627,7 @@ export function JobHoverPanel({
           {timingChanged && callPattern && !cancelled && !completed ? (
             <p className={cn('mt-1 text-[13px] font-medium sm:text-sm', subtitleClass)}>
               Rescheduled · moved ~{rescheduleShift?.label ?? 'some time'} {rescheduleShift?.direction ?? 'from'}{' '}
-              call pattern{' '}
+              visit pattern{' '}
               <span className="line-through">{formatRangeLabel(callPattern)}</span>
             </p>
           ) : null}
@@ -746,6 +747,7 @@ export function JobHoverPanel({
                       {name}
                     </p>
                   ))}
+                  <JobCarerSuspendedTags job={job} className="ml-0" />
                 </div>
               ) : (
                 <p className="mt-1 text-[13px] font-medium text-rose-600 dark:text-rose-400">

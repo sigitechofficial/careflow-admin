@@ -57,6 +57,7 @@ export function jobLeadCarer(job: TimelineJob) {
 const CLOSED_JOB_STATUSES = new Set([
   'COMPLETED',
   'PARTIALLY_COMPLETED',
+  'NOT_DELIVERED',
   'MISSED',
   'CANCELLED',
   'CALLED_OFF',
@@ -82,7 +83,7 @@ export function clockedInRemovalMessage(
   return `${name} is clocked in on this visit and can't be removed. Ask them to clock out first.`
 }
 
-const CARER_ATTENDANCE_CLOSED_STATUSES = new Set(['COMPLETED', 'PARTIALLY_COMPLETED'])
+const CARER_ATTENDANCE_CLOSED_STATUSES = new Set(['COMPLETED', 'PARTIALLY_COMPLETED', 'NOT_DELIVERED'])
 
 /**
  * Shared visit closed, this carer never clocked in but a co-carer did — the API holds

@@ -3,6 +3,7 @@ import * as PopoverPrimitive from '@radix-ui/react-popover'
 import { Check, ChevronDown, Loader2 } from 'lucide-react'
 import { cn } from '@/shared/lib/utils'
 import { useEmployees } from '@/features/employees/hooks/useEmployees'
+import { CarerSuspendedTag } from '@/features/employees/components/CarerSuspendedTag'
 
 export type PickedStaff = { id: string; name: string }
 
@@ -111,6 +112,7 @@ export function IncidentStaffMultiSelect({
                     <span className="min-w-0 flex-1">
                       <span className="block truncate">
                         {row.name}
+                        <CarerSuspendedTag employeeId={row.id} compact className="ml-1.5" />
                         {row.ref ? <span className="ml-1.5 font-mono text-[11px] text-muted-foreground">{row.ref}</span> : null}
                       </span>
                       {row.jobTitle && <span className="block truncate text-xs text-muted-foreground">{row.jobTitle}</span>}

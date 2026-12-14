@@ -33,6 +33,7 @@ import {
 } from '@/features/service-users/initial-assessment/utils/capacity-decisions'
 
 import { DateInput } from '@/shared/ui/date-time-input'
+import { operationalTodayIso } from '@/shared/lib/operational-day.util'
 type Props = {
   records: CapacityDecisionRecord[]
   needs: CapacityDecisionNeed[]
@@ -71,7 +72,7 @@ export function InitialAssessmentCapacityDecisionsPanel({
   legalAuthorities = [],
   onChange,
 }: Props) {
-  const today = new Date().toISOString().slice(0, 10)
+  const today = operationalTodayIso()
   const add = (decision?: CapacityDecisionType) =>
     onChange([...records, { ...newCapacityDecision(decision), assessorName, assessedOn: today }])
   const update = (id: string, patch: Partial<CapacityDecisionRecord>) =>

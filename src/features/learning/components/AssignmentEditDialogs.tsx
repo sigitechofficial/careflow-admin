@@ -33,6 +33,7 @@ import {
 } from '@/features/learning/hooks/useLearning'
 import { LEARNING_DELIVERY_METHOD_OPTIONS } from '@/features/learning/types/learning.types'
 import type { LearningAssignment } from '@/features/learning/types/learning.types'
+import { useCarerSuspensionSuffix } from '@/features/employees/components/CarerSuspendedTag'
 
 /**
  * Edit / unassign (18 Nov 2026, user decision): only an open course (Scheduled or In progress)
@@ -68,6 +69,7 @@ export function EditAssignmentDialog({
   const { locationId } = useGlobalLocationScope()
   const mut = useUpdateLearningAssignment()
   const coursesQuery = useLearningCourses({ limit: 100, status: 'PUBLISHED' })
+  const suspensionSuffix = useCarerSuspensionSuffix()
   const employeesQuery = useQuery({
     queryKey: ['learning', 'assignment-wizard-employees', locationId ?? 'all'],
     queryFn: () => listAllEmployees(locationId ? { locationIds: [locationId] } : {}),
@@ -108,7 +110,7 @@ export function EditAssignmentDialog({
   }
   const carerOptions = (employeesQuery.data ?? [])
     .filter(e => isCarerRole(e.role?.name) || e.id === assignment.employeeId)
-    .map(e => ({ value: e.id, label: employeeListRowDisplayName(e), description: e.role?.name ?? '' }))
+    .map(e => ({ value: e.id, label: `${employeeListRowDisplayName(e)}${suspensionSuffix(e.id)}`, description: e.role?.name ?? '' }))
   if (assignment.employeeId && !carerOptions.some(o => o.value === assignment.employeeId)) {
     carerOptions.unshift({ value: assignment.employeeId, label: assignment.employeeName ?? 'Current carer', description: '' })
   }

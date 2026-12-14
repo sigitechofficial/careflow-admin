@@ -16,6 +16,7 @@ import {
 } from '@/features/service-users/visit-plan/visit-plan-carer-availability-display.util'
 import { summarizeCarerWeeklyHours } from '@/features/service-users/visit-plan/visit-plan-carer-weekly-hours.util'
 import { useOrganisationDisplayFormat } from '@/shared/context/organisation-display-format.context'
+import { CarerSuspendedTag } from '@/features/employees/components/CarerSuspendedTag'
 
 /** Mon → Sun (day numbers are 0 = Sun … 6 = Sat). */
 const WEEK_DAYS_MON_FIRST = [1, 2, 3, 4, 5, 6, 0]
@@ -88,6 +89,7 @@ export function VisitPlanCarerPickerRow({
         <div className="min-w-0 space-y-0.5">
           <div className="flex flex-wrap items-center gap-1.5">
             <span className="truncate text-sm font-medium text-foreground">{c.displayName}</span>
+            <CarerSuspendedTag employeeId={c.employeeId} />
             {nameExtras}
             {isAssigned ? (
               <span

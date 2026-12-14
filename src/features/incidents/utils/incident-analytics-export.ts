@@ -1,3 +1,4 @@
+import { REPORT_CHANNEL_LABEL, REPORTER_TYPE_LABEL } from '@/features/incidents/incident-reporter'
 import type {
   IncidentAnalytics,
   IncidentListItem,
@@ -81,7 +82,8 @@ export function buildAnalyticsSummaryCsv(data: IncidentAnalytics, ctx: Analytics
     ...data.byServiceUser.map((s) => ['Service users with most incidents', s.name, s.count]),
     ['Reported from', 'Carer app', data.bySource?.carerApp ?? 0],
     ['Reported from', 'Recorded by the office', data.bySource?.office ?? 0],
-    ...(data.byReporter ?? []).map((r) => ['Reported by (carer)', r.name, r.count]),
+    ...(data.byReporterType ?? []).map((r) => ['Who reported it', r.label, r.count]),
+    ...(data.byReporter ?? []).map((r) => ['Reported by (staff)', r.name, r.count]),
     ...data.injuryTypes.map((i) => ['Injury types', i.type, i.count]),
     ...data.monthlyTrend.map((m) => ['Monthly trend', formatTrendMonth(m.month), m.count]),
   ]
@@ -103,6 +105,9 @@ export function buildIncidentListCsv(
       'Service user',
       'Branch',
       'Reported by',
+      'Reporter type',
+      'How it was reported',
+      'Wants an update',
       'Recorded by',
       'Visit',
     ],
@@ -115,7 +120,10 @@ export function buildIncidentListCsv(
       i.statusLabel,
       i.serviceUserName ?? '',
       i.locationName ?? '',
-      i.reportedBy?.name ?? '',
+      i.reportedBy?.type === 'ANONYMOUS' ? 'Anonymous' : (i.reportedBy?.name ?? ''),
+      REPORTER_TYPE_LABEL[i.reportedBy?.type ?? 'STAFF'],
+      i.reportedBy?.channel ? REPORT_CHANNEL_LABEL[i.reportedBy.channel] : '',
+      i.reportedBy?.wantsUpdate ? 'Yes' : '',
       i.reportedBy?.source === 'CARER_APP' ? 'Carer app' : (i.reportedBy?.recordedByName ?? ''),
       i.visitRef ?? '',
     ]),

@@ -12,6 +12,8 @@ import { toastApiError, toastSuccess } from '@/shared/lib/toast'
 import { CrmSectionLayout } from '@/features/crm/components/CrmSectionLayout'
 import { useGlobalLocationScope } from '@/features/locations/hooks/useGlobalLocationScope'
 import { useEnquiries, useEnquiryOwners, useMoveAnyEnquiry } from '@/features/crm/hooks/useCrm'
+import { ConvertEnquiryDialog } from '@/features/crm/components/ConvertEnquiryDialog'
+import { ReopenEnquiryDialog, RequestConversionDialog } from '@/features/crm/components/EnquiryStageDialogs'
 import {
   BOARD_STAGES,
   LOST_REASON_LABELS,
@@ -43,14 +45,17 @@ const KIND_TABS: { key: KindTab; label: string }[] = [
 
 /** Pipeline figures for the rows on the chosen tab (before the toolbar filters). */
 function pipelineSummary(rows: Enquiry[]) {
+  // A4b: an enquiry merged into another is not a loss: counted apart and left out of the win rate.
+  const merged = rows.filter(e => e.stage === 'LOST' && e.lostReasonCode === 'MERGED').length
   const won = rows.filter(e => e.stage === 'WON').length
-  const lost = rows.filter(e => e.stage === 'LOST').length
+  const lost = rows.filter(e => e.stage === 'LOST').length - merged
   const decided = won + lost
   return {
-    total: rows.length,
-    open: rows.length - decided,
+    total: rows.length - merged,
+    open: rows.length - merged - decided,
     won,
     lost,
+    merged,
     winRate: decided ? Math.round((won / decided) * 100) : 0,
     followUpsDue: rows.filter(isFollowUpOverdue).length,
   }
@@ -168,6 +173,18 @@ function EnquiryCard({
         </span>
       </div>
 
+      {/* RP-16: a won enquiry's person is still onboarding until their care starts. */}
+      {e.stage === 'WON' && e.onboarding ? (
+        <p
+          className={`mt-2 inline-flex items-center gap-1 rounded-md px-2 py-1 text-[11px] font-medium ${
+            e.onboarding.complete ? 'bg-green-50 text-green-700 dark:bg-green-950/50 dark:text-green-300' : 'bg-amber-50 text-amber-800 dark:bg-amber-950/50 dark:text-amber-300'
+          }`}
+          title={e.onboarding.blocker ?? undefined}
+          data-testid={`crm-card-onboarding-${e.id}`}
+        >
+          {e.onboarding.complete ? 'Care started' : `Onboarding: ${e.onboarding.stageLabel} · ${e.onboarding.daysInStage}d`}
+        </p>
+      ) : null}
       {overdue && (
         <p className="mt-2 inline-flex items-center gap-1 rounded-md bg-red-50 px-2 py-1 text-[11px] font-medium text-red-700 dark:bg-red-950/50 dark:text-red-300">
           <AlarmClock className="h-3 w-3" aria-hidden />
@@ -221,6 +238,10 @@ function EnquiryCard({
 export default function EnquiryBoardPage() {
   const navigate = useNavigate()
   const canManage = useAuthStore(s => s.can)('crm.manage')
+  const canCreateServiceUser = useAuthStore(s => s.can)('service_users.create')
+  const canReopen = useAuthStore(s => s.can)('crm.enquiries.reopen')
+  const [reopening, setReopening] = React.useState<{ enquiry: Enquiry; stage: EnquiryStage } | null>(null)
+  const [requesting, setRequesting] = React.useState<Enquiry | null>(null)
   const { locationId: headerLocationId } = useGlobalLocationScope()
   const { data: enquiries, isLoading } = useEnquiries(headerLocationId ? { locationId: headerLocationId } : undefined)
   const { data: owners = [] } = useEnquiryOwners()
@@ -246,6 +267,7 @@ export default function EnquiryBoardPage() {
   const [overStage, setOverStage] = React.useState<EnquiryStage | null>(null)
   const [pendingMoves, setPendingMoves] = React.useState<Record<string, EnquiryStage>>({})
   const [losing, setLosing] = React.useState<Enquiry | null>(null)
+  const [winning, setWinning] = React.useState<Enquiry | null>(null)
   const [reasonCode, setReasonCode] = React.useState<EnquiryLostReason | ''>('')
   const [reason, setReason] = React.useState('')
   const needsDetail = reasonCode === 'OTHER'
@@ -272,7 +294,8 @@ export default function EnquiryBoardPage() {
           toastSuccess(`${e.firstName} ${e.lastName} moved to ${STAGE_LABELS[body.stage]}`)
           onDone?.()
         },
-        onError: err => toastApiError(err, 'Could not move enquiry'),
+        // RP-05: the server's stage rules decide; its refusal says why (and what to do instead).
+        onError: err => toastApiError(err, 'Move refused'),
         onSettled: () =>
           setPendingMoves(prev => {
             const next = { ...prev }
@@ -287,8 +310,19 @@ export default function EnquiryBoardPage() {
     const e = dragged
     endDrag()
     if (!e || e.stage === stage) return
+    // A won enquiry is converted: its stage never changes (the server refuses with the reason).
+    if (e.stage === 'WON') moveCard(e, { stage })
     // Lost needs a reason, so it is asked for before the move.
-    if (stage === 'LOST') setLosing(e)
+    else if (stage === 'LOST') setLosing(e)
+    // RP-10 / RP-05: Won is reached only by converting the enquiry; without permission to create
+    // people, the drop asks someone who can.
+    else if (stage === 'WON') {
+      if (canCreateServiceUser) setWinning(e)
+      else setRequesting(e)
+    }
+    // A lost enquiry moves again only when a manager reopens it (with a reason).
+    // A merged enquiry stays closed (the server says which enquiry to continue on).
+    else if (e.stage === 'LOST' && canReopen && e.lostReasonCode !== 'MERGED') setReopening({ enquiry: e, stage })
     else moveCard(e, { stage })
   }
 
@@ -357,7 +391,7 @@ export default function EnquiryBoardPage() {
               label="Win rate"
               value={`${summary.winRate}%`}
               tone="violet"
-              hint={`${summary.won} won · ${summary.lost} lost`}
+              hint={`${summary.won} won · ${summary.lost} lost${summary.merged ? ` · ${summary.merged} merged (not counted)` : ''}`}
               icon={<TrendingUp className="h-4 w-4" aria-hidden />}
             />
             <StatCard
@@ -541,6 +575,10 @@ export default function EnquiryBoardPage() {
           </DialogFooter>
         </DialogContent>
       </Dialog>
+
+      {winning && <ConvertEnquiryDialog enquiry={winning} open onClose={() => setWinning(null)} />}
+      <ReopenEnquiryDialog enquiry={reopening?.enquiry ?? null} stage={reopening?.stage} onClose={() => setReopening(null)} />
+      <RequestConversionDialog enquiry={requesting} onClose={() => setRequesting(null)} />
     </CrmSectionLayout>
   )
 }

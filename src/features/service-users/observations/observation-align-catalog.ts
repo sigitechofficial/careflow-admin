@@ -115,6 +115,33 @@ export const BOWEL_CONTINENCE: AlignOption[] = [
   { value: 'INCONTINENT', label: 'Incontinent' },
 ]
 
+/** BW2 (D41): "no bowel movement", amount, blood and colour (same codes as the API). */
+export const BOWEL_OPENED: AlignOption[] = [
+  { value: 'YES', label: 'Yes' },
+  { value: 'NO', label: 'No bowel movement' },
+]
+
+export const BOWEL_AMOUNT: AlignOption[] = [
+  { value: 'SMALL', label: 'Small' },
+  { value: 'MEDIUM', label: 'Medium' },
+  { value: 'LARGE', label: 'Large' },
+]
+
+export const BOWEL_BLOOD: AlignOption[] = [
+  { value: 'NONE', label: 'No blood' },
+  { value: 'FRESH', label: 'Fresh (red) blood' },
+  { value: 'DARK', label: 'Dark / black (tarry)' },
+]
+
+export const BOWEL_COLOUR: AlignOption[] = [
+  { value: 'BROWN', label: 'Brown' },
+  { value: 'YELLOW', label: 'Yellow / pale' },
+  { value: 'GREEN', label: 'Green' },
+  { value: 'BLACK', label: 'Black' },
+  { value: 'RED', label: 'Red' },
+  { value: 'OTHER', label: 'Other' },
+]
+
 export const FALL_YES_NO: AlignOption[] = [
   { value: 'YES', label: 'Yes' },
   { value: 'NO', label: 'No' },
@@ -258,8 +285,20 @@ export const ALIGN_FORMS: Record<string, AlignFormDef> = {
   bowel_movement: {
     hint: 'Select the Bristol stool type that best matches.',
     fields: [
-      { key: 'bristol', label: 'Bristol type', kind: 'select', required: true, options: BOWEL_BRISTOL },
+      { key: 'opened', label: 'Bowels opened?', kind: 'select', required: true, options: BOWEL_OPENED },
+      {
+        key: 'bristol',
+        label: 'Bristol type',
+        kind: 'select',
+        required: true,
+        options: BOWEL_BRISTOL,
+        visibleWhenKey: 'opened',
+        visibleWhenValues: ['YES'],
+      },
       { key: 'continence', label: 'Continence', kind: 'select', options: BOWEL_CONTINENCE },
+      { key: 'amount', label: 'Amount', kind: 'select', options: BOWEL_AMOUNT, visibleWhenKey: 'opened', visibleWhenValues: ['YES'] },
+      { key: 'blood', label: 'Blood', kind: 'select', options: BOWEL_BLOOD, visibleWhenKey: 'opened', visibleWhenValues: ['YES'] },
+      { key: 'colour', label: 'Colour', kind: 'select', options: BOWEL_COLOUR, visibleWhenKey: 'opened', visibleWhenValues: ['YES'] },
     ],
   },
   falls: {

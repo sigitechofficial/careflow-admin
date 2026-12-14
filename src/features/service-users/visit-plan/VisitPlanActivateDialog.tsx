@@ -23,7 +23,12 @@ import {
 } from '@/shared/ui/dialog'
 
 import { formatOrganisationDay } from '@/shared/lib/organisation-display-format.store'
+import { DateInput } from '@/shared/ui/date-time-input'
+import { operationalTodayIso } from '@/shared/lib/operational-day.util'
+import { visitPlanCareStartChoiceError } from '@/features/service-users/visit-plan/visit-plan-care-start.util'
 type ConfirmOptions = {
+  /** Draft only: the day care starts (YYYY-MM-DD). */
+  careStartsOn?: string
   cancelEndedPlanJobs: boolean
   reactivationReason?: string
   respectWorkingPatternOnSync: boolean
@@ -68,6 +73,8 @@ export function VisitPlanActivateDialog({
   const [loading, setLoading] = React.useState(false)
   const [cancelEndedPlanJobs, setCancelEndedPlanJobs] = React.useState(true)
   const [reactivationReason, setReactivationReason] = React.useState('')
+  /** A1: the day care starts. Defaults to the API's answer (the draft's planned start, the Service Start Date or today). */
+  const [careStartsOn, setCareStartsOn] = React.useState('')
 
   const slotsKey = JSON.stringify(slots)
 
@@ -77,6 +84,7 @@ export function VisitPlanActivateDialog({
       setPatternPreview(null)
       setCancelEndedPlanJobs(true)
       setReactivationReason('')
+      setCareStartsOn('')
       return
     }
     if (!planId) return
@@ -88,6 +96,7 @@ export function VisitPlanActivateDialog({
           previewVisitPlanCarerSyncPattern(serviceUserId, planId, { slots }),
         ])
         setActivatePreview(activateData)
+        setCareStartsOn(activateData.careStartsOn ?? '')
         setPatternPreview(patternData)
         setCancelEndedPlanJobs(activateData.otherActivePlans.length > 0)
       } catch {
@@ -107,7 +116,13 @@ export function VisitPlanActivateDialog({
   const hasAssignedCarers = slots.some(slotHasAssignedCarers)
   const shouldOfferSyncChoice = hasAssignedCarers
 
+  const choosesCareStart = !isReactivation && !!activatePreview?.careStartsOn
+  const careStartError = choosesCareStart
+    ? visitPlanCareStartChoiceError(careStartsOn, operationalTodayIso(), activatePreview?.serviceStartDate)
+    : null
+
   const buildConfirmOptions = (respectWorkingPatternOnSync: boolean): ConfirmOptions => ({
+    ...(choosesCareStart ? { careStartsOn } : {}),
     cancelEndedPlanJobs: hasOtherActive && cancelEndedPlanJobs,
     reactivationReason: reactivationReason.trim() || undefined,
     respectWorkingPatternOnSync,
@@ -138,6 +153,25 @@ export function VisitPlanActivateDialog({
               Loading activation preview…
             </div>
           ) : null}
+          {choosesCareStart ? (
+            <div className="space-y-1">
+              <Label htmlFor="visit-plan-care-starts-on">
+                Care starts on {careStartsOn ? formatOrganisationDay(careStartsOn) : '—'}
+              </Label>
+              <DateInput
+                id="visit-plan-care-starts-on"
+                value={careStartsOn}
+                onChange={(e) => setCareStartsOn(e.target.value)}
+              />
+              <p className={contentHelperClass}>
+                No visits are put on the rota before this day.
+                {activatePreview?.serviceStartDate
+                  ? ` Service Start Date on the profile: ${formatOrganisationDay(activatePreview.serviceStartDate)}.`
+                  : ''}
+              </p>
+              {careStartError ? <p className="text-sm text-destructive">{careStartError}</p> : null}
+            </div>
+          ) : null}
 
           {shouldOfferSyncChoice ? (
             <div className="space-y-3 rounded-md border border-border/80 bg-muted/20 px-3 py-3">
@@ -147,7 +181,7 @@ export function VisitPlanActivateDialog({
                 </p>
                 <p className="mt-0.5 text-sm text-muted-foreground">
                   {hasPatternConflicts
-                    ? 'Assigned carers are not available on every day or time in this call pattern. Choose how to sync carers onto the rota when you activate.'
+                    ? 'Assigned carers are not available on every day or time in this visit pattern. Choose how to sync carers onto the rota when you activate.'
                     : 'Choose how assigned carers are synced onto the rota when you generate visits.'}
                 </p>
               </div>
@@ -246,11 +280,11 @@ export function VisitPlanActivateDialog({
                 type="button"
                 variant="outline"
                 onClick={() => handleConfirm(false)}
-                disabled={isPending || loading}
+                disabled={isPending || loading || !!careStartError}
               >
                 {isPending ? 'Applying…' : 'Sync on all assigned days'}
               </Button>
-              <Button type="button" onClick={() => handleConfirm(true)} disabled={isPending || loading}>
+              <Button type="button" onClick={() => handleConfirm(true)} disabled={isPending || loading || !!careStartError}>
                 {isPending ? 'Applying…' : 'Sync only on working days'}
               </Button>
             </>
@@ -262,7 +296,7 @@ export function VisitPlanActivateDialog({
               <Button
                 type="button"
                 onClick={() => handleConfirm(defaultRespectWorkingPatternOnSync)}
-                disabled={isPending || loading}
+                disabled={isPending || loading || !!careStartError}
               >
                 {isPending ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
                 {isReactivation ? 'Re-activate' : 'Activate'}

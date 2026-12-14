@@ -51,6 +51,7 @@ import { EmployeeEditEarningPanel } from '@/features/employees/components/Employ
 import { EmployeeEditVisitsPanel } from '@/features/employees/components/EmployeeEditVisitsPanel'
 import { EmployeeEditSalaryPanel } from '@/features/employees/components/EmployeeEditSalaryPanel'
 import { EmployeeEditLearningPanel } from '@/features/employees/components/EmployeeEditLearningPanel'
+import { EmployeePoliciesPanel } from '@/features/policies/components/EmployeePoliciesPanel'
 import { EmployeeEditSuspensionsPanel } from '@/features/employees/components/EmployeeEditSuspensionsPanel'
 import { EmployeeEditIncidentsPanel } from '@/features/employees/components/EmployeeEditIncidentsPanel'
 import { EmployeeEditAllocationsPanel } from '@/features/employees/components/EmployeeEditAllocationsPanel'
@@ -111,6 +112,7 @@ import {
 } from '@/features/employees/utils/ensure-employee-address-coordinates.util'
 
 import { DateInput, TimeInput } from '@/shared/ui/date-time-input'
+import { CarerSuspendedBanner, CarerSuspendedTag } from '@/features/employees/components/CarerSuspendedTag'
 type TabId = 'personal' | 'employment' | 'working-pattern'
 
 type FormValues = EmployeeFormValues
@@ -1130,6 +1132,7 @@ export default function AddEmployeePage({ editEmployeeId }: { editEmployeeId?: s
                       {editDisplayName ? (
                         <span className="ml-2 font-normal text-muted-foreground">{editDisplayName}</span>
                       ) : null}
+                      <CarerSuspendedTag employeeId={editEmployeeId} link className="ml-2 align-middle" />
                     </>
                   ) : (
                     'Add Employee'
@@ -1169,6 +1172,9 @@ export default function AddEmployeePage({ editEmployeeId }: { editEmployeeId?: s
               <p className="text-xs text-muted-foreground">
                 Employee ID: <span className="font-mono text-foreground">{createdEmployeeId}</span>
               </p>
+            ) : null}
+            {isEditMode && createdEmployeeId && !employeeBootstrapError ? (
+              <CarerSuspendedBanner employeeId={createdEmployeeId} />
             ) : null}
             {isEditMode && createdEmployeeId && !employeeBootstrapError ? (
               <EmployeeAccountReviewCard employeeId={createdEmployeeId} />
@@ -2410,7 +2416,7 @@ export default function AddEmployeePage({ editEmployeeId }: { editEmployeeId?: s
 
             {isEditMode && editTab === 'documents' && editEmployeeId ? (
               <div className="space-y-4">
-                <h2 className="text-sm font-semibold text-foreground">Documents</h2>
+                {/* The section draws its own "Documents" header with the Add button (1 Dec 2026). */}
                 <EmployeeDocumentsSection
                   employeeId={editEmployeeId}
                   apiReady={apiReady}
@@ -2437,6 +2443,10 @@ export default function AddEmployeePage({ editEmployeeId }: { editEmployeeId?: s
               <EmployeeEditLearningPanel employeeId={editEmployeeId} />
             ) : null}
 
+            {isEditMode && editTab === 'policies' && editEmployeeId ? (
+              <EmployeePoliciesPanel employeeId={editEmployeeId} />
+            ) : null}
+
             {isEditMode && editTab === 'suspensions' && editEmployeeId ? (
               <EmployeeEditSuspensionsPanel employeeId={editEmployeeId} />
             ) : null}
@@ -2449,26 +2459,7 @@ export default function AddEmployeePage({ editEmployeeId }: { editEmployeeId?: s
               <EmployeeEditAllocationsPanel employeeId={editEmployeeId} />
             ) : null}
 
-            {isEditMode &&
-            editTab !== 'personal' &&
-            editTab !== 'employment' &&
-            editTab !== 'pay-card' &&
-            editTab !== 'earning' &&
-            editTab !== 'visits' &&
-            editTab !== 'salary' &&
-            editTab !== 'learning' &&
-            editTab !== 'working-pattern' ? (
-              <div className="mt-6 flex justify-end gap-3 border-t border-border pt-4">
-                <Button
-                  type="button"
-                  variant="outline"
-                  data-testid="employee-edit-close"
-                  onClick={() => navigate({ to: '/employee/staff-list' })}
-                >
-                  Close
-                </Button>
-              </div>
-            ) : null}
+            {/* The per-tab Close footer was removed (1 Dec 2026): "Return to Manage employee" at the top does the same. */}
           </div>
         </div>
       </div>

@@ -5,6 +5,7 @@ import { PageHeader } from '@/shared/ui/page-elements'
 
 import { DateTimeInput } from '@/shared/ui/date-time-input'
 import { formatOrganisationDateTime } from '@/shared/lib/organisation-display-format.store'
+import { isoToOrgDatetimeLocal } from '@/shared/lib/operational-day.util'
 const CORAL = '#e8645a'
 
 const recentColumns = [
@@ -60,9 +61,9 @@ function formatUkDateTime(d: Date) {
   return formatOrganisationDateTime(d)
 }
 
+/** A5: organisation wall time for a date-and-time box. */
 function toDatetimeLocalValue(d: Date) {
-  const pad = (n: number) => String(n).padStart(2, '0')
-  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`
+  return isoToOrgDatetimeLocal(d.toISOString())
 }
 
 export default function RaiseAccidentsIncidentsPage() {

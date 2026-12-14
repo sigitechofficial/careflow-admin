@@ -1,4 +1,4 @@
-import { operationalTodayIso } from '@/shared/lib/operational-day.util'
+import { operationalTodayIso, utcCalendarDayIso } from '@/shared/lib/operational-day.util'
 
 export const DEFAULT_GENERATE_ROTA_DAYS = 28
 
@@ -20,14 +20,14 @@ export function addDaysToIsoDate(isoDate: string, days: number): string {
   const date = parseIsoDateUtc(isoDate) ?? parseIsoDateUtc(todayIsoDate())
   if (!date) return todayIsoDate()
   date.setUTCDate(date.getUTCDate() + days)
-  return date.toISOString().slice(0, 10)
+  return utcCalendarDayIso(date)
 }
 
 export function endOfMonthIsoDate(isoDate: string): string {
   const date = parseIsoDateUtc(isoDate)
   if (!date) return isoDate
   date.setUTCMonth(date.getUTCMonth() + 1, 0)
-  return date.toISOString().slice(0, 10)
+  return utcCalendarDayIso(date)
 }
 
 /** When To is blank, generate through the configured horizon (default 28 days inclusive of From). */

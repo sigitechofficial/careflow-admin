@@ -35,6 +35,7 @@ function statusTone(status: string): StatusTone {
         className:
           'border-orange-300/80 bg-orange-50 text-orange-950 dark:border-orange-800 dark:bg-orange-950/40 dark:text-orange-100',
       }
+    case 'NOT_DELIVERED':
     case 'MISSED':
     case 'NEEDS_ATTENTION':
       return { variant: 'destructive' }

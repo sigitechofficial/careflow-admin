@@ -18,6 +18,7 @@ import type {
 } from '@/features/hours-approvals/types'
 
 import { DateInput } from '@/shared/ui/date-time-input'
+import { CarerSuspendedTag } from '@/features/employees/components/CarerSuspendedTag'
 const GROUP_TABS: { id: HoursHistoryGroupBy; label: string }[] = [
   { id: 'carer', label: 'Carers' },
   { id: 'service_user', label: 'Service users' },
@@ -309,7 +310,10 @@ export default function HoursHistoryPage() {
                       <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden />
                     )}
                     <span className="min-w-0 flex-1">
-                      <span className="block text-sm font-medium text-foreground">{g.personName}</span>
+                      <span className="block text-sm font-medium text-foreground">
+                        {g.personName}
+                        <CarerSuspendedTag employeeId={g.personId} className="ml-1.5 align-middle" />
+                      </span>
                       <span className="block text-xs text-muted-foreground">{summaryOf(g)}</span>
                     </span>
                     <span className="shrink-0 text-xs tabular-nums text-muted-foreground">

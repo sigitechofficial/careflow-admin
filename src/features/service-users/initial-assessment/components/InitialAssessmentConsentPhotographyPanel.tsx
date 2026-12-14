@@ -27,6 +27,7 @@ import { Input } from '@/shared/ui/input'
 import { cn, formatDate } from '@/shared/lib/utils'
 
 import { DateInput } from '@/shared/ui/date-time-input'
+import { operationalTodayIso } from '@/shared/lib/operational-day.util'
 const GIVER_FIELD_LABELS: Record<Exclude<ConsentGiver, 'service_user'>, { name: string; relationship: string }> = {
   lpa: { name: 'Attorney name', relationship: 'Their relationship to me' },
   deputy: { name: 'Deputy name', relationship: 'Their relationship to me, or their role' },
@@ -51,7 +52,7 @@ type Props = {
 const PHOTOGRAPHY_HINT = 'Only needed when photos of wounds, pressure areas or skin conditions will be taken.'
 
 function todayIso(): string {
-  return `${new Date().toISOString().slice(0, 10)}T00:00:00.000Z`
+  return `${operationalTodayIso()}T00:00:00.000Z`
 }
 
 /**

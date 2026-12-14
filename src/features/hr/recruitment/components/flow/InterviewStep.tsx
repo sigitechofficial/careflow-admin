@@ -40,11 +40,10 @@ import { toastApiError, toastSuccess } from "@/shared/lib/toast";
 import { Field, Textarea } from "./flow-ui";
 
 import { DateTimeInput } from '@/shared/ui/date-time-input'
+import { isoToOrgDatetimeLocal, orgDatetimeLocalToIso } from '@/shared/lib/operational-day.util'
+/** A5: ISO → <DateTimeInput /> value in organisation time. */
 function toLocalInput(iso: string | null | undefined): string {
-  if (!iso) return "";
-  const d = new Date(iso);
-  const pad = (n: number) => String(n).padStart(2, "0");
-  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+  return isoToOrgDatetimeLocal(iso);
 }
 
 /** Book (or move) an interview. Booking the first one moves the candidate from screening to interview. */
@@ -85,7 +84,7 @@ export function ArrangeInterviewDialog({
     if (!when) return;
     try {
       await save.mutateAsync({
-        scheduledAt: new Date(when).toISOString(),
+        scheduledAt: orgDatetimeLocalToIso(when),
         mode,
         location: location.trim(),
         interviewers: interviewers.trim(),

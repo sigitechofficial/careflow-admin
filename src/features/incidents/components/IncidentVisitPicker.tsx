@@ -1,5 +1,5 @@
 import * as React from 'react'
-import { orgDatetimeLocalToIso } from '@/shared/lib/operational-day.util'
+import { orgDatetimeLocalToIso, addDaysToOperationalIso } from '@/shared/lib/operational-day.util'
 import { ChevronLeft, ChevronRight, Star } from 'lucide-react'
 import { cn } from '@/shared/lib/utils'
 import { Button } from '@/shared/ui/button'
@@ -11,6 +11,7 @@ import {
 } from '@/shared/lib/organisation-display-format.store'
 
 import { DateInput } from '@/shared/ui/date-time-input'
+import { CarerSuspendedTags } from '@/features/employees/components/CarerSuspendedTag'
 /** No visit chosen yet (''), explicitly "not during a visit", or a scheduled job id. */
 export const NOT_DURING_VISIT = 'NONE'
 
@@ -18,9 +19,7 @@ export const NOT_DURING_VISIT = 'NONE'
 const SUGGEST_MARGIN_MS = 30 * 60 * 1000
 
 function shiftDay(isoDay: string, delta: number): string {
-  const d = new Date(`${isoDay}T12:00:00Z`)
-  d.setUTCDate(d.getUTCDate() + delta)
-  return d.toISOString().slice(0, 10)
+  return addDaysToOperationalIso(isoDay, delta)
 }
 
 /** Today as YYYY-MM-DD in the browser's timezone (same clock as the "When did it happen?" input). */
@@ -188,6 +187,7 @@ export function IncidentVisitPicker({
                             .map((c) => (c.employeeId === reporterEmployeeId ? `${c.name} (reporter)` : c.name))
                             .join(', ')
                         : 'No carer allocated'}
+                      <CarerSuspendedTags carers={v.carers.map((c) => ({ employeeId: c.employeeId, name: c.name }))} />
                       {' · '}
                       {prettyStatus(v.status)}
                       {v.visitRef ? (

@@ -45,6 +45,7 @@ import {
 } from '@/features/billing/types/billing-cards.types'
 import { useAuthStore } from '@/features/auth/store'
 import { useGlobalLocationScope } from '@/features/locations/hooks/useGlobalLocationScope'
+import { CarerSuspendedTag } from '@/features/employees/components/CarerSuspendedTag'
 
 function PayCardStatCard({
   title,
@@ -184,6 +185,7 @@ function AssignedCarersDialog({ cardId, open, onOpenChange }: AssignedCarersDial
                             >
                               {carer.fullName}
                             </Link>
+                            <CarerSuspendedTag employeeId={carer.employeeId} className="ml-1.5 align-middle" />
                           </td>
                           <td className="px-3 py-2.5 text-muted-foreground">
                             {carer.employeeNumber?.trim() || '—'}

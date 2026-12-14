@@ -64,6 +64,11 @@ export const CATALOG_PAGES: CatalogPage[] = [
     "permissions": []
   },
   {
+    "path": "/billing/approvals",
+    "title": "Approvals",
+    "permissions": []
+  },
+  {
     "path": "/billing/audit-export",
     "title": "Audit & export",
     "permissions": []
@@ -334,6 +339,101 @@ export const CATALOG_PAGES: CatalogPage[] = [
     ]
   },
   {
+    "path": "/governance/audits",
+    "title": "Audits",
+    "permissions": [
+      "quality_audits.read"
+    ]
+  },
+  {
+    "path": "/governance/audits/mine",
+    "title": "My audits",
+    "permissions": [
+      "quality_audits.read"
+    ]
+  },
+  {
+    "path": "/governance/audits/reports",
+    "title": "Audit reports",
+    "permissions": [
+      "quality_audits.read"
+    ]
+  },
+  {
+    "path": "/governance/audits/schedules",
+    "title": "Audit schedules",
+    "permissions": [
+      "quality_audits.read"
+    ]
+  },
+  {
+    "path": "/governance/audits/templates",
+    "title": "Audit templates",
+    "permissions": [
+      "quality_audits.read"
+    ]
+  },
+  {
+    "path": "/governance/audits/templates/new",
+    "title": "Create a new audit template",
+    "permissions": [
+      "quality_audits.manage"
+    ]
+  },
+  {
+    "path": "/governance/cqc-dashboard",
+    "title": "CQC dashboard",
+    "permissions": [
+      "cqc_evidence.read",
+      "cqc_mock_inspection.read",
+      "cqc_notifications.read"
+    ]
+  },
+  {
+    "path": "/governance/cqc-evidence",
+    "title": "CQC evidence",
+    "permissions": [
+      "cqc_evidence.read"
+    ]
+  },
+  {
+    "path": "/governance/cqc-notifications",
+    "title": "CQC notifications",
+    "permissions": [
+      "cqc_notifications.read"
+    ]
+  },
+  {
+    "path": "/governance/cqc-reports",
+    "title": "CQC reports",
+    "permissions": [
+      "cqc_evidence.read",
+      "cqc_mock_inspection.read",
+      "cqc_notifications.read"
+    ]
+  },
+  {
+    "path": "/governance/mock-inspections",
+    "title": "Mock CQC inspection",
+    "permissions": [
+      "cqc_mock_inspection.read"
+    ]
+  },
+  {
+    "path": "/governance/mock-inspections/ready-made",
+    "title": "Ready-made inspections",
+    "permissions": [
+      "cqc_mock_inspection.read"
+    ]
+  },
+  {
+    "path": "/governance/mock-inspections/settings",
+    "title": "CQC settings",
+    "permissions": [
+      "cqc_mock_inspection.read"
+    ]
+  },
+  {
     "path": "/hours-approvals",
     "title": "Hours approvals",
     "permissions": [
@@ -434,6 +534,14 @@ export const CATALOG_PAGES: CatalogPage[] = [
     "title": "All incidents",
     "permissions": [
       "incidents.read"
+    ]
+  },
+  {
+    "path": "/initial-assessments",
+    "title": "Initial assessments",
+    "permissions": [
+      "service_users.initial_assessment.read",
+      "service_users.initial_assessment.review"
     ]
   },
   {
@@ -558,6 +666,11 @@ export const CATALOG_PAGES: CatalogPage[] = [
       "message_delivery.read",
       "message_delivery.manage"
     ]
+  },
+  {
+    "path": "/my-cqc-actions",
+    "title": "My CQC actions",
+    "permissions": []
   },
   {
     "path": "/my-surveys",
@@ -788,6 +901,11 @@ export const CATALOG_PAGES: CatalogPage[] = [
     "permissions": []
   },
   {
+    "path": "/scripts/staff-creation",
+    "title": "Staff Creation",
+    "permissions": []
+  },
+  {
     "path": "/scripts/visit-completion",
     "title": "Visit Completion",
     "permissions": []
@@ -843,6 +961,13 @@ export const CATALOG_PAGES: CatalogPage[] = [
     "title": "Initial Assessment (Legacy)",
     "permissions": [
       "service_users.initial_assessment.read",
+      "service_users.read"
+    ]
+  },
+  {
+    "path": "/service-users/onboarding",
+    "title": "Onboarding",
+    "permissions": [
       "service_users.read"
     ]
   },
@@ -1032,6 +1157,28 @@ export const CATALOG_TABS: CatalogTab[] = [
     ]
   },
   {
+    "label": "Care start readiness",
+    "pageTitle": "General Settings",
+    "path": "/settings/general",
+    "search": {
+      "tab": "care-start"
+    },
+    "permissions": [
+      "lookups.read"
+    ]
+  },
+  {
+    "label": "Financial approvals",
+    "pageTitle": "General Settings",
+    "path": "/settings/general",
+    "search": {
+      "tab": "financial-approvals"
+    },
+    "permissions": [
+      "lookups.read"
+    ]
+  },
+  {
     "label": "Dom Care Settings",
     "pageTitle": "General Settings",
     "path": "/settings/general",
@@ -1125,6 +1272,28 @@ export const CATALOG_TABS: CatalogTab[] = [
     "path": "/settings/general",
     "search": {
       "tab": "alerts"
+    },
+    "permissions": [
+      "lookups.read"
+    ]
+  },
+  {
+    "label": "Care policies",
+    "pageTitle": "General Settings",
+    "path": "/settings/general",
+    "search": {
+      "tab": "care-policies"
+    },
+    "permissions": [
+      "lookups.read"
+    ]
+  },
+  {
+    "label": "Medication Task Settings",
+    "pageTitle": "General Settings",
+    "path": "/settings/general",
+    "search": {
+      "tab": "medication-tasks"
     },
     "permissions": [
       "lookups.read"
@@ -1310,6 +1479,15 @@ export const CATALOG_TABS: CatalogTab[] = [
     "permissions": []
   },
   {
+    "label": "Minimum wage rates",
+    "pageTitle": "Settings",
+    "path": "/settings",
+    "search": {
+      "tab": "minimum-wage"
+    },
+    "permissions": []
+  },
+  {
     "label": "Medication (MAR)",
     "pageTitle": "Settings",
     "path": "/settings",
@@ -1436,7 +1614,16 @@ export const CATALOG_TABS: CatalogTab[] = [
     "permissions": []
   },
   {
-    "label": "Accepted ranges",
+    "label": "Observation ranges",
+    "pageTitle": "Settings",
+    "path": "/settings",
+    "search": {
+      "tab": "observation-ranges"
+    },
+    "permissions": []
+  },
+  {
+    "label": "Assessment reference ranges",
     "pageTitle": "Settings",
     "path": "/settings",
     "search": {
@@ -2051,6 +2238,73 @@ export const CATALOG_SETTINGS: CatalogSetting[] = [
     "hint": "This will restrict the 2 RBAC roles from logging into the web system, so they can only log in on the APP"
   },
   {
+    "label": "Allow booking an assessment in the past",
+    "group": "Enquiries and care plans",
+    "pageTitle": "General Settings",
+    "tabLabel": "Service Management",
+    "path": "/settings/general",
+    "search": {
+      "tab": "service-management"
+    },
+    "permissions": [
+      "lookups.read"
+    ],
+    "hint": "Warn: an assessment visit can be booked with a time in the past (for example, recording one booked by phone earlier); the office is warned. Block: the time must be from now on. Either way, the assessor is told and it shows on their My tasks."
+  },
+  {
+    "label": "Minimum fields to publish a care plan",
+    "group": "Enquiries and care plans",
+    "pageTitle": "General Settings",
+    "tabLabel": "Service Management",
+    "path": "/settings/general",
+    "search": {
+      "tab": "service-management"
+    },
+    "permissions": [
+      "lookups.read"
+    ],
+    "hint": "A care plan can only be published once it has at least this many answered fields. 0 means no minimum. The next review date must always be after today."
+  },
+  {
+    "label": "Reason must be at least",
+    "group": "Manager override",
+    "pageTitle": "General Settings",
+    "tabLabel": "Care start readiness",
+    "path": "/settings/general",
+    "search": {
+      "tab": "care-start"
+    },
+    "permissions": [
+      "lookups.read"
+    ]
+  },
+  {
+    "label": "An override lasts",
+    "group": "Manager override",
+    "pageTitle": "General Settings",
+    "tabLabel": "Care start readiness",
+    "path": "/settings/general",
+    "search": {
+      "tab": "care-start"
+    },
+    "permissions": [
+      "lookups.read"
+    ]
+  },
+  {
+    "label": "Checks apply to care that started from",
+    "group": "People already receiving care",
+    "pageTitle": "General Settings",
+    "tabLabel": "Care start readiness",
+    "path": "/settings/general",
+    "search": {
+      "tab": "care-start"
+    },
+    "permissions": [
+      "lookups.read"
+    ]
+  },
+  {
     "label": "No charge for hospital admission",
     "group": "Job Cancellation",
     "pageTitle": "General Settings",
@@ -2093,6 +2347,156 @@ export const CATALOG_SETTINGS: CatalogSetting[] = [
     "hint": "Fixed days uses the horizon below. Calendar month generates through the end of the month when To date is left blank."
   },
   {
+    "label": "Allow rota reset",
+    "group": "Automatic rota extension",
+    "pageTitle": "General Settings",
+    "tabLabel": "Dom Care Settings",
+    "path": "/settings/general",
+    "search": {
+      "tab": "dom-care"
+    },
+    "permissions": [
+      "lookups.read"
+    ]
+  },
+  {
+    "label": "Rota reset notice hours",
+    "group": "Automatic rota extension",
+    "pageTitle": "General Settings",
+    "tabLabel": "Dom Care Settings",
+    "path": "/settings/general",
+    "search": {
+      "tab": "dom-care"
+    },
+    "permissions": [
+      "lookups.read"
+    ]
+  },
+  {
+    "label": "Allow visit reset (Reset to planned)",
+    "group": "Automatic rota extension",
+    "pageTitle": "General Settings",
+    "tabLabel": "Dom Care Settings",
+    "path": "/settings/general",
+    "search": {
+      "tab": "dom-care"
+    },
+    "permissions": [
+      "lookups.read"
+    ],
+    "hint": "Lets managers with the visit reset permission use \"Reset to planned\" on one visit, for example when a carer clocked into the wrong visit. Nothing is deleted: the earlier delivery is kept in the visit history, marked superseded, and the visit can be delivered again. Needs a reason and is audited. While this is off, a manager with the visit reset override permission can still reset by giving an override reason. Visits whose pay or charge is in a run, paid or invoiced can never be reset. Only people who can edit General settings can change this."
+  },
+  {
+    "label": "Visit reset window hours",
+    "group": "Automatic rota extension",
+    "pageTitle": "General Settings",
+    "tabLabel": "Dom Care Settings",
+    "path": "/settings/general",
+    "search": {
+      "tab": "dom-care"
+    },
+    "permissions": [
+      "lookups.read"
+    ]
+  },
+  {
+    "label": "Carer must be clocked in to record a dose",
+    "group": "Automatic rota extension",
+    "pageTitle": "General Settings",
+    "tabLabel": "Dom Care Settings",
+    "path": "/settings/general",
+    "search": {
+      "tab": "dom-care"
+    },
+    "permissions": [
+      "lookups.read"
+    ],
+    "hint": "A carer must clock in to the visit before recording a dose, so the MAR shows doses given at the person’s side. Office staff can still record a dose on a carer’s behalf from the MAR with a reason."
+  },
+  {
+    "label": "Dose given outside its window",
+    "group": "Automatic rota extension",
+    "pageTitle": "General Settings",
+    "tabLabel": "Dom Care Settings",
+    "path": "/settings/general",
+    "search": {
+      "tab": "dom-care"
+    },
+    "permissions": [
+      "lookups.read"
+    ],
+    "hint": "What happens when a scheduled dose is recorded as given outside its window. Ask for a reason (recommended): the carer must say why and the office is alerted. Block: the carer cannot record it and the office records it with a reason. Off: no check. A time-critical medicine always uses its own tolerance from the medicine record."
+  },
+  {
+    "label": "Dose window minutes",
+    "group": "Automatic rota extension",
+    "pageTitle": "General Settings",
+    "tabLabel": "Dom Care Settings",
+    "path": "/settings/general",
+    "search": {
+      "tab": "dom-care"
+    },
+    "permissions": [
+      "lookups.read"
+    ]
+  },
+  {
+    "label": "PRN medicines need their prescription limits",
+    "group": "Automatic rota extension",
+    "pageTitle": "General Settings",
+    "tabLabel": "Dom Care Settings",
+    "path": "/settings/general",
+    "search": {
+      "tab": "dom-care"
+    },
+    "permissions": [
+      "lookups.read"
+    ],
+    "hint": "A PRN (as-needed) medicine cannot be saved without the limits from its prescription: when to give it, the minimum gap between doses, the maximum at one time and the maximum in 24 hours. The carer app uses them to warn before an overdose."
+  },
+  {
+    "label": "Medicine matches a recorded allergy",
+    "group": "Automatic rota extension",
+    "pageTitle": "General Settings",
+    "tabLabel": "Dom Care Settings",
+    "path": "/settings/general",
+    "search": {
+      "tab": "dom-care"
+    },
+    "permissions": [
+      "lookups.read"
+    ],
+    "hint": "What happens when a medicine is added that matches a recorded allergy, by name or by drug class (for example Amoxicillin for a penicillin allergy). Block (recommended): it cannot be saved unless a manager with the allergy override permission gives a reason, which is audited. Warn: it is saved with a warning on the record and on the carer app."
+  },
+  {
+    "label": "Stopping a medicine needs a reason and authoriser",
+    "group": "Automatic rota extension",
+    "pageTitle": "General Settings",
+    "tabLabel": "Dom Care Settings",
+    "path": "/settings/general",
+    "search": {
+      "tab": "dom-care"
+    },
+    "permissions": [
+      "lookups.read"
+    ],
+    "hint": "Pausing, stopping, cancelling or restarting a medicine asks for the reason, who authorised it (GP, pharmacist, hospital…) and when it took effect. Each change is kept in the medicine’s history. \"Entered in error\" and \"the person declined\" need no prescriber."
+  },
+  {
+    "label": "Dose time with no visit",
+    "group": "Automatic rota extension",
+    "pageTitle": "General Settings",
+    "tabLabel": "Dom Care Settings",
+    "path": "/settings/general",
+    "search": {
+      "tab": "dom-care"
+    },
+    "permissions": [
+      "lookups.read"
+    ],
+    "hint": "What happens when a regular medicine has a dose time that no visit covers, so no carer would see it. Ask how it will be given (recommended): the medicine is saved only when the user says family or the person gives it, or that a visit will be added, with a note. Warn only: it is saved anyway. Either way the MAR shows those doses as \"No visit\" rather than due."
+  },
+  {
     "label": "Global Tolerance Setting (minutes)",
     "group": "Global Settings",
     "pageTitle": "General Settings",
@@ -2105,6 +2509,20 @@ export const CATALOG_SETTINGS: CatalogSetting[] = [
       "lookups.read"
     ],
     "hint": "Tolerance in minutes applied when determining if a visit is late or outside the allowed window."
+  },
+  {
+    "label": "Default visit length (minutes)",
+    "group": "Global Settings",
+    "pageTitle": "General Settings",
+    "tabLabel": "Dom Care Settings",
+    "path": "/settings/general",
+    "search": {
+      "tab": "dom-care"
+    },
+    "permissions": [
+      "lookups.read"
+    ],
+    "hint": "How long a new visit on a visit plan is when it is added (it starts at the time band's start). Staff can change it on the visit."
   },
   {
     "label": "Geofence Distance Setting (meters)",
@@ -3014,6 +3432,34 @@ export const CATALOG_SETTINGS: CatalogSetting[] = [
     ]
   },
   {
+    "label": "Remind the care team about medication reviews",
+    "group": "Medication dashboard",
+    "pageTitle": "General Settings",
+    "tabLabel": "Reviews & reminders",
+    "path": "/settings/general",
+    "search": {
+      "tab": "reviews"
+    },
+    "permissions": [
+      "lookups.read"
+    ],
+    "hint": "Key worker, named nurse and branch managers are told when a medication review is due soon or overdue (Meds › Medication reviews)."
+  },
+  {
+    "label": "Next medication review after",
+    "group": "Medication dashboard",
+    "pageTitle": "General Settings",
+    "tabLabel": "Reviews & reminders",
+    "path": "/settings/general",
+    "search": {
+      "tab": "reviews"
+    },
+    "permissions": [
+      "lookups.read"
+    ],
+    "hint": "Used when a review is recorded without a next review date."
+  },
+  {
     "label": "Integration to external emar system",
     "group": "Medication Management",
     "pageTitle": "General Settings",
@@ -3205,100 +3651,32 @@ export const CATALOG_SETTINGS: CatalogSetting[] = [
     "hint": "When enabled, care assessments are required as part of the pre-assessment process for service users."
   },
   {
-    "label": "Alert when actions are overdue",
-    "group": "Alerts",
+    "label": "Assessment reviewer must be a different person from the assessor",
+    "group": "Care Assessment",
     "pageTitle": "General Settings",
-    "tabLabel": "Alerts",
+    "tabLabel": "Pre Assessment",
     "path": "/settings/general",
     "search": {
-      "tab": "alerts"
+      "tab": "pre-assessment"
     },
     "permissions": [
       "lookups.read"
     ],
-    "hint": "Organisation setting for incident follow-up overdue timing. Independent notification behaviour is unchanged."
+    "hint": "When enabled, the person who reviews and approves an initial assessment must be a different person from the assessor who submitted it."
   },
   {
-    "label": "Alert after minutes",
-    "group": "Alerts",
+    "label": "Allow submitting an assessment without consent and assessor sign-off",
+    "group": "Care Assessment",
     "pageTitle": "General Settings",
-    "tabLabel": "Alerts",
+    "tabLabel": "Pre Assessment",
     "path": "/settings/general",
     "search": {
-      "tab": "alerts"
-    },
-    "permissions": [
-      "lookups.read"
-    ]
-  },
-  {
-    "label": "Alert when required check not ticked off",
-    "group": "Alerts",
-    "pageTitle": "General Settings",
-    "tabLabel": "Alerts",
-    "path": "/settings/general",
-    "search": {
-      "tab": "alerts"
+      "tab": "pre-assessment"
     },
     "permissions": [
       "lookups.read"
     ],
-    "hint": "Persisted organisation setting. Existing independent notification behaviour is unchanged."
-  },
-  {
-    "label": "Alert if required medication not given",
-    "group": "Alerts",
-    "pageTitle": "General Settings",
-    "tabLabel": "Alerts",
-    "path": "/settings/general",
-    "search": {
-      "tab": "alerts"
-    },
-    "permissions": [
-      "lookups.read"
-    ],
-    "hint": "Persisted organisation setting for medication not-given handling. Existing MAR notifications are unchanged."
-  },
-  {
-    "label": "Get schedule jobs before hours",
-    "group": "Alerts",
-    "pageTitle": "General Settings",
-    "tabLabel": "Alerts",
-    "path": "/settings/general",
-    "search": {
-      "tab": "alerts"
-    },
-    "permissions": [
-      "lookups.read"
-    ]
-  },
-  {
-    "label": "Beep on new alert?",
-    "group": "Alerts",
-    "pageTitle": "General Settings",
-    "tabLabel": "Alerts",
-    "path": "/settings/general",
-    "search": {
-      "tab": "alerts"
-    },
-    "permissions": [
-      "lookups.read"
-    ],
-    "hint": "Persisted setting for operations dashboard sound."
-  },
-  {
-    "label": "Fluid Alerts",
-    "group": "Fluid Alerts",
-    "pageTitle": "General Settings",
-    "tabLabel": "Alerts",
-    "path": "/settings/general",
-    "search": {
-      "tab": "alerts"
-    },
-    "permissions": [
-      "lookups.read"
-    ],
-    "hint": "Persisted organisation setting for fluid-alert preferences."
+    "hint": "When enabled, an initial assessment can be submitted without recorded consent and assessor sign-off; the reviewer sees what is missing. When disabled, both are required before it can be submitted."
   },
   {
     "label": "Generate actions",
@@ -3465,71 +3843,6 @@ export const CATALOG_SETTINGS: CatalogSetting[] = [
       "lookups.read"
     ],
     "hint": "Yes lets the same carer be signed in on more than one phone. No allows one phone: signing in on another phone signs the first one out."
-  },
-  {
-    "label": "Send to",
-    "group": "Send a notification",
-    "pageTitle": "General Settings",
-    "tabLabel": "Carer Notifications",
-    "path": "/settings/general",
-    "search": {
-      "tab": "carer-notifications"
-    },
-    "permissions": [
-      "lookups.read"
-    ]
-  },
-  {
-    "label": "Branches",
-    "group": "Send a notification",
-    "pageTitle": "General Settings",
-    "tabLabel": "Carer Notifications",
-    "path": "/settings/general",
-    "search": {
-      "tab": "carer-notifications"
-    },
-    "permissions": [
-      "lookups.read"
-    ]
-  },
-  {
-    "label": "Carers",
-    "group": "Send a notification",
-    "pageTitle": "General Settings",
-    "tabLabel": "Carer Notifications",
-    "path": "/settings/general",
-    "search": {
-      "tab": "carer-notifications"
-    },
-    "permissions": [
-      "lookups.read"
-    ]
-  },
-  {
-    "label": "Title",
-    "group": "Send a notification",
-    "pageTitle": "General Settings",
-    "tabLabel": "Carer Notifications",
-    "path": "/settings/general",
-    "search": {
-      "tab": "carer-notifications"
-    },
-    "permissions": [
-      "lookups.read"
-    ]
-  },
-  {
-    "label": "Message",
-    "group": "Send a notification",
-    "pageTitle": "General Settings",
-    "tabLabel": "Carer Notifications",
-    "path": "/settings/general",
-    "search": {
-      "tab": "carer-notifications"
-    },
-    "permissions": [
-      "lookups.read"
-    ]
   },
   {
     "label": "Days to access non-active service users",
@@ -3863,7 +4176,15 @@ export const CATALOG_SETTINGS: CatalogSetting[] = [
     ]
   },
   {
-    "label": "Expiry warning (days)",
+    "label": "Course due-soon reminder (days before due)",
+    "pageTitle": "Learning settings",
+    "path": "/learning/settings",
+    "permissions": [
+      "learning.settings.manage"
+    ]
+  },
+  {
+    "label": "Certificate expiry warning (days)",
     "pageTitle": "Learning settings",
     "path": "/learning/settings",
     "permissions": [
@@ -3886,6 +4207,15 @@ export const CATALOG_SETTINGS: CatalogSetting[] = [
       "learning.settings.manage"
     ],
     "hint": "Role that sees Learning work in My tasks (outcomes, overdue, late reviews, certificates)."
+  },
+  {
+    "label": "After a failed quiz attempt, show",
+    "pageTitle": "Learning settings",
+    "path": "/learning/settings",
+    "permissions": [
+      "learning.settings.manage"
+    ],
+    "hint": "What carers see in the app when an attempt does not pass. With the correct answers, a carer with attempts left could use them on the retake. Written answers show as waiting for marking. A course can set its own on Finish and certificate."
   },
   {
     "label": "Compliance calculation mode",
@@ -4317,6 +4647,14 @@ export const CATALOG_SETTINGS: CatalogSetting[] = [
     ]
   },
   {
+    "label": "Changed rates take effect from",
+    "pageTitle": "Referral inbox",
+    "path": "/crm/referral-inbox",
+    "permissions": [
+      "crm.read"
+    ]
+  },
+  {
     "label": "Manager",
     "pageTitle": "Referral inbox",
     "path": "/crm/referral-inbox",
@@ -4401,7 +4739,7 @@ export const CATALOG_RECORD_TABS: CatalogRecordTabs = {
       "path": "/service-users/$serviceUserId/view"
     },
     {
-      "label": "Initial Assessment",
+      "label": "Initial assessment",
       "path": "/service-users/$serviceUserId/initial-assessment",
       "permission": "service_users.initial_assessment.read"
     },
@@ -4422,15 +4760,15 @@ export const CATALOG_RECORD_TABS: CatalogRecordTabs = {
       "path": "/service-users/$serviceUserId/comms"
     },
     {
-      "label": "Tasks Planner",
+      "label": "Tasks planner",
       "path": "/service-users/$serviceUserId/tasks-planner"
     },
     {
-      "label": "Visit Plan",
+      "label": "Visit plan",
       "path": "/service-users/$serviceUserId/visit-plan"
     },
     {
-      "label": "Care Plan",
+      "label": "Care plan",
       "path": "/service-users/$serviceUserId/care-plan"
     },
     {
@@ -4442,11 +4780,11 @@ export const CATALOG_RECORD_TABS: CatalogRecordTabs = {
       "path": "/service-users/$serviceUserId/documents"
     },
     {
-      "label": "Body Map",
+      "label": "Body map",
       "path": "/service-users/$serviceUserId/body-map"
     },
     {
-      "label": "Medical Alerts",
+      "label": "Medical alerts",
       "path": "/service-users/$serviceUserId/alerts"
     },
     {
@@ -4454,7 +4792,7 @@ export const CATALOG_RECORD_TABS: CatalogRecordTabs = {
       "path": "/service-users/$serviceUserId/activity"
     },
     {
-      "label": "Flash Message",
+      "label": "Flash message",
       "path": "/service-users/$serviceUserId/view"
     }
   ],
@@ -4522,6 +4860,10 @@ export const CATALOG_RECORD_TABS: CatalogRecordTabs = {
     {
       "id": "learning",
       "label": "Learning"
+    },
+    {
+      "id": "policies",
+      "label": "Policies"
     },
     {
       "id": "suspensions",

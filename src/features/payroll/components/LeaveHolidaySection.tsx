@@ -11,6 +11,7 @@ import { TooltipProvider } from '@/shared/ui/tooltip'
 
 import { DateInput } from '@/shared/ui/date-time-input'
 import { formatOrganisationDay } from '@/shared/lib/organisation-display-format.store'
+import { operationalTodayIso } from '@/shared/lib/operational-day.util'
 const ENTRY_LABELS: Record<LeaveEntryRow['entryType'], string> = {
   TAKEN: 'Holiday taken',
   ADJUSTMENT: 'Correction (+ or −)',
@@ -49,7 +50,7 @@ export function LeaveHolidaySection({
   annualSalary: number | null
   contractedWeeklyHours: number | null
 }) {
-  const today = new Date().toISOString().slice(0, 10)
+  const today = operationalTodayIso()
   const [leaverPreview, setLeaverPreview] = React.useState(employmentEndDate ?? '')
   React.useEffect(() => setLeaverPreview(employmentEndDate ?? ''), [employmentEndDate])
   const { data: position } = useLeavePosition(employeeId, { asOf: today })

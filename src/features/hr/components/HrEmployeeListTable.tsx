@@ -26,6 +26,7 @@ import {
   LIFECYCLE_STATUS_OPTIONS,
 } from '@/features/hr/utils/hr-display.util'
 import { cn } from '@/shared/lib/utils'
+import { CarerSuspendedTag } from '@/features/employees/components/CarerSuspendedTag'
 
 const ALL = 'ALL'
 
@@ -211,6 +212,7 @@ export function HrEmployeeListTable({
                         >
                           {row.name}
                         </Link>
+                        <CarerSuspendedTag employeeId={row.employeeId} link />
                         <p className="truncate font-mono text-[11px] text-muted-foreground">
                           {row.employeeNumber ?? row.employeeId.slice(0, 8)}
                         </p>

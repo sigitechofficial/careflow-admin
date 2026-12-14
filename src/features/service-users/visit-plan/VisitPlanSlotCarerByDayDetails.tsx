@@ -9,6 +9,7 @@ import {
   formatCarerAssignmentTimeOverrideLabel,
   groupCarerAssignments,
 } from '@/features/service-users/visit-plan/visit-plan-carer-by-day.util'
+import { CarerSuspendedTag } from '@/features/employees/components/CarerSuspendedTag'
 
 type Props = {
   slot: VisitPlanSlot
@@ -54,6 +55,7 @@ export function VisitPlanSlotCarerByDayDetails({ slot, employeeNameById, onClose
                     className="group inline-flex items-center gap-1.5 text-sm font-medium text-foreground hover:text-violet-900 dark:hover:text-violet-100"
                   >
                     <span className="truncate">{name}</span>
+                    <CarerSuspendedTag employeeId={employeeId} compact />
                     <ExternalLink
                       className="h-3.5 w-3.5 shrink-0 text-muted-foreground group-hover:text-violet-700 dark:group-hover:text-violet-300"
                       aria-hidden

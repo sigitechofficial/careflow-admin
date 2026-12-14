@@ -12,7 +12,10 @@ export type BulkVisitPlanScheduleCandidate = {
   locationName: string | null
   enabledSlotCount: number
   ready: boolean
+  /** Slot problems and RP-12 care-start blockers (Pre-admission, IA not approved, no funding, no charge card). */
   readinessIssues: string[]
+  /** RP-12: care-start gaps of someone active since before the readiness policy (still rostered). */
+  careStartWarnings?: string[]
 }
 
 export type BulkVisitPlanScheduleCandidatesResponse = {

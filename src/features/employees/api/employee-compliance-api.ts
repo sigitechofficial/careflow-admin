@@ -2,6 +2,7 @@ import { getApiBaseUrl } from '@/shared/lib/api-base'
 import type { ApiEnvelope } from '@/shared/api/api-client'
 import { ApiError, apiJson } from '@/shared/api/api-client'
 import { useAuthStore } from '@/features/auth/store'
+import { storedDayIso } from '@/shared/lib/operational-day.util'
 
 export type EmployeeComplianceStatus =
   | 'REQUIRED'
@@ -33,6 +34,8 @@ export type EmployeeComplianceDocumentRow = {
   uploadedAt: string
   uploadedById?: string | null
   uploadedBy?: EmployeeComplianceUploader | null
+  /** 'CARER_APP' when the carer uploaded it from the app (1 Dec 2026). */
+  uploadedVia?: 'CARER_APP' | null
 }
 
 export type EmployeeComplianceRow = {
@@ -248,9 +251,7 @@ export async function downloadComplianceDocument(
 }
 
 function isoToDateInput(iso: string | null | undefined): string {
-  if (!iso) return ''
-  const d = new Date(iso)
-  return Number.isNaN(d.getTime()) ? '' : d.toISOString().slice(0, 10)
+  return storedDayIso(iso)
 }
 
 export function complianceDatesToPayload(issueDate: string, expiryDate: string): UpdateEmployeeCompliancePayload {
