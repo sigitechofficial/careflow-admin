@@ -35,11 +35,13 @@ export default function EcmLiveMonitoringPage() {
   } = useExceptionQueueTabFlags()
   const flagBits = [
     sosVisitCount > 0 ? `${sosVisitCount} carer SOS` : null,
-    welfareVisitCount > 0 ? `${welfareVisitCount} welfare concern on arrival` : null,
+    welfareVisitCount > 0
+      ? `${welfareVisitCount} welfare ${welfareVisitCount === 1 ? 'concern' : 'concerns'} on arrival`
+      : null,
     lockedAreaVisitCount > 0 ? `${lockedAreaVisitCount} left visit area` : null,
     unableToStartVisitCount > 0 ? `${unableToStartVisitCount} unable to start` : null,
     checkInRequestVisitCount > 0
-      ? `${checkInRequestVisitCount} manual check-in ${checkInRequestVisitCount === 1 ? 'request' : 'requests'}`
+      ? `${checkInRequestVisitCount} outside area ${checkInRequestVisitCount === 1 ? 'check-in' : 'check-ins'}`
       : null,
   ].filter(Boolean)
 

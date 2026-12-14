@@ -177,7 +177,9 @@ export function WelfareOutcomesSettingsPanel() {
         <h2 className="text-lg font-semibold text-foreground">On-entry welfare outcomes</h2>
         <p className="mt-1 text-sm text-muted-foreground">
           Options a carer picks in the app clock-in sheet to record the person’s welfare on
-          arrival (for example “Person seen — as expected”). Tone sets the option colour.
+          arrival (for example “Person seen — as expected”). Tone sets the option colour, and a
+          Warn (amber) or Concern (red) option also alerts the office straight away: a sound, the
+          Live visits exception queue and a red card on the rota.
         </p>
       </div>
 

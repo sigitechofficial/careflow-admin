@@ -50,6 +50,7 @@ export function VisitJobTasksPanel({
       const photos = row.photos ?? []
       if (!key || (!value && photos.length === 0 && !row.notes?.trim())) continue
       map[key] = {
+        id: row.id,
         label: row.title?.trim() || 'Observation',
         value,
         notes: row.notes?.trim() || null,

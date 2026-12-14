@@ -69,6 +69,8 @@ type Props = {
 }
 
 export type RecordedObservation = {
+  /** Server observation record id: its carer voice notes are linked to it. */
+  id?: string
   label: string
   value: string
   notes?: string | null
@@ -300,9 +302,17 @@ export function VisitJobTasksChecklist({
   const [expandedIds, setExpandedIds] = useState<Set<string>>(() => new Set())
   const voiceNoteLookup = useVisitVoiceNotes(jobId)
 
-  /** Carer-app task entry is the assignmentId (or `extra-<catalogueId>` for extras). */
-  const taskVoiceNotes = (task: VisitJobTaskRow): VisitVoiceNote[] => {
+  /**
+   * Carer-app task entry is the assignmentId (or `extra-<catalogueId>` for extras). An obs-linked
+   * task is recorded in the observation form, whose voice notes belong to the observation record.
+   */
+  const taskVoiceNotes = (
+    task: VisitJobTaskRow,
+    observation: RecordedObservation | null,
+  ): VisitVoiceNote[] => {
     const all = [
+      ...voiceNoteLookup.forSource('observation', observation?.id),
+      ...voiceNoteLookup.forEntry('observation', observation?.id),
       ...voiceNoteLookup.forEntry('task', task.assignmentId),
       ...(task.isExtra
         ? voiceNoteLookup.forEntry('task', `extra-${task.taskCatalogueTaskId}`)
@@ -536,7 +546,7 @@ export function VisitJobTasksChecklist({
                   task={task}
                   observation={observation}
                   includeOutcomeNotes={!showOutcomeFields}
-                  voiceNotes={taskVoiceNotes(task)}
+                  voiceNotes={taskVoiceNotes(task, observation)}
                 />
 
                 {showOutcomeFields ? (

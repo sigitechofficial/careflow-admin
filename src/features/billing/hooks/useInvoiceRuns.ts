@@ -25,10 +25,11 @@ export function useInvoiceRuns(filters?: { locationId?: string }) {
   })
 }
 
-export function useInvoiceRunsSummary(locationId?: string | null) {
+export function useInvoiceRunsSummary(locationId?: string | null, enabled = true) {
   return useQuery({
     queryKey: billingKeys.invoiceRunsSummary(locationId),
     queryFn: () => fetchInvoiceRunsSummary(locationId ?? undefined),
+    enabled,
   })
 }
 
