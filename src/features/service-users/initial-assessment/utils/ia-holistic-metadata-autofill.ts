@@ -38,6 +38,7 @@ import {
   type PainAssessmentMetadata,
 } from '@/features/service-users/initial-assessment/utils/pain-assessment-scoring'
 import { HOLISTIC_REGISTERED_TAB_IDS } from '@/features/service-users/initial-assessment/utils/holistic-assessment-tabs'
+import { addMonthsToOperationalIso, operationalTodayIso } from '@/shared/lib/operational-day.util'
 
 export type IaHolisticAutofillLevel = 'low' | 'normal' | 'critical'
 
@@ -71,9 +72,7 @@ export const HOLISTIC_MOBILITY_METADATA_KEYS = [
 ] as const
 
 function isoDate(offsetMonths = 0): string {
-  const d = new Date()
-  if (offsetMonths) d.setMonth(d.getMonth() + offsetMonths)
-  return `${d.toISOString().slice(0, 10)}T00:00:00.000Z`
+  return `${addMonthsToOperationalIso(operationalTodayIso(), offsetMonths)}T00:00:00.000Z`
 }
 
 function conditionPrefix(level: IaHolisticAutofillLevel): string {

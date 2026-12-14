@@ -29,22 +29,21 @@ import type {
 } from '@/features/crm/types/crm.types'
 
 import { DateInput, DateTimeInput } from '@/shared/ui/date-time-input'
+import { isoToOrgDatetimeLocal, orgDatetimeLocalToIso } from '@/shared/lib/operational-day.util'
 /* ─── value helpers ───────────────────────────────────────────────────── */
 
-const pad = (n: number) => String(n).padStart(2, '0')
 
-/** ISO → value for <DateTimeInput /> in the browser's local time. */
+/** A5: ISO → value for <DateTimeInput /> in organisation time (Settings › General › Time zone). */
 function toLocalDateTime(iso: string | null): string {
-  if (!iso) return ''
-  const d = new Date(iso)
-  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`
+  return isoToOrgDatetimeLocal(iso)
 }
 
 /** ISO → value for <DateInput />. */
 const toDateInput = (iso: string | null) => (iso ? iso.slice(0, 10) : '')
 
 const textOrNull = (v: string) => (v.trim() ? v.trim() : null)
-const dateTimeOrNull = (v: string) => (v ? new Date(v).toISOString() : null)
+/** A5: organisation wall time → ISO (not the browser's time zone). */
+const dateTimeOrNull = (v: string) => orgDatetimeLocalToIso(v) || null
 const dateOrNull = (v: string) => (v ? v : null)
 const numberOrNull = (v: string) => (v.trim() === '' ? null : Number(v))
 

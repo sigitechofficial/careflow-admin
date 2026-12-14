@@ -28,11 +28,12 @@ import {
 } from './survey-actions'
 
 import { DateInput } from '@/shared/ui/date-time-input'
+import { operationalTodayIso, addDaysToOperationalIso } from '@/shared/lib/operational-day.util'
 const card = 'rounded-xl border border-border bg-card p-4'
 const area = 'min-h-[72px] w-full rounded-md border border-input bg-background px-3 py-2 text-sm'
 const field = 'h-9 w-full rounded-md border border-input bg-background px-2 text-sm'
-const today = () => new Date().toISOString().slice(0, 10)
-const inDays = (n: number) => new Date(Date.now() + n * 86_400_000).toISOString().slice(0, 10)
+const today = () => operationalTodayIso()
+const inDays = (n: number) => addDaysToOperationalIso(operationalTodayIso(), n)
 
 function Label({ htmlFor, children }: { htmlFor: string; children: React.ReactNode }) {
   return (

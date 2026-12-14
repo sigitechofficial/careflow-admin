@@ -34,6 +34,7 @@ import { useEnterpriseFunders } from '@/features/service-users/hooks/useServiceU
 import { listServiceUsers } from '@/features/service-users/api/service-users.api'
 
 import { DateInput } from '@/shared/ui/date-time-input'
+import { operationalTodayIso } from '@/shared/lib/operational-day.util'
 type ChargeCardFormProps = {
   card?: ChargeCard | null
   /** Called after a successful save. */
@@ -78,7 +79,7 @@ function toFormState(card?: ChargeCard | null): ChargeCardInput {
     invoiceGroupingRule: card?.invoiceGroupingRule ?? '',
     defaultChargeMethod: card?.defaultChargeMethod ?? 'FIXED_VISIT',
     status: card?.status ?? 'DRAFT',
-    effectiveFrom: card?.effectiveFrom?.slice(0, 10) ?? new Date().toISOString().slice(0, 10),
+    effectiveFrom: card?.effectiveFrom?.slice(0, 10) ?? operationalTodayIso(),
     effectiveTo: card?.effectiveTo?.slice(0, 10) ?? '',
     notes: card?.notes ?? '',
     rules: normalizeChargeCardRulesForEditor(card?.rules ?? []),
@@ -102,7 +103,7 @@ function keyTargetLabel(level: ChargeCardInput['assignmentLevel']): string {
 export function ChargeCardForm({ card, onSaved, onCancel, formId }: ChargeCardFormProps) {
   const isEdit = !!card
   // RP-07: on a card that is in use (not a draft), new rates are a new version from a date, approved by someone else.
-  const [ratesEffectiveFrom, setRatesEffectiveFrom] = React.useState(new Date().toISOString().slice(0, 10))
+  const [ratesEffectiveFrom, setRatesEffectiveFrom] = React.useState(operationalTodayIso())
   const [rateChangeNote, setRateChangeNote] = React.useState('')
   const createMutation = useCreateChargeCard()
   const updateMutation = useUpdateChargeCard()

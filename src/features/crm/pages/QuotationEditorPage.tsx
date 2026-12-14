@@ -59,6 +59,7 @@ import type { QuoteDraftInput, QuotePricing, QuoteType, QuoteVersionDetail } fro
 
 import { DateInput } from '@/shared/ui/date-time-input'
 import { formatOrganisationDateTime, formatOrganisationDay } from '@/shared/lib/organisation-display-format.store'
+import { operationalTodayIso, addDaysToOperationalIso } from '@/shared/lib/operational-day.util'
 /** Three steps to build a quote, then send it. Quote details and terms sit, folded, on the price step. */
 const SECTIONS: Array<{ key: SectionKey; label: string; icon: LucideIcon; hint: string }> = [
   { key: 'schedule', label: 'Visits', icon: CalendarClock, hint: 'Add each visit: days, times and how many carers. The price is worked out for you.' },
@@ -145,7 +146,7 @@ function formFromDetail(d: QuoteVersionDetail): QuoteDraftInput {
 }
 
 function newForm(enquiry: Enquiry): QuoteDraftInput {
-  const in30 = new Date(Date.now() + 30 * 86400000).toISOString().slice(0, 10)
+  const in30 = addDaysToOperationalIso(operationalTodayIso(), 30)
   return {
     quoteType: 'PROVISIONAL_ESTIMATE',
     locationId: enquiry.locationId ?? undefined,

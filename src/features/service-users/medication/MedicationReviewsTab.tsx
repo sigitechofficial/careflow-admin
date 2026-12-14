@@ -27,8 +27,9 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/shared/ui/dialog'
+import { operationalTodayIso } from '@/shared/lib/operational-day.util'
 
-const todayIso = () => new Date().toISOString().slice(0, 10)
+const todayIso = () => operationalTodayIso()
 // Dates follow Settings › General › Time zone & formats.
 const day = (iso: string | null) => formatOrganisationDate(iso)
 

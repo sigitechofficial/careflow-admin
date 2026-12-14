@@ -68,6 +68,7 @@ import {
 } from "@/shared/ui/select";
 
 import { DateInput } from '@/shared/ui/date-time-input'
+import { operationalTodayIso } from '@/shared/lib/operational-day.util'
 const EMPLOYMENT_TYPES: RecruitmentEmploymentType[] = [
   "PERMANENT",
   "FIXED_TERM",
@@ -437,7 +438,7 @@ export function VacancyForm({
   const lookups = lookupsQuery.data;
   const managers = managersQuery.data?.data ?? [];
   const others = (vacanciesQuery.data?.data ?? []).filter((v) => v.id !== vacancy?.id);
-  const today = new Date().toISOString().slice(0, 10);
+  const today = operationalTodayIso();
 
   const payText = (() => {
     const lo = toNumber(form.payMin);

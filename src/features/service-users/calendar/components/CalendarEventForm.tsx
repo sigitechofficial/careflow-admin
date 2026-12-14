@@ -15,6 +15,7 @@ import type { CalendarEventTypeRow, ServiceUserCalendarEvent } from '../types/se
 import type { ServiceUserPickerOption } from '../hooks/useServiceUsersForCalendar'
 
 import { DateInput, TimeInput } from '@/shared/ui/date-time-input'
+import { dayKeyFromInstant, formatOpsHm, combineOperationalDateAndHm, orgDayStartIso, orgDayEndIso } from '@/shared/lib/operational-day.util'
 export type CalendarEventFormValues = {
   title: string
   eventTypeId: string
@@ -33,18 +34,16 @@ export type CalendarEventFormValues = {
 }
 
 export function eventToFormValues(ev?: ServiceUserCalendarEvent | null): CalendarEventFormValues {
-  const start = ev?.startDateTime ? new Date(ev.startDateTime) : new Date()
-  const end = ev?.endDateTime ? new Date(ev.endDateTime) : null
-  const pad = (n: number) => String(n).padStart(2, '0')
+  // A5: dates and times are shown and entered in organisation time, not the browser's.
+  const start = ev?.startDateTime ?? new Date().toISOString()
+  const end = ev?.endDateTime ?? null
   return {
     title: ev?.title ?? '',
     eventTypeId: ev?.eventTypeId ?? '',
-    startDate: `${start.getFullYear()}-${pad(start.getMonth() + 1)}-${pad(start.getDate())}`,
-    startTime: `${pad(start.getHours())}:${pad(start.getMinutes())}`,
-    endDate: end
-      ? `${end.getFullYear()}-${pad(end.getMonth() + 1)}-${pad(end.getDate())}`
-      : '',
-    endTime: end ? `${pad(end.getHours())}:${pad(end.getMinutes())}` : '',
+    startDate: dayKeyFromInstant(start),
+    startTime: formatOpsHm(start),
+    endDate: end ? dayKeyFromInstant(end) : '',
+    endTime: end ? formatOpsHm(end) : '',
     allDay: ev?.allDay ?? false,
     location: ev?.location ?? '',
     description: ev?.description ?? '',
@@ -58,13 +57,13 @@ export function eventToFormValues(ev?: ServiceUserCalendarEvent | null): Calenda
 
 export function formValuesToPayload(values: CalendarEventFormValues) {
   const startDateTime = values.allDay
-    ? new Date(`${values.startDate}T00:00:00`).toISOString()
-    : new Date(`${values.startDate}T${values.startTime || '09:00'}`).toISOString()
+    ? orgDayStartIso(values.startDate)
+    : combineOperationalDateAndHm(values.startDate, values.startTime || '09:00')
   let endDateTime: string | undefined
   if (values.endDate) {
     endDateTime = values.allDay
-      ? new Date(`${values.endDate}T23:59:59`).toISOString()
-      : new Date(`${values.endDate}T${values.endTime || '10:00'}`).toISOString()
+      ? orgDayEndIso(values.endDate)
+      : combineOperationalDateAndHm(values.endDate, values.endTime || '10:00')
   }
   return {
     title: values.title.trim(),

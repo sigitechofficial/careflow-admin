@@ -1,4 +1,5 @@
 import type { EmployeeDetail } from '@/features/employees/types'
+import { storedDayIso } from '@/shared/lib/operational-day.util'
 
 /** Form shape for add/edit employee (react-hook-form). */
 export type EmployeeFormValues = {
@@ -144,9 +145,7 @@ function resolveServiceUserAreaIds(
 }
 
 function isoToDateInput(iso: string | null | undefined): string {
-  if (!iso) return ''
-  const d = new Date(iso)
-  return Number.isNaN(d.getTime()) ? '' : d.toISOString().slice(0, 10)
+  return storedDayIso(iso)
 }
 
 function numToInput(v: unknown): string {

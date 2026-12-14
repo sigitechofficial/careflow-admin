@@ -4,6 +4,7 @@ import type {
   TimebankVisitOutcome,
   TimebankWeekStatus,
 } from '@/features/timebank/types'
+import { utcCalendarDayIso } from '@/shared/lib/operational-day.util'
 
 /** "25h 30m" — same style as the weekly hours panels. */
 export function formatMinutes(minutes: number): string {
@@ -20,13 +21,13 @@ export function formatMinutes(minutes: number): string {
 export function shiftWeek(mondayIso: string, weeks: number): string {
   const d = new Date(`${mondayIso}T12:00:00Z`)
   d.setUTCDate(d.getUTCDate() + weeks * 7)
-  return d.toISOString().slice(0, 10)
+  return utcCalendarDayIso(d)
 }
 
 export function mondayOf(iso: string): string {
   const d = new Date(`${iso.slice(0, 10)}T12:00:00Z`)
   d.setUTCDate(d.getUTCDate() - ((d.getUTCDay() + 6) % 7))
-  return d.toISOString().slice(0, 10)
+  return utcCalendarDayIso(d)
 }
 
 export const WEEK_STATUS_LABEL: Record<TimebankWeekStatus, string> = {

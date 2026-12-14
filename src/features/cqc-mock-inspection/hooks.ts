@@ -35,6 +35,7 @@ import {
   type ScoreStatementInput,
   type UpdateMockActionInput,
 } from './api'
+import { operationalTodayIso } from '@/shared/lib/operational-day.util'
 
 export const mockInspectionKeys = {
   all: () => ['cqc-mock-inspections'] as const,
@@ -260,7 +261,7 @@ function saveFile(blob: Blob, fileName: string) {
 export function evidencePackFileName(input: EvidencePackInput, statementCode?: string, today = new Date()) {
   const scope = (input.statementId ? statementCode : input.keyQuestionCode) ?? 'all-statements'
   const slug = scope.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '') || 'all-statements'
-  return `cqc-evidence-pack-${slug}-${today.toISOString().slice(0, 10)}.${input.format}`
+  return `cqc-evidence-pack-${slug}-${operationalTodayIso(today)}.${input.format}`
 }
 
 /** Downloads a CQC evidence pack. */
@@ -282,7 +283,7 @@ export function useDownloadMockInspectionPdf() {
       const url = URL.createObjectURL(blob)
       const a = document.createElement('a')
       a.href = url
-      a.download = `mock-cqc-inspection-${slug}-${new Date().toISOString().slice(0, 10)}.pdf`
+      a.download = `mock-cqc-inspection-${slug}-${operationalTodayIso()}.pdf`
       document.body.appendChild(a)
       a.click()
       a.remove()

@@ -13,12 +13,9 @@ import {
 import type { PathwayCase, ReviewOutcome } from '@/features/specialist-pathways/types/specialist-pathway.types'
 
 import { DateInput } from '@/shared/ui/date-time-input'
-const today = () => new Date().toISOString().slice(0, 10)
-const inMonths = (n: number) => {
-  const d = new Date()
-  d.setMonth(d.getMonth() + n)
-  return d.toISOString().slice(0, 10)
-}
+import { operationalTodayIso, addMonthsToOperationalIso } from '@/shared/lib/operational-day.util'
+const today = () => operationalTodayIso()
+const inMonths = (n: number) => addMonthsToOperationalIso(operationalTodayIso(), n)
 
 const OUTCOME_CLASS: Record<ReviewOutcome, string> = {
   NO_CHANGE: 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300',

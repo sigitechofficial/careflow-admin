@@ -1,4 +1,4 @@
-import { getSyncedOperationalTimeZone } from '@/shared/lib/operational-day.util'
+import { getSyncedOperationalTimeZone, utcCalendarDayIso } from '@/shared/lib/operational-day.util'
 
 function pad2(n: number): string {
   return String(n).padStart(2, '0')
@@ -87,8 +87,8 @@ export function salaryMonthDateRange(month: string): { dateFrom: string; dateTo:
   const from = new Date(Date.UTC(y, m - 1, 1))
   const to = new Date(Date.UTC(y, m, 0))
   return {
-    dateFrom: from.toISOString().slice(0, 10),
-    dateTo: to.toISOString().slice(0, 10),
+    dateFrom: utcCalendarDayIso(from),
+    dateTo: utcCalendarDayIso(to),
   }
 }
 
@@ -97,8 +97,8 @@ export function salaryWeekDateRange(period: string): { dateFrom: string; dateTo:
   const sunday = new Date(monday)
   sunday.setUTCDate(monday.getUTCDate() + 6)
   return {
-    dateFrom: monday.toISOString().slice(0, 10),
-    dateTo: sunday.toISOString().slice(0, 10),
+    dateFrom: utcCalendarDayIso(monday),
+    dateTo: utcCalendarDayIso(sunday),
   }
 }
 

@@ -346,6 +346,7 @@ import {
   fillLoneWorkerFactorsFromFacts,
   loneWorkerFactsByFactor,
 } from '@/features/service-users/initial-assessment/utils/lone-worker-system-facts'
+import { operationalTodayIso } from '@/shared/lib/operational-day.util'
 
 /** Nav badge colours for specialist tabs. */
 const SPECIALIST_NAV_BADGE_CLASS: Record<SpecialistStatus, string> = {
@@ -2198,7 +2199,7 @@ function InitialAssessmentEnterprisePageContent() {
     const current = sectionFooters[key]
     const patch: { dateCompleted?: string; assessorNameDesignation?: string } = {}
     if (!current?.dateCompleted && !stored?.dateCompleted) {
-      patch.dateCompleted = `${new Date().toISOString().slice(0, 10)}T00:00:00.000Z`
+      patch.dateCompleted = `${operationalTodayIso()}T00:00:00.000Z`
     }
     if (!current?.assessorNameDesignation?.trim() && !stored?.assessorNameDesignation?.trim()) {
       const who =
@@ -2225,7 +2226,7 @@ function InitialAssessmentEnterprisePageContent() {
     (next: PainAssessmentMetadata) => {
       const footer = sectionFooters['10']
       const stamped = stampPainAssessmentCompletion(next, {
-        dateCompleted: footer?.dateCompleted || new Date().toISOString().slice(0, 10),
+        dateCompleted: footer?.dateCompleted || operationalTodayIso(),
         assessorNameDesignation:
           footer?.assessorNameDesignation || iaAssessorNameDesignation(sections, draftAnswers),
       })
@@ -2447,7 +2448,7 @@ function InitialAssessmentEnterprisePageContent() {
       },
     })
     const next = fillOutcomeSummaryFromAssessment(clinicalOutcomeSummary, values, {
-      assessmentDate: new Date().toISOString().slice(0, 10),
+      assessmentDate: operationalTodayIso(),
       practitioner: currentUser?.displayName,
     })
     if (next !== clinicalOutcomeSummary) onClinicalOutcomeSummaryChange(next)

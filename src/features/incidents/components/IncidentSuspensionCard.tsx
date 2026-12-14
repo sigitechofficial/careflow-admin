@@ -5,7 +5,7 @@ import { Textarea } from '@/shared/ui/form-field'
 import { Badge } from '@/shared/ui/badge'
 import { Combobox, type ComboboxOption } from '@/shared/ui/combobox'
 import { formatOrganisationIsoDateLong } from '@/shared/lib/organisation-display-format.store'
-import { operationalTodayIso } from '@/shared/lib/operational-day.util'
+import { operationalTodayIso, addDaysToOperationalIso } from '@/shared/lib/operational-day.util'
 import { useEmployees } from '@/features/employees/hooks/useEmployees'
 import { useEmployeeNameMap } from '@/features/employees/hooks/useEmployeeNameMap'
 import { useSignInAccessStatus, useSwitchCareAppOn } from '@/features/employees/hooks/useSignInAccess'
@@ -22,9 +22,7 @@ const inputClass =
   'mt-1 h-9 w-full rounded-md border border-border bg-background px-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-ring'
 
 function addDays(day: string, n: number) {
-  const d = new Date(`${day}T00:00:00.000Z`)
-  d.setUTCDate(d.getUTCDate() + n)
-  return d.toISOString().slice(0, 10)
+  return addDaysToOperationalIso(day, n)
 }
 
 /**

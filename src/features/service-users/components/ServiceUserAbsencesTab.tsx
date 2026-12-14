@@ -4,7 +4,6 @@ import { ApiError } from '@/shared/api/api-client'
 import { toastApiError, toastError, toastSuccess, toastWarning } from '@/shared/lib/toast'
 import { previewServiceUserAbsenceScheduleImpact } from '@/features/service-users/api/service-users.api'
 import { VisitPlanConfirmGate } from '@/features/service-users/visit-plan/components/VisitPlanConfirmGate'
-import { visitPlanTodayUtc } from '@/features/service-users/visit-plan/visit-plan-version.util'
 import { previewAbsenceReturnImpact, generateScheduleFromVisitPlan } from '@/features/service-users/visit-plan/api'
 import {
   generateRotaHorizonLabel,
@@ -55,6 +54,7 @@ import {
 
 import { DateInput, TimeInput } from '@/shared/ui/date-time-input'
 import { formatOrganisationDate, formatOrganisationDay } from '@/shared/lib/organisation-display-format.store'
+import { operationalTodayIso } from '@/shared/lib/operational-day.util'
 const ABSENCE_TYPE_OPTIONS: { value: ServiceUserAbsenceType; label: string }[] = [
   { value: 'PLANNED', label: 'Planned Absence' },
   { value: 'UNPLANNED', label: 'Unplanned Absence' },
@@ -79,7 +79,7 @@ type FormState = {
 }
 
 function todayIso(): string {
-  return visitPlanTodayUtc().toISOString().slice(0, 10)
+  return operationalTodayIso()
 }
 
 function emptyForm(): FormState {

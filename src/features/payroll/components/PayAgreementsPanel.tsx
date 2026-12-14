@@ -23,6 +23,7 @@ import type {
 
 import { DateInput } from '@/shared/ui/date-time-input'
 import { formatOrganisationDay } from '@/shared/lib/organisation-display-format.store'
+import { operationalTodayIso } from '@/shared/lib/operational-day.util'
 const gbp = (value: number) => new Intl.NumberFormat('en-GB', { style: 'currency', currency: 'GBP' }).format(value)
 
 const BASIS_LABELS: Record<EmployeePayAgreementBasis, string> = {
@@ -50,7 +51,7 @@ export const GUARANTEE_LEAVE_LABELS: Record<GuaranteeLeaveTreatment, string> = {
   REDUCE_FOR_ABSENCE_DAYS: 'Each day of absence reduces the guarantee',
 }
 const selectClass = 'h-9 w-full rounded-md border border-input bg-background px-2 text-sm'
-const today = () => new Date().toISOString().slice(0, 10)
+const today = () => operationalTodayIso()
 
 function describe(a: EmployeePayAgreement): string {
   const parts = [BASIS_LABELS[a.basis] ?? a.basis]

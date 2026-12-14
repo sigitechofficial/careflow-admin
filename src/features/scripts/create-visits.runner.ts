@@ -25,6 +25,7 @@ import {
 import { nextAdditionalVisitSlotCode } from '@/features/service-users/visit-plan/visit-plan-time-slots.util'
 import { pickDatasetMedicines } from '@/features/scripts/medicine-dataset'
 import { pickRoundTasks } from '@/features/scripts/task-dataset'
+import { addDaysToOperationalIso } from '@/shared/lib/operational-day.util'
 
 // ── Input (the same JSON as create-visits.example.json) ───────────────────────
 
@@ -165,9 +166,7 @@ const list = <T,>(v: T | T[] | undefined): T[] => (v == null ? [] : Array.isArra
 const norm = (s: string) => s.trim().toLowerCase().replace(/\s+/g, ' ')
 
 function addDaysIso(iso: string, days: number): string {
-  const d = new Date(`${iso}T00:00:00.000Z`)
-  d.setUTCDate(d.getUTCDate() + days)
-  return d.toISOString().slice(0, 10)
+  return addDaysToOperationalIso(iso, days)
 }
 
 function minutesBetween(start: string, end: string): number {

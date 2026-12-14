@@ -14,6 +14,7 @@ import { MANUAL_SOURCE_TYPES, type ManualSourceType } from '../constants'
 import type { EvidenceDetail, OverviewKeyQuestion } from '../types'
 import { useCreateEvidence, useUpdateEvidence } from '../hooks'
 import { HELP } from '../help'
+import { operationalTodayIso, utcCalendarDayIso } from '@/shared/lib/operational-day.util'
 
 /** Category that usually fits a type, so the form starts sensibly. */
 const CATEGORY_FOR: Record<ManualSourceType, string> = {
@@ -30,9 +31,8 @@ const day = (iso: string | null | undefined) => (iso ? iso.slice(0, 10) : '')
 
 /** "Today + 12 months", the usual time before evidence is checked again. */
 function inAYear(): string {
-  const d = new Date()
-  d.setFullYear(d.getFullYear() + 1)
-  return d.toISOString().slice(0, 10)
+  const [y = 1970, m = 1, d = 1] = operationalTodayIso().split('-').map(Number)
+  return utcCalendarDayIso(new Date(Date.UTC(y + 1, m - 1, d)))
 }
 
 type Pair = { youSaid: string; weDid: string }

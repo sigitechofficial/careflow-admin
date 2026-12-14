@@ -2,7 +2,7 @@ import * as React from 'react'
 import { Plus, Trash2 } from 'lucide-react'
 import { ApiError } from '@/shared/api/api-client'
 import { toastSuccess } from '@/shared/lib/toast'
-import { nowOrgDatetimeLocal, orgDatetimeLocalToIso } from '@/shared/lib/operational-day.util'
+import { nowOrgDatetimeLocal, orgDatetimeLocalToIso, addDaysToOperationalIso, operationalTodayIso } from '@/shared/lib/operational-day.util'
 import { useQuotationMutations } from '@/features/service-users/referrals/useReferrals'
 import { useServiceUserVisitPlans } from '@/features/service-users/visit-plan/hooks'
 import { EmployeePicker } from '@/features/complaints/components/FeedbackPickers'
@@ -130,9 +130,7 @@ export function QuotationEditorDialog({
       setValidUntil(editing.validUntil ?? '')
     } else {
       // Default validity: 30 days.
-      const d = new Date()
-      d.setDate(d.getDate() + 30)
-      setValidUntil(d.toISOString().slice(0, 10))
+      setValidUntil(addDaysToOperationalIso(operationalTodayIso(), 30))
     }
     setStartDate(editing?.startDate ?? '')
     setNotes(editing?.notes ?? '')

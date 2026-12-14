@@ -46,6 +46,7 @@ import {
 } from '@/features/service-users/medication/blister-pack-wizard.utils'
 
 import { DateInput } from '@/shared/ui/date-time-input'
+import { addDaysToOperationalIso } from '@/shared/lib/operational-day.util'
 type MemberTab = 'existing' | 'new'
 
 export function AddBlisterPackWizard({
@@ -1285,7 +1286,5 @@ function Labelled({
 }
 
 function addOneDay(iso: string): string {
-  const d = new Date(`${iso}T12:00:00`)
-  d.setDate(d.getDate() + 1)
-  return d.toISOString().slice(0, 10)
+  return addDaysToOperationalIso(iso, 1)
 }

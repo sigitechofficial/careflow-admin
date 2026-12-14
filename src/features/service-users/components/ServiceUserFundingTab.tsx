@@ -70,6 +70,7 @@ import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/shar
 
 import { DateInput } from '@/shared/ui/date-time-input'
 import { AddressFinder } from '@/shared/ui/address-finder'
+import { operationalTodayIso } from '@/shared/lib/operational-day.util'
 function FundingFieldLabel({
   label,
   tooltip,
@@ -1049,7 +1050,7 @@ export function ServiceUserFundingTab({
               await endMutation.mutateAsync({
                 fundingId: leftover.id,
                 body: {
-                  endDate: form.endDate || new Date().toISOString().slice(0, 10),
+                  endDate: form.endDate || operationalTodayIso(),
                   reason: 'No longer part of the mixed funding',
                 },
               })
@@ -1446,7 +1447,7 @@ export function ServiceUserFundingTab({
                         size="sm"
                         onClick={() => {
                           setEndTarget(row)
-                          setEndDate(new Date().toISOString().slice(0, 10))
+                          setEndDate(operationalTodayIso())
                           setEndReason('')
                           setEndOpen(true)
                         }}

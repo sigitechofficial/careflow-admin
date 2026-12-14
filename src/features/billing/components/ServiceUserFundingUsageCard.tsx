@@ -5,7 +5,7 @@ import { useServiceUserFundingUsage } from '@/features/billing/hooks/useFundingU
 import type { FundingUsage, FundingUsagePeriod } from '@/features/billing/types/funding-usage.types'
 import { SectionInfoTip } from '@/features/billing/components/SectionInfoTip'
 import { useOrganisationDisplayFormat } from '@/shared/context/organisation-display-format.context'
-import { operationalTodayIso } from '@/shared/lib/operational-day.util'
+import { operationalTodayIso, utcCalendarDayIso } from '@/shared/lib/operational-day.util'
 import { ContentCard } from '@/shared/ui/content-section'
 import { Button } from '@/shared/ui/button'
 import { TooltipProvider } from '@/shared/ui/tooltip'
@@ -20,7 +20,7 @@ function stepPeriod(date: string, period: FundingUsagePeriod, direction: 1 | -1)
   const [y = 1970, m = 1, d = 1] = date.split('-').map(Number)
   const next =
     period === 'week' ? new Date(Date.UTC(y, m - 1, d + 7 * direction)) : new Date(Date.UTC(y, m - 1 + direction, 1))
-  return next.toISOString().slice(0, 10)
+  return utcCalendarDayIso(next)
 }
 
 function Breakdown({ rows }: { rows: { label: string; value: number }[] }) {

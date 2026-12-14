@@ -94,6 +94,7 @@ import { Switch } from '@/shared/ui/toggle-controls'
 import { cn } from '@/shared/lib/utils'
 
 import { formatOrganisationDay } from '@/shared/lib/organisation-display-format.store'
+import { localDateFromIsoDay, localCalendarDayIso } from '@/shared/lib/operational-day.util'
 function FieldLabel({
   htmlFor,
   required,
@@ -302,14 +303,14 @@ function ReviewSummarySection({
       <div>
         <FieldLabel required>Next review date:</FieldLabel>
         <DatePicker
-          value={nextReviewDate ? new Date(nextReviewDate) : undefined}
+          value={localDateFromIsoDay(nextReviewDate)}
           disabled={disabled}
           onChange={(d) =>
             onChange(
               setMetaValue(
                 values,
                 CARE_PLAN_META.nextReviewDate,
-                d ? d.toISOString().slice(0, 10) : '',
+                d ? localCalendarDayIso(d) : '',
               ),
             )
           }

@@ -9,7 +9,7 @@ import { Button } from '@/shared/ui/button'
 import { Dialog, DialogBody, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '@/shared/ui/dialog'
 import { Input } from '@/shared/ui/input'
 import { DateInput } from '@/shared/ui/date-time-input'
-import { operationalTodayIso } from '@/shared/lib/operational-day.util'
+import { operationalTodayIso, utcCalendarDayIso } from '@/shared/lib/operational-day.util'
 import { useCreateMockInspection } from '../hooks'
 import type { MockInspectionTemplate } from '../types'
 import { HELP } from '../help'
@@ -33,7 +33,7 @@ export function monthsBefore(day: string, months: number): string {
   const first = new Date(Date.UTC(y, m - 1 - months, 1))
   const last = new Date(Date.UTC(first.getUTCFullYear(), first.getUTCMonth() + 1, 0)).getUTCDate()
   first.setUTCDate(Math.min(d, last))
-  return first.toISOString().slice(0, 10)
+  return utcCalendarDayIso(first)
 }
 
 /** Branches the user may run an inspection for (theirs; every branch plus "whole organisation" otherwise). */

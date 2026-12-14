@@ -69,6 +69,7 @@ import {
   valueOrDash,
 } from '@/features/service-users/dashboard/ServiceUserOverviewParts'
 import { useResolveServiceUserChargeCard } from '@/features/billing/hooks/useChargeCards'
+import { operationalTodayIso } from '@/shared/lib/operational-day.util'
 type AttentionSeverity = 'red' | 'amber' | 'blue'
 
 type AttentionItem = {
@@ -134,7 +135,7 @@ function isFundingReviewOverdue(iso: string | null | undefined): boolean {
   if (!iso) return false
   const day = iso.slice(0, 10)
   if (!/^\d{4}-\d{2}-\d{2}$/.test(day)) return false
-  const today = new Date().toISOString().slice(0, 10)
+  const today = operationalTodayIso()
   return day < today
 }
 

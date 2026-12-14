@@ -1,4 +1,5 @@
 import type { AssessmentReviewSchedule } from '@/features/service-users/assessments/types'
+import { utcCalendarDayIso } from '@/shared/lib/operational-day.util'
 
 /**
  * Waterlow Pressure Ulcer Risk Assessment — scoring aligned to the paper tool (§11.4).
@@ -626,8 +627,7 @@ export function waterlowNextReviewHint(schedule: WaterlowReviewSchedule | null |
 function addDaysIso(isoDate: string, days: number): string | null {
   const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(isoDate)
   if (!m) return null
-  const d = new Date(Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3]) + days))
-  return d.toISOString().slice(0, 10)
+  return utcCalendarDayIso(new Date(Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3]) + days)))
 }
 
 const isBlank = (v: string | null | undefined) => !v || !v.replace(/<[^>]*>/g, '').replace(/&nbsp;/g, ' ').trim()

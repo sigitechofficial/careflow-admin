@@ -2,7 +2,7 @@ import * as React from 'react'
 import { useNavigate, useSearch } from '@tanstack/react-router'
 import { ChevronDown, ChevronRight, Info, Loader2, Upload } from 'lucide-react'
 import { cn } from '@/shared/lib/utils'
-import { orgDatetimeLocalToIso } from '@/shared/lib/operational-day.util'
+import { orgDatetimeLocalToIso, operationalTodayIso } from '@/shared/lib/operational-day.util'
 import { useAuthStore } from '@/features/auth/store'
 import {
   ReferralFormFields,
@@ -810,7 +810,7 @@ export default function AddServiceUserPage() {
             fundingRates.effectiveFrom ||
             (payload.serviceStartDate
               ? payload.serviceStartDate.slice(0, 10)
-              : new Date().toISOString().slice(0, 10))
+              : operationalTodayIso())
           // Rates: only "just for this person" creates a new charge card. The funder's standard rates need no
           // card on the line (billing falls back to the funder's); an existing card is attached; "later" leaves it empty.
           const card =

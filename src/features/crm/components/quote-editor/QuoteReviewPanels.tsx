@@ -60,10 +60,12 @@ import type {
 
 import { DateTimeInput } from '@/shared/ui/date-time-input'
 import { formatOrganisationDateTime, formatOrganisationDay } from '@/shared/lib/organisation-display-format.store'
+import { orgDatetimeLocalToIso } from '@/shared/lib/operational-day.util'
 const selectClass = 'h-10 w-full rounded-md border border-input bg-background px-3 text-sm'
 const labelClass = 'text-sm font-medium text-foreground'
 const fmtDateTime = (iso: string | null) => (iso ? formatOrganisationDateTime(iso) : '—')
-const toIso = (local: string) => (local ? new Date(local).toISOString() : undefined)
+/** A5: organisation wall time → ISO. */
+const toIso = (local: string) => orgDatetimeLocalToIso(local) || undefined
 
 function Field({ label, children, className }: { label: string; children: React.ReactNode; className?: string }) {
   return (

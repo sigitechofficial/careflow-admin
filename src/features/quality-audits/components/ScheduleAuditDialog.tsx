@@ -14,9 +14,10 @@ import { useAuditTemplates, useCreateAuditSchedule } from '../hooks'
 import { FREQUENCIES, FREQUENCY_LABEL } from '../labels'
 import { HELP } from '../help'
 import { useAccountableOptions } from './AuditFiltersBar'
+import { operationalTodayIso } from '@/shared/lib/operational-day.util'
 
 const WHOLE_ORG = ''
-const today = () => new Date().toISOString().slice(0, 10)
+const today = () => operationalTodayIso()
 
 /** Schedule an audit: which one, where, how often, the window and who is accountable. */
 export function ScheduleAuditDialog({

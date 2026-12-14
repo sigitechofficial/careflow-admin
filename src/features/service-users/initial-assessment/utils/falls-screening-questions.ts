@@ -4,6 +4,7 @@ import {
   isFallsScreeningComplete,
   type FallsScreeningMetadata,
 } from '@/features/service-users/initial-assessment/utils/falls-screening'
+import { operationalTodayIso } from '@/shared/lib/operational-day.util'
 
 /**
  * Keep the ADL footer status in step with the Falls tab. Completion is derived only (never a manual
@@ -19,7 +20,7 @@ export function syncFallsScreeningDerivedState(
   _onAnswerChange?: (questionId: string, patch: InitialAssessmentAnswerInput) => void,
 ): void {
   const complete = isFallsScreeningComplete(screening)
-  const today = new Date().toISOString().slice(0, 10)
+  const today = operationalTodayIso()
   const nextAdl: AdlWorksheetMetadata = {
     ...adl,
     fallsAssessmentCompleted: complete,

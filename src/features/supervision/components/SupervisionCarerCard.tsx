@@ -39,6 +39,7 @@ import {
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/shared/ui/select'
 
 import { DateTimeInput } from '@/shared/ui/date-time-input'
+import { isoToOrgDatetimeLocal, orgDatetimeLocalToIso } from '@/shared/lib/operational-day.util'
 const NO_SUPERVISOR = '__none__'
 
 /**
@@ -134,9 +135,9 @@ function NamedSupervisor({ employeeId, canManage }: { employeeId: string; canMan
   )
 }
 
+/** A5: organisation wall time for a datetime-local input. */
 function localDateTimeValue(d = new Date()) {
-  const pad = (n: number) => String(n).padStart(2, '0')
-  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`
+  return isoToOrgDatetimeLocal(d.toISOString())
 }
 
 /** Staff record → Staff Reviews: this carer's supervision sessions and open actions. */
@@ -333,7 +334,7 @@ function ScheduleSupervisionDialog({
         reviewTypeId,
         employeeIds,
         format: employeeIds.length > 1 ? 'GROUP' : format,
-        scheduledAt: new Date(when).toISOString(),
+        scheduledAt: orgDatetimeLocalToIso(when),
         ...(supervisorUserId ? { supervisorUserId } : {}),
         ...(location.trim() ? { location: location.trim() } : {}),
       })

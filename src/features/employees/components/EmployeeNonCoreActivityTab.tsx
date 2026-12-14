@@ -32,7 +32,7 @@ import {
   SelectValue,
 } from '@/shared/ui/select'
 import { cn } from '@/shared/lib/utils'
-import { isoToOrgDatetimeLocal, orgDatetimeLocalToIso } from '@/shared/lib/operational-day.util'
+import { isoToOrgDatetimeLocal, orgDatetimeLocalToIso, orgDayStartIso } from '@/shared/lib/operational-day.util'
 
 import { DateInput, DateTimeInput } from '@/shared/ui/date-time-input'
 const REASON_NONE = '__none__'
@@ -129,7 +129,7 @@ export function EmployeeNonCoreActivityTab() {
     const nameQ = filterEmployeeName.trim().toLowerCase()
     const fromDayStr = filterDateFrom.trim()
     const fromDayMs = fromDayStr
-      ? new Date(`${fromDayStr}T00:00:00`).getTime()
+      ? Date.parse(orgDayStartIso(fromDayStr))
       : null
 
     return registry.filter(row => {

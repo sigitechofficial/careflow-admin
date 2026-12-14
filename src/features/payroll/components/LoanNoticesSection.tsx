@@ -8,6 +8,7 @@ import { Input } from '@/shared/ui/input'
 
 import { DateInput } from '@/shared/ui/date-time-input'
 import { formatOrganisationDay } from '@/shared/lib/organisation-display-format.store'
+import { operationalTodayIso } from '@/shared/lib/operational-day.util'
 const NOTICE_LABELS: Record<LoanNoticeType, string> = {
   SL1: 'SL1 — Start student loan',
   SL2: 'SL2 — Stop student loan',
@@ -148,7 +149,7 @@ export function LoanNoticesSection({
   // Gate C13: an HMRC notice in force (its effective payday reached, not voided) governs the loan, so
   // the manual profile plans it supersedes are no longer what payroll uses. Only warn about manual
   // settings that no in-force notice covers yet.
-  const today = new Date().toISOString().slice(0, 10)
+  const today = operationalTodayIso()
   const noticeInForce = (types: LoanNoticeType[]) =>
     notices.some(
       (n) => types.includes(n.noticeType) && (n.status ?? 'ACTIVE') === 'ACTIVE' && n.effectivePayday <= today,
