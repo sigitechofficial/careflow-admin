@@ -13,6 +13,7 @@ import {
   useReport360,
   useSurveysDashboard,
   type DashboardView,
+  type PoolOption,
 } from './survey-insight'
 
 import { formatOrganisationDate } from '@/shared/lib/organisation-display-format.store'
@@ -219,12 +220,20 @@ export default function SurveyInsightPage() {
 /** /surveys/insight/pool: every copy of one template or ready-made survey in one report. */
 export function SurveyPoolPage() {
   const search = useSearch({ strict: false }) as { templateId?: string; libraryReference?: string }
+  const chosen = Boolean(search.templateId || search.libraryReference)
   const { data, isLoading, isError, refetch, isFetching } = usePooledResults(search)
-  useDocumentTitle('Pooled survey results – CareAdmin')
+  const pools = usePoolOptions()
+  const pool = (pools.data ?? []).find(p =>
+    search.templateId ? p.templateId === search.templateId : p.libraryReference === search.libraryReference,
+  )
+  useDocumentTitle(`${chosen && pool ? `All copies of “${pool.title}”` : 'Pooled survey results'} – CareAdmin`)
   return (
     <div className="w-full flex-1 px-4 py-6 sm:px-6">
-      <Header title="All copies together" back="/surveys/insight" />
-      {!data ? (
+      <Header title={chosen && pool ? `All copies of “${pool.title}” together` : 'All copies together'} back="/surveys/insight" />
+      {!chosen ? (
+        // SUR-1: opened with no survey chosen (e.g. from Find anything): choose one, never "Loading…" forever.
+        <PoolChooser pools={pools.data} isError={pools.isError && !pools.isLoading} onRetry={() => void pools.refetch()} retrying={pools.isFetching} />
+      ) : !data ? (
         <LoadState isError={isError && !isLoading} onRetry={() => void refetch()} retrying={isFetching} what="These results" />
       ) : (
         <section className={card} data-testid="pooled-results">
@@ -239,6 +248,50 @@ export function SurveyPoolPage() {
         </section>
       )}
     </div>
+  )
+}
+
+/** SUR-1: the surveys sent more than once, to choose which copies to pool. */
+function PoolChooser({
+  pools,
+  isError,
+  onRetry,
+  retrying,
+}: {
+  pools: PoolOption[] | undefined
+  isError: boolean
+  onRetry: () => void
+  retrying: boolean
+}) {
+  if (!pools) return <LoadState isError={isError} onRetry={onRetry} retrying={retrying} what="The list of surveys" />
+  return (
+    <section className={card} data-testid="pool-chooser">
+      <h2 className="text-base font-semibold">Choose a survey to pool</h2>
+      {pools.length === 0 ? (
+        <p className="mt-2 text-sm text-muted-foreground">
+          No survey has been sent more than once yet. When the same survey or template is sent again, its copies can be
+          looked at together here.
+        </p>
+      ) : (
+        <>
+          <p className="mt-1 text-sm text-muted-foreground">Every copy of the same survey, in one set of results.</p>
+          <ul className="mt-3 space-y-1 text-sm">
+            {pools.map(p => (
+              <li key={p.templateId ?? p.libraryReference}>
+                <Link
+                  to="/surveys/insight/pool"
+                  search={p.templateId ? { templateId: p.templateId } : { libraryReference: p.libraryReference ?? undefined }}
+                  className="text-primary underline-offset-2 hover:underline"
+                >
+                  {p.title}
+                </Link>{' '}
+                <span className="text-muted-foreground">({p.copies} copies)</span>
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
+    </section>
   )
 }
 
