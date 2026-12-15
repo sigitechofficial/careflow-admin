@@ -1,5 +1,6 @@
 import * as React from 'react'
-import { Clock } from 'lucide-react'
+import { Clock, Loader2 } from 'lucide-react'
+import { combinedFigureStatus, figureStatus } from '@/shared/lib/figure-status'
 import { TooltipProvider } from '@/shared/ui/tooltip'
 import { ScheduleCarerHoverCard } from '@/features/scheduling/components/ScheduleCarerHoverCard'
 import { ScheduleJobsMarqueeOverlay } from '@/features/scheduling/components/ScheduleJobsMarqueeOverlay'
@@ -45,6 +46,7 @@ export type { ScheduleJobsGanttProps } from '@/features/scheduling/components/sc
 
 export function ScheduleJobsGantt({
   date,
+  status = 'ready',
   rowAxis = 'carers',
   employeeRows,
   serviceUserRows = [],
@@ -82,7 +84,8 @@ export function ScheduleJobsGantt({
     return Math.max(0, scrollClientWidth - SCHEDULE_JOBS_CARER_COL_WIDTH)
   }, [focusedPeriodBandId, scrollClientWidth])
   // Day bands follow the organisation's time slots (Settings), e.g. Night 20:00–07:00.
-  const { data: timeSlots } = useMedicationRounds()
+  const timeSlotsQuery = useMedicationRounds()
+  const timeSlots = timeSlotsQuery.data
   const periodBands = React.useMemo(() => {
     const bands = scheduleJobsDayPeriodBandsFromTimeSlots(timeSlots ?? []) ?? SCHEDULE_JOBS_DAY_PERIOD_BANDS
     syncScheduleJobsDayPeriodBands(bands)
@@ -214,6 +217,34 @@ export function ScheduleJobsGantt({
     window.addEventListener('keydown', onKeyDown)
     return () => window.removeEventListener('keydown', onKeyDown)
   }, [focusedPeriodBandId])
+
+  // Wait for the visits and the organisation's day bands before drawing the board, so it never
+  // shows default bands or "No jobs scheduled" while loading (GEN-2). Bands that fail to load fall
+  // back to the defaults.
+  const boardStatus = combinedFigureStatus(
+    status,
+    figureStatus(timeSlotsQuery) === 'loading' ? 'loading' : 'ready',
+  )
+  if (boardStatus !== 'ready') {
+    return (
+      <div
+        data-schedule-jobs-board
+        data-board-status={boardStatus}
+        className="flex min-h-0 flex-1 flex-col items-center justify-center gap-2 rounded-xl border border-border bg-card px-6 py-16 text-center shadow-sm"
+      >
+        {boardStatus === 'loading' ? (
+          <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" aria-hidden />
+        ) : null}
+        <p className={boardStatus === 'error' ? 'text-sm font-medium text-destructive' : 'text-sm text-muted-foreground'}>
+          {boardStatus === 'loading'
+            ? "Loading the day's visits…"
+            : boardStatus === 'error'
+              ? "Could not load the day's visits. Refresh to try again."
+              : 'The rota is not available.'}
+        </p>
+      </div>
+    )
+  }
 
   return (
     <TooltipProvider delayDuration={200} disableHoverableContent={false}>

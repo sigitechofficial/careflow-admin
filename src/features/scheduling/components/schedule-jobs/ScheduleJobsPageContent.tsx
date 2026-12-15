@@ -259,6 +259,7 @@ export function ScheduleJobsPageContent() {
         ) : (
           <ScheduleJobsGantt
             date={url.date}
+            status={board.boardStatus}
             rowAxis={url.rowAxis}
             employeeRows={board.employeeRows}
             serviceUserRows={board.serviceUserRows}

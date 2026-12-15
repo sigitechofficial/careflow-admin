@@ -1,4 +1,5 @@
 import * as React from 'react'
+import { combinedFigureStatus, figureStatus } from '@/shared/lib/figure-status'
 import { useQueryClient } from '@tanstack/react-query'
 import { useEmployeeLookups } from '@/features/employees/hooks/useEmployees'
 import {
@@ -133,6 +134,13 @@ export function useScheduleJobsBoardData({
     weekTimelineQuery.isLoading
   const employeesError = employeesQuery.isError || employeeCatalogQuery.isError
   const dayRunsError = dayRunsQuery.isError
+  // GEN-2: the board shows its rows (or "No jobs scheduled") only once every part has answered.
+  const boardStatus = combinedFigureStatus(
+    figureStatus(employeesQuery),
+    figureStatus(dayRunsQuery),
+    figureStatus(employeeCatalogQuery),
+    figureStatus(weekTimelineQuery),
+  )
 
   const runJobs = dayRunsQuery.data?.runs.flatMap((run) => run.jobs) ?? []
   const runlessJobs = dayRunsQuery.data?.unassignedJobs ?? []
@@ -467,6 +475,7 @@ export function useScheduleJobsBoardData({
     employeeCatalogQuery,
     generalSettingsQuery,
     isLoading,
+    boardStatus,
     employeesError,
     dayRunsError,
     branchFilterOptions,
