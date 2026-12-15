@@ -30,6 +30,7 @@ import {
   GeneralSettingsCard,
   SettingsNoYesToggle,
   SettingsRow,
+  ComingSoonSection,
 } from '@/features/settings/components/GeneralSettingsCard'
 import { useAuthStore } from '@/features/auth/store'
 
@@ -164,7 +165,7 @@ export function GeneralSettingsEmployeePanel() {
       <div className="grid gap-6 lg:grid-cols-2">
         <div className="space-y-6">
           <GeneralSettingsCard title="Employee Settings">
-            <SettingsRow label="Default Carer Status">
+            <SettingsRow field="defaultCarerStatus" label="Default Carer Status">
               <Select
                 value={draft.defaultCarerStatus}
                 onValueChange={v => setDraft(d => ({ ...d, defaultCarerStatus: v as DefaultCarerStatus }))}
@@ -179,14 +180,14 @@ export function GeneralSettingsEmployeePanel() {
                 </SelectContent>
               </Select>
             </SettingsRow>
-            <SettingsRow label="Send email when Employee is active">
+            <SettingsRow field="sendEmailWhenEmployeeActive" label="Send email when Employee is active">
               <SettingsNoYesToggle
                 value={draft.sendEmailWhenEmployeeActive}
                 onChange={v => setDraft(d => ({ ...d, sendEmailWhenEmployeeActive: v }))}
                 disabled={!canUpdate}
               />
             </SettingsRow>
-            <SettingsRow label="Allow multiple roles">
+            <SettingsRow field="allowMultipleRoles" label="Allow multiple roles">
               <SettingsNoYesToggle
                 value={draft.allowMultipleRoles}
                 onChange={v => setDraft(d => ({ ...d, allowMultipleRoles: v }))}
@@ -200,7 +201,7 @@ export function GeneralSettingsEmployeePanel() {
                 disabled={!canUpdate}
               />
             </SettingsRow>
-            <SettingsRow label="Mandate compliance for new employees">
+            <SettingsRow field="mandateComplianceForNewEmployees" label="Mandate compliance for new employees">
               <SettingsNoYesToggle
                 value={draft.mandateComplianceForNewEmployees}
                 onChange={v => setDraft(d => ({ ...d, mandateComplianceForNewEmployees: v }))}
@@ -246,56 +247,60 @@ export function GeneralSettingsEmployeePanel() {
           </GeneralSettingsCard>
 
           <GeneralSettingsCard title="Recruitment and Compliance Settings">
-            <SettingsRow label="Recruitment functionality required?">
+            <SettingsRow field="recruitmentFunctionalityRequired" label="Recruitment functionality required?">
               <SettingsNoYesToggle
                 value={draft.recruitmentFunctionalityRequired}
                 onChange={v => setDraft(d => ({ ...d, recruitmentFunctionalityRequired: v }))}
                 disabled={!canUpdate}
               />
             </SettingsRow>
-            <div className="space-y-2">
-              <p className="text-sm text-foreground">Compliance Required By</p>
-              <RadioGroup
-                value={draft.complianceRequiredBy}
-                onValueChange={v =>
-                  setDraft(d => ({ ...d, complianceRequiredBy: v as ComplianceRequiredBy }))
-                }
-                disabled={!canUpdate}
-                className="space-y-2"
-              >
-                <label className="flex cursor-pointer items-center gap-2">
-                  <RadioGroupItem value="ROLE_WORK_AREA" />
-                  <span className="text-sm">Role/Work Area</span>
-                </label>
-                <label className="flex cursor-pointer items-center gap-2">
-                  <RadioGroupItem value="CITIZENSHIP" />
-                  <span className="text-sm">Citizenship</span>
-                </label>
-              </RadioGroup>
-            </div>
-            <div className="space-y-2">
-              <p className="text-sm text-foreground">Compliance Approval Required For New Employee</p>
-              <RadioGroup
-                value={draft.complianceApprovalForNewEmployee}
-                onValueChange={v =>
-                  setDraft(d => ({
-                    ...d,
-                    complianceApprovalForNewEmployee: v as ComplianceApprovalType,
-                  }))
-                }
-                disabled={!canUpdate}
-                className="space-y-2"
-              >
-                <label className="flex cursor-pointer items-center gap-2">
-                  <RadioGroupItem value="MANAGER_APPROVAL" />
-                  <span className="text-sm">Manager Approval Required</span>
-                </label>
-                <label className="flex cursor-pointer items-center gap-2">
-                  <RadioGroupItem value="HR_APPROVAL" />
-                  <span className="text-sm">HR Approval Required</span>
-                </label>
-              </RadioGroup>
-            </div>
+            <ComingSoonSection fields="complianceRequiredBy">
+              <div className="space-y-2">
+                <p className="text-sm text-foreground">Compliance Required By</p>
+                <RadioGroup
+                  value={draft.complianceRequiredBy}
+                  onValueChange={v =>
+                    setDraft(d => ({ ...d, complianceRequiredBy: v as ComplianceRequiredBy }))
+                  }
+                  disabled={!canUpdate}
+                  className="space-y-2"
+                >
+                  <label className="flex cursor-pointer items-center gap-2">
+                    <RadioGroupItem value="ROLE_WORK_AREA" />
+                    <span className="text-sm">Role/Work Area</span>
+                  </label>
+                  <label className="flex cursor-pointer items-center gap-2">
+                    <RadioGroupItem value="CITIZENSHIP" />
+                    <span className="text-sm">Citizenship</span>
+                  </label>
+                </RadioGroup>
+              </div>
+            </ComingSoonSection>
+            <ComingSoonSection fields="complianceApprovalForNewEmployee">
+              <div className="space-y-2">
+                <p className="text-sm text-foreground">Compliance Approval Required For New Employee</p>
+                <RadioGroup
+                  value={draft.complianceApprovalForNewEmployee}
+                  onValueChange={v =>
+                    setDraft(d => ({
+                      ...d,
+                      complianceApprovalForNewEmployee: v as ComplianceApprovalType,
+                    }))
+                  }
+                  disabled={!canUpdate}
+                  className="space-y-2"
+                >
+                  <label className="flex cursor-pointer items-center gap-2">
+                    <RadioGroupItem value="MANAGER_APPROVAL" />
+                    <span className="text-sm">Manager Approval Required</span>
+                  </label>
+                  <label className="flex cursor-pointer items-center gap-2">
+                    <RadioGroupItem value="HR_APPROVAL" />
+                    <span className="text-sm">HR Approval Required</span>
+                  </label>
+                </RadioGroup>
+              </div>
+            </ComingSoonSection>
             <div className="space-y-2">
               <p className="text-sm text-foreground">Compliance on allocation</p>
               <p className="text-xs text-muted-foreground">
@@ -337,7 +342,7 @@ export function GeneralSettingsEmployeePanel() {
           </GeneralSettingsCard>
 
           <GeneralSettingsCard title="Absence Management">
-            <SettingsRow label="Calculate sickness using Bradford Scale">
+            <SettingsRow field="calculateSicknessBradfordScale" label="Calculate sickness using Bradford Scale">
               <SettingsNoYesToggle
                 value={draft.calculateSicknessBradfordScale}
                 onChange={v => setDraft(d => ({ ...d, calculateSicknessBradfordScale: v }))}
@@ -347,7 +352,7 @@ export function GeneralSettingsEmployeePanel() {
           </GeneralSettingsCard>
         </div>
 
-        <GeneralSettingsCard title="Daily Journal Setting">
+        <GeneralSettingsCard title="Daily Journal Setting" field={['recordServiceUserWellbeing', 'recordEmployeeWellbeing', 'wellbeingRegularity', 'wellbeingLabel1', 'wellbeingLabel2', 'wellbeingLabel3', 'wellbeingLabel4', 'wellbeingLabel5']}>
           <SettingsRow label="Record Service User Wellbeing">
             <SettingsNoYesToggle
               value={draft.recordServiceUserWellbeing}

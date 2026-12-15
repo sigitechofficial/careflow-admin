@@ -2,6 +2,9 @@ import type * as React from 'react'
 import type { PortalEmployeeBrief } from '@/features/service-user-portal/api/portal.api'
 import { formatDate, formatDateTime } from '@/shared/lib/utils'
 
+/** SET-2: what the portal says where the care provider doesn't share a section (General settings › Family Portal). */
+export const PORTAL_NOT_SHARED = 'Not shared by your care provider.'
+
 /** Date in the organisation's date format and timezone (admin General settings). */
 export function formatPortalDate(iso: string | null | undefined): string {
   if (!iso || Number.isNaN(new Date(iso).getTime())) return '—'

@@ -17,6 +17,7 @@ import {
   SettingsHint,
   SettingsNoYesToggle,
   SettingsRow,
+  ComingSoonSection,
 } from '@/features/settings/components/GeneralSettingsCard'
 import {
   ALERTS_TOOLTIPS,
@@ -93,7 +94,7 @@ export function GeneralSettingsAlertsPanel() {
 
       <div className="grid gap-6 lg:grid-cols-2">
         <GeneralSettingsCard title="Alerts">
-          <SettingsRow
+          <SettingsRow field={['alertActionsOverdueEnabled', 'alertActionsOverdueMinutes']}
             label="Alert when actions are overdue"
             hint={ALERTS_TOOLTIPS.actionsOverdue}
           >
@@ -148,29 +149,31 @@ export function GeneralSettingsAlertsPanel() {
             />
           </SettingsRow>
 
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <span className="flex min-w-0 flex-1 flex-wrap items-center gap-2 text-sm text-foreground">
-              <span>Get schedule jobs before</span>
-              <Input
-                type="number"
-                min={1}
-                max={168}
-                className="h-9 w-16 text-center tabular-nums"
-                value={draft.scheduleJobsBeforeHours}
-                disabled={!canUpdate}
-                onChange={e =>
-                  patch({
-                    scheduleJobsBeforeHours: Number.parseInt(e.target.value, 10) || 1,
-                  })
-                }
-                aria-label="Get schedule jobs before hours"
-              />
-              <span>Hours</span>
-              <SettingsHint text={ALERTS_TOOLTIPS.scheduleJobsBeforeHours} />
-            </span>
-          </div>
+          <ComingSoonSection fields="alertScheduleJobsBeforeHours">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <span className="flex min-w-0 flex-1 flex-wrap items-center gap-2 text-sm text-foreground">
+                <span>Get schedule jobs before</span>
+                <Input
+                  type="number"
+                  min={1}
+                  max={168}
+                  className="h-9 w-16 text-center tabular-nums"
+                  value={draft.scheduleJobsBeforeHours}
+                  disabled={!canUpdate}
+                  onChange={e =>
+                    patch({
+                      scheduleJobsBeforeHours: Number.parseInt(e.target.value, 10) || 1,
+                    })
+                  }
+                  aria-label="Get schedule jobs before hours"
+                />
+                <span>Hours</span>
+                <SettingsHint text={ALERTS_TOOLTIPS.scheduleJobsBeforeHours} />
+              </span>
+            </div>
+          </ComingSoonSection>
 
-          <SettingsRow label="Beep on new alert?" hint={ALERTS_TOOLTIPS.beepOnNewAlert}>
+          <SettingsRow field="alertBeepOnNewAlert" label="Beep on new alert?" hint={ALERTS_TOOLTIPS.beepOnNewAlert}>
             <SettingsNoYesToggle
               value={draft.beepOnNewAlert}
               onChange={v => patch({ beepOnNewAlert: v })}
@@ -180,7 +183,7 @@ export function GeneralSettingsAlertsPanel() {
         </GeneralSettingsCard>
 
         <GeneralSettingsCard title="Fluid Alerts">
-          <SettingsRow label="Fluid Alerts" hint={ALERTS_TOOLTIPS.fluidAlerts}>
+          <SettingsRow field="alertFluidAlertsEnabled" label="Fluid Alerts" hint={ALERTS_TOOLTIPS.fluidAlerts}>
             <SettingsNoYesToggle
               value={draft.fluidAlertsEnabled}
               onChange={v => patch({ fluidAlertsEnabled: v })}

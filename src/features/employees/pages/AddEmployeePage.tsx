@@ -24,6 +24,8 @@ import {
 import { resolveMediaUrl } from '@/shared/lib/media-url'
 import { EmployeeEmergencyContactsEditor } from '@/features/employees/components/EmployeeEmergencyContactsEditor'
 import { EmployeeContractedHoursReviewDialog } from '@/features/employees/components/EmployeeContractedHoursReviewDialog'
+import { NationalInsuranceDuplicateDialog } from '@/features/employees/components/NationalInsuranceDuplicateDialog'
+import { checkNationalInsurance, type NationalInsuranceCheck } from '@/features/employees/api/employees.api'
 import {
   useContractedHoursPreview,
   usePendingContractedHoursChange,
@@ -588,6 +590,12 @@ export default function AddEmployeePage({ editEmployeeId }: { editEmployeeId?: s
     impact: ContractedHoursImpact
   } | null>(null)
   const [contractedReviewReason, setContractedReviewReason] = React.useState('')
+  /** W-3: an NI number another staff record already has, waiting for the office to decide. */
+  const [niReview, setNiReview] = React.useState<{
+    body: ReturnType<typeof employmentPayloadFromStep>
+    check: NationalInsuranceCheck
+  } | null>(null)
+  const [niChecking, setNiChecking] = React.useState(false)
   const uploadPhotoMutation = useUploadEmployeePhoto()
   const createJobTitleMutation = useCreateJobTitle()
 
@@ -632,7 +640,8 @@ export default function AddEmployeePage({ editEmployeeId }: { editEmployeeId?: s
   const saving =
     createEmployeeMutation.isPending ||
     patchPersonalMutation.isPending ||
-    patchEmploymentMutation.isPending
+    patchEmploymentMutation.isPending ||
+    niChecking
   const photoUploading = uploadPhotoMutation.isPending
   const jobTitleSaving = createJobTitleMutation.isPending
 
@@ -998,6 +1007,34 @@ export default function AddEmployeePage({ editEmployeeId }: { editEmployeeId?: s
       return
     }
     const body = employmentPayloadFromStep(parsed.data)
+    // W-3: is this NI number already on another staff record? (Care policies › Duplicate NI numbers)
+    const nino = body.nationalInsuranceNo?.trim()
+    if (nino) {
+      setNiChecking(true)
+      try {
+        const check = await checkNationalInsurance(createdEmployeeId, nino)
+        if (check.matches.length > 0) {
+          setNiReview({ body, check })
+          return
+        }
+      } catch (err) {
+        if (err instanceof ApiError && err.status === 400) {
+          setError('nationalInsuranceNo', { type: 'server', message: err.message })
+          setBanner({ type: 'error', text: 'Fix employment fields marked in red.' })
+          return
+        }
+        setBanner({ type: 'error', text: apiErrorMessage(err, 'Could not check the National Insurance number.') })
+        return
+      } finally {
+        setNiChecking(false)
+      }
+    }
+    await continueEmploymentSave(body)
+  }
+
+  /** After the NI check: the contracted hours review (when they changed), then the save. */
+  const continueEmploymentSave = async (body: ReturnType<typeof employmentPayloadFromStep>) => {
+    if (!createdEmployeeId) return
     const savedHours = savedContractedHours != null ? Number(savedContractedHours) : null
     if (isEditMode && savedHours != null) {
       if (pendingContracted) {
@@ -2517,6 +2554,17 @@ export default function AddEmployeePage({ editEmployeeId }: { editEmployeeId?: s
           </DialogFooter>
         </DialogContent>
       </Dialog>
+      <NationalInsuranceDuplicateDialog
+        check={niReview?.check ?? null}
+        saving={patchEmploymentMutation.isPending}
+        onCancel={() => setNiReview(null)}
+        onSaveAnyway={() => {
+          if (!niReview) return
+          const body = { ...niReview.body, confirmDuplicateNationalInsurance: true }
+          setNiReview(null)
+          void continueEmploymentSave(body)
+        }}
+      />
       <EmployeeContractedHoursReviewDialog
         open={contractedReview != null}
         employeeName={editDisplayName || 'This carer'}

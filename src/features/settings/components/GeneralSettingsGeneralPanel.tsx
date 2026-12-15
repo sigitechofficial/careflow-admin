@@ -21,7 +21,7 @@ import { Input } from '@/shared/ui/input'
 import { Label } from '@/shared/ui/form-field'
 import { RadioGroup, RadioGroupItem } from '@/shared/ui/toggle-controls'
 import { Combobox } from '@/shared/ui/combobox'
-import { GeneralSettingsCard } from '@/features/settings/components/GeneralSettingsCard'
+import { GeneralSettingsCard, ComingSoonSection } from '@/features/settings/components/GeneralSettingsCard'
 import { dateDisplayFormatLabel } from '@/shared/lib/display-format.util'
 import { useAuthStore } from '@/features/auth/store'
 
@@ -151,14 +151,16 @@ export function GeneralSettingsGeneralPanel() {
             disabled={!canUpdate}
             onChange={n => setDraft(d => ({ ...d, handoverReportLastHours: n }))}
           />
-          <NumericField
-            id="archive-months"
-            label="Archive service user after"
-            suffix="Months"
-            value={draft.archiveServiceUserAfterMonths}
-            disabled={!canUpdate}
-            onChange={n => setDraft(d => ({ ...d, archiveServiceUserAfterMonths: n }))}
-          />
+          <ComingSoonSection fields="archiveServiceUserAfterMonths">
+            <NumericField
+              id="archive-months"
+              label="Archive service user after"
+              suffix="Months"
+              value={draft.archiveServiceUserAfterMonths}
+              disabled={!canUpdate}
+              onChange={n => setDraft(d => ({ ...d, archiveServiceUserAfterMonths: n }))}
+            />
+          </ComingSoonSection>
           <div className="space-y-1">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <Label htmlFor="candour-overdue-days" className="text-sm font-normal text-foreground">

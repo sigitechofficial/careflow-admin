@@ -111,9 +111,11 @@ export function useEnquiryDuplicatePrompt(enquiryId: string) {
           <Button type="button" variant="ghost" disabled={link.isPending} onClick={close}>
             Cancel
           </Button>
-          <Button type="button" variant="outline" disabled={link.isPending} onClick={onCreateAnyway}>
-            This is a different person — create anyway
-          </Button>
+          {state?.refusal.canConfirm !== false ? (
+            <Button type="button" variant="outline" disabled={link.isPending} onClick={onCreateAnyway}>
+              This is a different person — create anyway
+            </Button>
+          ) : null}
         </DialogFooter>
       </DialogContent>
     </Dialog>

@@ -1,5 +1,5 @@
 import * as React from 'react'
-import { useNavigate } from '@tanstack/react-router'
+import { useNavigate, useSearch } from '@tanstack/react-router'
 import { PlusCircle, Send } from 'lucide-react'
 import { ApiError } from '@/shared/api/api-client'
 import { cn } from '@/shared/lib/utils'
@@ -72,7 +72,8 @@ export default function CqcNotificationsPage() {
   const [overdue, setOverdue] = React.useState(false)
   const [search, setSearch] = React.useState('')
   const [newOpen, setNewOpen] = React.useState(false)
-  const [view, setView] = React.useState<'list' | 'possible'>('list')
+  const linkedView = (useSearch({ strict: false }) as { view?: string }).view
+  const [view, setView] = React.useState<'list' | 'possible'>(linkedView === 'possible' ? 'possible' : 'list')
   const types = useCqcNotificationTypes()
   const summary = useCqcNotificationSummary()
   const candidates = useCqcNotificationCandidates()

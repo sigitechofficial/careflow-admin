@@ -29,6 +29,7 @@ import { cn } from '@/shared/lib/utils'
 import { getApiBaseUrl } from '@/shared/lib/api-base'
 import { Link } from '@tanstack/react-router'
 import { useAuthStore } from '@/features/auth/store'
+import { useGeneralSettings } from '@/features/settings/hooks/useGeneralSettings'
 import { ApiError } from '@/shared/api/api-client'
 import type { TemporaryInspectorRow } from '@/features/employees/types'
 import {
@@ -118,6 +119,11 @@ export default function TempInspectorPage() {
   const listQuery = useTemporaryInspectors(enabled)
   const createMutation = useCreateTemporaryInspector()
   const deleteMutation = useDeleteTemporaryInspector()
+  // SET-2: General settings › Optional › Allow inspector login. When No, inspectors can't sign in and no new login
+  // can be added (the API refuses both); existing logins are kept for when it is switched back on.
+  const canReadSettings = useAuthStore(s => s.can('lookups.read'))
+  const inspectorLoginOff =
+    useGeneralSettings(enabled && canReadSettings).data?.optionalSettings?.allowInspectorLogin === false
 
   const serviceUserOptions = optionsQuery.data ?? []
   const rows = listQuery.data ?? []
@@ -273,7 +279,25 @@ export default function TempInspectorPage() {
           </div>
         </div>
 
-        <Card>
+        {inspectorLoginOff ? (
+          <div
+            className="rounded-xl border border-amber-300 bg-amber-50 p-4 text-sm text-amber-900"
+            role="status"
+            data-testid="inspector-login-off"
+          >
+            <p className="font-semibold">Inspector login is switched off</p>
+            <p className="mt-1">
+              Inspectors can&apos;t sign in, and new logins can&apos;t be added. The logins below are kept. To turn it
+              back on, set &quot;Allow inspector login&quot; to Yes in{' '}
+              <Link to="/settings/general" search={{ tab: 'optional' } as never} className="font-medium underline">
+                General settings › Optional
+              </Link>
+              .
+            </p>
+          </div>
+        ) : null}
+
+        <Card className={cn(inspectorLoginOff && 'hidden')}>
           <CardContent className="pb-6 pt-6">
             <h2 className="mb-6 text-lg font-semibold">Add Temporary User</h2>
 
@@ -284,7 +308,8 @@ export default function TempInspectorPage() {
                 </FormRow>
 
                 <FormRow label="User Name" required>
-                  <Input placeholder="Enter user name" value={userName} onChange={e => setUserName(e.target.value)} />
+                  {/* ACC-1: the inspector's new sign-in, not this office user's: the browser must not fill a saved login here. */}
+                  <Input placeholder="Enter user name" value={userName} onChange={e => setUserName(e.target.value)} name="inspector-username" autoComplete="off" data-1p-ignore data-lpignore="true" />
                 </FormRow>
 
                 <FormRow label="Password" required>
@@ -292,6 +317,8 @@ export default function TempInspectorPage() {
                   <div className="flex h-9 w-full overflow-hidden rounded-md border border-input bg-background shadow-sm focus-within:border-ring focus-within:ring-2 focus-within:ring-ring">
                     <input
                       type={showPwd ? 'text' : 'password'}
+                      name="inspector-new-password"
+                      autoComplete="new-password"
                       placeholder="Enter password"
                       value={password}
                       onChange={e => setPassword(e.target.value)}

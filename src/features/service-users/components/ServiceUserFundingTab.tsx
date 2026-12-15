@@ -29,6 +29,8 @@ import {
 import { useChargeCards } from '@/features/billing/hooks/useChargeCards'
 import type { ChargeCard } from '@/features/billing/types/billing-cards.types'
 import { toastApiError, toastSuccess } from '@/shared/lib/toast'
+import { NhsNumberDuplicateDialog } from '@/features/service-users/components/NhsNumberDuplicateDialog'
+import { duplicatePersonRefusal, type DuplicatePersonRefusal } from '@/features/service-users/utils/duplicate-person'
 import { UK_PHONE_MESSAGE, ukPhoneError } from '@/shared/lib/uk-phone'
 import { useApprovals } from '@/features/approvals/useApprovals'
 import { ApprovalDecisionControls } from '@/features/approvals/ApprovalDecisionControls'
@@ -753,6 +755,8 @@ export function ServiceUserFundingTab({
   const chargeCards = chargeCardsQuery.data ?? []
   const [nhsNumber, setNhsNumber] = React.useState(initialNhsNumber ?? '')
   const [socialRef, setSocialRef] = React.useState(initialSocialServicesRef ?? '')
+  /** SU-2: the NHS number typed is on another person's record. */
+  const [nhsDuplicate, setNhsDuplicate] = React.useState<DuplicatePersonRefusal | null>(null)
 
   React.useEffect(() => {
     setNhsNumber(initialNhsNumber ?? '')
@@ -1205,15 +1209,23 @@ export function ServiceUserFundingTab({
     }
   }
 
-  const saveRefs = async () => {
+  const saveRefs = async (confirmDuplicateNhs = false) => {
+    setNhsDuplicate(null)
     try {
       const data = await patchRefsMutation.mutateAsync({
         nhsNumber: nhsNumber || null,
         socialServicesRef: socialRef || null,
+        ...(confirmDuplicateNhs ? { confirmDuplicateNhs: true } : {}),
       })
       onDetailPatch({ nhsNumber: data.nhsNumber, socialServicesRef: data.socialServicesRef })
       toastSuccess('References saved')
     } catch (e) {
+      // SU-2: the NHS number is already on another person's record.
+      const dup = duplicatePersonRefusal(e)
+      if (dup) {
+        setNhsDuplicate(dup)
+        return
+      }
       toastApiError(e, 'Could not save references')
     }
   }
@@ -1247,6 +1259,12 @@ export function ServiceUserFundingTab({
             Save references
           </Button>
         ) : null}
+        <NhsNumberDuplicateDialog
+          refusal={nhsDuplicate}
+          saving={patchRefsMutation.isPending}
+          onCancel={() => setNhsDuplicate(null)}
+          onSaveAnyway={() => void saveRefs(true)}
+        />
       </div>
 
       <QuoteBillingMatchCard serviceUserId={serviceUserId} canApply={canCreate} />

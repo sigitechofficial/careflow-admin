@@ -1,3 +1,4 @@
+import { useRecordTitle } from '@/shared/lib/use-document-title'
 import * as React from 'react'
 import { Link, useParams } from '@tanstack/react-router'
 import {
@@ -643,6 +644,8 @@ function RecordPanel({ n }: { n: CqcNotificationDetail }) {
 
 function Workspace({ notification: n }: { notification: CqcNotificationDetail }) {
   const canManage = useAuthStore(s => s.can('cqc_notifications.manage'))
+  // R-1 split: recording that it was sent is the Registered Manager's (and Admin's).
+  const canSubmit = useAuthStore(s => s.can('cqc_notifications.submit'))
   const types = useCqcNotificationTypes()
   const spec = types.data?.types.find(t => t.type === n.type)
   const othersOptions = types.data?.othersInformed ?? []
@@ -684,7 +687,9 @@ function Workspace({ notification: n }: { notification: CqcNotificationDetail })
         ...(n.status === 'READY'
           ? [
               { label: 'Back to draft', onClick: guard(() => void run('reopen')), icon: <RotateCcw className="h-4 w-4" />, variant: 'outline' as const },
-              { label: 'Record submission', onClick: guard(() => setDialog('submit')), icon: <Send className="h-4 w-4" /> },
+              ...(canSubmit
+                ? [{ label: 'Record submission', onClick: guard(() => setDialog('submit')), icon: <Send className="h-4 w-4" /> }]
+                : []),
             ]
           : []),
         ...(n.status === 'NOT_REQUIRED'
@@ -725,6 +730,13 @@ function Workspace({ notification: n }: { notification: CqcNotificationDetail })
           </Badge>
           <InfoTip label="status">{HELP.status}</InfoTip>
         </div>
+
+        {n.status === 'READY' && canManage && !canSubmit ? (
+          <p className="text-sm text-muted-foreground" data-testid="cqcn-submit-by-rm">
+            Ready to send. The Registered Manager (or an admin) sends it on the CQC provider portal and records the
+            submission here.
+          </p>
+        ) : null}
 
         {closed ? (
           <div className="flex items-start gap-2.5 rounded-lg border border-border bg-muted/30 px-4 py-3 text-sm" data-testid="cqcn-closed">
@@ -831,6 +843,7 @@ function Workspace({ notification: n }: { notification: CqcNotificationDetail })
 export default function CqcNotificationPage() {
   const { notificationId } = useParams({ strict: false }) as { notificationId: string }
   const query = useCqcNotification(notificationId)
+  useRecordTitle(query.data?.referenceNumber, query.data?.typeLabel)
   if (query.isLoading) return <p className="p-6 text-sm text-muted-foreground">Loading…</p>
   if (query.error || !query.data) {
     return (

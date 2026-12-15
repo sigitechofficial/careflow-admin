@@ -28,12 +28,31 @@ export type SignInAccessStatus = {
     lastSignInAt: string | null
     signedInDevices: number
     linkSentAt: string | null
+    /** SET-2: General settings › Restrict login to shift times for this carer (older APIs leave it out). */
+    shiftLogin?: ShiftLoginStatus | null
   }
   onePassword: boolean
   canManageWebsite: boolean
 }
 
 export type SignInAccessChange = { message: string; status: SignInAccessStatus }
+
+export type ShiftLoginRefusal = 'NO_VISITS_TODAY' | 'BEFORE_SHIFT' | 'AFTER_SHIFT'
+
+export type ShiftLoginStatus = {
+  restricted: boolean
+  overrideUntil: string | null
+  overrideReason: string | null
+  lastRefused: { at: string; reason: ShiftLoginRefusal | null; message: string | null } | null
+}
+
+/** SET-2: let this carer sign in to the Care app outside shift times until `until` (null ends it). Audited. */
+export async function setShiftLoginOverride(employeeId: string, body: { until: string | null; reason?: string }) {
+  await apiJson(`/employees/${employeeId}/portal-account/shift-login-override`, {
+    method: 'PUT',
+    body: JSON.stringify(body),
+  })
+}
 
 const base = (employeeId: string) => `/employees/${employeeId}/sign-in-access`
 

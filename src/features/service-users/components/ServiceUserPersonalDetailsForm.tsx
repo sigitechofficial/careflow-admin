@@ -60,6 +60,11 @@ import {
 
 import { DateInput } from '@/shared/ui/date-time-input'
 import { CarerSuspendedTag } from '@/features/employees/components/CarerSuspendedTag'
+import { NhsNumberDuplicateDialog } from '@/features/service-users/components/NhsNumberDuplicateDialog'
+import {
+  duplicatePersonRefusal,
+  type DuplicatePersonRefusal,
+} from '@/features/service-users/utils/duplicate-person'
 /** @deprecated use SU_PROFILE_REF — kept for local aliases in this file */
 const PROFILE_REF = SU_PROFILE_REF
 
@@ -510,6 +515,8 @@ export function ServiceUserPersonalDetailsForm({
   const [kwLabel, setKwLabel] = React.useState(() => employeeLabel(detail.keyWorker))
   const [nnLabel, setNnLabel] = React.useState(() => employeeLabel(detail.namedNurse))
   const [saveError, setSaveError] = React.useState<string | null>(null)
+  /** SU-2: the NHS number typed is on another person's record. */
+  const [nhsDuplicate, setNhsDuplicate] = React.useState<DuplicatePersonRefusal | null>(null)
   const [saveOk, setSaveOk] = React.useState(false)
   const saving = updateMutation.isPending
 
@@ -586,9 +593,10 @@ export function ServiceUserPersonalDetailsForm({
     [lookups.languages, form.language],
   )
 
-  async function onSave(e: React.FormEvent) {
-    e.preventDefault()
+  async function onSave(e?: React.FormEvent, confirmDuplicateNhs = false) {
+    e?.preventDefault()
     if (!canUpdate) return
+    setNhsDuplicate(null)
     setSaveError(null)
     setSaveOk(false)
     if (!form.firstName.trim() || !form.lastName.trim()) {
@@ -658,6 +666,7 @@ export function ServiceUserPersonalDetailsForm({
         phone: form.phones[0]?.number.trim() || null,
         mobile: firstMobileNumber(form.phones) || null,
         nhsNumber: form.nhsNumber.trim() || undefined,
+        ...(confirmDuplicateNhs ? { confirmDuplicateNhs: true } : {}),
         nationalInsuranceNumber: form.nationalInsuranceNumber.trim() || undefined,
         serviceStartDate: orgDatetimeLocalToIso(form.serviceStartDate) || undefined,
         serviceEndDate: form.serviceOngoing ? null : orgDatetimeLocalToIso(form.serviceEndDate) || undefined,
@@ -701,6 +710,12 @@ export function ServiceUserPersonalDetailsForm({
       )
       window.setTimeout(() => setSaveOk(false), 4000)
     } catch (err) {
+      // SU-2: the NHS number is already on another person's record.
+      const dup = duplicatePersonRefusal(err)
+      if (dup) {
+        setNhsDuplicate(dup)
+        return
+      }
       setSaveError(extractApiErrorMessage(err, 'Save failed'))
       toastApiError(err, 'Save failed')
     }
@@ -708,6 +723,12 @@ export function ServiceUserPersonalDetailsForm({
 
   return (
     <TooltipProvider delayDuration={200}>
+    <NhsNumberDuplicateDialog
+      refusal={nhsDuplicate}
+      saving={updateMutation.isPending}
+      onCancel={() => setNhsDuplicate(null)}
+      onSaveAnyway={() => void onSave(undefined, true)}
+    />
     <ServiceUserStatusChangeDialog
       open={statusDialogOpen}
       onOpenChange={setStatusDialogOpen}

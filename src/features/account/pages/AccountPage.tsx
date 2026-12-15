@@ -13,6 +13,7 @@ import { type LoginHistoryRow } from '@/features/auth/types'
 import { useLoginHistory, useMe } from '@/features/auth/hooks/useAccount'
 import { toastApiError, toastSuccess } from '@/shared/lib/toast'
 import { cn } from '@/shared/lib/utils'
+import { onFormSubmit, PasswordFormUsername } from '@/shared/ui/password-form-username'
 
 const hasApi = !!getApiBaseUrl()
 
@@ -190,7 +191,17 @@ export default function AccountPage() {
                 Loading profile…
               </div>
             ) : (
-              <>
+              // ACC-1: a form with the account's username, so the password manager pairs the
+              // "Current password" for an email change with this account, not the top bar search.
+              <form
+                className="space-y-4"
+                data-testid="account-profile-form"
+                onSubmit={onFormSubmit(() => {
+                  if (isTemporaryInspector || profileSaving || (emailChanged && (!emailValid || !emailPw))) return
+                  return handleSaveProfile()
+                })}
+              >
+                <PasswordFormUsername value={user.email} />
                 <div className="grid gap-4 sm:grid-cols-2">
                   {hasApi ? (
                     <>
@@ -240,6 +251,7 @@ export default function AccountPage() {
                         <Input
                           id="account-email"
                           type="email"
+                          autoComplete="email"
                           value={email}
                           maxLength={254}
                           onChange={e => setEmail(e.target.value)}
@@ -282,7 +294,7 @@ export default function AccountPage() {
                   </div>
                 </div>
                 {!isTemporaryInspector ? (
-                  <Button type="button" onClick={() => void handleSaveProfile()}
+                  <Button type="submit"
                     disabled={profileSaving || (emailChanged && (!emailValid || !emailPw))}
                   >
                     {profileSaving ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
@@ -293,11 +305,18 @@ export default function AccountPage() {
                     Temporary inspector accounts cannot change profile details here.
                   </p>
                 )}
-              </>
+              </form>
             )}
           </TabsContent>
 
-          <TabsContent value="password" className="mt-6 max-w-md space-y-4 outline-none">
+          <TabsContent value="password" className="mt-6 max-w-md outline-none">
+            {/* ACC-1: a form with the account's username (see PasswordFormUsername). */}
+            <form
+              className="space-y-4"
+              data-testid="account-password-form"
+              onSubmit={onFormSubmit(() => (pwSaving ? undefined : handleChangePassword()))}
+            >
+            <PasswordFormUsername value={user.email} />
             <div className="space-y-1.5">
               <Label htmlFor="account-current-pw">Current password</Label>
               <Input
@@ -330,10 +349,11 @@ export default function AccountPage() {
             </div>
             {pwErr && <p className="text-sm text-destructive">{pwErr}</p>}
             {pwMsg && <p className="text-sm text-teal-700 dark:text-teal-400">{pwMsg}</p>}
-            <Button type="button" onClick={() => void handleChangePassword()} disabled={pwSaving}>
+            <Button type="submit" disabled={pwSaving}>
               {pwSaving ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
               Change password
             </Button>
+            </form>
           </TabsContent>
 
           {!hasApi ? (

@@ -5,6 +5,8 @@ import { useLocationManagementTree } from '@/features/settings/hooks/useLocation
 import { useDeleteOnCallShift, useOnCallNow, useOnCallShifts } from '@/features/on-call/hooks/useOnCall'
 import { TIER_LABEL, type OnCallShiftRow } from '@/features/on-call/types'
 import { OnCallShiftDialog } from '@/features/on-call/components/OnCallShiftDialog'
+import { OnCallCoverGapsCard } from '@/features/on-call/components/OnCallCoverGapsCard'
+import { cn } from '@/shared/lib/utils'
 import { PageHeader } from '@/shared/ui/page-elements'
 import { Button } from '@/shared/ui/button'
 import { ContentCard } from '@/shared/ui/content-section'
@@ -59,6 +61,7 @@ export default function OnCallRotaPage() {
 
   const rows = shiftsQuery.data ?? []
   const now = nowQuery.data ?? []
+  const firstLineEmpty = !now.some(s => s.tier === 'FIRST_LINE')
   const nowLine = (tier: OnCallShiftRow['tier']) =>
     now.filter(s => s.tier === tier).map(s => s.employeeName ?? 'Unknown').join(', ') || 'Nobody'
 
@@ -78,13 +81,22 @@ export default function OnCallRotaPage() {
       <ContentCard className="grid gap-3 p-4 sm:grid-cols-2" data-testid="on-call-now">
         <div>
           <p className="text-xs font-medium text-muted-foreground">On call now — first line</p>
-          <p className="text-base font-semibold text-foreground">{nowQuery.isLoading ? '—' : nowLine('FIRST_LINE')}</p>
+          <p
+            className={cn(
+              'text-base font-semibold',
+              nowQuery.data && firstLineEmpty ? 'text-destructive' : 'text-foreground',
+            )}
+          >
+            {!nowQuery.data ? '—' : firstLineEmpty ? 'Nobody' : nowLine('FIRST_LINE')}
+          </p>
         </div>
         <div>
           <p className="text-xs font-medium text-muted-foreground">On call now — second line (escalation)</p>
-          <p className="text-base font-semibold text-foreground">{nowQuery.isLoading ? '—' : nowLine('SECOND_LINE')}</p>
+          <p className="text-base font-semibold text-foreground">{!nowQuery.data ? '—' : nowLine('SECOND_LINE')}</p>
         </div>
       </ContentCard>
+
+      <OnCallCoverGapsCard onAddShift={canManage ? () => setDialog({ open: true, shift: null }) : undefined} />
 
       <div className="flex flex-wrap items-center gap-2">
         <Button type="button" size="sm" variant="outline" onClick={() => setWeekStart(w => addDaysToOperationalIso(w, -7))} aria-label="Previous week">

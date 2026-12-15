@@ -23,7 +23,8 @@ import { useMyRoleTasks } from '@/features/role-tasks/hooks'
 import { useUnreadNotificationCount } from '@/features/notifications/hooks/useUnreadNotificationCount'
 import { useSafeguardingSummary, useMissedVisitsForReview } from '@/features/safeguarding/hooks/useSafeguarding'
 import { useFeedbackSummary } from '@/features/complaints/hooks/useComplaints'
-import { useCqcNotificationSummary } from '@/features/cqc-notifications/hooks'
+import { useCqcNotificationCandidates, useCqcNotificationSummary } from '@/features/cqc-notifications/hooks'
+import { formatRelativeTime } from '@/shared/lib/time-format'
 import { useSupervisionOverview } from '@/features/supervision/hooks'
 import { useMockActionsSummary } from '@/features/cqc-mock-inspection/hooks'
 import { useOpenCarerSuspensions } from '@/features/incidents/hooks/useIncidents'
@@ -53,6 +54,9 @@ import { ModuleIllustration } from '@/components/layout/NavIllustration'
 import { ModuleSnapshot, hasModuleDashboard } from '@/features/home/module-dashboards'
 
 import { formatOrganisationDay, formatOrganisationTime } from '@/shared/lib/organisation-display-format.store'
+import { useOnCallCoverGaps } from '@/features/on-call/hooks/useOnCall'
+import { coverGapLine } from '@/features/on-call/components/OnCallCoverGapsCard'
+import { FIGURE_PLACEHOLDER, figureStatus, type FigureStatus } from '@/shared/lib/figure-status'
 /*
  * Home overview: everything that needs attention, ordered by urgency rather than by module.
  *   1. Right now          live, refreshed every minute
@@ -70,6 +74,49 @@ type Tone = 'critical' | 'warning' | 'neutral'
 
 const n = (v: number | null | undefined) => v ?? 0
 const plural = (count: number, word: string, many = `${word}s`) => `${count} ${count === 1 ? word : many}`
+
+/* ─── Decision tally (H-2) ───────────────────────────────────────────────── */
+
+/**
+ * H-2: the "Waiting for a decision" queues report their figures here, so Home's "You" strip and
+ * My tasks count the same decisions the list shows (one load per queue, no separate count API).
+ */
+export type DecisionFigure = { value: number; ready: boolean }
+type DecisionReport = (label: string, figure: DecisionFigure | null) => void
+const DecisionReporter = React.createContext<DecisionReport | null>(null)
+/** My tasks lists only the queues with something in them. */
+const HideEmptyDecisions = React.createContext(false)
+
+export function useDecisionTally() {
+  const [figures, setFigures] = React.useState<Record<string, DecisionFigure>>({})
+  const report = React.useCallback<DecisionReport>((label, figure) => {
+    setFigures((prev) => {
+      const cur = prev[label]
+      if (!figure) {
+        if (!cur) return prev
+        const next = { ...prev }
+        delete next[label]
+        return next
+      }
+      if (cur && cur.value === figure.value && cur.ready === figure.ready) return prev
+      return { ...prev, [label]: figure }
+    })
+  }, [])
+  return React.useMemo(() => decisionTotals(figures, report), [figures, report])
+}
+
+export function decisionTotals(figures: Record<string, DecisionFigure>, report: DecisionReport) {
+  const list = Object.values(figures)
+  return {
+    report,
+    /** Decisions waiting across every queue the person can act on. */
+    total: list.reduce((sum, f) => sum + (f.ready ? f.value : 0), 0),
+    /** Queues with something waiting. */
+    waitingQueues: list.filter((f) => f.ready && f.value > 0).length,
+    /** Every queue has its figure. */
+    settled: list.every((f) => f.ready),
+  }
+}
 
 function useCan() {
   const can = useAuthStore((s) => s.can)
@@ -144,7 +191,7 @@ function Tile({
   detail,
   tone,
   to,
-  loading,
+  status = 'ready',
   illustration,
 }: {
   label: string
@@ -152,10 +199,13 @@ function Tile({
   detail?: string
   tone: Tone
   to?: string
-  loading?: boolean
+  /** Until the figure is known, show that instead of 0 and an "all clear" detail (GEN-2). */
+  status?: FigureStatus
   illustration: string
 }) {
-  const active = value > 0
+  const known = status === 'ready'
+  const placeholder = known ? null : FIGURE_PLACEHOLDER[status]
+  const active = known && value > 0
   const body = (
     <>
       <span className={cn('absolute inset-y-0 left-0 w-1 rounded-l-xl', active ? TONE_BAR[tone] : 'bg-transparent')} aria-hidden />
@@ -167,9 +217,13 @@ function Tile({
           active ? TONE_TEXT[tone] : 'text-muted-foreground',
         )}
       >
-        {loading ? '…' : value}
+        {placeholder ? placeholder.value : value}
       </span>
-      {detail ? <span className="mt-1.5 text-xs text-muted-foreground">{detail}</span> : null}
+      {placeholder ? (
+        <span className="mt-1.5 text-xs text-muted-foreground">{placeholder.detail}</span>
+      ) : detail ? (
+        <span className="mt-1.5 text-xs text-muted-foreground">{detail}</span>
+      ) : null}
     </>
   )
   const cls = cn(
@@ -194,27 +248,41 @@ function Row({
   detail,
   tone = 'warning',
   to,
-  loading,
+  search,
+  status = 'ready',
   items,
   quiet,
   testId,
   illustration,
 }: {
+  /** Query for the "Open" link (e.g. a tab on the page). */
+  search?: Record<string, string>
   illustration: string
   label: string
   value: number
   detail?: string
   tone?: Tone
   to?: string
-  loading?: boolean
+  /** Until the figure is known, show that instead of 0 and an "all clear" detail (GEN-2). */
+  status?: FigureStatus
   items?: RowItem[]
   /** Informational figure: never highlighted, never sorted up. */
   quiet?: boolean
   testId?: string
 }) {
   const [open, setOpen] = React.useState(false)
-  const active = !quiet && value > 0
+  const placeholder = status === 'ready' ? null : FIGURE_PLACEHOLDER[status]
+  const active = !placeholder && !quiet && value > 0
   const expandable = !!items && items.length > 0
+  const report = React.useContext(DecisionReporter)
+  const hideEmpty = React.useContext(HideEmptyDecisions)
+  const ready = status === 'ready'
+  React.useLayoutEffect(() => {
+    if (!report) return
+    report(label, { value, ready })
+  }, [report, label, value, ready])
+  React.useLayoutEffect(() => (report ? () => report(label, null) : undefined), [report, label])
+  if (hideEmpty && (!ready || value <= 0)) return null
   return (
     <li style={{ order: active ? 0 : 1 }} className="border-b border-border/70 last:border-b-0" data-testid={testId}>
       <div className="flex items-center gap-3 py-2">
@@ -222,14 +290,18 @@ function Row({
         <span
           className={cn(
             'w-9 shrink-0 text-right text-lg font-bold tabular-nums',
-            loading ? 'text-muted-foreground' : active ? TONE_TEXT[tone] : quiet ? 'text-foreground' : 'text-muted-foreground',
+            placeholder ? 'text-muted-foreground' : active ? TONE_TEXT[tone] : quiet ? 'text-foreground' : 'text-muted-foreground',
           )}
         >
-          {loading ? '…' : value}
+          {placeholder ? placeholder.value : value}
         </span>
         <div className="min-w-0 flex-1">
           <p className={cn('text-sm', active || quiet ? 'font-medium text-foreground' : 'text-muted-foreground')}>{label}</p>
-          {detail ? <p className="text-xs text-muted-foreground">{detail}</p> : null}
+          {placeholder ? (
+            <p className="text-xs text-muted-foreground">{placeholder.detail}</p>
+          ) : detail ? (
+            <p className="text-xs text-muted-foreground">{detail}</p>
+          ) : null}
         </div>
         {expandable ? (
           <button
@@ -243,7 +315,7 @@ function Row({
           </button>
         ) : null}
         {to ? (
-          <Link to={to} className="flex shrink-0 items-center gap-0.5 text-xs font-medium text-primary hover:underline">
+          <Link to={to} search={search as never} className="flex shrink-0 items-center gap-0.5 text-xs font-medium text-primary hover:underline">
             Open <ChevronRight className="h-3.5 w-3.5" />
           </Link>
         ) : null}
@@ -306,7 +378,7 @@ function overdueDetail(cat: UpcomingCategory | undefined) {
 
 /* ─── You ────────────────────────────────────────────────────────────────── */
 
-function YouStrip() {
+function YouStrip({ decisions }: { decisions: { total: number; settled: boolean } }) {
   const tasks = useMyRoleTasks('open')
   const unread = useUnreadNotificationCount()
   const open = tasks.data?.tasks ?? []
@@ -334,7 +406,15 @@ function YouStrip() {
         You:
       </span>
       <Link to="/my-tasks" className="flex flex-wrap gap-1.5 hover:opacity-80">
-        {chip(plural(open.length, 'open task'), open.length > 0, 'warning')}
+        {chip(plural(open.length, 'task'), open.length > 0, 'warning')}
+        {/* H-2: the decisions listed under "Waiting for a decision" that this person can act on. */}
+        <span data-testid="home-you-decisions" className="contents">
+          {chip(
+            decisions.settled ? `${plural(decisions.total, 'decision')} waiting` : 'Decisions …',
+            decisions.settled && decisions.total > 0,
+            'warning',
+          )}
+        </span>
         {chip(`${overdue} overdue`, overdue > 0, 'critical')}
         {chip(`${today} due today`, today > 0, 'warning')}
       </Link>
@@ -365,7 +445,7 @@ function LiveVisitTiles({ locationId }: { locationId: string | null }) {
         detail={`${n(s?.inProgress)} in progress · ${n(s?.completed)} done${pct != null ? ` · ${pct}% on time` : ''}`}
         tone="neutral"
         to="/ecm/live"
-        loading={live.isLoading}
+        status={figureStatus(live)}
       />
       <Tile illustration="cross-mark"
         label="Missed visits"
@@ -373,7 +453,7 @@ function LiveVisitTiles({ locationId }: { locationId: string | null }) {
         detail={missed ? `${n(s?.confirmedMissed)} confirmed · ${n(s?.potentialMissed)} at risk` : 'None missed'}
         tone="critical"
         to="/ecm/live"
-        loading={live.isLoading}
+        status={figureStatus(live)}
       />
       <Tile illustration="stopwatch"
         label="Check-in problems"
@@ -381,7 +461,7 @@ function LiveVisitTiles({ locationId }: { locationId: string | null }) {
         detail={checks ? `${n(s?.missingCheckIn)} not checked in · ${n(s?.missingCheckout)} not checked out` : 'All carers checked in and out'}
         tone="warning"
         to="/ecm/live"
-        loading={live.isLoading}
+        status={figureStatus(live)}
       />
     </>
   )
@@ -403,7 +483,7 @@ function SafetyAlertTiles({ locationId }: { locationId: string | null }) {
         detail={safety ? `${sos} SOS · ${safety - sos} location alerts` : 'No open alerts'}
         tone="critical"
         to="/ecm/live"
-        loading={q.isLoading}
+        status={figureStatus(q)}
       />
       <Tile illustration="mobile-phone"
         label="Carer requests"
@@ -411,7 +491,7 @@ function SafetyAlertTiles({ locationId }: { locationId: string | null }) {
         detail={requests ? `${unable} unable to start · ${requests - unable} check-in requests` : 'Nothing waiting'}
         tone="warning"
         to="/ecm/live"
-        loading={q.isLoading}
+        status={figureStatus(q)}
       />
     </>
   )
@@ -435,7 +515,7 @@ function MedicationTiles({ locationId, canLate }: { locationId: string | null; c
             : 'Every due dose recorded as given'
         }
         tone="critical"
-        loading={meds.isLoading}
+        status={figureStatus(meds)}
       />
       {canLate ? (
         <Tile illustration="alarm-clock"
@@ -443,7 +523,7 @@ function MedicationTiles({ locationId, canLate }: { locationId: string | null; c
           value={n(late.data)}
           detail={late.data ? 'Given after the late threshold' : 'None late'}
           tone="warning"
-          loading={late.isLoading}
+          status={figureStatus(late)}
         />
       ) : null}
     </>
@@ -461,7 +541,7 @@ function UnallocatedTodayTile() {
       detail={need ? 'Today, under-allocated or needing cover' : 'Every visit today has its carers'}
       tone="critical"
       to="/scheduling/schedule-jobs"
-      loading={q.isLoading}
+      status={figureStatus(q)}
     />
   )
 }
@@ -523,20 +603,20 @@ function ReconciliationDecisionRows({ locationId }: { locationId: string | null 
   const q = useVisitReconciliationsSummary(locationId)
   return (
     <>
-      <Row illustration="check-mark-button" label="Visits needing manager approval" detail="Overruns and changes to approve" value={n(q.data?.requiresManagerApproval)} tone="critical" to="/billing/visit-reconciliation" loading={q.isLoading} />
-      <Row illustration="balance-scale" label="Visits waiting for review" detail="Reconciliation not checked yet" value={n(q.data?.pendingReview)} to="/billing/visit-reconciliation" loading={q.isLoading} />
+      <Row illustration="check-mark-button" label="Visits needing manager approval" detail="Overruns and changes to approve" value={n(q.data?.requiresManagerApproval)} tone="critical" to="/billing/visit-reconciliation" status={figureStatus(q)} />
+      <Row illustration="balance-scale" label="Visits waiting for review" detail="Reconciliation not checked yet" value={n(q.data?.pendingReview)} to="/billing/visit-reconciliation" status={figureStatus(q)} />
     </>
   )
 }
 
 function MedicationReviewRow({ locationId }: { locationId: string | null }) {
   const q = useMedicationExceptionsToday(locationId, true)
-  return <Row illustration="pill" label="Doses not given, not yet reviewed" detail="Today, waiting for a manager to review" value={n(q.data?.awaitingReview)} tone="critical" loading={q.isLoading} />
+  return <Row illustration="pill" label="Doses not given, not yet reviewed" detail="Today, waiting for a manager to review" value={n(q.data?.awaitingReview)} tone="critical" status={figureStatus(q)} />
 }
 
 function ComplianceReviewRow({ locationId }: { locationId: string | null }) {
   const q = useComplianceSummary(locationId, true)
-  return <Row illustration="identification-card" label="Staff documents to check" detail="Uploaded and waiting to be verified" value={n(q.data?.pendingReview)} to="/employee/compliance" loading={q.isLoading} />
+  return <Row illustration="identification-card" label="Staff documents to check" detail="Uploaded and waiting to be verified" value={n(q.data?.pendingReview)} to="/employee/compliance" status={figureStatus(q)} />
 }
 
 function BodyMapRows({ locationId }: { locationId: string | null }) {
@@ -544,8 +624,8 @@ function BodyMapRows({ locationId }: { locationId: string | null }) {
   const alerts = useBodyMapGovernanceAlerts(true)
   return (
     <>
-      <Row illustration="heart-hands" label="Body map safeguarding alerts" detail="Marks flagged for safeguarding" value={n(alerts.data?.total)} tone="critical" to="/body-map/review-queue" loading={alerts.isLoading} />
-      <Row illustration="adhesive-bandage" label="Body map entries to review" detail="Recorded by carers, not reviewed yet" value={n(queue.data?.total)} to="/body-map/review-queue" loading={queue.isLoading} />
+      <Row illustration="heart-hands" label="Body map safeguarding alerts" detail="Marks flagged for safeguarding" value={n(alerts.data?.total)} tone="critical" to="/body-map/review-queue" status={figureStatus(alerts)} />
+      <Row illustration="adhesive-bandage" label="Body map entries to review" detail="Recorded by carers, not reviewed yet" value={n(queue.data?.total)} to="/body-map/review-queue" status={figureStatus(queue)} />
     </>
   )
 }
@@ -553,15 +633,15 @@ function BodyMapRows({ locationId }: { locationId: string | null }) {
 function SuspensionReviewRow() {
   const q = useSuspensionReviewsOverdue(true)
   const rows = q.data ?? []
-  return <Row illustration="pause-button" label="Paused visit plans overdue for review" detail="Suspended plans past their review date" value={rows.length} loading={q.isLoading} />
+  return <Row illustration="pause-button" label="Paused visit plans overdue for review" detail="Suspended plans past their review date" value={rows.length} status={figureStatus(q)} />
 }
 
 function IncidentDecisionRows({ locationId }: { locationId: string | null }) {
   const q = useIncidentStats(locationId ?? undefined, true)
   return (
     <>
-      <Row illustration="inbox-tray" label="Incidents not picked up" detail="Reported, no manager assigned yet" value={n(q.data?.notPickedUp)} tone="critical" to="/incidents/dashboard" loading={q.isLoading} />
-      <Row illustration="writing-hand" label="Overdue incident actions" detail={`${n(q.data?.actionsRequired)} actions required in total`} value={n(q.data?.overdueActions)} tone="critical" to="/incidents/dashboard" loading={q.isLoading} />
+      <Row illustration="inbox-tray" label="Incidents not picked up" detail="Reported, no manager assigned yet" value={n(q.data?.notPickedUp)} tone="critical" to="/incidents/dashboard" status={figureStatus(q)} />
+      <Row illustration="writing-hand" label="Overdue incident actions" detail={`${n(q.data?.actionsRequired)} actions required in total`} value={n(q.data?.overdueActions)} tone="critical" to="/incidents/dashboard" status={figureStatus(q)} />
     </>
   )
 }
@@ -569,17 +649,17 @@ function IncidentDecisionRows({ locationId }: { locationId: string | null }) {
 function InitialAssessmentRow({ locationId }: { locationId: string | null }) {
   const q = useInitialAssessmentReviewQueue(locationId, true)
   const count = q.data?.submissions?.length ?? n(q.data?.total)
-  return <Row illustration="clipboard" label="Initial assessments to review" detail="Submitted, waiting for a manager" value={count} to="/initial-assessments/review-queue" loading={q.isLoading} />
+  return <Row illustration="clipboard" label="Initial assessments to review" detail="Submitted, waiting for a manager" value={count} to="/initial-assessments/review-queue" status={figureStatus(q)} />
 }
 
 function HoursApprovalRow() {
   const q = useHoursApprovals('PENDING')
-  return <Row illustration="stopwatch" label="Hours to approve" detail="Submitted by staff" value={q.data?.length ?? 0} to="/hours-approvals" loading={q.isLoading} />
+  return <Row illustration="stopwatch" label="Hours to approve" detail="Submitted by staff" value={q.data?.length ?? 0} to="/hours-approvals" status={figureStatus(q)} />
 }
 
 function ExternalTrainingRow({ locationId }: { locationId: string | null }) {
   const q = useLearningDashboard(locationId ?? undefined)
-  return <Row illustration="school" label="External training to approve" detail="Courses staff did elsewhere" value={n(q.data?.externalTrainingPending)} to="/learning/external-training" loading={q.isLoading} />
+  return <Row illustration="school" label="External training to approve" detail="Courses staff did elsewhere" value={n(q.data?.externalTrainingPending)} to="/learning/external-training" status={figureStatus(q)} />
 }
 
 export function SafeguardingDecisionRows({ locationId }: { locationId: string | null }) {
@@ -589,8 +669,8 @@ export function SafeguardingDecisionRows({ locationId }: { locationId: string | 
   const referrals = [d?.laPending && `${d.laPending} local authority`, d?.cqcPending && `${d.cqcPending} CQC`].filter(Boolean)
   return (
     <>
-      <Row illustration="heart-hands" testId="home-safeguarding-no-lead" label="Safeguarding cases with no lead" detail="Open cases nobody has been allocated to" value={n(d?.noLead)} tone="critical" to="/safeguarding" loading={s.isLoading} />
-      <Row illustration="outbox-tray" testId="home-safeguarding-referrals" label="Safeguarding referrals not sent" detail={referrals.length ? `${referrals.join(' · ')} referral not made yet` : 'Every referral needed has been made'} value={n(d?.laPending) + n(d?.cqcPending)} tone="critical" to="/safeguarding" loading={s.isLoading} />
+      <Row illustration="heart-hands" testId="home-safeguarding-no-lead" label="Safeguarding cases with no lead" detail="Open cases nobody has been allocated to" value={n(d?.noLead)} tone="critical" to="/safeguarding" status={figureStatus(s)} />
+      <Row illustration="outbox-tray" testId="home-safeguarding-referrals" label="Safeguarding referrals not sent" detail={referrals.length ? `${referrals.join(' · ')} referral not made yet` : 'Every referral needed has been made'} value={n(d?.laPending) + n(d?.cqcPending)} tone="critical" to="/safeguarding" status={figureStatus(s)} />
       <Row
         illustration="no-entry"
         testId="home-safeguarding-missed-visits"
@@ -599,7 +679,7 @@ export function SafeguardingDecisionRows({ locationId }: { locationId: string | 
         value={missed.data?.length ?? 0}
         tone="critical"
         to="/safeguarding"
-        loading={missed.isLoading}
+        status={figureStatus(missed)}
         items={(missed.data ?? []).slice(0, 8).map((m) => ({
           id: m.scheduledJobId,
           primary: m.serviceUserName ?? 'Service user',
@@ -613,7 +693,7 @@ export function SafeguardingDecisionRows({ locationId }: { locationId: string | 
 export function ComplaintsOverdueRow() {
   const q = useFeedbackSummary()
   return (
-    <Row illustration="left-speech-bubble" testId="home-complaints-overdue" label="Complaints past their deadline" detail={`Acknowledgement or response overdue · ${plural(n(q.data?.openComplaints), 'open complaint')}`} value={n(q.data?.overdueComplaints)} tone="critical" to="/incidents/feedback" loading={q.isLoading} />
+    <Row illustration="left-speech-bubble" testId="home-complaints-overdue" label="Complaints past their deadline" detail={`Acknowledgement or response overdue · ${plural(n(q.data?.openComplaints), 'open complaint')}`} value={n(q.data?.overdueComplaints)} tone="critical" to="/incidents/feedback" status={figureStatus(q)} />
   )
 }
 
@@ -621,7 +701,34 @@ export function CqcNotificationDecisionRow() {
   const q = useCqcNotificationSummary()
   const d = q.data
   return (
-    <Row illustration="outbox-tray" testId="home-cqc-notifications-overdue" label="CQC notifications overdue" detail={`Must be sent without delay · ${n(d?.ready)} ready to send, ${plural(n(d?.drafts), 'draft')}`} value={n(d?.overdue)} tone="critical" to="/governance/cqc-notifications" loading={q.isLoading} />
+    <Row illustration="outbox-tray" testId="home-cqc-notifications-overdue" label="CQC notifications overdue" detail={`Must be sent without delay · ${n(d?.ready)} ready to send, ${plural(n(d?.drafts), 'draft')}`} value={n(d?.overdue)} tone="critical" to="/governance/cqc-notifications" status={figureStatus(q)} />
+  )
+}
+
+/**
+ * I-1: records from the last 30 days that look notifiable (a death, serious injury, abuse, police)
+ * and have no CQC notification yet, oldest first, with how long ago each happened.
+ */
+export function CqcPossibleNotificationRow() {
+  const q = useCqcNotificationCandidates()
+  const rows = [...(q.data ?? [])].sort((a, b) => a.occurredAt.localeCompare(b.occurredAt))
+  return (
+    <Row
+      illustration="outbox-tray"
+      testId="home-cqc-possible-notifications"
+      label="May need a CQC notification"
+      detail="Start one, or mark it not required with the reason"
+      value={rows.length}
+      tone="critical"
+      to="/governance/cqc-notifications"
+      search={{ view: 'possible' }}
+      status={figureStatus(q)}
+      items={rows.slice(0, 8).map(c => ({
+        id: `${c.source}-${c.id}-${c.suggestedType}`,
+        primary: `${c.referenceNumber} · ${c.suggestedTypeLabel}`,
+        secondary: `${c.reason} · ${formatRelativeTime(c.occurredAt)}`,
+      }))}
+    />
   )
 }
 
@@ -638,7 +745,7 @@ export function WelfareOnArrivalRow({ locationId }: { locationId: string | null 
       value={rows.length}
       tone="critical"
       to="/ecm/live"
-      loading={q.isLoading}
+      status={figureStatus(q)}
       items={rows.slice(0, 8).map((r) => ({ id: r.id, primary: r.serviceUserName, secondary: `${r.jobName} · ${formatOrganisationTime(r.createdAt)}`, alert: r.overdue }))}
     />
   )
@@ -655,7 +762,7 @@ export function CarerSuspensionReviewRow() {
       detail="Still suspended: lift, extend or continue"
       value={due.length}
       to="/incidents/dashboard"
-      loading={q.isLoading}
+      status={figureStatus(q)}
       items={due.slice(0, 8).map((s) => ({
         id: s.employeeId,
         primary: `Incident ${s.incidentReference}`,
@@ -668,10 +775,29 @@ export function CarerSuspensionReviewRow() {
   )
 }
 
-function Decisions({ locationId }: { locationId: string | null }) {
-  const can = useCan()
+function Decisions({ locationId, report }: { locationId: string | null; report: DecisionReport }) {
   return (
     <Section illustration="hourglass-not-done" id="decisions" title="Waiting for a decision" description="Someone has to act on these">
+      <DecisionQueues locationId={locationId} report={report} />
+    </Section>
+  )
+}
+
+/**
+ * H-2: the decision queues the signed-in person can act on (by permission). Home lists all of them;
+ * My tasks (`onlyWaiting`) lists only those with something waiting. Each row reports its figure.
+ */
+export function DecisionQueues({
+  locationId,
+  report,
+  onlyWaiting = false,
+}: {
+  locationId: string | null
+  report: DecisionReport
+  onlyWaiting?: boolean
+}) {
+  const can = useCan()
+  const rows = (
       <RowList>
         {can('billing.visit_reconciliations.read') ? <ReconciliationDecisionRows key="rec" locationId={locationId} /> : null}
         {can('service_users.read') ? <MedicationReviewRow key="med" locationId={locationId} /> : null}
@@ -685,10 +811,17 @@ function Decisions({ locationId }: { locationId: string | null }) {
         {can('safeguarding.read', 'safeguarding.manage') ? <SafeguardingDecisionRows key="sg" locationId={locationId} /> : null}
         {can('complaints.read') ? <ComplaintsOverdueRow key="compl" /> : null}
         {can('cqc_notifications.read') ? <CqcNotificationDecisionRow key="cqcn" /> : null}
+        {can('cqc_notifications.read') ? <CqcPossibleNotificationRow key="cqcn-possible" /> : null}
         {can('ecm.read', 'ecm.monitor') ? <WelfareOnArrivalRow key="welfare" locationId={locationId} /> : null}
         {can('employees.read', 'incidents.read') ? <CarerSuspensionReviewRow key="carer-susp" /> : null}
       </RowList>
-    </Section>
+  )
+  return (
+    <DecisionReporter.Provider value={report}>
+      <HideEmptyDecisions.Provider value={onlyWaiting}>
+        {rows}
+      </HideEmptyDecisions.Provider>
+    </DecisionReporter.Provider>
   )
 }
 
@@ -698,9 +831,9 @@ function StaffDocumentRows({ locationId }: { locationId: string | null }) {
   const q = useComplianceSummary(locationId, true)
   return (
     <>
-      <Row illustration="identification-card" label="Staff documents expired" detail="DBS, right to work, training and other required documents" value={n(q.data?.expired)} tone="critical" to="/employee/compliance" loading={q.isLoading} />
-      <Row illustration="file-folder" label="Required staff documents missing" detail="Never uploaded for staff who need them" value={n(q.data?.missing)} tone="critical" to="/employee/compliance" loading={q.isLoading} />
-      <Row illustration="hourglass-not-done" label="Staff documents expiring soon" detail="Renew before they lapse" value={n(q.data?.expiringSoon)} to="/employee/compliance" loading={q.isLoading} />
+      <Row illustration="identification-card" label="Staff documents expired" detail="DBS, right to work, training and other required documents" value={n(q.data?.expired)} tone="critical" to="/employee/compliance" status={figureStatus(q)} />
+      <Row illustration="file-folder" label="Required staff documents missing" detail="Never uploaded for staff who need them" value={n(q.data?.missing)} tone="critical" to="/employee/compliance" status={figureStatus(q)} />
+      <Row illustration="hourglass-not-done" label="Staff documents expiring soon" detail="Renew before they lapse" value={n(q.data?.expiringSoon)} to="/employee/compliance" status={figureStatus(q)} />
     </>
   )
 }
@@ -718,7 +851,7 @@ function CareReviewRows({ locationId, canAssessments }: { locationId: string | n
         value={n(pm?.overdueCount) + n(pm?.dueSoonCount)}
         tone={n(pm?.overdueCount) ? 'critical' : 'warning'}
         to="/care-plans/reviews"
-        loading={plans.isLoading}
+        status={figureStatus(plans)}
       />
       {canAssessments ? (
         <Row illustration="check-mark-button"
@@ -727,7 +860,7 @@ function CareReviewRows({ locationId, canAssessments }: { locationId: string | n
           value={n(am?.overdueCount) + n(am?.dueSoonCount)}
           tone={n(am?.overdueCount) ? 'critical' : 'warning'}
           to="/assessments/review-queue"
-          loading={assessments.isLoading}
+          status={figureStatus(assessments)}
         />
       ) : null}
     </>
@@ -767,7 +900,7 @@ function ServiceUserExpiryRows({ locationId }: { locationId: string | null }) {
         detail={[overdueDetail(cat), extra].filter(Boolean).join(' · ')}
         value={n(cat?.count)}
         tone={n(cat?.overdue) ? 'critical' : 'warning'}
-        loading={q.isLoading}
+        status={figureStatus(q)}
         items={upcomingItems(cat)}
       />
     )
@@ -794,7 +927,7 @@ function PolicyReviewRow() {
       value={n(q.data?.count)}
       tone={n(q.data?.overdue) ? 'critical' : 'warning'}
       to="/policies"
-      loading={q.isLoading}
+      status={figureStatus(q)}
       items={(q.data?.items ?? []).map((p) => ({
         id: p.id,
         primary: `${p.reference} · ${p.title}`,
@@ -807,7 +940,7 @@ function PolicyReviewRow() {
 
 function OverdueTrainingRow({ locationId }: { locationId: string | null }) {
   const q = useLearningDashboard(locationId ?? undefined)
-  return <Row illustration="books" label="Overdue training" detail={`${plural(n(q.data?.assignments), 'assignment')} in total`} value={n(q.data?.overdueAssignments)} tone="critical" to="/learning/assignments" loading={q.isLoading} />
+  return <Row illustration="books" label="Overdue training" detail={`${plural(n(q.data?.assignments), 'assignment')} in total`} value={n(q.data?.overdueAssignments)} tone="critical" to="/learning/assignments" status={figureStatus(q)} />
 }
 
 function AppointmentsTodayRow({ locationId }: { locationId: string | null }) {
@@ -820,7 +953,7 @@ function AppointmentsTodayRow({ locationId }: { locationId: string | null }) {
       detail="GP, hospital and other appointments from the calendar"
       value={n(q.data?.total)}
       to="/service-users/calendar"
-      loading={q.isLoading}
+      status={figureStatus(q)}
       items={items.map((a) => ({
         id: a.id,
         primary: a.serviceUserName,
@@ -843,7 +976,7 @@ function SurveysToCollectRow() {
       detail="Not answered yet: phone or visit and record"
       value={people.length}
       to="/surveys/to-collect"
-      loading={q.isLoading}
+      status={figureStatus(q)}
       tone="neutral"
       items={people.slice(0, 8).map(({ survey, p }) => ({ id: `${survey.id}-${p.recipientId}`, primary: p.name, secondary: survey.title }))}
       testId="home-surveys-to-collect"
@@ -853,12 +986,32 @@ function SurveysToCollectRow() {
 
 export function SafeguardingReviewRow({ locationId }: { locationId: string | null }) {
   const q = useSafeguardingSummary(locationId ?? undefined)
-  return <Row illustration="heart-hands" testId="home-safeguarding-reviews" label="Safeguarding case reviews overdue" detail={`${plural(n(q.data?.open), 'open case')} in total`} value={n(q.data?.reviewsOverdue)} tone="critical" to="/safeguarding" loading={q.isLoading} />
+  return <Row illustration="heart-hands" testId="home-safeguarding-reviews" label="Safeguarding case reviews overdue" detail={`${plural(n(q.data?.open), 'open case')} in total`} value={n(q.data?.reviewsOverdue)} tone="critical" to="/safeguarding" status={figureStatus(q)} />
 }
 
 export function CqcNotificationDueRow() {
   const q = useCqcNotificationSummary()
-  return <Row illustration="outbox-tray" testId="home-cqc-notifications-due" label="CQC notifications due soon" detail="Drafts and ready ones to send" value={n(q.data?.dueSoon)} to="/governance/cqc-notifications" loading={q.isLoading} />
+  return <Row illustration="outbox-tray" testId="home-cqc-notifications-due" label="CQC notifications due soon" detail="Drafts and ready ones to send" value={n(q.data?.dueSoon)} to="/governance/cqc-notifications" status={figureStatus(q)} />
+}
+
+/** OC-1: out-of-office hours coming up with nobody on call (Care policies › On-call cover). */
+export function OnCallGapsRow() {
+  const q = useOnCallCoverGaps()
+  if (q.data && q.data.daysAhead == null) return null
+  const gaps = q.data?.gaps ?? []
+  return (
+    <Row
+      illustration="telephone-receiver"
+      testId="home-on-call-gaps"
+      label="Out-of-hours periods with nobody on call"
+      detail={q.data ? `In the next ${q.data.daysAhead} days` : undefined}
+      value={gaps.length}
+      tone="critical"
+      to="/on-call/rota"
+      status={figureStatus(q)}
+      items={gaps.slice(0, 8).map(g => ({ id: `${g.locationId}-${g.from}`, primary: g.locationName, secondary: coverGapLine(g) }))}
+    />
+  )
 }
 
 export function SupervisionRows({ locationId }: { locationId: string | null }) {
@@ -874,7 +1027,7 @@ export function SupervisionRows({ locationId }: { locationId: string | null }) {
         value={n(d?.supervision.overdue) + n(d?.supervision.dueSoon)}
         tone={n(d?.supervision.overdue) ? 'critical' : 'warning'}
         to="/employee/review-status"
-        loading={q.isLoading}
+        status={figureStatus(q)}
       />
       <Row
         illustration="spiral-notepad"
@@ -884,7 +1037,7 @@ export function SupervisionRows({ locationId }: { locationId: string | null }) {
         value={n(d?.otherReviews.overdue) + n(d?.otherReviews.dueSoon)}
         tone={n(d?.otherReviews.overdue) ? 'critical' : 'warning'}
         to="/employee/review-status"
-        loading={q.isLoading}
+        status={figureStatus(q)}
       />
     </>
   )
@@ -903,7 +1056,7 @@ export function MockActionRow({ locationId }: { locationId: string | null }) {
       value={n(d?.overdue) + n(d?.dueSoon)}
       tone={n(d?.overdue) ? 'critical' : 'warning'}
       to="/governance/mock-inspections"
-      loading={q.isLoading}
+      status={figureStatus(q)}
     />
   )
 }
@@ -923,7 +1076,7 @@ export function OnboardingStuckRow({ locationId }: { locationId: string | null }
       detail={`Same onboarding stage for a week or more · ${plural(rows.length, 'person', 'people')} onboarding`}
       value={stuck.length}
       to="/service-users/onboarding"
-      loading={q.isLoading}
+      status={figureStatus(q)}
       items={stuck.slice(0, 8).map((r) => ({
         id: r.serviceUserId,
         primary: r.name,
@@ -950,6 +1103,7 @@ function ComingUp({ locationId }: { locationId: string | null }) {
         {can('surveys.responses.record') ? <SurveysToCollectRow key="surveys" /> : null}
         {can('safeguarding.read', 'safeguarding.manage') ? <SafeguardingReviewRow key="sg-rev" locationId={locationId} /> : null}
         {can('cqc_notifications.read') ? <CqcNotificationDueRow key="cqcn-due" /> : null}
+        {can('on_call.read') ? <OnCallGapsRow key="on-call-gaps" /> : null}
         {can('supervision.read') ? <SupervisionRows key="sup" locationId={locationId} /> : null}
         {can('cqc_mock_inspection.read') ? <MockActionRow key="mock" locationId={locationId} /> : null}
         {canSu ? <OnboardingStuckRow key="onb" locationId={locationId} /> : null}
@@ -971,7 +1125,7 @@ function StaffOffRow({ locationId }: { locationId: string | null }) {
       value={n(d?.total)}
       tone={d?.unauthorised ? 'critical' : 'warning'}
       to="/employee/absences"
-      loading={q.isLoading}
+      status={figureStatus(q)}
       items={(d?.items ?? []).map((i) => ({
         id: i.employeeId,
         primary: i.name,
@@ -993,14 +1147,14 @@ function NextWeekCoverRow() {
       value={n(q.data?.cover.unfilledNext7)}
       tone="critical"
       to="/scheduling/schedule-jobs"
-      loading={q.isLoading}
+      status={figureStatus(q)}
     />
   )
 }
 
 function ActiveStaffRow() {
   const q = useEmployeeChartSummary()
-  return <Row illustration="busts-in-silhouette" quiet label="Active staff" detail={`${n(q.data?.staff?.total)} on record`} value={n(q.data?.staff?.active)} to="/employee/staff-list" loading={q.isLoading} />
+  return <Row illustration="busts-in-silhouette" quiet label="Active staff" detail={`${n(q.data?.staff?.total)} on record`} value={n(q.data?.staff?.active)} to="/employee/staff-list" status={figureStatus(q)} />
 }
 
 function Capacity({ locationId }: { locationId: string | null }) {
@@ -1046,9 +1200,9 @@ function BillingRows({ locationId }: { locationId: string | null }) {
     .join(' · ')
   return (
     <>
-      <Row illustration="no-entry" label="Service users not ready to invoice" detail="No ready funding contract (missing or incomplete)" value={n(funding.data?.missingFundingContracts)} tone="critical" to="/billing" loading={funding.isLoading} />
-      <Row illustration="balance-scale" label="Visits with finance exceptions" detail={breakdown || 'Nothing blocking billing or pay'} value={n(recon.data?.visitsWithExceptions)} to="/billing/visit-reconciliation" loading={recon.isLoading} />
-      <Row illustration="pound-banknote" quiet label="Visits ready to bill" detail="Reconciled and approved" value={n(recon.data?.visitsReady)} to="/billing/visit-reconciliation" loading={recon.isLoading} />
+      <Row illustration="no-entry" label="Service users not ready to invoice" detail="No ready funding contract (missing or incomplete)" value={n(funding.data?.missingFundingContracts)} tone="critical" to="/billing" status={figureStatus(funding)} />
+      <Row illustration="balance-scale" label="Visits with finance exceptions" detail={breakdown || 'Nothing blocking billing or pay'} value={n(recon.data?.visitsWithExceptions)} to="/billing/visit-reconciliation" status={figureStatus(recon)} />
+      <Row illustration="pound-banknote" quiet label="Visits ready to bill" detail="Reconciled and approved" value={n(recon.data?.visitsReady)} to="/billing/visit-reconciliation" status={figureStatus(recon)} />
     </>
   )
 }
@@ -1058,11 +1212,11 @@ function InvoiceRows({ locationId, canPayments }: { locationId: string | null; c
   const pay = usePaymentsSummary()
   return (
     <>
-      <Row illustration="receipt" label="Invoice runs in draft" detail="Not issued yet" value={n(inv.data?.invoiceDrafts)} to="/billing/invoice-runs" loading={inv.isLoading} />
+      <Row illustration="receipt" label="Invoice runs in draft" detail="Not issued yet" value={n(inv.data?.invoiceDrafts)} to="/billing/invoice-runs" status={figureStatus(inv)} />
       {canPayments ? (
         <>
-          <Row illustration="credit-card" label="Overdue invoices" detail="Past their due date, unpaid" value={n(pay.data?.overdueInvoices)} tone="critical" to="/billing" loading={pay.isLoading} />
-          <Row illustration="coin" label="Unmatched payments" detail="Money received, not matched to an invoice" value={n(pay.data?.unmatchedPayments)} to="/billing" loading={pay.isLoading} />
+          <Row illustration="credit-card" label="Overdue invoices" detail="Past their due date, unpaid" value={n(pay.data?.overdueInvoices)} tone="critical" to="/billing" status={figureStatus(pay)} />
+          <Row illustration="coin" label="Unmatched payments" detail="Money received, not matched to an invoice" value={n(pay.data?.unmatchedPayments)} to="/billing" status={figureStatus(pay)} />
         </>
       ) : null}
     </>
@@ -1071,7 +1225,7 @@ function InvoiceRows({ locationId, canPayments }: { locationId: string | null; c
 
 function PayrollRow() {
   const q = usePayrollOverview()
-  return <Row illustration="bank" label="Open UK payroll runs" detail={`${n(q.data?.readyEmployeeProfiles)} employees ready for payroll`} value={n(q.data?.openRuns)} to="/payroll/runs" loading={q.isLoading} />
+  return <Row illustration="bank" label="Open UK payroll runs" detail={`${n(q.data?.readyEmployeeProfiles)} employees ready for payroll`} value={n(q.data?.openRuns)} to="/payroll/runs" status={figureStatus(q)} />
 }
 
 function Money({ locationId }: { locationId: string | null }) {
@@ -1098,7 +1252,7 @@ function SetupRow() {
   const q = useSetupChecklist()
   const s = q.data?.summary
   const left = Math.max(0, n(s?.total) - n(s?.complete))
-  return <Row illustration="check-box-with-check" label="Setup steps left" detail={`${n(s?.complete)} of ${n(s?.total)} complete`} value={left} tone="warning" to="/checklist" loading={q.isLoading} />
+  return <Row illustration="check-box-with-check" label="Setup steps left" detail={`${n(s?.complete)} of ${n(s?.total)} complete`} value={left} tone="warning" to="/checklist" status={figureStatus(q)} />
 }
 
 function Organisation() {
@@ -1169,13 +1323,14 @@ function ModulesAtAGlance() {
 export function HomeOverview() {
   const { locationId } = useGlobalLocationScope()
   const loc = locationId ?? null
+  const decisions = useDecisionTally()
   return (
     <div className="space-y-6" data-testid="home-overview">
-      <YouStrip />
+      <YouStrip decisions={decisions} />
       <RightNow locationId={loc} />
       <ModulesAtAGlance />
       <div className="grid grid-cols-1 gap-6 xl:grid-cols-2">
-        <Decisions locationId={loc} />
+        <Decisions locationId={loc} report={decisions.report} />
         <ComingUp locationId={loc} />
         <Capacity locationId={loc} />
         <Money locationId={loc} />
