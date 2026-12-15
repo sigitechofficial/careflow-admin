@@ -580,6 +580,7 @@ const SETTINGS_TAB_IDS: SettingsTabId[] = [
   'funders',
   'record-types',
   'allergies',
+  'calendar-event-types',
   'tasks-planner',
   'vital-ranges',
   'observation-ranges',
