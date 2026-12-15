@@ -2284,7 +2284,7 @@ export const CATALOG_SETTINGS: CatalogSetting[] = [
     "permissions": [
       "lookups.read"
     ],
-    "hint": "If set to YES, then L1 & L2 Employee will only be able to log in if they have an allocated shift",
+    "hint": "Yes: a carer can sign in to the Care app only from the minutes before their first visit of the day to the minutes after their last (a visit they have started keeps them in). With no visits that day they are refused. The office can let one carer in for a while from their Sign-in access.",
     "fields": [
       "restrictLoginToShiftTimes"
     ]

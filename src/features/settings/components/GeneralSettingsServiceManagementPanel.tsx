@@ -42,7 +42,7 @@ const TOOLTIPS = {
   restrictCarerToAllocatedServiceUsers:
     'This will restrict Carer and Senior carer RBAC roles to only see Service Users that they have been allocated to on the shift For roles : Senior Carer/Nurse',
   restrictLoginToShiftTimes:
-    'If set to YES, then L1 & L2 Employee will only be able to log in if they have an allocated shift',
+    'Yes: a carer can sign in to the Care app only from the minutes before their first visit of the day to the minutes after their last (a visit they have started keeps them in). With no visits that day they are refused. The office can let one carer in for a while from their Sign-in access.',
   preventCarerWebLogin:
     'This will restrict the 2 RBAC roles from logging into the web system, so they can only log in on the APP',
   carePlanMinFieldsToPublish:
