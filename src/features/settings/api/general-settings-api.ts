@@ -125,6 +125,8 @@ export type OrganisationCriticalInformationSettings = {
   memorableAnswerRequired: boolean
   lockdownWebAccess: boolean
   lockdownCareAppAccess: boolean
+  /** Roles that can sign in during a lockdown (built-in role keys). Older APIs leave it out. */
+  lockdownWebRoles?: string[]
 }
 
 export type OrganisationAlertsSettings = {

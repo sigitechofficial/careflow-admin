@@ -3834,23 +3834,6 @@ export const CATALOG_SETTINGS: CatalogSetting[] = [
     ]
   },
   {
-    "label": "Lock down the website (Super Admins and Admins can still sign in)",
-    "group": "Emergency lockdown",
-    "pageTitle": "General Settings",
-    "tabLabel": "Critical Information",
-    "path": "/settings/general",
-    "search": {
-      "tab": "critical-information"
-    },
-    "permissions": [
-      "lookups.read"
-    ],
-    "hint": "Yes: only Super Admins and Admins can sign in to the website; everyone else is signed out at once and cannot sign in until it is switched off.",
-    "fields": [
-      "criticalLockdownWebAccess"
-    ]
-  },
-  {
     "label": "Lock down the Care app",
     "group": "Emergency lockdown",
     "pageTitle": "General Settings",

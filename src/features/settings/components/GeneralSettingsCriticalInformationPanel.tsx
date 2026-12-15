@@ -9,8 +9,9 @@ import {
   useGeneralSettings,
   useUpdateGeneralSettings,
 } from '@/features/settings/hooks/useGeneralSettings'
-import { toastApiError, toastSuccess } from '@/shared/lib/toast'
+import { toastApiError, toastError, toastSuccess } from '@/shared/lib/toast'
 import { Button } from '@/shared/ui/button'
+import { MultiSelect } from '@/shared/ui/multi-select'
 import {
   GeneralSettingsCard,
   SettingsHint,
@@ -22,6 +23,8 @@ import {
   criticalInformationSettingsToPayload,
   DEFAULT_CRITICAL_INFORMATION_SETTINGS,
   EMERGENCY_LOCKDOWN_DESCRIPTION,
+  LOCKDOWN_ROLE_OPTIONS,
+  lockdownRoleNames,
 } from '@/features/settings/critical-information/critical-information-settings-defaults'
 import { useAuthStore } from '@/features/auth/store'
 
@@ -59,6 +62,10 @@ export function GeneralSettingsCriticalInformationPanel() {
 
   async function onSave() {
     if (!canUpdate) return
+    if (draft.lockdownWebRoles && draft.lockdownWebRoles.length === 0) {
+      toastError('Not saved', 'Choose at least one role, or nobody could sign in to the website during a lockdown.')
+      return
+    }
     try {
       const updated = await updateMutation.mutateAsync(criticalInformationSettingsToPayload(draft))
       const d = toDraft(updated)
@@ -120,7 +127,7 @@ export function GeneralSettingsCriticalInformationPanel() {
         <GeneralSettingsCard title="Emergency lockdown">
           <p className="text-sm leading-relaxed text-muted-foreground">{EMERGENCY_LOCKDOWN_DESCRIPTION}</p>
           <SettingsRow field="criticalLockdownWebAccess"
-            label="Lock down the website (Super Admins and Admins can still sign in)"
+            label={`Lock down the website (${lockdownRoleNames(draft.lockdownWebRoles)} can still sign in)`}
             hint={CRITICAL_INFORMATION_TOOLTIPS.lockdownWebAccess}
           >
             <SettingsNoYesToggle
@@ -129,6 +136,26 @@ export function GeneralSettingsCriticalInformationPanel() {
               disabled={!canUpdate}
             />
           </SettingsRow>
+          {draft.lockdownWebRoles ? (
+            <div className="space-y-2" data-testid="lockdown-web-roles">
+              <p className="flex items-center gap-2 text-sm text-foreground">
+                Roles that can sign in during a lockdown
+                <SettingsHint text={CRITICAL_INFORMATION_TOOLTIPS.lockdownWebRoles} />
+              </p>
+              <MultiSelect
+                options={[...LOCKDOWN_ROLE_OPTIONS]}
+                value={draft.lockdownWebRoles}
+                onChange={ids => patch({ lockdownWebRoles: ids })}
+                placeholder="Search roles…"
+                disabled={!canUpdate}
+              />
+              {draft.lockdownWebRoles.length === 0 ? (
+                <p className="text-xs text-destructive" role="alert">
+                  Choose at least one role, or nobody could sign in to the website during a lockdown.
+                </p>
+              ) : null}
+            </div>
+          ) : null}
           <SettingsRow field="criticalLockdownCareAppAccess"
             label="Lock down the Care app"
             hint={CRITICAL_INFORMATION_TOOLTIPS.lockdownCareAppAccess}
