@@ -1,4 +1,5 @@
 import { apiJson, type ApiEnvelope } from '@/shared/api/api-client'
+import type { NationalInsuranceMatch } from '@/features/employees/api/employees.api'
 
 export type ReviewPerson = { id: string; name: string; roles: string[] } | null
 
@@ -25,6 +26,8 @@ export type AccountReview = {
       dateOfBirth: string | null
       address: string | null
       nationalInsuranceNo: string | null
+      /** W-3: other staff records with the same NI number. */
+      nationalInsuranceMatches?: NationalInsuranceMatch[]
       branch: string | null
     } | null
     /** After approval: what the office still needs to add, and the staff-record tab for each. */
@@ -70,6 +73,8 @@ export async function decideSignup(
     rbacLevelId?: string
     contractedWeeklyHours?: number
     note?: string
+    /** W-3: approve although another staff record has the same NI number. */
+    confirmDuplicateNationalInsurance?: boolean
   },
 ): Promise<{ message: string; missing: SetupItem[] }> {
   const res = await apiJson<ApiEnvelope<{ missing?: SetupItem[] }>>(`${base(employeeId)}/signup`, {
