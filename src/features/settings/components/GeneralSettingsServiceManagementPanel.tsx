@@ -44,7 +44,7 @@ const TOOLTIPS = {
   restrictLoginToShiftTimes:
     'Yes: a carer can sign in to the Care app only from the minutes before their first visit of the day to the minutes after their last (a visit they have started keeps them in). With no visits that day they are refused. The office can let one carer in for a while from their Sign-in access.',
   preventCarerWebLogin:
-    'This will restrict the 2 RBAC roles from logging into the web system, so they can only log in on the APP',
+    'Yes: office logins whose roles are only Carer/Domestic or Senior Carer/Nurse cannot use the website (they are signed out at once and use the Care app). Anyone who also has another role is not affected.',
   carePlanMinFieldsToPublish:
     'A care plan can only be published once it has at least this many answered fields. 0 means no minimum. The next review date must always be after today.',
   assessmentBookingInPast:

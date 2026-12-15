@@ -2301,7 +2301,7 @@ export const CATALOG_SETTINGS: CatalogSetting[] = [
     "permissions": [
       "lookups.read"
     ],
-    "hint": "This will restrict the 2 RBAC roles from logging into the web system, so they can only log in on the APP",
+    "hint": "Yes: office logins whose roles are only Carer/Domestic or Senior Carer/Nurse cannot use the website (they are signed out at once and use the Care app). Anyone who also has another role is not affected.",
     "fields": [
       "preventCarerWebLogin"
     ]
