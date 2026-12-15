@@ -296,7 +296,7 @@ export default function ComponentShowcase() {
             </FormField>
 
             <FormField label="Password" htmlFor="password">
-              <Input id="password" type="password" placeholder="********" leftElement={<Lock className="h-3.5 w-3.5" />} />
+              <Input id="password" type="password" autoComplete="new-password" placeholder="********" leftElement={<Lock className="h-3.5 w-3.5" />} />
             </FormField>
 
             <FormField label="Date of Birth" htmlFor="dob">

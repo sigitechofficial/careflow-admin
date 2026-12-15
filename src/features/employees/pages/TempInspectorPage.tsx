@@ -284,7 +284,8 @@ export default function TempInspectorPage() {
                 </FormRow>
 
                 <FormRow label="User Name" required>
-                  <Input placeholder="Enter user name" value={userName} onChange={e => setUserName(e.target.value)} />
+                  {/* ACC-1: the inspector's new sign-in, not this office user's: the browser must not fill a saved login here. */}
+                  <Input placeholder="Enter user name" value={userName} onChange={e => setUserName(e.target.value)} name="inspector-username" autoComplete="off" data-1p-ignore data-lpignore="true" />
                 </FormRow>
 
                 <FormRow label="Password" required>
@@ -292,6 +293,8 @@ export default function TempInspectorPage() {
                   <div className="flex h-9 w-full overflow-hidden rounded-md border border-input bg-background shadow-sm focus-within:border-ring focus-within:ring-2 focus-within:ring-ring">
                     <input
                       type={showPwd ? 'text' : 'password'}
+                      name="inspector-new-password"
+                      autoComplete="new-password"
                       placeholder="Enter password"
                       value={password}
                       onChange={e => setPassword(e.target.value)}
