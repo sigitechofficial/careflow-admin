@@ -249,6 +249,8 @@ export type PortalMedicationTimelineItem = {
 export type PortalMedications = {
   activeMedications: PortalActiveMedication[]
   timeline: PortalMedicationTimelineItem[]
+  /** SET-2: false when the care provider doesn't share the medicines given (General settings › Family Portal). */
+  medicinesGivenShared?: boolean
 }
 
 export type PortalCalendarEvent = {
@@ -328,6 +330,8 @@ export type PortalDashboard = {
     name: string
     updatedAt: string
   }>
+  /** SET-2: false when the care provider doesn't share care plans (General settings › Family Portal). */
+  carePlansShared?: boolean
   aboutMeConfigured: boolean
 }
 
@@ -336,12 +340,16 @@ export type PortalAccountStatus = {
   isEnabled: boolean
   email: string | null
   lastLoginAt: string | null
+  /** SET-2: General settings › Family Portal, for this person (older APIs leave it out). */
+  familyPortal?: { enabled: boolean; sharingAuthRequired: boolean; sharingAuthorised: boolean }
 }
 
 export type PortalDisplaySettings = {
   timezone: string
   dateDisplayFormat: DateDisplayFormat
   timeDisplayFormat: TimeDisplayFormat
+  /** SET-2: which sections the care provider shares (General settings › Family Portal). Older APIs: all shared. */
+  sharing?: { carePlans: boolean; visitNotes: boolean; medicinesGiven: boolean }
 }
 
 export async function fetchPortalDisplaySettings(): Promise<PortalDisplaySettings> {
@@ -554,6 +562,8 @@ export type ServiceUserPortalAccountsListResponse = {
     hasNextPage: boolean
     hasPrevPage: boolean
     summary?: ServiceUserPortalAccountsSummary
+    /** SET-2: General settings › Family Portal Enabled. */
+    familyPortalEnabled?: boolean
   }
 }
 

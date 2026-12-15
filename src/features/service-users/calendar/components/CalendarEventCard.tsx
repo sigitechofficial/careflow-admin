@@ -1,6 +1,7 @@
 ﻿import { cn, formatTime as formatOrgTime } from '@/shared/lib/utils'
 import type { ServiceUserCalendarEvent } from '../types/service-user-calendar.types'
 import { CalendarEventTypeBadge } from './CalendarEventTypeBadge'
+import { CarersSeeThisMarker } from './CarersSeeThisMarker'
 
 function formatTime(iso: string, allDay: boolean) {
   if (allDay) return 'All day'
@@ -76,6 +77,7 @@ export function CalendarEventCard({
             />
           ) : null}
           {status}
+          {event.visibleToCarers ? <CarersSeeThisMarker /> : null}
         </div>
       </button>
     )
@@ -116,6 +118,7 @@ export function CalendarEventCard({
           >
             {event.status}
           </span>
+          {event.visibleToCarers ? <CarersSeeThisMarker /> : null}
         </div>
       </div>
     </button>

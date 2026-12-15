@@ -1,5 +1,6 @@
 ﻿import { cn } from '@/shared/lib/utils'
 import type { ServiceUserCalendarEvent } from '../types/service-user-calendar.types'
+import { CarersSeeThisMarker } from './CarersSeeThisMarker'
 
 const DAYS = ['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa']
 
@@ -68,6 +69,7 @@ export function CalendarMonthView({
                     className="truncate text-[10px] leading-tight"
                     style={{ color: e.eventType?.color ?? undefined }}
                   >
+                    {e.visibleToCarers ? <CarersSeeThisMarker iconOnly /> : null}
                     {e.title}
                   </p>
                 ))}

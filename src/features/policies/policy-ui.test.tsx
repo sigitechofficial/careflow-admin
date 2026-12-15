@@ -134,7 +134,7 @@ vi.mock('@/shared/ui/rich-text-editor', () => ({
   ),
 }))
 
-import { usePolicies, usePolicy, usePolicyCategories, usePolicyVersions, usePublishPolicy } from '@/features/policies/hooks/usePolicies'
+import { usePolicies, usePolicy, usePolicyCategories, usePolicyTags, usePolicyVersions, usePublishPolicy } from '@/features/policies/hooks/usePolicies'
 import PolicyNewPage from '@/features/policies/pages/PolicyNewPage'
 import PolicyEditPage from '@/features/policies/pages/PolicyEditPage'
 import PolicyDetailPage from '@/features/policies/pages/PolicyDetailPage'
@@ -1071,6 +1071,32 @@ describe('PolicyForm', () => {
       assignedLocationIds: null,
       locations: [{ id: 'loc-1', name: 'London' }],
     }
+  })
+
+  it('cannot be saved until the category and tag lists have loaded, and says when they failed', () => {
+    const onSubmit = vi.fn()
+    vi.mocked(usePolicyTags).mockReturnValueOnce({ data: undefined, isLoading: true, isError: false } as never)
+    const view = () => (
+      <PolicyForm values={emptyPolicyForm('u1', true)} onChange={vi.fn()} onSubmit={onSubmit} submitLabel="Save draft" />
+    )
+    const { rerender } = render(view(), { wrapper: wrapper() })
+    expect(screen.getByTestId('policy-save-draft')).toBeDisabled()
+    expect(screen.getByTestId('policy-lists-loading')).toBeInTheDocument()
+    fireEvent.submit(screen.getByTestId('policy-form'))
+    expect(onSubmit).not.toHaveBeenCalled()
+
+    const refetch = vi.fn()
+    vi.mocked(usePolicyTags).mockReturnValue({ data: undefined, isLoading: false, isError: true, refetch } as never)
+    rerender(view())
+    expect(screen.getByTestId('policy-save-draft')).toBeDisabled()
+    expect(screen.getByTestId('policy-lists-failed')).toHaveTextContent('could not be loaded')
+    expect(screen.queryByText('No tags available.')).not.toBeInTheDocument()
+
+    vi.mocked(usePolicyTags).mockReturnValue({ data: { rows: [] }, isLoading: false, isError: false } as never)
+    rerender(view())
+    expect(screen.getByTestId('policy-save-draft')).toBeEnabled()
+    fireEvent.submit(screen.getByTestId('policy-form'))
+    expect(onSubmit).toHaveBeenCalledTimes(1)
   })
 
   it('renders create fields and source selection', () => {

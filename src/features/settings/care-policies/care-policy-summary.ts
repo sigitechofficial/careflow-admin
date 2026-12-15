@@ -24,6 +24,10 @@ export function carePolicyValueSummary(rule: CarePolicyRule, value: unknown): st
       return value == null ? 'Off' : `${String(value)} ${rule.unit}`
     case 'choice':
       return label(rule.options, String(value))
+    case 'multiChoice': {
+      const picked = rule.options.filter(o => (value as string[]).includes(o.value))
+      return picked.length ? picked.map(o => o.label).join(', ') : 'None'
+    }
     case 'incidentLookback': {
       const v = value as IncidentLookbackValue
       return v.mode === 'LAST_DAYS'

@@ -124,6 +124,20 @@ export default function ServiceUserPortalAdminPage() {
         </span>
       </div>
 
+      {meta?.familyPortalEnabled === false ? (
+        <div
+          className="rounded-xl border border-amber-300 bg-amber-50 p-4 text-sm text-amber-900"
+          role="status"
+          data-testid="family-portal-off"
+        >
+          <p className="font-semibold">The family portal is switched off</p>
+          <p className="mt-1">
+            Nobody can sign in to the portal and no new portal access can be given. The accounts below are kept. To
+            turn it back on, set &quot;Family Portal Enabled&quot; to Yes in General settings › Optional.
+          </p>
+        </div>
+      ) : null}
+
       {summary ? (
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
           <SummaryCard

@@ -21,6 +21,9 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { useEmployeeLookups } from '@/features/employees/hooks/useEmployees'
 import { accountReviewKey, useAccountReview, useDecideDeletion, useDecideSignup } from '@/features/employees/hooks/useAccountReview'
 import type { AccountReview, ReviewPerson, SetupItem } from '@/features/employees/types'
+import { ApiError } from '@/shared/api/api-client'
+import type { NationalInsuranceCheck } from '@/features/employees/api/employees.api'
+import { NationalInsuranceDuplicateDialog } from '@/features/employees/components/NationalInsuranceDuplicateDialog'
 
 
 const personText = (p: ReviewPerson) => (p ? `${p.name}${p.roles.length ? ` (${p.roles.join(', ')})` : ''}` : null)
@@ -140,9 +143,12 @@ export function EmployeeAccountReviewCard({ employeeId }: { employeeId: string }
     void qc.invalidateQueries({ queryKey: ['role-tasks'] })
   }
   const decideSignupMutation = useDecideSignup(employeeId)
+  /** W-3: approval refused because another staff record has the carer's NI number. */
+  const [niCheck, setNiCheck] = React.useState<NationalInsuranceCheck | null>(null)
   const signupMutation = useMutation({
-    mutationFn: (decision: 'approve' | 'decline') =>
-      decideSignupMutation.mutateAsync({
+    mutationFn: (arg: 'approve' | 'decline' | { decision: 'approve'; confirmDuplicateNationalInsurance: true }) => {
+      const decision = typeof arg === 'string' ? arg : arg.decision
+      return decideSignupMutation.mutateAsync({
         decision,
         ...(decision === 'approve'
           ? {
@@ -150,17 +156,32 @@ export function EmployeeAccountReviewCard({ employeeId }: { employeeId: string }
               roleId: roleId || undefined,
               rbacLevelId: rbacLevelId || undefined,
               ...(hasHours ? { contractedWeeklyHours: hoursNumber } : {}),
+              ...(typeof arg === 'string' ? {} : { confirmDuplicateNationalInsurance: true }),
             }
           : {}),
         note: signupNote.trim() || undefined,
-      }),
-    onSuccess: (r, decision) => {
+      })
+    },
+    onSuccess: (r, arg) => {
       toastSuccess(r.message)
       setHoursWarningOpen(false)
+      setNiCheck(null)
       refresh()
-      if (decision === 'approve' && r.missing.length) setSetupItems(r.missing)
+      if (arg !== 'decline' && r.missing.length) setSetupItems(r.missing)
     },
-    onError: e => toastApiError(e, 'Decision not saved'),
+    onError: e => {
+      const body = e instanceof ApiError ? (e.body as Record<string, unknown> | undefined) : undefined
+      if (e instanceof ApiError && e.status === 409 && body?.code === 'DUPLICATE_NATIONAL_INSURANCE') {
+        setHoursWarningOpen(false)
+        setNiCheck({
+          nationalInsuranceNo: data?.signup?.submitted?.nationalInsuranceNo?.replace(/\s+/g, '').toUpperCase() ?? null,
+          mode: body.mode === 'REFUSE' ? 'REFUSE' : 'WARN',
+          matches: Array.isArray(body.matches) ? (body.matches as NationalInsuranceCheck['matches']) : [],
+        })
+        return
+      }
+      toastApiError(e, 'Decision not saved')
+    },
   })
   const decideDeletionMutation = useDecideDeletion(employeeId)
   const deletionMutation = useMutation({
@@ -334,6 +355,13 @@ export function EmployeeAccountReviewCard({ employeeId }: { employeeId: string }
         </p>
       ) : null}
 
+      <NationalInsuranceDuplicateDialog
+        check={niCheck}
+        saving={signupMutation.isPending}
+        confirmLabel="Approve anyway"
+        onCancel={() => setNiCheck(null)}
+        onSaveAnyway={() => signupMutation.mutate({ decision: 'approve', confirmDuplicateNationalInsurance: true })}
+      />
       <Dialog open={hoursWarningOpen} onOpenChange={setHoursWarningOpen}>
         <DialogContent
           data-testid="signup-hours-warning"
@@ -489,6 +517,16 @@ function SubmittedDetails({ submitted }: { submitted: NonNullable<NonNullable<Ac
           </div>
         ))}
       </dl>
+      {submitted.nationalInsuranceMatches?.length ? (
+        <p className="mt-2 flex items-start gap-1 text-xs text-amber-700 dark:text-amber-400" data-testid="signup-ni-matches">
+          <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden />
+          This NI number is already on{' '}
+          {submitted.nationalInsuranceMatches
+            .map(m => `${m.name}${m.employeeNumber ? ` (${m.employeeNumber})` : ''}`)
+            .join(', ')}
+          . Check it is not the same person before approving.
+        </p>
+      ) : null}
     </div>
   )
 }

@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { fetchSignInAccess, setSignInAccess } from '@/features/employees/api/staff-sign-in-access.api'
+import { fetchSignInAccess, setShiftLoginOverride, setSignInAccess } from '@/features/employees/api/staff-sign-in-access.api'
 
 /** Same key as the staff record's Sign-in access section, so both stay in step. */
 const key = (employeeId: string) => ['employee-sign-in-access', employeeId] as const
@@ -20,5 +20,17 @@ export function useSwitchCareAppOn(employeeId: string) {
   return useMutation({
     mutationFn: () => setSignInAccess(employeeId, { app: true }),
     onSuccess: (res) => qc.setQueryData(key(employeeId), res.status),
+  })
+}
+
+/**
+ * SET-2: let this carer sign in to the Care app outside shift times until `until` (null ends it). Audited.
+ * Refreshes Sign-in access, which shows the override.
+ */
+export function useSetShiftLoginOverride(employeeId: string) {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: (body: { until: string | null; reason?: string }) => setShiftLoginOverride(employeeId, body),
+    onSuccess: () => qc.invalidateQueries({ queryKey: key(employeeId) }),
   })
 }
