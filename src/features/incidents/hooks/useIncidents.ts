@@ -1,6 +1,7 @@
 import { useCallback } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { toastApiError, toastSuccess } from '@/shared/lib/toast'
+import { toastApiError, toastSuccess, toastWarning } from '@/shared/lib/toast'
+import { incidentCqcSummary } from '@/features/incidents/components/IncidentCqcNotice'
 import { incidentKeys } from '@/features/incidents/keys'
 import {
   fetchIncidentSafeguardingCases,
@@ -561,8 +562,11 @@ export function useCorrectIncident(id: string) {
   const qc = useQueryClient()
   return useMutation({
     mutationFn: (input: CorrectIncidentInput) => correctIncident(id, input),
-    onSuccess: () => {
+    onSuccess: (result) => {
       toastSuccess('Details corrected')
+      // I-1: a correction can make the incident one CQC must be told about.
+      const cqc = incidentCqcSummary(result.cqcNotifications)
+      if (cqc) toastWarning('CQC notification needed', cqc)
       void qc.invalidateQueries({ queryKey: incidentKeys.all() })
     },
     onError: (e) => toastApiError(e),

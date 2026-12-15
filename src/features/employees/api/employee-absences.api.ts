@@ -1,4 +1,4 @@
-import { apiJson, type ApiEnvelope } from '@/shared/api/api-client'
+import { ApiError, apiJson, type ApiEnvelope } from '@/shared/api/api-client'
 
 export const ABSENCE_TYPES = [
   'Holiday',
@@ -141,6 +141,79 @@ export type EmployeeAbsenceBody = {
   smsReportDate?: string | null
   responsiblePerson?: string | null
   nextReviewDate?: string | null
+  /** AB-1: answer to "this overlaps another absence". */
+  overlapResolution?: AbsenceOverlapResolution
+  /** AB-2: answer to "they are booked on visits during this absence". */
+  bookedVisits?: AbsenceBookedVisitChoice
+}
+
+export type AbsenceOverlapResolution = 'SAVE_ANYWAY' | 'REPLACE'
+export type AbsenceBookedVisitChoice = 'UNASSIGN' | 'KEEP'
+
+/** 409 ABSENCE_OVERLAP: other absences of the same person over this time. */
+export type AbsenceOverlapQuestion = {
+  code: 'ABSENCE_OVERLAP'
+  message: string
+  /** Care policies › Overlapping absences: "refuse" leaves only "replace". */
+  canSaveAnyway: boolean
+  /** False when an overlapping record comes from a holiday booking (change it on the holiday). */
+  canReplace: boolean
+  overlaps: Array<{
+    id: string
+    recordId: string
+    absenceType: string
+    fromDateTime: string
+    toDateTime: string
+    fromHoliday: boolean
+    ifReplaced: string
+  }>
+}
+
+/** 409 ABSENCE_HAS_BOOKED_VISITS: visits the person is booked on during the absence. */
+export type AbsenceBookedVisitsQuestion = {
+  code: 'ABSENCE_HAS_BOOKED_VISITS'
+  message: string
+  total: number
+  visits: Array<{
+    scheduledJobId: string
+    jobName: string | null
+    serviceUserName: string | null
+    start: string
+    end: string | null
+  }>
+}
+
+export type AbsenceSaveQuestion = AbsenceOverlapQuestion | AbsenceBookedVisitsQuestion
+
+/** The question in a 409 from saving an absence, if it is one the office can answer. */
+export function absenceSaveQuestion(error: unknown): AbsenceSaveQuestion | null {
+  if (!(error instanceof ApiError) || error.status !== 409) return null
+  const body = error.body as { code?: string } | undefined
+  if (body?.code === 'ABSENCE_OVERLAP' || body?.code === 'ABSENCE_HAS_BOOKED_VISITS') {
+    return body as AbsenceSaveQuestion
+  }
+  return null
+}
+
+/** What saving changed besides the record itself. */
+export type EmployeeAbsenceSaveResult = {
+  row: EmployeeAbsenceRow
+  /** Earlier records shortened, split or removed (AB-1 "replace"). */
+  overlapsReplaced?: number
+  /** Visits the person was taken off (AB-2). */
+  scheduleImpact?: { jobsUnallocated: number }
+}
+
+type AbsenceSaveEnvelope = ApiEnvelope<EmployeeAbsenceRow> & {
+  meta?: Pick<EmployeeAbsenceSaveResult, 'overlapsReplaced' | 'scheduleImpact'>
+}
+
+function saveResult(res: AbsenceSaveEnvelope): EmployeeAbsenceSaveResult {
+  return {
+    row: res.data,
+    overlapsReplaced: res.meta?.overlapsReplaced,
+    scheduleImpact: res.meta?.scheduleImpact,
+  }
 }
 
 export async function createEmployeeAbsence(
@@ -152,23 +225,23 @@ export async function createEmployeeAbsence(
     /** Email the carer that this absence was recorded. */
     notifyByEmail?: boolean
   },
-): Promise<EmployeeAbsenceRow> {
-  const res = await apiJson<ApiEnvelope<EmployeeAbsenceRow>>('/employee-absences', {
+): Promise<EmployeeAbsenceSaveResult> {
+  const res = await apiJson<AbsenceSaveEnvelope>('/employee-absences', {
     method: 'POST',
     body: JSON.stringify(body),
   })
-  return res.data
+  return saveResult(res)
 }
 
 export async function updateEmployeeAbsence(
   id: string,
   body: EmployeeAbsenceBody,
-): Promise<EmployeeAbsenceRow> {
-  const res = await apiJson<ApiEnvelope<EmployeeAbsenceRow>>(`/employee-absences/${id}`, {
+): Promise<EmployeeAbsenceSaveResult> {
+  const res = await apiJson<AbsenceSaveEnvelope>(`/employee-absences/${id}`, {
     method: 'PATCH',
     body: JSON.stringify(body),
   })
-  return res.data
+  return saveResult(res)
 }
 
 export async function deleteEmployeeAbsence(id: string): Promise<void> {

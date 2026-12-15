@@ -84,6 +84,7 @@ import {
   updateServiceUserSexualOrientation,
   updateVitalAcceptedRangeCatalog,
   type ComplianceCategory,
+  type ComplianceTypeAllocationMode,
   type IntervalLookupResource,
   type LookupResource,
 } from '@/features/settings/api/lookups-admin-api'
@@ -154,6 +155,7 @@ export function useUpdateLookupIntervalItem(resource: IntervalLookupResource) {
       name?: string
       defaultRefreshMonths?: number | null
       defaultValidityMonths?: number | null
+      allocationMode?: ComplianceTypeAllocationMode | null
       defaultIntervalDays?: number | null
     }) =>
       updateLookupIntervalItem(resource, id, {
@@ -190,6 +192,7 @@ export function useCreateComplianceType() {
       isMandatoryByDefault?: boolean
       hasExpiry?: boolean
       defaultValidityMonths?: number | null
+      allocationMode?: ComplianceTypeAllocationMode | null
     }) => createComplianceType(body),
     onSuccess: () => {
       void qc.invalidateQueries({ queryKey: settingsKeys.complianceTypes() })
@@ -212,6 +215,7 @@ export function useUpdateComplianceType() {
         isMandatoryByDefault?: boolean
         hasExpiry?: boolean
         defaultValidityMonths?: number | null
+        allocationMode?: ComplianceTypeAllocationMode | null
       }
     }) => updateComplianceType(id, body),
     onSuccess: () => {

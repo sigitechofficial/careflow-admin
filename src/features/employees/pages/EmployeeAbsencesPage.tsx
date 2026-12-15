@@ -1,4 +1,5 @@
 import * as React from 'react'
+import { FIGURE_PLACEHOLDER, figureStatus } from '@/shared/lib/figure-status'
 import {
   AlertTriangle,
   CalendarDays,
@@ -216,6 +217,9 @@ export default function EmployeeAbsencesPage() {
     )
   }
 
+  // GEN-2: the totals show only once the absence records have loaded.
+  const cardStatus = figureStatus(query)
+  const cardPlaceholder = cardStatus === 'ready' ? null : FIGURE_PLACEHOLDER[cardStatus]
   const summaryCards = [
     {
       title: 'Records',
@@ -466,9 +470,9 @@ export default function EmployeeAbsencesPage() {
             </div>
             <p className="text-xs font-medium text-muted-foreground">{card.title}</p>
             <p className="text-xl font-semibold tabular-nums tracking-tight text-foreground">
-              {card.value}
+              {cardPlaceholder ? cardPlaceholder.value : card.value}
             </p>
-            <p className="text-xs text-muted-foreground">{card.hint}</p>
+            <p className="text-xs text-muted-foreground">{cardPlaceholder ? cardPlaceholder.detail : card.hint}</p>
           </ContentCard>
         ))}
       </div>

@@ -266,6 +266,7 @@ export function TopbarNavSearch({ className }: TopbarNavSearchProps) {
           ref={inputRef}
           value={query}
           onChange={e => {
+            if (!isUserEdit(e.currentTarget)) return
             setQuery(e.target.value)
             setOpen(true)
           }}
@@ -275,7 +276,7 @@ export function TopbarNavSearch({ className }: TopbarNavSearchProps) {
           className="h-8 text-xs bg-muted/50 border-transparent focus-visible:bg-background focus-visible:border-input"
           aria-label="Find anything: people, records, pages, tabs and settings"
           data-testid="topbar-nav-search"
-          autoComplete="off"
+          {...FIND_INPUT_ATTRS}
         />
         {open ? (
           <div
@@ -295,6 +296,27 @@ export function TopbarNavSearch({ className }: TopbarNavSearchProps) {
       </Command>
     </div>
   )
+}
+
+/**
+ * ACC-1: attributes that mark the find box as a search, never a sign-in field, so no password
+ * manager (Chrome, 1Password, LastPass) fills a saved email into it.
+ */
+export const FIND_INPUT_ATTRS = {
+  type: 'search',
+  name: 'careflow-find',
+  autoComplete: 'off',
+  'data-1p-ignore': true,
+  'data-lpignore': 'true',
+} as const
+
+/**
+ * ACC-1: true only for a change the person made while typing in the box. Browser autofill sets the
+ * value of a field that does not have focus; that change is ignored, so it neither fills the box nor
+ * opens the results.
+ */
+export function isUserEdit(input: HTMLInputElement): boolean {
+  return input.ownerDocument.activeElement === input
 }
 
 /** Mobile: a search button that opens the same results in a dialog. */
@@ -322,11 +344,14 @@ export function TopbarNavSearchMobile() {
               <Input
                 autoFocus
                 value={query}
-                onChange={e => setQuery(e.target.value)}
+                onChange={e => {
+                  if (isUserEdit(e.currentTarget)) setQuery(e.target.value)
+                }}
                 placeholder="Find anything…"
                 leftElement={<Search className="h-3.5 w-3.5" />}
                 className="h-9 border-transparent bg-muted/40"
                 data-testid="topbar-nav-search-mobile-input"
+                {...FIND_INPUT_ATTRS}
               />
               {query ? (
                 <Button variant="ghost" size="icon" aria-label="Clear" onClick={() => setQuery('')}>

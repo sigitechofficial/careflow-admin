@@ -6,8 +6,13 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 const { apiJson, toast } = vi.hoisted(() => ({ apiJson: vi.fn(), toast: { toastSuccess: vi.fn(), toastApiError: vi.fn() } }))
 vi.mock('@/shared/api/api-client', () => ({ apiJson }))
 vi.mock('@/shared/lib/toast', () => toast)
+vi.mock('@tanstack/react-router', async () => ({
+  ...(await vi.importActual<typeof import('@tanstack/react-router')>('@tanstack/react-router')),
+  Link: ({ children, to }: { children: React.ReactNode; to: string }) => <a href={to}>{children}</a>,
+}))
 
 import { SurveyReviewersPanel, SurveyReviewsPage } from '@/features/surveys/reviewers/SurveyReviewers'
+import { useAuthStore } from '@/features/auth/store'
 
 const wrap = (ui: React.ReactNode) =>
   render(<QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>{ui}</QueryClientProvider>)
@@ -186,7 +191,15 @@ describe('Independent reviewers', () => {
     expect(screen.getByRole('button', { name: 'Give access' })).toBeEnabled()
   })
 
+  it('SUR-2: an office user is told the page is for independent reviewers, and nothing is requested', () => {
+    useAuthStore.setState({ user: { id: 'u1', role: 'super_admin' } as never })
+    wrap(<SurveyReviewsPage />)
+    expect(screen.getByTestId('survey-reviews-not-reviewer')).toHaveTextContent('This page is for independent reviewers')
+    expect(apiJson).not.toHaveBeenCalled()
+  })
+
   it('the reviewer sees only the surveys they may record now', async () => {
+    useAuthStore.setState({ user: { id: 'r1', role: 'independent_reviewer' } as never })
     apiJson.mockResolvedValue({
       data: [{ surveyId: 's1', title: 'Independent review 2027', targetKind: 'SERVICE_USER', anonymousOnly: false, sampleSize: 12, validTo: later, closed: false }],
     })

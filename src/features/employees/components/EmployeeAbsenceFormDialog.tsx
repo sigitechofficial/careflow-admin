@@ -8,6 +8,11 @@ import {
 import {
   ABSENCE_PERMISSION_STATUSES,
   ABSENCE_TYPES,
+  absenceSaveQuestion,
+  type AbsenceBookedVisitChoice,
+  type AbsenceOverlapResolution,
+  type AbsenceSaveQuestion,
+  type EmployeeAbsenceSaveResult,
   type AbsencePermissionStatus,
   type AbsenceType,
   type EmployeeAbsenceRow,
@@ -25,6 +30,8 @@ import {
   DialogTitle,
 } from '@/shared/ui/dialog'
 import { Label } from '@/shared/ui/form-field'
+import { toastSuccess } from '@/shared/lib/toast'
+import { AbsenceSaveQuestionDialog } from '@/features/employees/components/AbsenceSaveQuestionDialog'
 
 import { DateTimeInput } from '@/shared/ui/date-time-input'
 import { isoToOrgDatetimeLocal, orgDatetimeLocalToIso } from '@/shared/lib/operational-day.util'
@@ -132,6 +139,9 @@ function draftFromRow(row: EmployeeAbsenceRow): Draft {
   }
 }
 
+/** Answers to the save questions (AB-1 overlaps, AB-2 booked visits), sent with the next save. */
+type SaveAnswers = { overlapResolution?: AbsenceOverlapResolution; bookedVisits?: AbsenceBookedVisitChoice }
+
 export function EmployeeAbsenceFormDialog({
   open,
   onClose,
@@ -148,6 +158,11 @@ export function EmployeeAbsenceFormDialog({
 }) {
   const [draft, setDraft] = React.useState<Draft>(EMPTY_DRAFT)
   const [error, setError] = React.useState<string | null>(null)
+  // AB-1 / AB-2: a question the API asked on save, and the answers given so far.
+  const [question, setQuestion] = React.useState<{
+    question: AbsenceSaveQuestion
+    answers: SaveAnswers
+  } | null>(null)
   const [employeeSearch, setEmployeeSearch] = React.useState('')
   const [selectedEmployeeName, setSelectedEmployeeName] = React.useState('')
 
@@ -198,8 +213,9 @@ export function EmployeeAbsenceFormDialog({
     return options
   }, [employeesQuery.data?.rows, draft.employeeId, selectedEmployeeName])
 
-  const handleSave = async () => {
+  const handleSave = async (answers: SaveAnswers = {}) => {
     setError(null)
+    setQuestion(null)
     if (!editing && !draft.employeeId) {
       setError('Select an employee.')
       return
@@ -247,11 +263,13 @@ export function EmployeeAbsenceFormDialog({
     }
 
     try {
+      let result: EmployeeAbsenceSaveResult
       if (editing) {
-        await updateMutation.mutateAsync({ id: editing.id, body })
+        result = await updateMutation.mutateAsync({ id: editing.id, body: { ...body, ...answers } })
       } else {
-        await createMutation.mutateAsync({
+        result = await createMutation.mutateAsync({
           ...body,
+          ...answers,
           employeeId: draft.employeeId,
           absenceType: draft.absenceType,
           fromDateTime: fromIso,
@@ -259,8 +277,22 @@ export function EmployeeAbsenceFormDialog({
           notifyByEmail: draft.notifyByEmail,
         })
       }
+      const done = [
+        result.overlapsReplaced
+          ? `${result.overlapsReplaced} overlapping absence${result.overlapsReplaced === 1 ? '' : 's'} changed`
+          : null,
+        result.scheduleImpact?.jobsUnallocated
+          ? `taken off ${result.scheduleImpact.jobsUnallocated} visit${result.scheduleImpact.jobsUnallocated === 1 ? '' : 's'}`
+          : null,
+      ].filter(Boolean)
+      if (done.length) toastSuccess(`Absence ${result.row.recordId} saved`, done.join(' · '))
       onClose()
     } catch (e) {
+      const asked = absenceSaveQuestion(e)
+      if (asked) {
+        setQuestion({ question: asked, answers })
+        return
+      }
       setError(e instanceof Error ? e.message : 'Could not save the absence record.')
     }
   }
@@ -406,12 +438,23 @@ export function EmployeeAbsenceFormDialog({
           <Button type="button" variant="outline" onClick={onClose}>
             Cancel
           </Button>
-          <Button type="button" onClick={handleSave} disabled={pending}>
+          <Button type="button" onClick={() => void handleSave()} disabled={pending}>
             {pending ? <Loader2 className="mr-1.5 h-4 w-4 animate-spin" /> : null}
             {editing ? 'Save changes' : 'Record absence'}
           </Button>
         </DialogFooter>
       </DialogContent>
+      <AbsenceSaveQuestionDialog
+        question={question?.question ?? null}
+        busy={pending}
+        onCancel={() => setQuestion(null)}
+        onOverlap={(overlapResolution: AbsenceOverlapResolution) =>
+          void handleSave({ ...question?.answers, overlapResolution })
+        }
+        onVisits={(bookedVisits: AbsenceBookedVisitChoice) =>
+          void handleSave({ ...question?.answers, bookedVisits })
+        }
+      />
     </Dialog>
   )
 }

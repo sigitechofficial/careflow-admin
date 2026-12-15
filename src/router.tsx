@@ -1,4 +1,5 @@
 import * as React from 'react'
+import { titleForPath } from '@/shared/lib/route-title'
 import { FindHighlighter } from '@/features/search/find-navigation'
 import {
   Outlet,
@@ -356,6 +357,12 @@ type RouterContext = {
 type EmployeeTabId = 'staff-list' | 'compliance' | 'review-status' | 'skills' | 'non-core-activity' | 'allocations' | 'reports'
 
 const pageTitles: Record<string, string> = {
+  // GEN-1: record pages the list did not name (their tab showed the company name).
+  '/incidents/$incidentId': 'Incident',
+  '/governance/cqc-notifications/$notificationId': 'CQC notification',
+  '/governance/audits/$auditId': 'Audit',
+  '/governance/mock-inspections/$inspectionId': 'Mock inspection',
+  '/hr/employees/$employeeId': 'Employee HR record',
   '/': 'Home',
   '/medication': 'Medication',
   '/body-map/review-queue': 'Body map review queue',
@@ -643,7 +650,7 @@ function AppRootShell() {
   }, [pathname, search])
 
   const pageTitle =
-    pageTitles[pathname] ??
+    titleForPath(pathname, pageTitles) ??
     (pathname.startsWith('/apps/') ? moduleLabelForSlug(pathname.split('/')[2] ?? '') : undefined) ??
     (/^\/surveys\/[^/]+\/responses$/.test(pathname)
       ? 'Survey results'
@@ -1838,10 +1845,8 @@ const employeeReportsRoute = createRoute({
 const surveyReviewsRoute = createRoute({
   getParentRoute: () => appShellRoute,
   path: '/survey-reviews',
-  beforeLoad: () => {
-    const { user, can } = useAuthStore.getState()
-    if (user?.role !== 'independent_reviewer' && !can('surveys.review.record')) throw redirect({ to: '/' })
-  },
+  // SUR-2: for reviewer accounts only (the API refuses everyone else, Super Admin included, who holds
+  // every permission). Anyone else who opens it is told what the page is for, by the page itself.
   component: SurveyReviewsPage,
 })
 
@@ -2354,6 +2359,9 @@ const mockInspectionRoute = createRoute({
 const cqcNotificationsRoute = createRoute({
   getParentRoute: () => appShellRoute,
   path: '/governance/cqc-notifications',
+  // I-1: Home and the incident prompt open the "Possible notifications" tab directly.
+  validateSearch: (raw: Record<string, unknown>): { view?: 'possible' } =>
+    raw.view === 'possible' ? { view: 'possible' } : {},
   beforeLoad: requirePermission('cqc_notifications.read'),
   component: CqcNotificationsPage,
 })

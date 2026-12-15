@@ -575,7 +575,11 @@ export default function AddServiceUserPage() {
   const [form, setForm] = React.useState<FormState>(() => ({ ...emptyForm }))
   // RP-12: a likely duplicate (same name + date of birth / postcode) needs confirming; starting care
   // before the readiness checks are met needs a manager's override reason.
-  const [duplicates, setDuplicates] = React.useState<{ matches: DuplicateMatch[]; otherBranchMatches: number } | null>(null)
+  const [duplicates, setDuplicates] = React.useState<{
+    matches: DuplicateMatch[]
+    otherBranchMatches: number
+    canConfirm: boolean
+  } | null>(null)
   const [careRefusal, setCareRefusal] = React.useState<CareStartRefusal | null>(null)
   const [submitError, setSubmitError] = React.useState<string | null>(null)
   const [fieldErrors, setFieldErrors] = React.useState<FieldErrors>({})
@@ -940,9 +944,11 @@ export default function AddServiceUserPage() {
                 </li>
               )}
             </ul>
-            <Button type="button" size="sm" variant="outline" disabled={submitting} onClick={() => void onSubmit(null, { confirmDuplicate: true })}>
-              This is a different person — create anyway
-            </Button>
+            {duplicates.canConfirm ? (
+              <Button type="button" size="sm" variant="outline" disabled={submitting} onClick={() => void onSubmit(null, { confirmDuplicate: true })}>
+                This is a different person — create anyway
+              </Button>
+            ) : null}
           </div>
         )}
         <CareStartBlockedDialog

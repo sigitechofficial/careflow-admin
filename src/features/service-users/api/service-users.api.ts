@@ -702,7 +702,7 @@ export async function endServiceUserEnterpriseFunding(
 
 export async function patchServiceUserFundingRefs(
   serviceUserId: string,
-  body: { socialServicesRef?: string | null; nhsNumber?: string | null },
+  body: { socialServicesRef?: string | null; nhsNumber?: string | null; confirmDuplicateNhs?: boolean },
 ): Promise<{ nhsNumber: string | null; socialServicesRef: string | null }> {
   const res = await apiJson<ApiEnvelope<{ nhsNumber: string | null; socialServicesRef: string | null }>>(
     `/service-users/${serviceUserId}/funding`,
@@ -1986,6 +1986,8 @@ export type ServiceUserReferenceItemPayload = {
 }
 
 export type UpdateServiceUserPayload = {
+  /** SU-2: save an NHS number already on another person (Duplicate NHS numbers = warn). */
+  confirmDuplicateNhs?: boolean
   firstName?: string
   lastName?: string
   middleName?: string

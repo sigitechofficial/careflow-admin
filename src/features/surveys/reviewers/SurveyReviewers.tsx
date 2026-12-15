@@ -1,4 +1,6 @@
 import * as React from 'react'
+import { Link } from '@tanstack/react-router'
+import { useAuthStore } from '@/features/auth/store'
 import { Combobox } from '@/shared/ui/combobox'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { ArrowLeft, ChevronRight, ClipboardList, Loader2, ShieldCheck, UserCheck, UserPlus } from 'lucide-react'
@@ -674,6 +676,34 @@ type ReviewForm = {
 
 /** The reviewer's own page: the surveys they may record answers on now. */
 export function SurveyReviewsPage() {
+  const isReviewer = useAuthStore(s => s.user?.role === 'independent_reviewer')
+  // SUR-2: an office user (who would only get "refused" from the API) is told what the page is for.
+  return isReviewer ? <ReviewerSurveysToRecord /> : <NotAReviewerNotice />
+}
+
+function NotAReviewerNotice() {
+  const canManage = useAuthStore(s => s.can('surveys.manage'))
+  return (
+    <div className="mx-auto w-full max-w-3xl space-y-3 p-4 sm:p-6" data-testid="survey-reviews-not-reviewer">
+      <h1 className="text-xl font-semibold">Surveys to record</h1>
+      <p className="text-sm text-muted-foreground">
+        This page is for independent reviewers: people from outside the company who ask the people you support for their
+        views and record the answers. Your account isn&apos;t a reviewer account, so there is nothing for you to record here.
+      </p>
+      {canManage ? (
+        <p className="text-sm">
+          To give a reviewer access to a survey, go to{' '}
+          <Link to="/surveys/reviewers" className="font-medium text-primary underline-offset-2 hover:underline">
+            Feedback › Independent reviewers
+          </Link>
+          .
+        </p>
+      ) : null}
+    </div>
+  )
+}
+
+function ReviewerSurveysToRecord() {
   const mine = useQuery({
     queryKey: ['survey-reviews'],
     queryFn: async () => (await apiJson<ApiEnvelope<MyReview[]>>('/survey-reviews', { method: 'GET' })).data,

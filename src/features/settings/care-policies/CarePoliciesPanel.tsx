@@ -285,6 +285,30 @@ function RuleEditor({
           </SelectContent>
         </Select>
       )
+    case 'multiChoice': {
+      const picked = new Set(value as string[])
+      return (
+        <fieldset className="grid gap-1.5" aria-label={rule.label}>
+          {rule.options.map(o => (
+            <label key={o.value} className="flex items-center gap-2 text-sm">
+              <input
+                type="checkbox"
+                className="h-4 w-4 rounded border-input"
+                checked={picked.has(o.value)}
+                onChange={e =>
+                  onChange(
+                    rule.options
+                      .map(x => x.value)
+                      .filter(v => (v === o.value ? e.target.checked : picked.has(v))),
+                  )
+                }
+              />
+              {o.label}
+            </label>
+          ))}
+        </fieldset>
+      )
+    }
     case 'incidentLookback': {
       const v = value as IncidentLookbackValue
       return (

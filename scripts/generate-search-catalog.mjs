@@ -21,7 +21,8 @@ const OUT = resolve(SRC, 'features/search/catalog.generated.ts')
 const read = rel => readFileSync(resolve(SRC, rel), 'utf8')
 
 /** Pages that are not for searching (sign-in, portal, the public careers and Care app pages, internal tools). */
-const EXCLUDED_PAGES = [/^\/auth/, /^\/portal/, /^\/careers/, /^\/get-app$/, /^\/app\//, /^\/in-progress$/, /^\/showcase$/, /^\/test-office-alerts$/, /^\/legal\//]
+// /survey-reviews: independent reviewer accounts only (their own menu lists it); SUR-2.
+const EXCLUDED_PAGES = [/^\/auth/, /^\/portal/, /^\/careers/, /^\/get-app$/, /^\/app\//, /^\/in-progress$/, /^\/showcase$/, /^\/test-office-alerts$/, /^\/survey-reviews$/, /^\/legal\//]
 
 // ─── Pages ──────────────────────────────────────────────────────────────────
 function parsePages() {

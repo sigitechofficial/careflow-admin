@@ -1,3 +1,4 @@
+import type { FigureStatus } from '@/shared/lib/figure-status'
 import type { EmployeeListRow } from '@/features/employees/api/employees.api'
 import type { AcceptedCarePlanItem } from '@/features/service-users/initial-assessment/api'
 import type { VisitPlanSlot } from '@/features/service-users/visit-plan/types'
@@ -14,6 +15,8 @@ import type { LiveOfficeAlert } from '@/features/scheduling/utils/schedule-job-l
 
 export type ScheduleJobsGanttProps = {
   date: string
+  /** Whether the day's visits have loaded (GEN-2): the board and "No jobs scheduled" wait for it. */
+  status?: FigureStatus
   rowAxis?: ScheduleJobsBoardRowAxis
   employeeRows: EmployeeDayRow[]
   serviceUserRows?: ServiceUserDayRow[]

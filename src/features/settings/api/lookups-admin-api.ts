@@ -19,6 +19,7 @@ export type LookupResource =
 export type LookupRowWithInterval = LookupRow & {
   defaultRefreshMonths?: number | null
   defaultValidityMonths?: number | null
+  allocationMode?: ComplianceTypeAllocationMode | null
   defaultIntervalDays?: number | null
 }
 
@@ -59,6 +60,7 @@ export async function updateLookupIntervalItem(
     name?: string
     defaultRefreshMonths?: number | null
     defaultValidityMonths?: number | null
+    allocationMode?: ComplianceTypeAllocationMode | null
     defaultIntervalDays?: number | null
   },
 ): Promise<LookupRowWithInterval> {
@@ -101,7 +103,11 @@ export type ComplianceTypeRow = {
   isMandatoryByDefault: boolean
   hasExpiry: boolean
   defaultValidityMonths?: number | null
+  allocationMode?: ComplianceTypeAllocationMode | null
 }
+
+/** W-4: on the rota when the document is missing or expired. null = the organisation setting. */
+export type ComplianceTypeAllocationMode = 'BLOCK' | 'WARN'
 
 export type ComplianceCategory =
   | 'IDENTITY'
@@ -140,6 +146,7 @@ export async function createComplianceType(body: {
   isMandatoryByDefault?: boolean
   hasExpiry?: boolean
   defaultValidityMonths?: number | null
+  allocationMode?: ComplianceTypeAllocationMode | null
 }): Promise<ComplianceTypeRow> {
   const res = await apiJson<ApiEnvelope<ComplianceTypeRow>>('/compliance-types', {
     method: 'POST',
@@ -163,6 +170,7 @@ export async function updateComplianceType(
     isMandatoryByDefault?: boolean
     hasExpiry?: boolean
     defaultValidityMonths?: number | null
+    allocationMode?: ComplianceTypeAllocationMode | null
   },
 ): Promise<ComplianceTypeRow> {
   const res = await apiJson<ApiEnvelope<ComplianceTypeRow>>(`/compliance-types/${id}`, {

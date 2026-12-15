@@ -1041,11 +1041,6 @@ export const CATALOG_PAGES: CatalogPage[] = [
     "permissions": []
   },
   {
-    "path": "/survey-reviews",
-    "title": "Surveys to record",
-    "permissions": []
-  },
-  {
     "path": "/surveys",
     "title": "Surveys",
     "permissions": [
