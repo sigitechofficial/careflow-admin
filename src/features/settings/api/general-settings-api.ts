@@ -125,6 +125,8 @@ export type OrganisationCriticalInformationSettings = {
   memorableAnswerRequired: boolean
   lockdownWebAccess: boolean
   lockdownCareAppAccess: boolean
+  /** Roles that can sign in during a lockdown (built-in role keys). Older APIs leave it out. */
+  lockdownWebRoles?: string[]
 }
 
 export type OrganisationAlertsSettings = {
@@ -289,6 +291,8 @@ export type OrganisationGeneralSettings = {
   preventCarerWebLogin: boolean
   shiftAccessMinutesBefore: number
   shiftAccessMinutesAfter: number
+  /** SET-2: people a carer sees: their visits today plus the next N days (0 to 28; older APIs leave it out). */
+  carerPeopleLookaheadDays?: number
   /** B4: answered fields a care plan needs before it can be published; 0 = no minimum. */
   carePlanMinFieldsToPublish?: number
   /** B2: an assessment visit booked in the past is warned about (WARN) or refused (BLOCK). */
@@ -369,8 +373,15 @@ export type OrganisationGeneralSettings = {
   criticalInformationSettings: OrganisationCriticalInformationSettings
   appSettings: OrganisationAppSettings
   privacySettings: OrganisationPrivacySettings
+  /**
+   * SET-2: per settings column, whether the system acts on it yet. A COMING_SOON setting is saved but not used:
+   * its control shows "Coming soon" and is disabled. Older APIs don't send it (treated as all LIVE).
+   */
+  fieldStatus?: Record<string, GeneralSettingStatus>
   updatedAt: string
 }
+
+export type GeneralSettingStatus = 'LIVE' | 'COMING_SOON'
 
 /** Read-only counters returned by GET; not accepted on PATCH. */
 export type DomCareReadOnlySettings = Pick<
@@ -448,6 +459,7 @@ export type UpdateOrganisationGeneralSettingsPayload = Partial<
     OrganisationGeneralSettings,
     | 'id'
     | 'updatedAt'
+    | 'fieldStatus'
     | 'wellbeingLabels'
     | 'optionalSettings'
     | 'preAssessmentSettings'
@@ -477,8 +489,11 @@ function toUpdatePayload(payload: UpdateOrganisationGeneralSettingsPayload) {
     wellbeingLabels,
     domTextAlertsSentThisMonth: _thisMonth,
     domTextAlertsSentLastMonth: _lastMonth,
+    fieldStatus: _fieldStatus,
     ...rest
-  } = payload as UpdateOrganisationGeneralSettingsPayload & Partial<DomCareReadOnlySettings>
+  } = payload as UpdateOrganisationGeneralSettingsPayload &
+    Partial<DomCareReadOnlySettings> &
+    Pick<Partial<OrganisationGeneralSettings>, 'fieldStatus'>
   const base = { ...rest }
   if (!wellbeingLabels) return base
   return {

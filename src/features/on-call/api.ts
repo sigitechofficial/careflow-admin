@@ -10,6 +10,7 @@ import type {
 export const onCallKeys = {
   all: ['on-call'] as const,
   now: () => [...onCallKeys.all, 'now'] as const,
+  coverGaps: () => [...onCallKeys.all, 'cover-gaps'] as const,
   shifts: (from: string, to: string) => [...onCallKeys.all, 'shifts', from, to] as const,
   calls: (status: OnCallCallStatus | 'ALL') => [...onCallKeys.all, 'calls', status] as const,
 }
@@ -17,6 +18,18 @@ export const onCallKeys = {
 export async function fetchOnCallNow(): Promise<OnCallShiftRow[]> {
   const res = await apiJson<ApiEnvelope<OnCallShiftRow[]>>('/on-call/now')
   return res.data ?? []
+}
+
+/** OC-1: out-of-office hours in the coming days with no first-line on-call cover. */
+export type OnCallCoverGaps = {
+  /** Care policies › Warn when on-call cover is missing; null = switched off. */
+  daysAhead: number | null
+  gaps: Array<{ locationId: string; locationName: string; from: string; to: string }>
+}
+
+export async function fetchOnCallCoverGaps(): Promise<OnCallCoverGaps> {
+  const res = await apiJson<ApiEnvelope<OnCallCoverGaps>>('/on-call/cover-gaps')
+  return res.data
 }
 
 export async function fetchOnCallShifts(from: string, to: string): Promise<OnCallShiftRow[]> {

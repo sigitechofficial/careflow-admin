@@ -62,6 +62,12 @@ export type CarePolicyRule =
       options: CarePolicyOption[]
     })
   | (RuleBase & {
+      /** Any number of the options (HR-2). */
+      kind: 'multiChoice'
+      default: string[]
+      options: CarePolicyOption[]
+    })
+  | (RuleBase & {
       kind: 'reasonList'
       default: TaskOutcomeReasonValue[]
       maxItems: number

@@ -289,6 +289,7 @@ export type Permission =
   | 'quality_audits.manage'
   | 'cqc_notifications.read'
   | 'cqc_notifications.manage'
+  | 'cqc_notifications.submit'
   | 'hours_approvals.read'
   | 'hours_approvals.manage'
   | 'employees.extra_hours.manage'

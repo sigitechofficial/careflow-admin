@@ -36,6 +36,21 @@ import {
 import { Switch } from '@/shared/ui/toggle-controls'
 import { useAuthStore } from '@/features/auth/store'
 
+/** W-4: each document type can block or only warn on the rota, or follow the organisation setting. */
+type RotaModeChoice = 'ORGANISATION' | 'BLOCK' | 'WARN'
+
+export const ROTA_MODE_OPTIONS: Array<{ value: RotaModeChoice; label: string }> = [
+  { value: 'ORGANISATION', label: 'Follow Settings › General › Compliance and allocation' },
+  { value: 'BLOCK', label: 'Block: the carer can’t be put on visits' },
+  { value: 'WARN', label: 'Warn only: the office sees a warning' },
+]
+
+export function rotaModeShortLabel(mode: 'BLOCK' | 'WARN' | null | undefined): string {
+  if (mode === 'BLOCK') return 'Blocks'
+  if (mode === 'WARN') return 'Warns'
+  return 'Organisation setting'
+}
+
 export function ComplianceTypesSettingsPanel() {
   const canCreate = useAuthStore(s => s.can('compliance_types.create'))
   const canUpdate = useAuthStore(s => s.can('compliance_types.update'))
@@ -59,6 +74,7 @@ export function ComplianceTypesSettingsPanel() {
   const [editMandatory, setEditMandatory] = React.useState(false)
   const [editHasExpiry, setEditHasExpiry] = React.useState(true)
   const [editValidityMonths, setEditValidityMonths] = React.useState('')
+  const [editAllocation, setEditAllocation] = React.useState<RotaModeChoice>('ORGANISATION')
 
   React.useEffect(() => {
     const t = window.setTimeout(() => setDebouncedFilter(filter), 200)
@@ -125,6 +141,7 @@ export function ComplianceTypesSettingsPanel() {
     setEditCode(row.code ?? '')
     setEditCategory(row.category as ComplianceCategory)
     setEditMandatory(row.isMandatoryByDefault)
+    setEditAllocation(row.allocationMode ?? 'ORGANISATION')
     setEditHasExpiry(row.hasExpiry)
     setEditValidityMonths(
       row.defaultValidityMonths != null ? String(row.defaultValidityMonths) : '',
@@ -148,6 +165,7 @@ export function ComplianceTypesSettingsPanel() {
           isMandatoryByDefault: editMandatory,
           hasExpiry: editHasExpiry,
           defaultValidityMonths: parseValidityMonths(editValidityMonths, editHasExpiry),
+          allocationMode: editAllocation === 'ORGANISATION' ? null : editAllocation,
         },
       })
       setEditOpen(false)
@@ -263,6 +281,7 @@ export function ComplianceTypesSettingsPanel() {
                 <th className="px-3 py-2 font-medium">Expires</th>
                 <th className="px-3 py-2 font-medium">Validity (mo)</th>
                 <th className="px-3 py-2 font-medium">Mandatory</th>
+                <th className="px-3 py-2 font-medium">On the rota</th>
                 {(canUpdate || canDelete) && <th className="px-3 py-2 font-medium">Actions</th>}
               </tr>
             </thead>
@@ -277,6 +296,7 @@ export function ComplianceTypesSettingsPanel() {
                     {row.hasExpiry && row.defaultValidityMonths != null ? row.defaultValidityMonths : '—'}
                   </td>
                   <td className="px-3 py-2">{row.isMandatoryByDefault ? 'Yes' : 'No'}</td>
+                  <td className="px-3 py-2 text-muted-foreground">{rotaModeShortLabel(row.allocationMode)}</td>
                   {(canUpdate || canDelete) && (
                     <td className="px-3 py-2">
                       <div className="flex gap-1">
@@ -377,6 +397,30 @@ export function ComplianceTypesSettingsPanel() {
               <Switch checked={editMandatory} onCheckedChange={setEditMandatory} disabled={saving} />
               Mandatory by default
             </label>
+            <div className="space-y-1">
+              <label htmlFor="compliance-type-rota-mode" className="text-sm font-medium">
+                On the rota when missing, expired or rejected
+              </label>
+              <Select
+                value={editAllocation}
+                onValueChange={v => setEditAllocation(v as RotaModeChoice)}
+                disabled={saving}
+              >
+                <SelectTrigger id="compliance-type-rota-mode" className="h-9">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {ROTA_MODE_OPTIONS.map(o => (
+                    <SelectItem key={o.value} value={o.value}>
+                      {o.label}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+              <p className="text-xs text-muted-foreground">
+                Applies only where this document&apos;s requirement is set to affect allocation.
+              </p>
+            </div>
           </DialogBody>
           <DialogFooter>
             <Button type="button" variant="outline" onClick={() => setEditOpen(false)} disabled={saving}>

@@ -10,6 +10,42 @@ import { RoleTaskRow } from '@/features/role-tasks/components/RoleTaskRow'
 import { MyAssessmentVisitsCard } from '@/features/crm/components/MyAssessmentVisitsCard'
 import { MyTasksFilterBar } from '@/features/role-tasks/components/MyTasksFilterBar'
 import { EMPTY_ROLE_TASK_FILTERS, applyRoleTaskFilters } from '@/features/role-tasks/role-task-filters'
+import { DecisionQueues, useDecisionTally } from '@/features/home/components/HomeOverview'
+import { useGlobalLocationScope } from '@/features/locations/hooks/useGlobalLocationScope'
+
+/**
+ * H-2: the decisions waiting for anyone who can act on them (the same queues as Home's "Waiting for
+ * a decision", by permission), listed only when something is waiting. Read live from each queue,
+ * so acting on one on its own page clears it here too.
+ */
+function MyDecisions() {
+  const { locationId } = useGlobalLocationScope()
+  const decisions = useDecisionTally()
+  const nothingWaiting = decisions.settled && decisions.waitingQueues === 0
+  return (
+    <section aria-labelledby="my-tasks-decisions" className="space-y-2" data-testid="my-tasks-decisions">
+      <div className="flex flex-wrap items-baseline justify-between gap-x-3">
+        <h2 id="my-tasks-decisions" className="text-sm font-semibold text-foreground">
+          Waiting for a decision
+          {decisions.settled && decisions.total > 0 ? (
+            <span className="ml-1.5 font-normal text-muted-foreground" data-testid="my-tasks-decisions-total">
+              · {decisions.total}
+            </span>
+          ) : null}
+        </h2>
+        <p className="text-xs text-muted-foreground">Approvals and reviews your access lets you act on</p>
+      </div>
+      <div hidden={nothingWaiting}>
+        <DecisionQueues locationId={locationId ?? null} report={decisions.report} onlyWaiting />
+      </div>
+      {nothingWaiting ? (
+        <p className="rounded-xl border border-dashed border-border bg-card p-4 text-center text-sm text-muted-foreground">
+          No approvals or reviews waiting for you.
+        </p>
+      ) : null}
+    </section>
+  )
+}
 
 export default function MyTasksPage() {
   const [tab, setTab] = React.useState<'open' | 'done'>('open')
@@ -84,6 +120,10 @@ export default function MyTasksPage() {
 
       {tab === 'open' ? <MyAssessmentVisitsCard /> : null}
 
+      {tab === 'open' ? (
+        <h2 className="text-sm font-semibold text-foreground">Tasks for your role</h2>
+      ) : null}
+
       {isLoading ? (
         <div className="flex items-center gap-2 text-sm text-muted-foreground">
           <Loader2 className="h-4 w-4 animate-spin" /> Loading tasks…
@@ -92,7 +132,7 @@ export default function MyTasksPage() {
         <p className="text-sm text-destructive">Could not load your tasks.</p>
       ) : tasks.length === 0 ? (
         <div className="rounded-xl border border-dashed border-border bg-card p-8 text-center text-sm text-muted-foreground">
-          {tab === 'open' ? 'Nothing to do for your role right now.' : 'No completed tasks yet.'}
+          {tab === 'open' ? 'No tasks for your role right now.' : 'No completed tasks yet.'}
         </div>
       ) : (
         <>
@@ -119,6 +159,7 @@ export default function MyTasksPage() {
           )}
         </>
       )}
+      {tab === 'open' ? <MyDecisions /> : null}
     </div>
   )
 }

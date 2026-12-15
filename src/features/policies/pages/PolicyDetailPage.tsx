@@ -1,3 +1,4 @@
+import { useRecordTitle } from '@/shared/lib/use-document-title'
 import * as React from 'react'
 import { Link, useNavigate, useParams } from '@tanstack/react-router'
 import { Printer } from 'lucide-react'
@@ -91,6 +92,7 @@ export default function PolicyDetailPage() {
   }, [myAcknowledgement, recordViewed])
 
   const document = policyQuery.data
+  useRecordTitle(document?.reference, document?.title)
   const versions = versionsQuery.data ?? []
   const working = versions.find(row => POLICY_IN_PROGRESS_STATUSES.includes(row.status))
   const published = versions.find(row => row.status === 'PUBLISHED') ?? document?.currentVersion

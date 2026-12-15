@@ -155,3 +155,24 @@ describe('reason lists (TK7)', () => {
     expect(carePolicyValueSummary(rule, [])).toBe('No reasons in use')
   })
 })
+
+describe('multiChoice summary (HR-2)', () => {
+  const rule = {
+    key: 'VACANCY_PUBLISH_REQUIRED',
+    group: 'RECRUITMENT',
+    label: 'Required before publishing a vacancy',
+    description: '',
+    levels: ['ORGANISATION'],
+    decision: '',
+    kind: 'multiChoice',
+    default: [],
+    options: [
+      { value: 'DESCRIPTION', label: 'A description of the job' },
+      { value: 'PAY', label: 'The pay' },
+    ],
+  } as const
+  it('lists the ticked items in the list order, or None', () => {
+    expect(carePolicyValueSummary(rule as never, ['PAY', 'DESCRIPTION'])).toBe('A description of the job, The pay')
+    expect(carePolicyValueSummary(rule as never, [])).toBe('None')
+  })
+})

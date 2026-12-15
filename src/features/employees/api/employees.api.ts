@@ -420,6 +420,8 @@ export type EmploymentPayload = {
   startDate?: string | null
   endDate?: string | null
   nationalInsuranceNo?: string
+  /** W-3: save although another staff record has this NI number (setting "warn"). */
+  confirmDuplicateNationalInsurance?: boolean
   gradeId?: string
   nmcPinNumber?: string
   contractTypeId?: string
@@ -449,6 +451,33 @@ export type EmploymentPayload = {
   dailyRate?: number | null
   hourlyDayRate?: number | null
   hourlyNightRate?: number | null
+}
+
+/** W-3: another staff record holding the same National Insurance number. */
+export type NationalInsuranceMatch = {
+  employeeId: string
+  name: string
+  employeeNumber: string | null
+  isActive: boolean
+}
+
+export type NationalInsuranceCheck = {
+  nationalInsuranceNo: string | null
+  /** Care policies › Duplicate National Insurance numbers. */
+  mode: 'WARN' | 'REFUSE'
+  matches: NationalInsuranceMatch[]
+}
+
+/** W-3: checked before saving (the number goes in the request body, never the web address). */
+export async function checkNationalInsurance(
+  employeeId: string,
+  nationalInsuranceNo: string,
+): Promise<NationalInsuranceCheck> {
+  const res = await apiJson<ApiEnvelope<NationalInsuranceCheck>>(
+    `/employees/${employeeId}/employment/national-insurance-check`,
+    { method: 'POST', body: JSON.stringify({ nationalInsuranceNo }) },
+  )
+  return res.data
 }
 
 export async function patchEmployment(employeeId: string, body: EmploymentPayload): Promise<void> {

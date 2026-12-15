@@ -161,7 +161,7 @@ export function GeneralSettingsPreAssessmentPanel() {
       )}
 
       <GeneralSettingsCard title="Care Assessment">
-        <SettingsRow
+        <SettingsRow field="preAssessmentCareRequired"
           label="Care assessment required"
           hint={PRE_ASSESSMENT_TOOLTIPS.careAssessmentRequired}
         >
@@ -193,7 +193,7 @@ export function GeneralSettingsPreAssessmentPanel() {
         </SettingsRow>
       </GeneralSettingsCard>
 
-      <GeneralSettingsCard title="Care Assessment Components">
+      <GeneralSettingsCard title="Care Assessment Components" field={['preAssessmentComponents', 'preAssessmentForms']}>
         <ChecklistSection
           title="Please select Assessment Components for Checklist"
           hint={PRE_ASSESSMENT_TOOLTIPS.assessmentComponents}

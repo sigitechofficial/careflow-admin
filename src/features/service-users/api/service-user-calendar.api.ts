@@ -1,5 +1,6 @@
 import { apiJson, type ApiEnvelope } from '@/shared/api/api-client'
 import type {
+  CalendarEventTypePayload,
   CalendarEventTypeRow,
   CalendarEventsListParams,
   CalendarViewParams,
@@ -25,6 +26,31 @@ export async function getCalendarEventTypes(): Promise<CalendarEventTypeRow[]> {
     { method: 'GET' },
   )
   return res.data ?? []
+}
+
+/** Settings › Calendar event types: every type, switched off ones included. */
+export async function getAllCalendarEventTypes(): Promise<CalendarEventTypeRow[]> {
+  const res = await apiJson<ApiEnvelope<CalendarEventTypeRow[]>>(
+    '/calendar-event-types?limit=100&sortBy=sortOrder&sortOrder=asc',
+    { method: 'GET' },
+  )
+  return res.data ?? []
+}
+
+export async function createCalendarEventType(payload: CalendarEventTypePayload) {
+  const res = await apiJson<ApiEnvelope<CalendarEventTypeRow>>('/calendar-event-types', {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  })
+  return res.data!
+}
+
+export async function updateCalendarEventType(id: string, payload: Partial<CalendarEventTypePayload>) {
+  const res = await apiJson<ApiEnvelope<CalendarEventTypeRow>>(`/calendar-event-types/${id}`, {
+    method: 'PATCH',
+    body: JSON.stringify(payload),
+  })
+  return res.data!
 }
 
 export async function getGlobalServiceUsersCalendarEvents(params: GlobalCalendarEventsParams) {

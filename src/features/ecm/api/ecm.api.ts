@@ -7,9 +7,12 @@ import type {
   EcmExceptionQueuePage,
   EcmExceptionQueueVisit,
   EcmLiveDashboardData,
+  EcmLiveVisitRow,
   EcmReasonCode,
   EcmVisitDetail,
   EcmVisitsTableData,
+  EcmTimesheetCard,
+  EcmTimesheetData,
   SuVisitBucketKey,
   SuVisitCounts,
   SuVisitPage,
@@ -219,6 +222,44 @@ export async function fetchEcmVisitsTable(params: {
     { method: 'GET' },
   )
   return res.data as EcmVisitsTableData
+}
+
+export type EcmTimesheetParams = {
+  dateFrom: string
+  dateTo: string
+  /** Branches; omit for every branch the user can see. */
+  locationIds?: string[]
+  employeeId?: string
+  card?: EcmTimesheetCard
+  page?: number
+  limit?: number
+}
+
+/** Timesheets page: every employee's visits at the branches, one page per request (T-1). */
+export async function fetchEcmTimesheet(params: EcmTimesheetParams): Promise<EcmTimesheetData> {
+  const qs = new URLSearchParams({ dateFrom: params.dateFrom, dateTo: params.dateTo })
+  if (params.locationIds?.length) qs.set('locationIds', params.locationIds.join(','))
+  if (params.employeeId) qs.set('employeeId', params.employeeId)
+  if (params.card && params.card !== 'all') qs.set('card', params.card)
+  if (params.page) qs.set('page', String(params.page))
+  if (params.limit) qs.set('limit', String(params.limit))
+  const res = await apiJson<ApiEnvelope<EcmTimesheetData>>(`/ecm/visits/timesheet?${qs.toString()}`, {
+    method: 'GET',
+  })
+  return res.data as EcmTimesheetData
+}
+
+/** Every row for the CSV export, a few large pages at a time. */
+export async function fetchAllEcmTimesheetRows(
+  params: Omit<EcmTimesheetParams, 'page' | 'limit'>,
+): Promise<EcmLiveVisitRow[]> {
+  const limit = 500
+  const out: EcmLiveVisitRow[] = []
+  for (let page = 1; ; page += 1) {
+    const data = await fetchEcmTimesheet({ ...params, page, limit })
+    out.push(...data.rows)
+    if (data.rows.length < limit || out.length >= data.total) return out
+  }
 }
 
 function suVisitQs(serviceUserId: string, period: SuVisitPeriod): URLSearchParams {

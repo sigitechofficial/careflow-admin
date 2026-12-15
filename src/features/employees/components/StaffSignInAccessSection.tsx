@@ -18,6 +18,7 @@ import {
   type SignInState,
 } from '@/features/employees/api/staff-sign-in-access.api'
 import { PasswordChoiceForm, type PasswordChoice } from '@/features/employees/components/PasswordChoiceForm'
+import { ShiftLoginPanel } from '@/features/employees/components/ShiftLoginPanel'
 
 const STATE_BADGE: Record<SignInState, { label: string; variant: 'muted' | 'warning' | 'success' | 'outline' }> = {
   none: { label: 'Not given', variant: 'muted' },
@@ -241,6 +242,14 @@ export function StaffSignInAccessSection({ employeeId }: { employeeId: string })
                   <p className="text-xs text-muted-foreground">Link emailed {formatDateTimeGb(app.linkSentAt)}</p>
                 ) : null}
                 {lastSeen(app.lastSignInAt, app.signedInDevices)}
+                {app.shiftLogin ? (
+                  <ShiftLoginPanel
+                    employeeId={employeeId}
+                    name={name}
+                    status={app.shiftLogin}
+                    canManage={canManage}
+                  />
+                ) : null}
               </>
             }
             canChange={canManage && (isOn(app.state) || (data.canHaveAccess && Boolean(data.email || app.email)))}

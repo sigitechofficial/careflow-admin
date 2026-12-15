@@ -1,3 +1,4 @@
+import { useRecordTitle } from '@/shared/lib/use-document-title'
 import * as React from 'react'
 import { Link, useParams } from '@tanstack/react-router'
 import { AlertTriangle, Check, CheckCircle2, ChevronRight, ShieldCheck, Zap } from 'lucide-react'
@@ -553,6 +554,7 @@ function Timeline({ caseData }: { caseData: SafeguardingCase }) {
 export default function SafeguardingCaseDetailPage() {
   const params = useParams({ strict: false }) as { caseId?: string }
   const { data: caseData, isLoading } = useSafeguardingCase(params.caseId)
+  useRecordTitle(caseData?.referenceNumber, 'Safeguarding')
   const [action, setAction] = React.useState<SafeguardingAction | null>(null)
 
   if (isLoading) {

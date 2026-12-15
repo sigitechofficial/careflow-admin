@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { render, screen, within } from '@testing-library/react'
+import { fireEvent, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 
@@ -78,5 +78,30 @@ describe('Find anything (top bar)', () => {
     wrap()
     await userEvent.keyboard('{Control>}k{/Control}')
     expect(screen.getByTestId('topbar-nav-search')).toHaveFocus()
+  })
+
+  it('ACC-1: is a search box no password manager fills', () => {
+    wrap()
+    const box = screen.getByTestId('topbar-nav-search')
+    expect(box).toHaveAttribute('type', 'search')
+    expect(box).toHaveAttribute('name', 'careflow-find')
+    expect(box).toHaveAttribute('autocomplete', 'off')
+    expect(box).toHaveAttribute('data-1p-ignore')
+    expect(box).toHaveAttribute('data-lpignore', 'true')
+  })
+
+  it('ACC-1: ignores a value set while the box is not in use (browser autofill)', () => {
+    wrap()
+    const box = screen.getByTestId('topbar-nav-search') as HTMLInputElement
+    expect(box).not.toHaveFocus()
+    fireEvent.change(box, { target: { value: 'admin@careadmin.local' } })
+    expect(box.value).toBe('')
+    expect(screen.queryByTestId('topbar-nav-search-results')).toBeNull()
+  })
+
+  it('ACC-1: still opens the results when the person types', async () => {
+    wrap()
+    await userEvent.type(screen.getByTestId('topbar-nav-search'), 'Mary')
+    expect(screen.getByTestId('topbar-nav-search-results')).toBeInTheDocument()
   })
 })

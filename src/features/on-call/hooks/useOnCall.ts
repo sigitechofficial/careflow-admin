@@ -5,6 +5,7 @@ import {
   createOnCallShift,
   deleteOnCallShift,
   fetchOnCallCalls,
+  fetchOnCallCoverGaps,
   fetchOnCallNow,
   fetchOnCallShifts,
   onCallKeys,
@@ -15,6 +16,17 @@ import type { OnCallCallInput, OnCallCallStatus, OnCallShiftInput } from '@/feat
 
 export function useOnCallNow() {
   return useQuery({ queryKey: onCallKeys.now(), queryFn: fetchOnCallNow, refetchInterval: 60_000 })
+}
+
+/** OC-1: gaps in on-call cover; refreshed with the rota after any shift change. */
+export function useOnCallCoverGaps(enabled = true) {
+  return useQuery({
+    queryKey: onCallKeys.coverGaps(),
+    queryFn: fetchOnCallCoverGaps,
+    enabled,
+    staleTime: 60_000,
+    refetchInterval: 15 * 60_000,
+  })
 }
 
 export function useOnCallShifts(from: string, to: string) {

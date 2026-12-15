@@ -3,6 +3,7 @@ import { Link, useParams } from '@tanstack/react-router'
 import { ArrowLeft, ArrowRight, User, XCircle } from 'lucide-react'
 import { useAuthStore } from '@/features/auth/store'
 import { PageHeader } from '@/shared/ui/page-elements'
+import { useRecordTitle } from '@/shared/lib/use-document-title'
 import { useCandidate } from '@/features/hr/recruitment/hooks/useRecruitment'
 import { RecruitmentStageBadge } from '@/features/hr/recruitment/components/RecruitmentStatusBadges'
 import { CandidateDocumentsPanel } from '@/features/hr/recruitment/components/CandidateDocumentsPanel'
@@ -191,6 +192,7 @@ export default function CandidateDetailPage() {
   const canConvert = useAuthStore.getState().can('hr.candidates.convert')
   const query = useCandidate(candidateId)
   const candidate = query.data
+  useRecordTitle(candidate?.name, 'Candidate')
 
   const closed = candidate?.stage === 'REJECTED' || candidate?.stage === 'WITHDRAWN'
   const hired = !!candidate?.convertedEmployeeId

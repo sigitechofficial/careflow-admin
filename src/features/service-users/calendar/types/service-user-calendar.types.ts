@@ -16,6 +16,20 @@ export type CalendarEventTypeRow = {
   icon?: string | null
   sortOrder: number
   isActive: boolean
+  /** Events of this type are shown to carers in the Care app, unless an event overrides it. */
+  showToCarers: boolean
+}
+
+/** Per event: use the type's "Show to carers", or override it. */
+export type CalendarEventCarerVisibility = 'INHERIT' | 'SHOW' | 'HIDE'
+
+export type CalendarEventTypePayload = {
+  name: string
+  code: string
+  color?: string
+  sortOrder?: number
+  showToCarers?: boolean
+  isActive?: boolean
 }
 
 export type ServiceUserCalendarEvent = {
@@ -36,6 +50,9 @@ export type ServiceUserCalendarEvent = {
   notifyNamedNurse: boolean
   notifyManager: boolean
   metadata: unknown
+  carerVisibility: CalendarEventCarerVisibility
+  /** Whether carers see this event in the Care app (worked out by the server). */
+  visibleToCarers: boolean
   isActive: boolean
   createdAt: string
   updatedAt: string
@@ -45,6 +62,7 @@ export type ServiceUserCalendarEvent = {
     code: string
     color: string | null
     icon: string | null
+    showToCarers: boolean
   } | null
   serviceUser?: {
     id: string
@@ -80,6 +98,7 @@ export type CreateCalendarEventPayload = {
   notifyNamedNurse?: boolean
   notifyManager?: boolean
   metadata?: Record<string, unknown>
+  carerVisibility?: CalendarEventCarerVisibility
 }
 
 export type UpdateCalendarEventPayload = Partial<CreateCalendarEventPayload>

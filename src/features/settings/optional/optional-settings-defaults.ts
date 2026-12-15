@@ -49,15 +49,17 @@ export const OPTIONAL_TOOLTIPS = {
     'If this is set, then all employees with appropriate roles will be prompted to read care plans every number of months set.',
   carePlanReadCycle: 'How often (in months) employees are prompted to re-read care plans.',
   familyPortalEnabled:
-    'This will enable the sharing of resident information with the residents family. This must only be switched on if authorised by the support team.',
+    'Yes: people with portal access (the person or their family) can sign in to the portal. No: portal sign-in and every open portal session are refused, and no new portal access can be given. Portal accounts are kept.',
+  allowInspectorLogin:
+    'Yes: temporary inspector logins (Temp inspector page) can sign in. No: inspectors cannot sign in, open inspector sessions end at once, and no new login can be added. Existing logins are kept.',
   familySharingAuth:
-    'If switched on then authorisation on sharing is required.',
+    'Yes: portal access works only for the email of the person themselves, or for a contact with an active sharing agreement that includes the Portal channel (Privacy › Sharing on the person). When the agreement is stopped or ends, that portal access stops.',
   familyShareAllActions:
     'When enabled, completed actions can be shared without pressing an additional share button each time.',
   familyShareCarePlans:
-    'If you would like to share care plans — you will need to speak to your account manager as this is a premium service.',
+    "Yes: the portal lists the person's care plans. No: the portal says care plans are not shared.",
   familyShareVisitInfo:
-    'Choose which types of information from completed actions and visits are shared with the family portal.',
+    'Choose what the portal shows about completed visits: the visit notes, and the medicines given. Checklists and photographs are not shown in the portal yet.',
 } as const
 
 export function optionalSettingsToPayload(s: OrganisationOptionalSettings) {

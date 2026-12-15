@@ -1,4 +1,5 @@
 import * as React from 'react'
+import { FIGURE_PLACEHOLDER, type FigureStatus } from '@/shared/lib/figure-status'
 import { Link } from '@tanstack/react-router'
 import { ChevronRight, Search } from 'lucide-react'
 import { Input } from '@/shared/ui/input'
@@ -27,17 +28,19 @@ const TABS: Array<{ key: Tab; label: string }> = [
 /** Every case in the selected branch: All / Open / Closed tabs, search and a risk filter (all client-side). */
 export function AllCasesSection({
   cases,
-  isLoading,
+  status,
   risk,
   onRiskChange,
 }: {
   cases: SafeguardingCase[]
-  isLoading: boolean
+  /** GEN-2: counts and "No safeguarding cases yet" wait for the first answer. */
+  status: FigureStatus
   risk: SafeguardingRisk | ''
   onRiskChange: (risk: SafeguardingRisk | '') => void
 }) {
   const [tab, setTab] = React.useState<Tab>('all')
   const [query, setQuery] = React.useState('')
+  const placeholder = status === 'ready' ? null : FIGURE_PLACEHOLDER[status]
 
   const counts = React.useMemo(() => {
     const closed = cases.filter(c => c.status === 'CLOSED').length
@@ -73,7 +76,7 @@ export function AllCasesSection({
                   tab === t.key ? 'bg-background text-foreground shadow-sm' : 'text-muted-foreground hover:text-foreground',
                 )}
               >
-                {t.label} <span className="ml-1 text-muted-foreground">{counts[t.key]}</span>
+                {t.label} <span className="ml-1 text-muted-foreground">{placeholder ? placeholder.value : counts[t.key]}</span>
               </button>
             ))}
           </div>
@@ -107,14 +110,20 @@ export function AllCasesSection({
       }
       footer={
         <div className="border-t border-border px-5 py-3 text-sm text-muted-foreground">
-          Showing {shown.length} of {cases.length} {cases.length === 1 ? 'case' : 'cases'}
+          {placeholder
+            ? placeholder.detail
+            : `Showing ${shown.length} of ${cases.length} ${cases.length === 1 ? 'case' : 'cases'}`}
         </div>
       }
     >
-      {isLoading ? (
+      {status === 'loading' ? (
         <div className="py-10">
           <LoadingSpinner />
         </div>
+      ) : placeholder ? (
+        <p className={cn('px-5 py-10 text-center text-sm', status === 'error' ? 'text-destructive' : 'text-muted-foreground')}>
+          {status === 'error' ? 'Could not load safeguarding cases. Refresh to try again.' : placeholder.detail}
+        </p>
       ) : (
         <div className="overflow-x-auto">
           <table className="w-full min-w-[900px] text-sm">

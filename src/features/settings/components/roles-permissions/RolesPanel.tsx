@@ -19,6 +19,9 @@ import {
   useUpdateRole,
 } from '@/features/settings/hooks/useRolesPermissions'
 
+/** R-3: the built-in Independent reviewer role (access comes from survey grants, not permissions). */
+const INDEPENDENT_REVIEWER_KEY = 'INDEPENDENT_REVIEWER'
+
 function permissionGroup(key: string): string {
   const i = key.indexOf('.')
   return i === -1 ? key : key.slice(0, i)
@@ -179,7 +182,10 @@ export function RolesPanel() {
                         ) : null}
                       </span>
                       <span className="text-xs text-muted-foreground">
-                        {r.permissions.length} permissions · {r.userCount} users
+                        {r.systemKey === INDEPENDENT_REVIEWER_KEY
+                          ? 'Access per survey grant'
+                          : `${r.permissions.length} permissions`}{' '}
+                        · {r.userCount} users
                         {!r.isActive ? ' · inactive' : ''}
                       </span>
                     </button>
@@ -269,6 +275,15 @@ export function RolesPanel() {
                 <legend className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
                   Permissions ({draftKeys.length})
                 </legend>
+                {selected.systemKey === INDEPENDENT_REVIEWER_KEY ? (
+                  // R-3: no permissions on purpose. A reviewer account records answers only on the surveys a
+                  // manager grants it, while the grant lasts (Feedback › Independent reviewers).
+                  <p className="rounded-md border border-border bg-muted/40 p-3 text-sm text-muted-foreground" data-testid="role-reviewer-note">
+                    This role has no permissions on purpose. A reviewer can only record answers on the surveys you
+                    grant them, while the grant lasts. Grant surveys in Feedback › Independent reviewers. Never give
+                    this role to staff.
+                  </p>
+                ) : null}
                 {!canManagePerms ? (
                   <p className="text-xs text-muted-foreground">
                     View only. Requires permissions.manage to edit the matrix.

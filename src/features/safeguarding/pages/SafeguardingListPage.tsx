@@ -1,4 +1,5 @@
 import * as React from 'react'
+import { figureStatus } from '@/shared/lib/figure-status'
 import { useNavigate } from '@tanstack/react-router'
 import { Plus, Search } from 'lucide-react'
 import { Button } from '@/shared/ui/button'
@@ -228,10 +229,11 @@ export default function SafeguardingListPage() {
   const [risk, setRisk] = React.useState<SafeguardingRisk | ''>('')
   const { locationId } = useGlobalLocationScope()
   const branch = locationId ?? undefined
-  const { data: cases = [], isLoading } = useSafeguardingList({
+  const casesQuery = useSafeguardingList({
     riskLevel: risk || undefined,
     locationId: branch,
   })
+  const cases = casesQuery.data ?? []
   const { data: summary } = useSafeguardingSummary(branch)
 
   return (
@@ -260,7 +262,7 @@ export default function SafeguardingListPage() {
 
         <MissedVisitsReviewCard locationId={branch} canManage={canManage} />
 
-        <AllCasesSection cases={cases} isLoading={isLoading} risk={risk} onRiskChange={setRisk} />
+        <AllCasesSection cases={cases} status={figureStatus(casesQuery)} risk={risk} onRiskChange={setRisk} />
       </div>
     </SafeguardingSectionLayout>
   )

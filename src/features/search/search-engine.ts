@@ -20,6 +20,8 @@ export type FindEntry = {
   highlight?: string
   /** One-line answer (how-to entries). */
   answer?: string
+  /** A setting's General settings columns (SET-2: shown as Coming soon when the API marks one). */
+  settingFields?: string[]
 }
 
 export type ScoredEntry = FindEntry & { score: number }

@@ -15,7 +15,7 @@ import { PolicyDocumentUploader } from '@/features/policies/components/PolicyDoc
 import { PolicyLinksEditor } from '@/features/policies/components/PolicyLinksEditor'
 import { PolicyTagPicker } from '@/features/policies/components/PolicyTagPicker'
 import { PolicyKeyPointsEditor, keyPointsPayload } from '@/features/policies/components/PolicyKeyPointsEditor'
-import { usePolicyCategories } from '@/features/policies/hooks/usePolicies'
+import { usePolicyCategories, usePolicyTags } from '@/features/policies/hooks/usePolicies'
 import { usePolicyLookups } from '@/features/policies/hooks/usePolicyLookups'
 import {
   buildPolicyContent,
@@ -239,6 +239,15 @@ export function PolicyForm({
   const categoriesQuery = usePolicyCategories({ limit: 100, isActive: true })
   const lookups = usePolicyLookups()
   const categories = categoriesQuery.data?.rows ?? []
+  // Same query as PolicyTagPicker (shared cache): only to know when the tag list is ready.
+  const tagsQuery = usePolicyTags({ limit: 100, isActive: true })
+  /**
+   * The categories, tags and audience lists (branches, roles, job titles...) must be loaded before
+   * saving, so a policy is never saved with choices that were not on screen yet. A list that failed
+   * says so and offers a retry, instead of "No categories yet".
+   */
+  const listsLoading = categoriesQuery.isLoading || tagsQuery.isLoading || lookups.isLoading
+  const listsFailed = categoriesQuery.isError || tagsQuery.isError
   const patch = (partial: Partial<PolicyFormValues>) => onChange({ ...values, ...partial })
 
   return (
@@ -247,6 +256,8 @@ export function PolicyForm({
       noValidate
       onSubmit={e => {
         e.preventDefault()
+        // Enter in a field submits too: not before the lists are there.
+        if (listsLoading || listsFailed) return
         onSubmit()
       }}
       data-testid="policy-form"
@@ -292,6 +303,8 @@ export function PolicyForm({
               placeholder={
                 categoriesQuery.isLoading
                   ? 'Loading categories…'
+                  : categoriesQuery.isError
+                    ? 'Could not load categories'
                   : categories.length === 0
                     ? 'No categories yet'
                     : 'Select category'
@@ -525,11 +538,30 @@ export function PolicyForm({
       </div>
 
       {!readOnly ? (
-        <div className="flex justify-end gap-2">
+        <div className="flex flex-wrap items-center justify-end gap-2">
+          {listsFailed ? (
+            <p className="text-sm text-destructive" role="alert" data-testid="policy-lists-failed">
+              The categories or tags could not be loaded.{' '}
+              <button
+                type="button"
+                className="font-medium underline underline-offset-2"
+                onClick={() => {
+                  if (categoriesQuery.isError) void categoriesQuery.refetch()
+                  if (tagsQuery.isError) void tagsQuery.refetch()
+                }}
+              >
+                Try again
+              </button>
+            </p>
+          ) : listsLoading ? (
+            <p className="text-sm text-muted-foreground" data-testid="policy-lists-loading">
+              Loading the lists for this form…
+            </p>
+          ) : null}
           <Button
             type="submit"
             data-testid="policy-save-draft"
-            disabled={pending || uploadStatus === 'uploading'}
+            disabled={pending || uploadStatus === 'uploading' || listsLoading || listsFailed}
           >
             {pending || uploadStatus === 'uploading' ? 'Saving…' : submitLabel}
           </Button>

@@ -39,3 +39,13 @@ export function useDocumentTitle(title: string | null | undefined) {
     }
   }, [title])
 }
+
+/**
+ * GEN-1: a record page's tab names the record (e.g. "INC-2026-000012 · Falls – CareAdmin"), so
+ * staff with several records open can tell the tabs apart. Until the record loads, the route's own
+ * title stays (null adds nothing).
+ */
+export function useRecordTitle(...parts: Array<string | null | undefined | false>) {
+  const named = parts.filter((p): p is string => typeof p === 'string' && p.trim() !== '')
+  useDocumentTitle(named.length ? `${named.join(' · ')} – CareAdmin` : null)
+}
