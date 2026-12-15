@@ -13,6 +13,7 @@ import { Badge } from '@/shared/ui/badge'
 import { InlineConfirm } from '@/shared/ui/inline-confirm'
 import { toastApiError, toastWarning } from '@/shared/lib/toast'
 import { IncidentCqcNotice } from '@/features/incidents/components/IncidentCqcNotice'
+import { IncidentDeathRotaCard } from '@/features/incidents/components/IncidentDeathRotaCard'
 import type { IncidentCqcOutcome } from '@/features/incidents/api/incidents.api'
 import { useAuthStore } from '@/features/auth/store'
 import { useServiceUsers } from '@/features/service-users/hooks/useServiceUsers'
@@ -539,6 +540,10 @@ export default function RaiseIncidentPage() {
             )}
           </div>
           <IncidentCqcNotice outcome={cqcOutcome} canOpen={canOpenCqc} />
+          {/* SU-1 / I-2: the same death prompt as the incident page (record the date of death, take them off the rota). */}
+          <div className="mt-3 text-left">
+            <IncidentDeathRotaCard incident={submitted} />
+          </div>
           {reporter.type !== 'STAFF' && (
             <div className="mt-4 rounded-lg border border-warning/40 bg-warning/5 p-4 text-left text-sm">
               <p className="font-medium text-foreground">
