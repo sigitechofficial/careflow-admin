@@ -24,6 +24,17 @@ export function PolicyTagPicker({ value, onChange, disabled }: Props) {
     )
   }
 
+  if (tagsQuery.isError) {
+    return (
+      <p className="text-sm text-destructive" role="alert">
+        Could not load the tags.{' '}
+        <button type="button" className="font-medium underline underline-offset-2" onClick={() => void tagsQuery.refetch()}>
+          Try again
+        </button>
+      </p>
+    )
+  }
+
   if (rows.length === 0) {
     return (
       <p className="text-sm text-muted-foreground">
