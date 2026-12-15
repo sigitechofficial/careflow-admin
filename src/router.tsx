@@ -1838,10 +1838,8 @@ const employeeReportsRoute = createRoute({
 const surveyReviewsRoute = createRoute({
   getParentRoute: () => appShellRoute,
   path: '/survey-reviews',
-  beforeLoad: () => {
-    const { user, can } = useAuthStore.getState()
-    if (user?.role !== 'independent_reviewer' && !can('surveys.review.record')) throw redirect({ to: '/' })
-  },
+  // SUR-2: for reviewer accounts only (the API refuses everyone else, Super Admin included, who holds
+  // every permission). Anyone else who opens it is told what the page is for, by the page itself.
   component: SurveyReviewsPage,
 })
 
