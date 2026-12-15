@@ -1,5 +1,5 @@
 import * as React from 'react'
-import { useQuery } from '@tanstack/react-query'
+import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
 import {
   AlertTriangle,
@@ -19,9 +19,9 @@ import { listAllEmployees, type EmployeeListRow } from '@/features/employees/api
 import { employeeKeys } from '@/features/employees/keys'
 import { useGlobalLocationScope } from '@/features/locations/hooks/useGlobalLocationScope'
 import { useEmployeeLocations } from '@/features/settings/hooks/useLocationManagement'
-import { fetchEcmVisitsTable } from '@/features/ecm/api/ecm.api'
+import { fetchAllEcmTimesheetRows, fetchEcmTimesheet } from '@/features/ecm/api/ecm.api'
 import { buildEcmVisitsCsv, EcmVisitsTable } from '@/features/ecm/components/EcmVisitsTable'
-import type { EcmLiveVisitRow } from '@/features/ecm/types/ecm.types'
+import type { EcmTimesheetCard } from '@/features/ecm/types/ecm.types'
 import { dayKeyFromInstant, operationalTodayIso, utcCalendarDayIso } from '@/shared/lib/operational-day.util'
 import { PageHeader } from '@/shared/ui/page-elements'
 import { Button } from '@/shared/ui/button'
@@ -82,54 +82,10 @@ function fileSlug(s: string): string {
   return s.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'employee'
 }
 
-/**
- * Visits for the given employees. The ECM table endpoint takes one employee per request,
- * so requests run a few at a time; a visit shared by two carers is kept once.
- * `jobIdsByEmployee` keeps each employee's own visits (for the dropdown counts and selection).
- */
-async function fetchVisitsForEmployees(
-  employeeIds: string[],
-  range: { dateFrom: string; dateTo: string },
-): Promise<{ rows: EcmLiveVisitRow[]; truncated: boolean; jobIdsByEmployee: Record<string, string[]> }> {
-  const byJob = new Map<string, EcmLiveVisitRow>()
-  const jobIdsByEmployee: Record<string, string[]> = {}
-  let truncated = false
-  const queue = [...employeeIds]
-  const worker = async () => {
-    for (let id = queue.shift(); id; id = queue.shift()) {
-      const data = await fetchEcmVisitsTable({ employeeId: id, ...range })
-      truncated ||= data.truncated
-      jobIdsByEmployee[id] = data.rows.map(row => row.scheduledJobId)
-      for (const row of data.rows) if (!byJob.has(row.scheduledJobId)) byJob.set(row.scheduledJobId, row)
-    }
-  }
-  await Promise.all(Array.from({ length: Math.min(4, queue.length) }, worker))
-  const rows = [...byJob.values()].sort(
-    // Latest first.
-    (a, b) => new Date(b.plannedStartDateTime).getTime() - new Date(a.plannedStartDateTime).getTime(),
-  )
-  return { rows, truncated, jobIdsByEmployee }
-}
+type CardFilter = EcmTimesheetCard
 
-type VisitBucket = 'completed' | 'in_progress' | 'missed' | 'not_completed' | 'upcoming'
-type CardFilter = 'all' | 'today' | VisitBucket
-
-const COMPLETED_STATUSES = new Set(['COMPLETED', 'COMPLETED_WITH_EXCEPTION', 'CHECKED_OUT', 'CLOSED'])
-const IN_PROGRESS_STATUSES = new Set(['CHECKED_IN', 'IN_PROGRESS', 'EN_ROUTE'])
-const MISSED_CLASSIFICATIONS = new Set(['POTENTIAL_MISSED', 'CONFIRMED_MISSED'])
-
-/** One bucket per visit, so the bucket cards add up to the total. */
-function visitBucket(row: EcmLiveVisitRow, now: number): VisitBucket {
-  const status = String(row.lifecycleStatus ?? '').toUpperCase()
-  if (COMPLETED_STATUSES.has(status)) return 'completed'
-  if (IN_PROGRESS_STATUSES.has(status)) return 'in_progress'
-  if (MISSED_CLASSIFICATIONS.has(String(row.missedClassification ?? '').toUpperCase())) return 'missed'
-  const end = new Date(row.plannedEndDateTime ?? row.plannedStartDateTime).getTime()
-  return end < now ? 'not_completed' : 'upcoming'
-}
-
-const visitDay = (row: EcmLiveVisitRow) =>
-  dayKeyFromInstant(row.plannedStartDateTime) || row.plannedStartDateTime.slice(0, 10)
+/** Rows per page of the visit list. */
+const PAGE_SIZE = 50
 
 function SummaryCard({
   title,
@@ -244,21 +200,30 @@ export default function EmployeeTimesheetsPage() {
   }, [employeeId, employeesQuery.data])
 
   const rangeValid = Boolean(range.dateFrom && range.dateTo && range.dateFrom <= range.dateTo)
-  // Always load every listed employee, so the dropdown can show each one's visit count.
-  const employeeIds = employees.map(e => e.id)
-
+  const [cardFilter, setCardFilter] = React.useState<CardFilter>('all')
+  const [page, setPage] = React.useState(1)
+  // One request per page for every employee at the branches (T-1); counts cover the whole period.
+  const timesheetParams = {
+    ...range,
+    locationIds: scopedLocationIds,
+    employeeId: employeeId || undefined,
+    card: cardFilter,
+  }
+  const paramsKey = JSON.stringify(timesheetParams)
+  React.useEffect(() => setPage(1), [paramsKey])
   const visitsQuery = useQuery({
-    queryKey: ['employee-timesheets', range, employeeIds] as const,
-    queryFn: () => fetchVisitsForEmployees(employeeIds, range),
-    enabled: rangeValid && employeeIds.length > 0,
+    queryKey: ['employee-timesheets', timesheetParams, page] as const,
+    queryFn: () => fetchEcmTimesheet({ ...timesheetParams, page, limit: PAGE_SIZE }),
+    enabled: rangeValid && !zoneHasNoBranches,
+    placeholderData: keepPreviousData,
   })
-  const jobIdsByEmployee = visitsQuery.data?.jobIdsByEmployee
+  const visitCountsByEmployee = visitsQuery.data?.visitCountsByEmployee
 
   const employeeOptions = React.useMemo<ComboboxOption[]>(
     () => [
       { value: '', label: `All employees (${employees.length})` },
       ...employees.map(e => {
-        const count = jobIdsByEmployee?.[e.id]?.length
+        const count = visitCountsByEmployee ? (visitCountsByEmployee[e.id] ?? 0) : null
         const visits = count == null ? null : `${count} visit${count === 1 ? '' : 's'}`
         return {
           value: e.id,
@@ -267,46 +232,42 @@ export default function EmployeeTimesheetsPage() {
         }
       }),
     ],
-    [employees, jobIdsByEmployee, suspensionSuffix],
+    [employees, visitCountsByEmployee, suspensionSuffix],
   )
-
-  const allRows = React.useMemo(() => {
-    const rows = visitsQuery.data?.rows ?? []
-    if (!employeeId) return rows
-    const own = new Set(jobIdsByEmployee?.[employeeId] ?? [])
-    return rows.filter(row => own.has(row.scheduledJobId))
-  }, [visitsQuery.data?.rows, jobIdsByEmployee, employeeId])
-  const [cardFilter, setCardFilter] = React.useState<CardFilter>('all')
 
   const today = operationalTodayIso()
-  const classified = React.useMemo(() => {
-    const now = Date.now()
-    return allRows.map(row => ({ row, bucket: visitBucket(row, now), isToday: visitDay(row) === today }))
-  }, [allRows, today])
-  const counts = React.useMemo(() => {
-    const next = { all: classified.length, today: 0, completed: 0, in_progress: 0, missed: 0, not_completed: 0, upcoming: 0 }
-    for (const c of classified) {
-      next[c.bucket] += 1
-      if (c.isToday) next.today += 1
-    }
-    return next
-  }, [classified])
-  // The table and the CSV show the visits of the selected card.
-  const rows = React.useMemo(
-    () =>
-      cardFilter === 'all'
-        ? allRows
-        : classified
-            .filter(c => (cardFilter === 'today' ? c.isToday : c.bucket === cardFilter))
-            .map(c => c.row),
-    [allRows, classified, cardFilter],
-  )
+  const counts = visitsQuery.data?.counts ?? {
+    all: 0,
+    today: 0,
+    completed: 0,
+    in_progress: 0,
+    missed: 0,
+    not_completed: 0,
+    upcoming: 0,
+  }
+  // The table shows one page of the selected card; the CSV has all of it.
+  const rows = zoneHasNoBranches ? [] : (visitsQuery.data?.rows ?? [])
+  const total = zoneHasNoBranches ? 0 : (visitsQuery.data?.total ?? 0)
+  const pageCount = Math.max(1, Math.ceil(total / PAGE_SIZE))
   const toggleCard = (next: CardFilter) => setCardFilter(prev => (prev === next ? 'all' : next))
 
+  const [exporting, setExporting] = React.useState(false)
+  const [exportError, setExportError] = React.useState(false)
   const selectedName = employees.find(e => e.id === employeeId)
-  const downloadCsv = () => {
+  const downloadCsv = async () => {
+    setExporting(true)
+    setExportError(false)
+    let allRows
+    try {
+      allRows = await fetchAllEcmTimesheetRows(timesheetParams)
+    } catch {
+      setExportError(true)
+      return
+    } finally {
+      setExporting(false)
+    }
     // Same format as the employee Visits tab export. BOM so Excel reads UTF-8 correctly.
-    const blob = new Blob(['﻿', buildEcmVisitsCsv(rows)], { type: 'text/csv;charset=utf-8;' })
+    const blob = new Blob(['﻿', buildEcmVisitsCsv(allRows)], { type: 'text/csv;charset=utf-8;' })
     const url = URL.createObjectURL(blob)
     const a = document.createElement('a')
     a.href = url
@@ -515,20 +476,25 @@ export default function EmployeeTimesheetsPage() {
             <p className="text-xs text-muted-foreground">
               {visitsQuery.isFetching
                 ? 'Loading visits…'
-                : `${rows.length} visit${rows.length === 1 ? '' : 's'}${cardFilter === 'all' ? '' : ` of ${allRows.length} (filtered by card)`}`}
-              {visitsQuery.data?.truncated ? ' | some employees have more visits than shown — narrow the dates' : ''}
+                : `${total} visit${total === 1 ? '' : 's'}${cardFilter === 'all' ? '' : ` of ${counts.all} (filtered by card)`}`}
+              {visitsQuery.data?.truncated ? ' | there are more visits than one list can hold — narrow the dates or branches' : ''}
             </p>
+            {exportError ? (
+              <p className="text-xs text-destructive">Could not download the CSV. Try again.</p>
+            ) : null}
           </div>
           <Button
             type="button"
             size="sm"
             variant="outline"
-            leftIcon={<Download className="h-3.5 w-3.5" />}
-            disabled={rows.length === 0 || visitsQuery.isFetching}
-            onClick={downloadCsv}
+            leftIcon={
+              exporting ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Download className="h-3.5 w-3.5" />
+            }
+            disabled={total === 0 || visitsQuery.isFetching || exporting}
+            onClick={() => void downloadCsv()}
             data-testid="timesheets-export-csv"
           >
-            Export CSV
+            {exporting ? 'Preparing CSV…' : 'Export CSV'}
           </Button>
         </div>
 
@@ -570,6 +536,34 @@ export default function EmployeeTimesheetsPage() {
             }
           />
         )}
+        {total > PAGE_SIZE ? (
+          <div className="flex items-center justify-end gap-2 text-sm" data-testid="timesheets-pager">
+            <span className="text-muted-foreground">
+              {(page - 1) * PAGE_SIZE + 1}–{Math.min(page * PAGE_SIZE, total)} of {total}
+            </span>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              disabled={page <= 1 || visitsQuery.isFetching}
+              onClick={() => setPage(p => p - 1)}
+            >
+              Previous
+            </Button>
+            <span className="text-muted-foreground">
+              Page {page} of {pageCount}
+            </span>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              disabled={page >= pageCount || visitsQuery.isFetching}
+              onClick={() => setPage(p => p + 1)}
+            >
+              Next
+            </Button>
+          </div>
+        ) : null}
       </ContentCard>
     </div>
   )

@@ -591,3 +591,17 @@ export type EcmReasonCode = {
   label: string
   requiresNotes?: boolean
 }
+
+/** Timesheets page cards: each visit is in one bucket; "today" is counted on top. */
+export type EcmTimesheetBucket = 'completed' | 'in_progress' | 'missed' | 'not_completed' | 'upcoming'
+export type EcmTimesheetCard = 'all' | 'today' | EcmTimesheetBucket
+
+/** GET /ecm/visits/timesheet: one page of rows; counts cover the whole period. */
+export type EcmTimesheetData = EcmVisitsTableData & {
+  total: number
+  page: number
+  limit: number
+  counts: Record<EcmTimesheetCard, number>
+  /** Visits per employee in the period (all cards), for the employee dropdown. */
+  visitCountsByEmployee: Record<string, number>
+}
