@@ -75,6 +75,49 @@ type Tone = 'critical' | 'warning' | 'neutral'
 const n = (v: number | null | undefined) => v ?? 0
 const plural = (count: number, word: string, many = `${word}s`) => `${count} ${count === 1 ? word : many}`
 
+/* ─── Decision tally (H-2) ───────────────────────────────────────────────── */
+
+/**
+ * H-2: the "Waiting for a decision" queues report their figures here, so Home's "You" strip and
+ * My tasks count the same decisions the list shows (one load per queue, no separate count API).
+ */
+export type DecisionFigure = { value: number; ready: boolean }
+type DecisionReport = (label: string, figure: DecisionFigure | null) => void
+const DecisionReporter = React.createContext<DecisionReport | null>(null)
+/** My tasks lists only the queues with something in them. */
+const HideEmptyDecisions = React.createContext(false)
+
+export function useDecisionTally() {
+  const [figures, setFigures] = React.useState<Record<string, DecisionFigure>>({})
+  const report = React.useCallback<DecisionReport>((label, figure) => {
+    setFigures((prev) => {
+      const cur = prev[label]
+      if (!figure) {
+        if (!cur) return prev
+        const next = { ...prev }
+        delete next[label]
+        return next
+      }
+      if (cur && cur.value === figure.value && cur.ready === figure.ready) return prev
+      return { ...prev, [label]: figure }
+    })
+  }, [])
+  return React.useMemo(() => decisionTotals(figures, report), [figures, report])
+}
+
+export function decisionTotals(figures: Record<string, DecisionFigure>, report: DecisionReport) {
+  const list = Object.values(figures)
+  return {
+    report,
+    /** Decisions waiting across every queue the person can act on. */
+    total: list.reduce((sum, f) => sum + (f.ready ? f.value : 0), 0),
+    /** Queues with something waiting. */
+    waitingQueues: list.filter((f) => f.ready && f.value > 0).length,
+    /** Every queue has its figure. */
+    settled: list.every((f) => f.ready),
+  }
+}
+
 function useCan() {
   const can = useAuthStore((s) => s.can)
   return React.useCallback((...perms: Permission[]) => perms.some((p) => can(p)), [can])
@@ -231,6 +274,15 @@ function Row({
   const placeholder = status === 'ready' ? null : FIGURE_PLACEHOLDER[status]
   const active = !placeholder && !quiet && value > 0
   const expandable = !!items && items.length > 0
+  const report = React.useContext(DecisionReporter)
+  const hideEmpty = React.useContext(HideEmptyDecisions)
+  const ready = status === 'ready'
+  React.useLayoutEffect(() => {
+    if (!report) return
+    report(label, { value, ready })
+  }, [report, label, value, ready])
+  React.useLayoutEffect(() => (report ? () => report(label, null) : undefined), [report, label])
+  if (hideEmpty && (!ready || value <= 0)) return null
   return (
     <li style={{ order: active ? 0 : 1 }} className="border-b border-border/70 last:border-b-0" data-testid={testId}>
       <div className="flex items-center gap-3 py-2">
@@ -326,7 +378,7 @@ function overdueDetail(cat: UpcomingCategory | undefined) {
 
 /* ─── You ────────────────────────────────────────────────────────────────── */
 
-function YouStrip() {
+function YouStrip({ decisions }: { decisions: { total: number; settled: boolean } }) {
   const tasks = useMyRoleTasks('open')
   const unread = useUnreadNotificationCount()
   const open = tasks.data?.tasks ?? []
@@ -354,7 +406,15 @@ function YouStrip() {
         You:
       </span>
       <Link to="/my-tasks" className="flex flex-wrap gap-1.5 hover:opacity-80">
-        {chip(plural(open.length, 'open task'), open.length > 0, 'warning')}
+        {chip(plural(open.length, 'task'), open.length > 0, 'warning')}
+        {/* H-2: the decisions listed under "Waiting for a decision" that this person can act on. */}
+        <span data-testid="home-you-decisions" className="contents">
+          {chip(
+            decisions.settled ? `${plural(decisions.total, 'decision')} waiting` : 'Decisions …',
+            decisions.settled && decisions.total > 0,
+            'warning',
+          )}
+        </span>
         {chip(`${overdue} overdue`, overdue > 0, 'critical')}
         {chip(`${today} due today`, today > 0, 'warning')}
       </Link>
@@ -715,10 +775,29 @@ export function CarerSuspensionReviewRow() {
   )
 }
 
-function Decisions({ locationId }: { locationId: string | null }) {
-  const can = useCan()
+function Decisions({ locationId, report }: { locationId: string | null; report: DecisionReport }) {
   return (
     <Section illustration="hourglass-not-done" id="decisions" title="Waiting for a decision" description="Someone has to act on these">
+      <DecisionQueues locationId={locationId} report={report} />
+    </Section>
+  )
+}
+
+/**
+ * H-2: the decision queues the signed-in person can act on (by permission). Home lists all of them;
+ * My tasks (`onlyWaiting`) lists only those with something waiting. Each row reports its figure.
+ */
+export function DecisionQueues({
+  locationId,
+  report,
+  onlyWaiting = false,
+}: {
+  locationId: string | null
+  report: DecisionReport
+  onlyWaiting?: boolean
+}) {
+  const can = useCan()
+  const rows = (
       <RowList>
         {can('billing.visit_reconciliations.read') ? <ReconciliationDecisionRows key="rec" locationId={locationId} /> : null}
         {can('service_users.read') ? <MedicationReviewRow key="med" locationId={locationId} /> : null}
@@ -736,7 +815,13 @@ function Decisions({ locationId }: { locationId: string | null }) {
         {can('ecm.read', 'ecm.monitor') ? <WelfareOnArrivalRow key="welfare" locationId={locationId} /> : null}
         {can('employees.read', 'incidents.read') ? <CarerSuspensionReviewRow key="carer-susp" /> : null}
       </RowList>
-    </Section>
+  )
+  return (
+    <DecisionReporter.Provider value={report}>
+      <HideEmptyDecisions.Provider value={onlyWaiting}>
+        {rows}
+      </HideEmptyDecisions.Provider>
+    </DecisionReporter.Provider>
   )
 }
 
@@ -1238,13 +1323,14 @@ function ModulesAtAGlance() {
 export function HomeOverview() {
   const { locationId } = useGlobalLocationScope()
   const loc = locationId ?? null
+  const decisions = useDecisionTally()
   return (
     <div className="space-y-6" data-testid="home-overview">
-      <YouStrip />
+      <YouStrip decisions={decisions} />
       <RightNow locationId={loc} />
       <ModulesAtAGlance />
       <div className="grid grid-cols-1 gap-6 xl:grid-cols-2">
-        <Decisions locationId={loc} />
+        <Decisions locationId={loc} report={decisions.report} />
         <ComingUp locationId={loc} />
         <Capacity locationId={loc} />
         <Money locationId={loc} />
