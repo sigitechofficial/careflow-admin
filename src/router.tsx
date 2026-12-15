@@ -2354,6 +2354,9 @@ const mockInspectionRoute = createRoute({
 const cqcNotificationsRoute = createRoute({
   getParentRoute: () => appShellRoute,
   path: '/governance/cqc-notifications',
+  // I-1: Home and the incident prompt open the "Possible notifications" tab directly.
+  validateSearch: (raw: Record<string, unknown>): { view?: 'possible' } =>
+    raw.view === 'possible' ? { view: 'possible' } : {},
   beforeLoad: requirePermission('cqc_notifications.read'),
   component: CqcNotificationsPage,
 })

@@ -103,12 +103,25 @@ export async function fetchIncident(id: string, init?: RequestInit): Promise<Inc
   return res.data
 }
 
-export async function createIncident(input: CreateIncidentInput): Promise<IncidentListItem> {
+/** I-1: CQC notifications the incident needs (drafts started, or suggestions), from the server. */
+export type IncidentCqcOutcome = {
+  drafted: Array<{ id: string; referenceNumber: string; type: string; label: string; reason: string; dueAt: string }>
+  suggested: Array<{ type: string; label: string; reason: string }>
+}
+
+export function incidentCqcOutcome(meta: unknown): IncidentCqcOutcome | null {
+  const raw = (meta as { cqcNotifications?: IncidentCqcOutcome | null } | undefined)?.cqcNotifications
+  return raw && Array.isArray(raw.drafted) && Array.isArray(raw.suggested) ? raw : null
+}
+
+export async function createIncident(
+  input: CreateIncidentInput,
+): Promise<{ incident: IncidentListItem; cqcNotifications: IncidentCqcOutcome | null }> {
   const res = await apiJson<ApiEnvelope<IncidentListItem>>('/incidents', {
     method: 'POST',
     body: JSON.stringify(input),
   })
-  return res.data
+  return { incident: res.data, cqcNotifications: incidentCqcOutcome(res.meta) }
 }
 
 export async function changeIncidentStatus(
@@ -171,12 +184,15 @@ export async function startIncidentReview(id: string): Promise<IncidentListItem>
 }
 
 /** Correct raised details (manager, with a reason; closed incidents must be reopened first). */
-export async function correctIncident(id: string, input: CorrectIncidentInput): Promise<IncidentListItem> {
+export async function correctIncident(
+  id: string,
+  input: CorrectIncidentInput,
+): Promise<{ incident: IncidentListItem; cqcNotifications: IncidentCqcOutcome | null }> {
   const res = await apiJson<ApiEnvelope<IncidentListItem>>(`/incidents/${id}/corrections`, {
     method: 'POST',
     body: JSON.stringify(input),
   })
-  return res.data
+  return { incident: res.data, cqcNotifications: incidentCqcOutcome(res.meta) }
 }
 
 /** Add a clarification note to the reporter's account (the original text is never changed). */

@@ -23,7 +23,8 @@ import { useMyRoleTasks } from '@/features/role-tasks/hooks'
 import { useUnreadNotificationCount } from '@/features/notifications/hooks/useUnreadNotificationCount'
 import { useSafeguardingSummary, useMissedVisitsForReview } from '@/features/safeguarding/hooks/useSafeguarding'
 import { useFeedbackSummary } from '@/features/complaints/hooks/useComplaints'
-import { useCqcNotificationSummary } from '@/features/cqc-notifications/hooks'
+import { useCqcNotificationCandidates, useCqcNotificationSummary } from '@/features/cqc-notifications/hooks'
+import { formatRelativeTime } from '@/shared/lib/time-format'
 import { useSupervisionOverview } from '@/features/supervision/hooks'
 import { useMockActionsSummary } from '@/features/cqc-mock-inspection/hooks'
 import { useOpenCarerSuspensions } from '@/features/incidents/hooks/useIncidents'
@@ -204,12 +205,15 @@ function Row({
   detail,
   tone = 'warning',
   to,
+  search,
   status = 'ready',
   items,
   quiet,
   testId,
   illustration,
 }: {
+  /** Query for the "Open" link (e.g. a tab on the page). */
+  search?: Record<string, string>
   illustration: string
   label: string
   value: number
@@ -259,7 +263,7 @@ function Row({
           </button>
         ) : null}
         {to ? (
-          <Link to={to} className="flex shrink-0 items-center gap-0.5 text-xs font-medium text-primary hover:underline">
+          <Link to={to} search={search as never} className="flex shrink-0 items-center gap-0.5 text-xs font-medium text-primary hover:underline">
             Open <ChevronRight className="h-3.5 w-3.5" />
           </Link>
         ) : null}
@@ -641,6 +645,33 @@ export function CqcNotificationDecisionRow() {
   )
 }
 
+/**
+ * I-1: records from the last 30 days that look notifiable (a death, serious injury, abuse, police)
+ * and have no CQC notification yet, oldest first, with how long ago each happened.
+ */
+export function CqcPossibleNotificationRow() {
+  const q = useCqcNotificationCandidates()
+  const rows = [...(q.data ?? [])].sort((a, b) => a.occurredAt.localeCompare(b.occurredAt))
+  return (
+    <Row
+      illustration="outbox-tray"
+      testId="home-cqc-possible-notifications"
+      label="May need a CQC notification"
+      detail="Start one, or mark it not required with the reason"
+      value={rows.length}
+      tone="critical"
+      to="/governance/cqc-notifications"
+      search={{ view: 'possible' }}
+      status={figureStatus(q)}
+      items={rows.slice(0, 8).map(c => ({
+        id: `${c.source}-${c.id}-${c.suggestedType}`,
+        primary: `${c.referenceNumber} · ${c.suggestedTypeLabel}`,
+        secondary: `${c.reason} · ${formatRelativeTime(c.occurredAt)}`,
+      }))}
+    />
+  )
+}
+
 export function WelfareOnArrivalRow({ locationId }: { locationId: string | null }) {
   // Same query as the safety tiles, so it costs no extra request.
   const q = useEcmExceptions({ limit: 200, locationId: locationId ?? undefined })
@@ -701,6 +732,7 @@ function Decisions({ locationId }: { locationId: string | null }) {
         {can('safeguarding.read', 'safeguarding.manage') ? <SafeguardingDecisionRows key="sg" locationId={locationId} /> : null}
         {can('complaints.read') ? <ComplaintsOverdueRow key="compl" /> : null}
         {can('cqc_notifications.read') ? <CqcNotificationDecisionRow key="cqcn" /> : null}
+        {can('cqc_notifications.read') ? <CqcPossibleNotificationRow key="cqcn-possible" /> : null}
         {can('ecm.read', 'ecm.monitor') ? <WelfareOnArrivalRow key="welfare" locationId={locationId} /> : null}
         {can('employees.read', 'incidents.read') ? <CarerSuspensionReviewRow key="carer-susp" /> : null}
       </RowList>

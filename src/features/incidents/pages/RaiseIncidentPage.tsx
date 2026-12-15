@@ -12,6 +12,9 @@ import { EMPTY_REPORTER, reporterError, reporterPayload, type ReporterFormState,
 import { Badge } from '@/shared/ui/badge'
 import { InlineConfirm } from '@/shared/ui/inline-confirm'
 import { toastApiError, toastWarning } from '@/shared/lib/toast'
+import { IncidentCqcNotice } from '@/features/incidents/components/IncidentCqcNotice'
+import type { IncidentCqcOutcome } from '@/features/incidents/api/incidents.api'
+import { useAuthStore } from '@/features/auth/store'
 import { useServiceUsers } from '@/features/service-users/hooks/useServiceUsers'
 import { useEmployees } from '@/features/employees/hooks/useEmployees'
 import { useServiceUserLocations } from '@/features/settings/hooks/useLocationManagement'
@@ -188,6 +191,8 @@ export default function RaiseIncidentPage() {
   const [severity, setSeverity] = React.useState<IncidentSeverity | ''>('')
   const [errors, setErrors] = React.useState<Record<string, string>>({})
   const [submitted, setSubmitted] = React.useState<IncidentListItem | null>(null)
+  const [cqcOutcome, setCqcOutcome] = React.useState<IncidentCqcOutcome | null>(null)
+  const canOpenCqc = useAuthStore(s => s.can('cqc_notifications.read'))
 
   const categories = categoriesQuery.data ?? []
   const selectedCategory = categories.find((c) => c.id === categoryId) ?? null
@@ -446,7 +451,8 @@ export default function RaiseIncidentPage() {
       ...(showHospitalOutcome ? { ambulanceAttended, takenToAe, admittedToHospital } : {}),
     }
     try {
-      const created = await createMutation.mutateAsync(input)
+      const { incident: created, cqcNotifications } = await createMutation.mutateAsync(input)
+      setCqcOutcome(cqcNotifications)
       // The incident now exists, so persist each captured injury (with its body-map pin) against it.
       let injuryFailures = 0
       for (const injury of injuries) {
@@ -532,6 +538,7 @@ export default function RaiseIncidentPage() {
               </p>
             )}
           </div>
+          <IncidentCqcNotice outcome={cqcOutcome} canOpen={canOpenCqc} />
           {reporter.type !== 'STAFF' && (
             <div className="mt-4 rounded-lg border border-warning/40 bg-warning/5 p-4 text-left text-sm">
               <p className="font-medium text-foreground">
@@ -559,6 +566,7 @@ export default function RaiseIncidentPage() {
             variant="outline"
             onClick={() => {
               setSubmitted(null)
+              setCqcOutcome(null)
               setCategoryId('')
               setSubtypeId('')
               setAffectedKinds(['SERVICE_USER'])
