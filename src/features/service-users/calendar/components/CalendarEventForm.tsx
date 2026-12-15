@@ -55,16 +55,65 @@ export function eventToFormValues(ev?: ServiceUserCalendarEvent | null): Calenda
   }
 }
 
-export function formValuesToPayload(values: CalendarEventFormValues) {
-  const startDateTime = values.allDay
-    ? orgDayStartIso(values.startDate)
-    : combineOperationalDateAndHm(values.startDate, values.startTime || '09:00')
-  let endDateTime: string | undefined
-  if (values.endDate) {
-    endDateTime = values.allDay
-      ? orgDayEndIso(values.endDate)
-      : combineOperationalDateAndHm(values.endDate, values.endTime || '10:00')
+/** E3: what each status is called on screen. */
+export const CALENDAR_EVENT_STATUS_LABELS: Record<string, string> = {
+  SCHEDULED: 'Scheduled',
+  COMPLETED: 'Completed',
+  CANCELLED: 'Cancelled',
+  MISSED: 'Missed',
+  RESCHEDULED: 'Rescheduled',
+}
+
+/**
+ * The start and end the form describes, in organisation time (null end: none given). E2: an end time with no
+ * end date is on the start date. Times are never made up: the form checks they were entered (E5).
+ */
+function eventInstants(values: CalendarEventFormValues): { start: string | null; end: string | null } {
+  if (!values.startDate) return { start: null, end: null }
+  if (values.allDay) {
+    return {
+      start: orgDayStartIso(values.startDate),
+      end: values.endDate ? orgDayEndIso(values.endDate) : null,
+    }
   }
+  const start = values.startTime ? combineOperationalDateAndHm(values.startDate, values.startTime) : null
+  const endDate = values.endDate || (values.endTime ? values.startDate : '')
+  const end = endDate && values.endTime ? combineOperationalDateAndHm(endDate, values.endTime) : null
+  return { start, end }
+}
+
+/** E1, E5: what is wrong with the form, by field, in office wording (empty when it can be saved). */
+export function validateCalendarEventTimes(values: CalendarEventFormValues): Record<string, string> {
+  const e: Record<string, string> = {}
+  if (!values.startDate) e.startDate = 'Enter a start date.'
+  if (!values.allDay && !values.startTime) e.startTime = 'Enter a start time, or tick All day.'
+  if (!values.allDay && values.endDate && !values.endTime) e.endTime = 'Enter an end time, or clear the end date.'
+  if (Object.keys(e).length) return e
+  const { start, end } = eventInstants(values)
+  if (start && end && new Date(end).getTime() <= new Date(start).getTime()) {
+    e.endTime = values.allDay ? 'The end date can’t be before the start date.' : 'The end must be after the start.'
+    if (values.allDay) {
+      e.endDate = e.endTime
+      delete e.endTime
+    }
+  }
+  return e
+}
+
+/** E1: a refusal from the server, in office wording, to show inside the dialog. */
+export function calendarSaveErrorMessage(message: string | null | undefined): string {
+  const m = (message ?? '').trim()
+  if (/endDateTime must be after startDateTime/i.test(m)) return 'The end must be after the start.'
+  if (/^invalid event type$/i.test(m)) return 'That event type is no longer available. Choose another type.'
+  if (/^service user not found$/i.test(m)) return 'This person could not be found. They may have been removed.'
+  if (/^calendar event not found$/i.test(m)) return 'This event no longer exists. It may have been deleted.'
+  return m || 'The event could not be saved. Please try again.'
+}
+
+export function formValuesToPayload(values: CalendarEventFormValues) {
+  const { start, end } = eventInstants(values)
+  const startDateTime = start ?? orgDayStartIso(values.startDate)
+  const endDateTime: string | undefined = end ?? undefined
   return {
     title: values.title.trim(),
     eventTypeId: values.eventTypeId || undefined,
@@ -175,9 +224,9 @@ export function CalendarEventForm({
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
-            {['SCHEDULED', 'COMPLETED', 'CANCELLED', 'MISSED', 'RESCHEDULED'].map(s => (
+            {Object.entries(CALENDAR_EVENT_STATUS_LABELS).map(([s, label]) => (
               <SelectItem key={s} value={s}>
-                {s}
+                {label}
               </SelectItem>
             ))}
           </SelectContent>
@@ -207,7 +256,7 @@ export function CalendarEventForm({
       </div>
       {!values.allDay ? (
         <div className="space-y-2">
-          <Label htmlFor="cal-start-time">Start time</Label>
+          <Label htmlFor="cal-start-time">Start time *</Label>
           <TimeInput
             id="cal-start-time"
            
@@ -215,6 +264,7 @@ export function CalendarEventForm({
             disabled={readOnly}
             onChange={e => set({ startTime: e.target.value })}
           />
+          {errors?.startTime ? <p className="text-xs text-destructive">{errors.startTime}</p> : null}
         </div>
       ) : null}
 
@@ -227,6 +277,7 @@ export function CalendarEventForm({
           disabled={readOnly}
           onChange={e => set({ endDate: e.target.value })}
         />
+        {errors?.endDate ? <p className="text-xs text-destructive">{errors.endDate}</p> : null}
       </div>
       {!values.allDay ? (
         <div className="space-y-2">
@@ -238,6 +289,10 @@ export function CalendarEventForm({
             disabled={readOnly}
             onChange={e => set({ endTime: e.target.value })}
           />
+          {errors?.endTime ? <p className="text-xs text-destructive">{errors.endTime}</p> : null}
+          {!errors?.endTime && values.endTime && !values.endDate ? (
+            <p className="text-xs text-muted-foreground">Ends on the start date.</p>
+          ) : null}
         </div>
       ) : null}
 

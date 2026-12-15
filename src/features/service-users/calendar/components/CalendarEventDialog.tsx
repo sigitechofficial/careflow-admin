@@ -16,10 +16,13 @@ import { useServiceUsersForCalendar } from '../hooks/useServiceUsersForCalendar'
 import {
   CalendarEventForm,
   CalendarEventFormActions,
+  calendarSaveErrorMessage,
   eventToFormValues,
   formValuesToPayload,
+  validateCalendarEventTimes,
   type CalendarEventFormValues,
 } from './CalendarEventForm'
+import { extractApiErrorMessage } from '@/shared/lib/toast'
 
 import { formatOrganisationDay } from '@/shared/lib/organisation-display-format.store'
 export function CalendarEventDialog({
@@ -59,6 +62,8 @@ export function CalendarEventDialog({
     return base
   })
   const [errors, setErrors] = React.useState<Record<string, string>>({})
+  /** E1: why the server refused the last save (shown in the dialog). */
+  const [saveError, setSaveError] = React.useState<string | null>(null)
 
   React.useEffect(() => {
     if (!open) return
@@ -70,6 +75,7 @@ export function CalendarEventDialog({
     }
     setValues(base)
     setErrors({})
+    setSaveError(null)
     if (fixedServiceUserId) setPickedServiceUserId(fixedServiceUserId)
     else if (!event) setPickedServiceUserId('')
   }, [open, event, defaultDate, eventTypes, fixedServiceUserId])
@@ -81,7 +87,7 @@ export function CalendarEventDialog({
     }
     if (!activeServiceUserId) e.serviceUserId = 'Service user is required'
     if (!values.title.trim()) e.title = 'Title is required'
-    if (!values.startDate) e.startDate = 'Start date is required'
+    Object.assign(e, validateCalendarEventTimes(values))
     setErrors(e)
     return Object.keys(e).length === 0
   }
@@ -89,10 +95,16 @@ export function CalendarEventDialog({
   const handleSave = async () => {
     if (!validate() || !activeServiceUserId) return
     const payload = formValuesToPayload(values)
-    if (event) {
-      await update.mutateAsync({ eventId: event.id, payload })
-    } else {
-      await create.mutateAsync(payload)
+    setSaveError(null)
+    try {
+      if (event) {
+        await update.mutateAsync({ eventId: event.id, payload })
+      } else {
+        await create.mutateAsync(payload)
+      }
+    } catch (err) {
+      setSaveError(calendarSaveErrorMessage(extractApiErrorMessage(err)))
+      return
     }
     onOpenChange(false)
   }
@@ -100,7 +112,13 @@ export function CalendarEventDialog({
   const handleDelete = async () => {
     if (!event || !canDelete || !activeServiceUserId) return
     if (!window.confirm('Delete this calendar event?')) return
-    await remove.mutateAsync(event.id)
+    setSaveError(null)
+    try {
+      await remove.mutateAsync(event.id)
+    } catch (err) {
+      setSaveError(calendarSaveErrorMessage(extractApiErrorMessage(err, 'The event could not be deleted. Please try again.')))
+      return
+    }
     onOpenChange(false)
   }
 
@@ -140,6 +158,15 @@ export function CalendarEventDialog({
             loadingServiceUsers={loadingServiceUsers}
             onServiceUserChange={setPickedServiceUserId}
           />
+          {saveError ? (
+            <p
+              className="mt-4 rounded-md border border-destructive/40 bg-destructive/5 px-3 py-2 text-sm text-destructive"
+              role="alert"
+              data-testid="calendar-event-save-error"
+            >
+              {saveError}
+            </p>
+          ) : null}
         </DialogBody>
         <DialogFooter className="flex-wrap justify-between gap-3 sm:justify-between">
           {event && canDelete ? (
