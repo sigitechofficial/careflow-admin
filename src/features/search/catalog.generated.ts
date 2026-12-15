@@ -3672,6 +3672,7 @@ export const CATALOG_SETTINGS: CatalogSetting[] = [
     "permissions": [
       "lookups.read"
     ],
+    "hint": "Yes: temporary inspector logins (Temp inspector page) can sign in. No: inspectors cannot sign in, open inspector sessions end at once, and no new login can be added. Existing logins are kept.",
     "fields": [
       "optionalAllowInspectorLogin"
     ]

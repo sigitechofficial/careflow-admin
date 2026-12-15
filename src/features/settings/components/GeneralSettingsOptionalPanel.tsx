@@ -231,7 +231,7 @@ export function GeneralSettingsOptionalPanel() {
           </GeneralSettingsCard>
 
           <GeneralSettingsCard title="Inspector Login" field="optionalAllowInspectorLogin">
-            <SettingsRow label="Allow inspector login">
+            <SettingsRow label="Allow inspector login" hint={OPTIONAL_TOOLTIPS.allowInspectorLogin}>
               <SettingsNoYesToggle
                 value={draft.allowInspectorLogin}
                 onChange={v => patch({ allowInspectorLogin: v })}

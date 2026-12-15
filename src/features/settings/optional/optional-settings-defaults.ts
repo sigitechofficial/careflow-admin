@@ -50,6 +50,8 @@ export const OPTIONAL_TOOLTIPS = {
   carePlanReadCycle: 'How often (in months) employees are prompted to re-read care plans.',
   familyPortalEnabled:
     'This will enable the sharing of resident information with the residents family. This must only be switched on if authorised by the support team.',
+  allowInspectorLogin:
+    'Yes: temporary inspector logins (Temp inspector page) can sign in. No: inspectors cannot sign in, open inspector sessions end at once, and no new login can be added. Existing logins are kept.',
   familySharingAuth:
     'If switched on then authorisation on sharing is required.',
   familyShareAllActions:
