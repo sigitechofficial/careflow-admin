@@ -2256,7 +2256,7 @@ export const CATALOG_SETTINGS: CatalogSetting[] = [
     ]
   },
   {
-    "label": "Restrict Carer and Senior carer RBAC roles to only see allocated Service User",
+    "label": "Restrict carers to the people they are booked to visit",
     "group": "Shift & Allocation Settings",
     "pageTitle": "General Settings",
     "tabLabel": "Service Management",
@@ -2267,9 +2267,22 @@ export const CATALOG_SETTINGS: CatalogSetting[] = [
     "permissions": [
       "lookups.read"
     ],
-    "hint": "This will restrict Carer and Senior carer RBAC roles to only see Service Users that they have been allocated to on the shift For roles : Senior Carer/Nurse",
+    "hint": "Yes: logins whose roles are only Carer/Domestic or Senior Carer/Nurse see only the people they are booked to visit today and in the next days set below, plus anyone whose visit they have started. This applies in the Care app and on the website, in lists, records and search. No: the Care app shows their usual round (standing visit plans and upcoming visits) and the website is not limited. Office staff and anyone with another role are not affected.",
     "fields": [
       "restrictCarerToAllocatedServiceUsers"
+    ]
+  },
+  {
+    "label": "Also show people the carer visits in the next",
+    "group": "Shift & Allocation Settings",
+    "pageTitle": "General Settings",
+    "tabLabel": "Service Management",
+    "path": "/settings/general",
+    "search": {
+      "tab": "service-management"
+    },
+    "permissions": [
+      "lookups.read"
     ]
   },
   {

@@ -291,6 +291,8 @@ export type OrganisationGeneralSettings = {
   preventCarerWebLogin: boolean
   shiftAccessMinutesBefore: number
   shiftAccessMinutesAfter: number
+  /** SET-2: people a carer sees: their visits today plus the next N days (0 to 28; older APIs leave it out). */
+  carerPeopleLookaheadDays?: number
   /** B4: answered fields a care plan needs before it can be published; 0 = no minimum. */
   carePlanMinFieldsToPublish?: number
   /** B2: an assessment visit booked in the past is warned about (WARN) or refused (BLOCK). */
