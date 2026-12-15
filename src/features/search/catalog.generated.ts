@@ -3834,8 +3834,8 @@ export const CATALOG_SETTINGS: CatalogSetting[] = [
     ]
   },
   {
-    "label": "Lock down web access to whitelisted IP Addresses",
-    "group": "IP Lockdown Security",
+    "label": "Lock down the website (Super Admins and Admins can still sign in)",
+    "group": "Emergency lockdown",
     "pageTitle": "General Settings",
     "tabLabel": "Critical Information",
     "path": "/settings/general",
@@ -3845,14 +3845,14 @@ export const CATALOG_SETTINGS: CatalogSetting[] = [
     "permissions": [
       "lookups.read"
     ],
-    "hint": "Restricts web admin access to IP addresses on your organisation whitelist.",
+    "hint": "Yes: only Super Admins and Admins can sign in to the website; everyone else is signed out at once and cannot sign in until it is switched off.",
     "fields": [
       "criticalLockdownWebAccess"
     ]
   },
   {
-    "label": "Lock down Care App access to whitelisted IP Addresses",
-    "group": "IP Lockdown Security",
+    "label": "Lock down the Care app",
+    "group": "Emergency lockdown",
     "pageTitle": "General Settings",
     "tabLabel": "Critical Information",
     "path": "/settings/general",
@@ -3862,7 +3862,7 @@ export const CATALOG_SETTINGS: CatalogSetting[] = [
     "permissions": [
       "lookups.read"
     ],
-    "hint": "Restricts Care App mobile access to IP addresses on your organisation whitelist.",
+    "hint": "Yes: nobody can sign in to the Care app; every phone is signed out at once and cannot sign in until it is switched off.",
     "fields": [
       "criticalLockdownCareAppAccess"
     ]

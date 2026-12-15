@@ -21,7 +21,7 @@ import {
   CRITICAL_INFORMATION_TOOLTIPS,
   criticalInformationSettingsToPayload,
   DEFAULT_CRITICAL_INFORMATION_SETTINGS,
-  IP_LOCKDOWN_DESCRIPTION,
+  EMERGENCY_LOCKDOWN_DESCRIPTION,
 } from '@/features/settings/critical-information/critical-information-settings-defaults'
 import { useAuthStore } from '@/features/auth/store'
 
@@ -117,10 +117,10 @@ export function GeneralSettingsCriticalInformationPanel() {
           </GeneralSettingsCard>
         </div>
 
-        <GeneralSettingsCard title="IP Lockdown Security">
-          <p className="text-sm leading-relaxed text-muted-foreground">{IP_LOCKDOWN_DESCRIPTION}</p>
+        <GeneralSettingsCard title="Emergency lockdown">
+          <p className="text-sm leading-relaxed text-muted-foreground">{EMERGENCY_LOCKDOWN_DESCRIPTION}</p>
           <SettingsRow field="criticalLockdownWebAccess"
-            label="Lock down web access to whitelisted IP Addresses"
+            label="Lock down the website (Super Admins and Admins can still sign in)"
             hint={CRITICAL_INFORMATION_TOOLTIPS.lockdownWebAccess}
           >
             <SettingsNoYesToggle
@@ -130,7 +130,7 @@ export function GeneralSettingsCriticalInformationPanel() {
             />
           </SettingsRow>
           <SettingsRow field="criticalLockdownCareAppAccess"
-            label="Lock down Care App access to whitelisted IP Addresses"
+            label="Lock down the Care app"
             hint={CRITICAL_INFORMATION_TOOLTIPS.lockdownCareAppAccess}
           >
             <SettingsNoYesToggle
