@@ -7,6 +7,7 @@ import {
   Award,
   BadgeCheck,
   Briefcase,
+  CalendarDays,
   CheckSquare,
   Clock,
   FileCheck,
@@ -50,6 +51,7 @@ import { TaskCatalogueSettingsPanel } from '@/features/settings/components/TaskC
 import { BodyMapRecordTypesSettingsPanel } from '@/features/settings/components/BodyMapRecordTypesSettingsPanel'
 import { VitalAcceptedRangesSettingsPanel } from '@/features/settings/components/VitalAcceptedRangesSettingsPanel'
 import { WelfareOutcomesSettingsPanel } from '@/features/settings/components/WelfareOutcomesSettingsPanel'
+import { CalendarEventTypesSettingsPanel } from '@/features/settings/components/CalendarEventTypesSettingsPanel'
 import { ClockInArrivalReasonsSettingsPanel } from '@/features/settings/components/ClockInArrivalReasonsSettingsPanel'
 import { ManualAuthorisationReasonsSettingsPanel } from '@/features/settings/components/ManualAuthorisationReasonsSettingsPanel'
 import { LeftAreaAllowReasonsSettingsPanel } from '@/features/settings/components/LeftAreaAllowReasonsSettingsPanel'
@@ -97,6 +99,7 @@ export type SettingsTabId =
   | 'vital-ranges'
   | 'observation-ranges'
   | 'welfare-outcomes'
+  | 'calendar-event-types'
   | 'clock-in-arrival-reasons'
   | 'manual-authorisation-reasons'
   | 'left-area-allow-reasons'
@@ -136,6 +139,7 @@ const SETTINGS_TABS: { id: SettingsTabId; label: string; Icon: LucideIcon }[] = 
   { id: 'record-types', label: 'Record types', Icon: Stethoscope },
   { id: 'allergies', label: 'Allergies', Icon: AlertTriangle },
   { id: 'medical-conditions', label: 'Medical conditions', Icon: ClipboardList },
+  { id: 'calendar-event-types', label: 'Calendar event types', Icon: CalendarDays },
   { id: 'observation-ranges', label: 'Observation ranges', Icon: Timer },
   { id: 'vital-ranges', label: 'Assessment reference ranges', Icon: Timer },
   { id: 'welfare-outcomes', label: 'On-entry welfare outcomes', Icon: ShieldAlert },
@@ -325,6 +329,7 @@ export default function SettingsPage() {
           {activeTab === 'minimum-wage' && <MinimumWageRatesSettingsPanel />}
           {activeTab === 'vital-ranges' && <VitalAcceptedRangesSettingsPanel />}
           {activeTab === 'welfare-outcomes' && <WelfareOutcomesSettingsPanel />}
+          {activeTab === 'calendar-event-types' && <CalendarEventTypesSettingsPanel />}
           {activeTab === 'clock-in-arrival-reasons' && <ClockInArrivalReasonsSettingsPanel />}
           {activeTab === 'manual-authorisation-reasons' && <ManualAuthorisationReasonsSettingsPanel />}
           {activeTab === 'left-area-allow-reasons' && <LeftAreaAllowReasonsSettingsPanel />}

@@ -1614,6 +1614,15 @@ export const CATALOG_TABS: CatalogTab[] = [
     "permissions": []
   },
   {
+    "label": "Calendar event types",
+    "pageTitle": "Settings",
+    "path": "/settings",
+    "search": {
+      "tab": "calendar-event-types"
+    },
+    "permissions": []
+  },
+  {
     "label": "Observation ranges",
     "pageTitle": "Settings",
     "path": "/settings",

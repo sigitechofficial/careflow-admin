@@ -11,7 +11,11 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/shared/ui/select'
-import type { CalendarEventTypeRow, ServiceUserCalendarEvent } from '../types/service-user-calendar.types'
+import type {
+  CalendarEventCarerVisibility,
+  CalendarEventTypeRow,
+  ServiceUserCalendarEvent,
+} from '../types/service-user-calendar.types'
 import type { ServiceUserPickerOption } from '../hooks/useServiceUsersForCalendar'
 
 import { DateInput, TimeInput } from '@/shared/ui/date-time-input'
@@ -31,6 +35,7 @@ export type CalendarEventFormValues = {
   notifyKeyWorker: boolean
   notifyNamedNurse: boolean
   notifyManager: boolean
+  carerVisibility: CalendarEventCarerVisibility
 }
 
 export function eventToFormValues(ev?: ServiceUserCalendarEvent | null): CalendarEventFormValues {
@@ -52,7 +57,32 @@ export function eventToFormValues(ev?: ServiceUserCalendarEvent | null): Calenda
     notifyKeyWorker: ev?.notifyKeyWorker ?? false,
     notifyNamedNurse: ev?.notifyNamedNurse ?? false,
     notifyManager: ev?.notifyManager ?? false,
+    carerVisibility: ev?.carerVisibility ?? 'INHERIT',
   }
+}
+
+/**
+ * A-E2: what carers will see, with the same rule as the server (not cancelled, and Show, or the type's
+ * setting with a type shown to carers).
+ */
+export function carerVisibilityEffect(
+  values: Pick<CalendarEventFormValues, 'carerVisibility' | 'eventTypeId' | 'status'>,
+  eventTypes: readonly CalendarEventTypeRow[],
+): { visible: boolean; text: string } {
+  if (values.status === 'CANCELLED') return { visible: false, text: 'Carers won’t see this while it is cancelled.' }
+  const type = eventTypes.find(t => t.id === values.eventTypeId)
+  const visible =
+    values.carerVisibility === 'SHOW' || (values.carerVisibility === 'INHERIT' && type?.showToCarers === true)
+  if (visible) {
+    return {
+      visible,
+      text: 'Carers will see this on the person’s visits that day, and under “Coming up” on visits in the days before.',
+    }
+  }
+  if (values.carerVisibility === 'INHERIT' && !type) {
+    return { visible, text: 'Carers won’t see this. Choose an event type shown to carers, or Show to carers.' }
+  }
+  return { visible, text: 'Carers won’t see this.' }
 }
 
 /** E3: what each status is called on screen. */
@@ -129,6 +159,7 @@ export function formValuesToPayload(values: CalendarEventFormValues) {
     notifyKeyWorker: values.notifyKeyWorker,
     notifyNamedNurse: values.notifyNamedNurse,
     notifyManager: values.notifyManager,
+    carerVisibility: values.carerVisibility,
   }
 }
 
@@ -156,6 +187,8 @@ export function CalendarEventForm({
   onServiceUserChange?: (id: string) => void
 }) {
   const set = (patch: Partial<CalendarEventFormValues>) => onChange({ ...values, ...patch })
+  const selectedType = eventTypes.find(t => t.id === values.eventTypeId)
+  const carerEffect = carerVisibilityEffect(values, eventTypes)
 
   return (
     <div className="grid gap-4 sm:grid-cols-2">
@@ -231,6 +264,34 @@ export function CalendarEventForm({
             ))}
           </SelectContent>
         </Select>
+      </div>
+
+      <div className="sm:col-span-2 space-y-2">
+        <Label htmlFor="cal-carers">Carers</Label>
+        <Select
+          value={values.carerVisibility}
+          disabled={readOnly}
+          onValueChange={v => set({ carerVisibility: v as CalendarEventCarerVisibility })}
+        >
+          <SelectTrigger id="cal-carers" data-testid="calendar-event-carers">
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="INHERIT">
+              {selectedType
+                ? `Use the type’s setting (${selectedType.showToCarers ? 'Shown' : 'Hidden'})`
+                : 'Use the type’s setting'}
+            </SelectItem>
+            <SelectItem value="SHOW">Show to carers</SelectItem>
+            <SelectItem value="HIDE">Hide from carers</SelectItem>
+          </SelectContent>
+        </Select>
+        <p
+          className={cn('text-xs', carerEffect.visible ? 'text-teal-700 dark:text-teal-400' : 'text-muted-foreground')}
+          data-testid="calendar-event-carers-effect"
+        >
+          {carerEffect.text}
+        </p>
       </div>
 
       <div className="flex items-center gap-2 sm:col-span-2">
