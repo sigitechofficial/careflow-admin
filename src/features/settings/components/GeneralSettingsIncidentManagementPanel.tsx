@@ -24,6 +24,7 @@ import {
   GeneralSettingsCard,
   SettingsHint,
   SettingsNoYesToggle,
+  ComingSoonSection,
 } from '@/features/settings/components/GeneralSettingsCard'
 import {
   DEFAULT_INCIDENT_SEVERITY_SETTINGS,
@@ -244,72 +245,78 @@ export function GeneralSettingsIncidentManagementPanel() {
 
       <div className="grid gap-6 lg:grid-cols-2">
         <GeneralSettingsCard title="Incident Management">
-          <div className="flex flex-wrap items-center gap-2 text-sm text-foreground">
-            <span>Allow incident details to be edited for</span>
-            <Input
-              type="number"
-              min={1}
-              max={10080}
-              className="h-9 w-16 text-center tabular-nums"
-              value={draft.incidentDetailsEditableMinutes}
-              disabled={!canUpdate}
-              onChange={e =>
-                setDraft(d => ({
-                  ...d,
-                  incidentDetailsEditableMinutes: Number.parseInt(e.target.value, 10) || 1,
-                }))
-              }
-              aria-label="Minutes incident details remain editable"
-            />
-            <span>minutes — default to 60 minutes</span>
-            <SettingsHint text={TOOLTIPS.editableMinutes} />
-          </div>
+          <ComingSoonSection fields="incidentDetailsEditableMinutes">
+            <div className="flex flex-wrap items-center gap-2 text-sm text-foreground">
+              <span>Allow incident details to be edited for</span>
+              <Input
+                type="number"
+                min={1}
+                max={10080}
+                className="h-9 w-16 text-center tabular-nums"
+                value={draft.incidentDetailsEditableMinutes}
+                disabled={!canUpdate}
+                onChange={e =>
+                  setDraft(d => ({
+                    ...d,
+                    incidentDetailsEditableMinutes: Number.parseInt(e.target.value, 10) || 1,
+                  }))
+                }
+                aria-label="Minutes incident details remain editable"
+              />
+              <span>minutes — default to 60 minutes</span>
+              <SettingsHint text={TOOLTIPS.editableMinutes} />
+            </div>
+          </ComingSoonSection>
 
-          <div className="flex flex-wrap items-center gap-2 text-sm text-foreground">
-            <span>Allow Incident to be displayed for</span>
-            <Input
-              type="number"
-              min={1}
-              max={8760}
-              className="h-9 w-16 text-center tabular-nums"
-              value={draft.incidentDisplayHours}
-              disabled={!canUpdate}
-              onChange={e =>
-                setDraft(d => ({
-                  ...d,
-                  incidentDisplayHours: Number.parseInt(e.target.value, 10) || 1,
-                }))
-              }
-              aria-label="Hours incidents remain displayed"
-            />
-            <span>hours — default to 12 hours</span>
-            <SettingsHint text={TOOLTIPS.displayHours} />
-          </div>
+          <ComingSoonSection fields="incidentDisplayHours">
+            <div className="flex flex-wrap items-center gap-2 text-sm text-foreground">
+              <span>Allow Incident to be displayed for</span>
+              <Input
+                type="number"
+                min={1}
+                max={8760}
+                className="h-9 w-16 text-center tabular-nums"
+                value={draft.incidentDisplayHours}
+                disabled={!canUpdate}
+                onChange={e =>
+                  setDraft(d => ({
+                    ...d,
+                    incidentDisplayHours: Number.parseInt(e.target.value, 10) || 1,
+                  }))
+                }
+                aria-label="Hours incidents remain displayed"
+              />
+              <span>hours — default to 12 hours</span>
+              <SettingsHint text={TOOLTIPS.displayHours} />
+            </div>
+          </ComingSoonSection>
 
-          <div className="flex flex-wrap items-center gap-2 text-sm text-foreground">
-            <span>Set default incident status</span>
-            <Select
-              value={draft.incidentDefaultStatus}
-              onValueChange={v =>
-                setDraft(d => ({ ...d, incidentDefaultStatus: v as IncidentDefaultStatus }))
-              }
-              disabled={!canUpdate}
-            >
-              <SelectTrigger className="h-9 w-[10rem]">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                {INCIDENT_STATUS_OPTIONS.map(opt => (
-                  <SelectItem key={opt.value} value={opt.value}>
-                    {opt.label}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </div>
+          <ComingSoonSection fields="incidentDefaultStatus">
+            <div className="flex flex-wrap items-center gap-2 text-sm text-foreground">
+              <span>Set default incident status</span>
+              <Select
+                value={draft.incidentDefaultStatus}
+                onValueChange={v =>
+                  setDraft(d => ({ ...d, incidentDefaultStatus: v as IncidentDefaultStatus }))
+                }
+                disabled={!canUpdate}
+              >
+                <SelectTrigger className="h-9 w-[10rem]">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {INCIDENT_STATUS_OPTIONS.map(opt => (
+                    <SelectItem key={opt.value} value={opt.value}>
+                      {opt.label}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+          </ComingSoonSection>
         </GeneralSettingsCard>
 
-        <GeneralSettingsCard title="Incident Types">
+        <GeneralSettingsCard title="Incident Types" field="incidentTypeSettings">
           <p className="text-xs text-muted-foreground">
             Carer Report an incident · Type.{' '}
             <SettingsHint text={TOOLTIPS.showOnApp} />
@@ -332,7 +339,7 @@ export function GeneralSettingsIncidentManagementPanel() {
           />
         </GeneralSettingsCard>
 
-        <GeneralSettingsCard title="Who was informed">
+        <GeneralSettingsCard title="Who was informed" field="incidentWhoInformedSettings">
           <p className="text-xs text-muted-foreground">
             Carer Report an incident checklist. Add extra contacts for this organisation.
           </p>

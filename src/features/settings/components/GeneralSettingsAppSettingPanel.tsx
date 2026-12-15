@@ -37,15 +37,18 @@ function AppToggleRow({
   onChange,
   disabled,
   hint,
+  field,
 }: {
   label: string
   value: boolean
   onChange: (v: boolean) => void
   disabled: boolean
   hint?: string
+  /** The settings column this toggle edits (SET-2 Coming soon). */
+  field?: string
 }) {
   return (
-    <SettingsRow label={label} hint={hint}>
+    <SettingsRow label={label} hint={hint} field={field}>
       <SettingsNoYesToggle value={value} onChange={onChange} disabled={disabled} />
     </SettingsRow>
   )
@@ -175,7 +178,7 @@ export function GeneralSettingsAppSettingPanel() {
             </ul>
             <p className="font-medium text-foreground">{DEVICE_PIN_SECURITY_NOTE}</p>
           </div>
-          <SettingsRow label="PIN code required?" hint={APP_SETTINGS_TOOLTIPS.pinCodeRequired}>
+          <SettingsRow field="appSettingPinCodeRequired" label="PIN code required?" hint={APP_SETTINGS_TOOLTIPS.pinCodeRequired}>
             <SettingsNoYesToggle
               value={draft.pinCodeRequired}
               onChange={v => patch({ pinCodeRequired: v })}
@@ -190,6 +193,7 @@ export function GeneralSettingsAppSettingPanel() {
               <AppToggleRow
                 label="Care app"
                 value={draft.viewPoliciesCareApp}
+                field="appSettingViewPoliciesCareApp"
                 onChange={v => patch({ viewPoliciesCareApp: v })}
                 disabled={!canUpdate}
                 hint={APP_SETTINGS_TOOLTIPS.viewPoliciesCareApp}
@@ -197,6 +201,7 @@ export function GeneralSettingsAppSettingPanel() {
               <AppToggleRow
                 label="Roster app"
                 value={draft.viewPoliciesRosterApp}
+                field="appSettingViewPoliciesRosterApp"
                 onChange={v => patch({ viewPoliciesRosterApp: v })}
                 disabled={!canUpdate}
                 hint={APP_SETTINGS_TOOLTIPS.viewPoliciesRosterApp}
@@ -217,6 +222,7 @@ export function GeneralSettingsAppSettingPanel() {
               <AppToggleRow
                 label="Care app"
                 value={draft.fingerprintLoginCareApp}
+                field="appSettingFingerprintLoginCareApp"
                 onChange={v => patch({ fingerprintLoginCareApp: v })}
                 disabled={!canUpdate}
                 hint={APP_SETTINGS_TOOLTIPS.fingerprintLoginCareApp}

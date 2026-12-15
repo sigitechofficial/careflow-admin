@@ -2,7 +2,7 @@ import * as React from 'react'
 import { Pill } from 'lucide-react'
 import { usePortalMedications } from '@/features/service-user-portal/hooks/usePortalAboutMe'
 import type { PortalMedicationTimelineItem } from '@/features/service-user-portal/api/portal.api'
-import { PortalSection } from '@/features/service-user-portal/components/portal-display.util'
+import { PORTAL_NOT_SHARED, PortalSection } from '@/features/service-user-portal/components/portal-display.util'
 import { formatPortalDateTime } from '@/features/service-user-portal/components/portal-display.util'
 import { Timeline, type TimelineEvent } from '@/shared/ui/timeline'
 import { cn, formatTime } from '@/shared/lib/utils'
@@ -145,7 +145,11 @@ export default function PortalMedicationsPage() {
           <Pill className="h-4 w-4 text-sky-600 dark:text-sky-400" aria-hidden />
           <h2 className="text-sm font-semibold text-foreground">Administration timeline</h2>
         </div>
-        {timelineEvents.length === 0 ? (
+        {data.medicinesGivenShared === false ? (
+          <p className="text-sm text-muted-foreground" data-testid="portal-medicines-given-not-shared">
+            {PORTAL_NOT_SHARED}
+          </p>
+        ) : timelineEvents.length === 0 ? (
           <p className="text-sm text-muted-foreground">
             No medication administrations recorded in the last 30 days.
           </p>

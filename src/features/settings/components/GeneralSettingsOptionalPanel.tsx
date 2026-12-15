@@ -25,6 +25,8 @@ import {
   SettingsHint,
   SettingsNoYesToggle,
   SettingsRow,
+  ComingSoonSection,
+  ComingSoonBadge,
 } from '@/features/settings/components/GeneralSettingsCard'
 import {
   DEFAULT_OPTIONAL_SETTINGS,
@@ -44,11 +46,13 @@ const MONTH_OPTIONS = Array.from({ length: 24 }, (_, i) => i + 1)
 const VISIT_INFO_FIELDS: {
   key: keyof OrganisationOptionalSettings['familyShareVisitInfo']
   label: string
+  /** SET-2: whether the portal shows this yet (checklists and photographs of visits are not in the portal). */
+  inPortal: boolean
 }[] = [
-  { key: 'recordedNotes', label: 'Recorded Notes' },
-  { key: 'checklists', label: 'Checklists' },
-  { key: 'photographs', label: 'Photographs' },
-  { key: 'medications', label: 'Medications' },
+  { key: 'recordedNotes', label: 'Recorded Notes', inPortal: true },
+  { key: 'checklists', label: 'Checklists', inPortal: false },
+  { key: 'photographs', label: 'Photographs', inPortal: false },
+  { key: 'medications', label: 'Medications', inPortal: true },
 ]
 
 export function GeneralSettingsOptionalPanel() {
@@ -120,7 +124,7 @@ export function GeneralSettingsOptionalPanel() {
       <div className="grid gap-6 lg:grid-cols-2">
         <div className="space-y-6">
           <GeneralSettingsCard title="Medication Management">
-            <SettingsRow
+            <SettingsRow field="optionalEmarIntegration"
               label="Integration to external emar system"
               hint={OPTIONAL_TOOLTIPS.emarIntegration}
             >
@@ -130,7 +134,7 @@ export function GeneralSettingsOptionalPanel() {
                 disabled={!canUpdate}
               />
             </SettingsRow>
-            <SettingsRow
+            <SettingsRow field="optionalMedicationListRequired"
               label="Medication list Required"
               hint={OPTIONAL_TOOLTIPS.medicationListRequired}
             >
@@ -140,23 +144,25 @@ export function GeneralSettingsOptionalPanel() {
                 disabled={!canUpdate}
               />
             </SettingsRow>
-            <div className="space-y-2">
-              <p className="flex items-center gap-2 text-sm text-foreground">
-                Specify the roles who can amend medication
-                <SettingsHint text={OPTIONAL_TOOLTIPS.medicationAmendRoles} />
-              </p>
-              <MultiSelect
-                options={roleOptions}
-                value={draft.medicationAmendRoles}
-                onChange={ids => patch({ medicationAmendRoles: ids })}
-                placeholder="Select roles…"
-                disabled={!canUpdate}
-              />
-            </div>
+            <ComingSoonSection fields="optionalMedicationAmendRoles">
+              <div className="space-y-2">
+                <p className="flex items-center gap-2 text-sm text-foreground">
+                  Specify the roles who can amend medication
+                  <SettingsHint text={OPTIONAL_TOOLTIPS.medicationAmendRoles} />
+                </p>
+                <MultiSelect
+                  options={roleOptions}
+                  value={draft.medicationAmendRoles}
+                  onChange={ids => patch({ medicationAmendRoles: ids })}
+                  placeholder="Select roles…"
+                  disabled={!canUpdate}
+                />
+              </div>
+            </ComingSoonSection>
           </GeneralSettingsCard>
 
           <GeneralSettingsCard title="Detention Under Mental Health Act (MHA) Required">
-            <SettingsRow label="Detention Under Mental Health Act (MHA) Required">
+            <SettingsRow field="optionalMhaDetentionRequired" label="Detention Under Mental Health Act (MHA) Required">
               <SettingsNoYesToggle
                 value={draft.mhaDetentionRequired}
                 onChange={v => patch({ mhaDetentionRequired: v })}
@@ -166,7 +172,7 @@ export function GeneralSettingsOptionalPanel() {
           </GeneralSettingsCard>
 
           <GeneralSettingsCard title="Enhanced Interventions">
-            <SettingsRow
+            <SettingsRow field="optionalRestraintRecordingRequired"
               label="Is restraint intervention recording required?"
               hint={OPTIONAL_TOOLTIPS.restraintRecording}
             >
@@ -179,7 +185,7 @@ export function GeneralSettingsOptionalPanel() {
           </GeneralSettingsCard>
 
           <GeneralSettingsCard title="Care Planning">
-            <SettingsRow
+            <SettingsRow field="optionalCarePlanReadRequired"
               label="Care plan read required"
               hint={OPTIONAL_TOOLTIPS.carePlanReadRequired}
             >
@@ -189,7 +195,7 @@ export function GeneralSettingsOptionalPanel() {
                 disabled={!canUpdate}
               />
             </SettingsRow>
-            <SettingsRow
+            <SettingsRow field="optionalCarePlanReadCycleMonths"
               label="Request read cycle (months)"
               hint={OPTIONAL_TOOLTIPS.carePlanReadCycle}
             >
@@ -213,14 +219,14 @@ export function GeneralSettingsOptionalPanel() {
           </GeneralSettingsCard>
 
           <GeneralSettingsCard title="Form Builder">
-            <SettingsRow label="Form Builder Required">
+            <SettingsRow field="optionalFormBuilderRequired" label="Form Builder Required">
               <SettingsNoYesToggle
                 value={draft.formBuilderRequired}
                 onChange={v => patch({ formBuilderRequired: v })}
                 disabled={!canUpdate}
               />
             </SettingsRow>
-            <SettingsRow label="Remove create new care plan option">
+            <SettingsRow field="optionalRemoveCreateNewCarePlan" label="Remove create new care plan option">
               <SettingsNoYesToggle
                 value={draft.removeCreateNewCarePlan}
                 onChange={v => patch({ removeCreateNewCarePlan: v })}
@@ -229,8 +235,8 @@ export function GeneralSettingsOptionalPanel() {
             </SettingsRow>
           </GeneralSettingsCard>
 
-          <GeneralSettingsCard title="Inspector Login">
-            <SettingsRow label="Allow inspector login">
+          <GeneralSettingsCard title="Inspector Login" field="optionalAllowInspectorLogin">
+            <SettingsRow label="Allow inspector login" hint={OPTIONAL_TOOLTIPS.allowInspectorLogin}>
               <SettingsNoYesToggle
                 value={draft.allowInspectorLogin}
                 onChange={v => patch({ allowInspectorLogin: v })}
@@ -241,7 +247,7 @@ export function GeneralSettingsOptionalPanel() {
         </div>
 
         <div className="space-y-6">
-          <GeneralSettingsCard title="About Me Settings">
+          <GeneralSettingsCard title="About Me Settings" field="optionalAboutMeFields">
             {draft.aboutMeFields.map(field => (
               <SettingsRow key={field.key} label={field.label}>
                 <SettingsNoYesToggle
@@ -261,7 +267,7 @@ export function GeneralSettingsOptionalPanel() {
           </GeneralSettingsCard>
 
           <GeneralSettingsCard title="Service Management">
-            <SettingsRow label="Service Management Required">
+            <SettingsRow field="optionalServiceManagementRequired" label="Service Management Required">
               <SettingsNoYesToggle
                 value={draft.serviceManagementRequired}
                 onChange={v => patch({ serviceManagementRequired: v })}
@@ -271,7 +277,7 @@ export function GeneralSettingsOptionalPanel() {
           </GeneralSettingsCard>
 
           <GeneralSettingsCard title="Session Notes">
-            <SettingsRow label="Learning and Development sessions required">
+            <SettingsRow field="optionalLearningDevSessionsRequired" label="Learning and Development sessions required">
               <SettingsNoYesToggle
                 value={draft.learningDevSessionsRequired}
                 onChange={v => patch({ learningDevSessionsRequired: v })}
@@ -309,6 +315,7 @@ export function GeneralSettingsOptionalPanel() {
                 />
               </SettingsRow>
               <SettingsRow
+                field="optionalFamilyShareAllActions"
                 label="Share all actions - pressing share not required"
                 hint={OPTIONAL_TOOLTIPS.familyShareAllActions}
               >
@@ -336,7 +343,7 @@ export function GeneralSettingsOptionalPanel() {
                   <SettingsHint text={OPTIONAL_TOOLTIPS.familyShareVisitInfo} />
                 </p>
                 <div className="space-y-2 pl-1">
-                  {VISIT_INFO_FIELDS.map(({ key, label }) => (
+                  {VISIT_INFO_FIELDS.map(({ key, label, inPortal }) => (
                     <label
                       key={key}
                       className="flex cursor-pointer items-center gap-2 text-sm text-foreground"
@@ -351,9 +358,10 @@ export function GeneralSettingsOptionalPanel() {
                             },
                           })
                         }
-                        disabled={!canUpdate || !portalOn}
+                        disabled={!canUpdate || !portalOn || !inPortal}
                       />
                       {label}
+                      {inPortal ? null : <ComingSoonBadge />}
                     </label>
                   ))}
                 </div>

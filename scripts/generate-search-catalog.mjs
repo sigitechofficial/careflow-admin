@@ -122,11 +122,28 @@ function stringTable(src) {
 const clean = s => s.replace(/\s+/g, ' ').replace(/&apos;|&#39;/g, "'").replace(/&amp;/g, '&').trim()
 const GENERIC = /^(yes|no|on|off|save|cancel|reset|edit|delete|remove|add|name|email|phone|notes?|description|type|status|from|to|date|time|minutes|hours|days|value|amount|search|select\b.*|more information|(add|remove|delete|edit|clear|close|open|move|show|hide)\s.{0,30})$/i
 
+/** The General settings columns a tag names (field="x" or field={['x', 'y']}), for the search's Coming soon badge. */
+function fieldsOf(tag) {
+  const m = tag.match(/\bfield=(?:"([^"]+)"|\{\[([^\]]+)\]\})/)
+  if (!m) return undefined
+  return m[1] ? [m[1]] : [...m[2].matchAll(/'([^']+)'/g)].map(x => x[1])
+}
+
+/** The columns named by the settings row tag this label sits in (the tag runs until its children start). */
+function rowFields(src, at) {
+  const start = Math.max(src.lastIndexOf('<SettingsRow', at), src.lastIndexOf('<AppToggleRow', at))
+  if (start < 0 || at - start > 300) return undefined
+  const rest = src.slice(start)
+  const end = rest.search(/\n\s*<(?!\/)|\/>/)
+  return fieldsOf(end < 0 ? rest : rest.slice(0, end))
+}
+
 /** Options on one screen, each with the card/group it sits in, in reading order. */
 function settingsIn(fileAbs, table) {
   const src = readFileSync(fileAbs, 'utf8')
   const out = []
   let group = null
+  let groupFields
   // Card and group titles, option labels, plain <label> text, in the order they appear.
   const rx =
     /<(?:GeneralSettingsCard|AppConfigGroup|SettingsSection|Card|Section)\b[^>]*\btitle=(?:"([^"]+)"|\{'([^']+)'\})|\blabel=(?:"([^"]+)"|\{'([^']+)'\})((?:(?!\/>|<\/)[\s\S]){0,400}?\bhint=(?:"([^"]+)"|\{(\w+)\.(\w+)\}))?|<label\b[^>]*>\s*(?:<input[^>]*\/>\s*)?(?:<span[^>]*>\s*)?([A-Z][^<{}]{3,120}?)\s*</g
@@ -134,12 +151,14 @@ function settingsIn(fileAbs, table) {
     const title = m[1] ?? m[2]
     if (title) {
       group = clean(title)
+      groupFields = fieldsOf(src.slice(m.index, src.indexOf('\n', m.index)))
       continue
     }
     const label = clean(m[3] ?? m[4] ?? m[9] ?? '')
     if (!label || label.length < 3 || GENERIC.test(label)) continue
     const hint = m[6] ? clean(m[6]) : m[8] ? table[m[8]] : undefined
-    out.push({ label, group, hint: hint ? clean(hint) : undefined })
+    const fields = rowFields(src, m.index) ?? groupFields
+    out.push({ label, group, hint: hint ? clean(hint) : undefined, ...(fields ? { fields } : {}) })
   }
   return out
 }
@@ -179,6 +198,7 @@ function parseSettings(pages, tabs) {
         search: screen.search,
         permissions: page.permissions,
         hint: o.hint,
+        ...(o.fields ? { fields: o.fields } : {}),
       })
     }
   }

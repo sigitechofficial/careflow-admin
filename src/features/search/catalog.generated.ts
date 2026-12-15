@@ -1938,6 +1938,9 @@ export const CATALOG_SETTINGS: CatalogSetting[] = [
     },
     "permissions": [
       "lookups.read"
+    ],
+    "fields": [
+      "defaultCarerStatus"
     ]
   },
   {
@@ -1951,6 +1954,9 @@ export const CATALOG_SETTINGS: CatalogSetting[] = [
     },
     "permissions": [
       "lookups.read"
+    ],
+    "fields": [
+      "sendEmailWhenEmployeeActive"
     ]
   },
   {
@@ -1964,6 +1970,9 @@ export const CATALOG_SETTINGS: CatalogSetting[] = [
     },
     "permissions": [
       "lookups.read"
+    ],
+    "fields": [
+      "allowMultipleRoles"
     ]
   },
   {
@@ -1990,6 +1999,9 @@ export const CATALOG_SETTINGS: CatalogSetting[] = [
     },
     "permissions": [
       "lookups.read"
+    ],
+    "fields": [
+      "mandateComplianceForNewEmployees"
     ]
   },
   {
@@ -2016,6 +2028,9 @@ export const CATALOG_SETTINGS: CatalogSetting[] = [
     },
     "permissions": [
       "lookups.read"
+    ],
+    "fields": [
+      "recruitmentFunctionalityRequired"
     ]
   },
   {
@@ -2042,6 +2057,9 @@ export const CATALOG_SETTINGS: CatalogSetting[] = [
     },
     "permissions": [
       "lookups.read"
+    ],
+    "fields": [
+      "calculateSicknessBradfordScale"
     ]
   },
   {
@@ -2055,6 +2073,16 @@ export const CATALOG_SETTINGS: CatalogSetting[] = [
     },
     "permissions": [
       "lookups.read"
+    ],
+    "fields": [
+      "recordServiceUserWellbeing",
+      "recordEmployeeWellbeing",
+      "wellbeingRegularity",
+      "wellbeingLabel1",
+      "wellbeingLabel2",
+      "wellbeingLabel3",
+      "wellbeingLabel4",
+      "wellbeingLabel5"
     ]
   },
   {
@@ -2068,6 +2096,16 @@ export const CATALOG_SETTINGS: CatalogSetting[] = [
     },
     "permissions": [
       "lookups.read"
+    ],
+    "fields": [
+      "recordServiceUserWellbeing",
+      "recordEmployeeWellbeing",
+      "wellbeingRegularity",
+      "wellbeingLabel1",
+      "wellbeingLabel2",
+      "wellbeingLabel3",
+      "wellbeingLabel4",
+      "wellbeingLabel5"
     ]
   },
   {
@@ -2081,6 +2119,16 @@ export const CATALOG_SETTINGS: CatalogSetting[] = [
     },
     "permissions": [
       "lookups.read"
+    ],
+    "fields": [
+      "recordServiceUserWellbeing",
+      "recordEmployeeWellbeing",
+      "wellbeingRegularity",
+      "wellbeingLabel1",
+      "wellbeingLabel2",
+      "wellbeingLabel3",
+      "wellbeingLabel4",
+      "wellbeingLabel5"
     ]
   },
   {
@@ -2147,7 +2195,10 @@ export const CATALOG_SETTINGS: CatalogSetting[] = [
     "permissions": [
       "lookups.read"
     ],
-    "hint": "If set to yes, the enhanced functionality for the regular action Alert times, activation periods etc. will be enabled."
+    "hint": "If set to yes, the enhanced functionality for the regular action Alert times, activation periods etc. will be enabled.",
+    "fields": [
+      "enhancedRegularActionChecks"
+    ]
   },
   {
     "label": "Allow Fast Action",
@@ -2161,7 +2212,10 @@ export const CATALOG_SETTINGS: CatalogSetting[] = [
     "permissions": [
       "lookups.read"
     ],
-    "hint": "Setting to allow action complete automatically when long press on action"
+    "hint": "Setting to allow action complete automatically when long press on action",
+    "fields": [
+      "allowFastAction"
+    ]
   },
   {
     "label": "Actions Default View",
@@ -2174,6 +2228,9 @@ export const CATALOG_SETTINGS: CatalogSetting[] = [
     },
     "permissions": [
       "lookups.read"
+    ],
+    "fields": [
+      "actionsDefaultView"
     ]
   },
   {
@@ -2188,10 +2245,13 @@ export const CATALOG_SETTINGS: CatalogSetting[] = [
     "permissions": [
       "lookups.read"
     ],
-    "hint": "If it is set to yes, on the app when a Service user is selected - go to the obs tab first as a default. If No then go to the actions list tab first as a default."
+    "hint": "If it is set to yes, on the app when a Service user is selected - go to the obs tab first as a default. If No then go to the actions list tab first as a default.",
+    "fields": [
+      "appDefaultToObservationsTab"
+    ]
   },
   {
-    "label": "Restrict Carer and Senior carer RBAC roles to only see allocated Service User",
+    "label": "Restrict carers to the people they are booked to visit",
     "group": "Shift & Allocation Settings",
     "pageTitle": "General Settings",
     "tabLabel": "Service Management",
@@ -2202,7 +2262,23 @@ export const CATALOG_SETTINGS: CatalogSetting[] = [
     "permissions": [
       "lookups.read"
     ],
-    "hint": "This will restrict Carer and Senior carer RBAC roles to only see Service Users that they have been allocated to on the shift For roles : Senior Carer/Nurse"
+    "hint": "Yes: logins whose roles are only Carer/Domestic or Senior Carer/Nurse see only the people they are booked to visit today and in the next days set below, plus anyone whose visit they have started. This applies in the Care app and on the website, in lists, records and search. No: the Care app shows their usual round (standing visit plans and upcoming visits) and the website is not limited. Office staff and anyone with another role are not affected.",
+    "fields": [
+      "restrictCarerToAllocatedServiceUsers"
+    ]
+  },
+  {
+    "label": "Also show people the carer visits in the next",
+    "group": "Shift & Allocation Settings",
+    "pageTitle": "General Settings",
+    "tabLabel": "Service Management",
+    "path": "/settings/general",
+    "search": {
+      "tab": "service-management"
+    },
+    "permissions": [
+      "lookups.read"
+    ]
   },
   {
     "label": "Restrict login to shift times",
@@ -2216,7 +2292,10 @@ export const CATALOG_SETTINGS: CatalogSetting[] = [
     "permissions": [
       "lookups.read"
     ],
-    "hint": "If set to YES, then L1 & L2 Employee will only be able to log in if they have an allocated shift"
+    "hint": "Yes: a carer can sign in to the Care app only from the minutes before their first visit of the day to the minutes after their last (a visit they have started keeps them in). With no visits that day they are refused. The office can let one carer in for a while from their Sign-in access.",
+    "fields": [
+      "restrictLoginToShiftTimes"
+    ]
   },
   {
     "label": "Prevent Carer and Senior Carer RBAC roles from logging on to the web",
@@ -2230,7 +2309,10 @@ export const CATALOG_SETTINGS: CatalogSetting[] = [
     "permissions": [
       "lookups.read"
     ],
-    "hint": "This will restrict the 2 RBAC roles from logging into the web system, so they can only log in on the APP"
+    "hint": "Yes: office logins whose roles are only Carer/Domestic or Senior Carer/Nurse cannot use the website (they are signed out at once and use the Care app). Anyone who also has another role is not affected.",
+    "fields": [
+      "preventCarerWebLogin"
+    ]
   },
   {
     "label": "Allow booking an assessment in the past",
@@ -2543,6 +2625,9 @@ export const CATALOG_SETTINGS: CatalogSetting[] = [
     },
     "permissions": [
       "lookups.read"
+    ],
+    "fields": [
+      "domWorkPatternCycles"
     ]
   },
   {
@@ -2557,7 +2642,10 @@ export const CATALOG_SETTINGS: CatalogSetting[] = [
     "permissions": [
       "lookups.read"
     ],
-    "hint": "When enabled, employees and visits from all zones are visible across the organisation."
+    "hint": "When enabled, employees and visits from all zones are visible across the organisation.",
+    "fields": [
+      "domShowAllEmployeesAcrossZones"
+    ]
   },
   {
     "label": "Email tomorrows schedule?",
@@ -2571,7 +2659,10 @@ export const CATALOG_SETTINGS: CatalogSetting[] = [
     "permissions": [
       "lookups.read"
     ],
-    "hint": "Automatically email tomorrow’s domiciliary schedule to configured recipients."
+    "hint": "Automatically email tomorrow’s domiciliary schedule to configured recipients.",
+    "fields": [
+      "domEmailTomorrowsSchedule"
+    ]
   },
   {
     "label": "Restrict Job Starting Outside Geofence",
@@ -2652,7 +2743,10 @@ export const CATALOG_SETTINGS: CatalogSetting[] = [
     "permissions": [
       "lookups.read"
     ],
-    "hint": "Allow the mobile app to download all service user records for offline use."
+    "hint": "Allow the mobile app to download all service user records for offline use.",
+    "fields": [
+      "domDownloadAllServiceUsers"
+    ]
   },
   {
     "label": "Is late visit alerting required?",
@@ -2882,6 +2976,9 @@ export const CATALOG_SETTINGS: CatalogSetting[] = [
     },
     "permissions": [
       "lookups.read"
+    ],
+    "fields": [
+      "incidentWhoInformedSettings"
     ]
   },
   {
@@ -3466,7 +3563,10 @@ export const CATALOG_SETTINGS: CatalogSetting[] = [
     "permissions": [
       "lookups.read"
     ],
-    "hint": "Connect medication records to an external electronic medication administration (eMAR) system."
+    "hint": "Connect medication records to an external electronic medication administration (eMAR) system.",
+    "fields": [
+      "optionalEmarIntegration"
+    ]
   },
   {
     "label": "Medication list Required",
@@ -3480,7 +3580,10 @@ export const CATALOG_SETTINGS: CatalogSetting[] = [
     "permissions": [
       "lookups.read"
     ],
-    "hint": "When enabled, a medication list must be maintained for each service user."
+    "hint": "When enabled, a medication list must be maintained for each service user.",
+    "fields": [
+      "optionalMedicationListRequired"
+    ]
   },
   {
     "label": "Detention Under Mental Health Act (MHA) Required",
@@ -3493,6 +3596,9 @@ export const CATALOG_SETTINGS: CatalogSetting[] = [
     },
     "permissions": [
       "lookups.read"
+    ],
+    "fields": [
+      "optionalMhaDetentionRequired"
     ]
   },
   {
@@ -3507,7 +3613,10 @@ export const CATALOG_SETTINGS: CatalogSetting[] = [
     "permissions": [
       "lookups.read"
     ],
-    "hint": "Select Yes if the advanced physical interventions based on RRN standards recording is required. NOTE: this will require your carers to be fully trained on physical interventions and how to record them."
+    "hint": "Select Yes if the advanced physical interventions based on RRN standards recording is required. NOTE: this will require your carers to be fully trained on physical interventions and how to record them.",
+    "fields": [
+      "optionalRestraintRecordingRequired"
+    ]
   },
   {
     "label": "Care plan read required",
@@ -3521,7 +3630,10 @@ export const CATALOG_SETTINGS: CatalogSetting[] = [
     "permissions": [
       "lookups.read"
     ],
-    "hint": "If this is set, then all employees with appropriate roles will be prompted to read care plans every number of months set."
+    "hint": "If this is set, then all employees with appropriate roles will be prompted to read care plans every number of months set.",
+    "fields": [
+      "optionalCarePlanReadRequired"
+    ]
   },
   {
     "label": "Request read cycle (months)",
@@ -3535,7 +3647,10 @@ export const CATALOG_SETTINGS: CatalogSetting[] = [
     "permissions": [
       "lookups.read"
     ],
-    "hint": "How often (in months) employees are prompted to re-read care plans."
+    "hint": "How often (in months) employees are prompted to re-read care plans.",
+    "fields": [
+      "optionalCarePlanReadCycleMonths"
+    ]
   },
   {
     "label": "Form Builder Required",
@@ -3548,6 +3663,9 @@ export const CATALOG_SETTINGS: CatalogSetting[] = [
     },
     "permissions": [
       "lookups.read"
+    ],
+    "fields": [
+      "optionalFormBuilderRequired"
     ]
   },
   {
@@ -3561,6 +3679,10 @@ export const CATALOG_SETTINGS: CatalogSetting[] = [
     },
     "permissions": [
       "lookups.read"
+    ],
+    "hint": "Yes: temporary inspector logins (Temp inspector page) can sign in. No: inspectors cannot sign in, open inspector sessions end at once, and no new login can be added. Existing logins are kept.",
+    "fields": [
+      "optionalAllowInspectorLogin"
     ]
   },
   {
@@ -3574,6 +3696,9 @@ export const CATALOG_SETTINGS: CatalogSetting[] = [
     },
     "permissions": [
       "lookups.read"
+    ],
+    "fields": [
+      "optionalServiceManagementRequired"
     ]
   },
   {
@@ -3587,6 +3712,9 @@ export const CATALOG_SETTINGS: CatalogSetting[] = [
     },
     "permissions": [
       "lookups.read"
+    ],
+    "fields": [
+      "optionalLearningDevSessionsRequired"
     ]
   },
   {
@@ -3601,7 +3729,7 @@ export const CATALOG_SETTINGS: CatalogSetting[] = [
     "permissions": [
       "lookups.read"
     ],
-    "hint": "This will enable the sharing of resident information with the residents family. This must only be switched on if authorised by the support team."
+    "hint": "Yes: people with portal access (the person or their family) can sign in to the portal. No: portal sign-in and every open portal session are refused, and no new portal access can be given. Portal accounts are kept."
   },
   {
     "label": "Sharing authorisation required",
@@ -3615,7 +3743,7 @@ export const CATALOG_SETTINGS: CatalogSetting[] = [
     "permissions": [
       "lookups.read"
     ],
-    "hint": "If switched on then authorisation on sharing is required."
+    "hint": "Yes: portal access works only for the email of the person themselves, or for a contact with an active sharing agreement that includes the Portal channel (Privacy › Sharing on the person). When the agreement is stopped or ends, that portal access stops."
   },
   {
     "label": "Share all actions - pressing share not required",
@@ -3629,7 +3757,10 @@ export const CATALOG_SETTINGS: CatalogSetting[] = [
     "permissions": [
       "lookups.read"
     ],
-    "hint": "When enabled, completed actions can be shared without pressing an additional share button each time."
+    "hint": "When enabled, completed actions can be shared without pressing an additional share button each time.",
+    "fields": [
+      "optionalFamilyShareAllActions"
+    ]
   },
   {
     "label": "Care assessment required",
@@ -3643,7 +3774,10 @@ export const CATALOG_SETTINGS: CatalogSetting[] = [
     "permissions": [
       "lookups.read"
     ],
-    "hint": "When enabled, care assessments are required as part of the pre-assessment process for service users."
+    "hint": "When enabled, care assessments are required as part of the pre-assessment process for service users.",
+    "fields": [
+      "preAssessmentCareRequired"
+    ]
   },
   {
     "label": "Assessment reviewer must be a different person from the assessor",
@@ -3685,7 +3819,10 @@ export const CATALOG_SETTINGS: CatalogSetting[] = [
     "permissions": [
       "lookups.read"
     ],
-    "hint": "When enabled, the system automatically generates scheduled actions from care plans and configured templates."
+    "hint": "When enabled, the system automatically generates scheduled actions from care plans and configured templates.",
+    "fields": [
+      "criticalGenerateActions"
+    ]
   },
   {
     "label": "Memorable answer required",
@@ -3699,11 +3836,14 @@ export const CATALOG_SETTINGS: CatalogSetting[] = [
     "permissions": [
       "lookups.read"
     ],
-    "hint": "When enabled, users must set and verify a memorable answer for additional account security."
+    "hint": "When enabled, users must set and verify a memorable answer for additional account security.",
+    "fields": [
+      "criticalMemorableAnswerRequired"
+    ]
   },
   {
-    "label": "Lock down web access to whitelisted IP Addresses",
-    "group": "IP Lockdown Security",
+    "label": "Lock down the Care app",
+    "group": "Emergency lockdown",
     "pageTitle": "General Settings",
     "tabLabel": "Critical Information",
     "path": "/settings/general",
@@ -3713,21 +3853,10 @@ export const CATALOG_SETTINGS: CatalogSetting[] = [
     "permissions": [
       "lookups.read"
     ],
-    "hint": "Restricts web admin access to IP addresses on your organisation whitelist."
-  },
-  {
-    "label": "Lock down Care App access to whitelisted IP Addresses",
-    "group": "IP Lockdown Security",
-    "pageTitle": "General Settings",
-    "tabLabel": "Critical Information",
-    "path": "/settings/general",
-    "search": {
-      "tab": "critical-information"
-    },
-    "permissions": [
-      "lookups.read"
-    ],
-    "hint": "Restricts Care App mobile access to IP addresses on your organisation whitelist."
+    "hint": "Yes: nobody can sign in to the Care app; every phone is signed out at once and cannot sign in until it is switched off.",
+    "fields": [
+      "criticalLockdownCareAppAccess"
+    ]
   },
   {
     "label": "How many at once?",
@@ -3753,7 +3882,10 @@ export const CATALOG_SETTINGS: CatalogSetting[] = [
     "permissions": [
       "lookups.read"
     ],
-    "hint": "When enabled, mobile devices must be unlocked with a PIN after a period of inactivity."
+    "hint": "When enabled, mobile devices must be unlocked with a PIN after a period of inactivity.",
+    "fields": [
+      "appSettingPinCodeRequired"
+    ]
   },
   {
     "label": "Care app",
@@ -3767,7 +3899,10 @@ export const CATALOG_SETTINGS: CatalogSetting[] = [
     "permissions": [
       "lookups.read"
     ],
-    "hint": "Allow carers to view policies in the Care app."
+    "hint": "Allow carers to view policies in the Care app.",
+    "fields": [
+      "appSettingViewPoliciesCareApp"
+    ]
   },
   {
     "label": "Roster app",
@@ -3781,7 +3916,10 @@ export const CATALOG_SETTINGS: CatalogSetting[] = [
     "permissions": [
       "lookups.read"
     ],
-    "hint": "Allow staff to view policies in the Roster app."
+    "hint": "Allow staff to view policies in the Roster app.",
+    "fields": [
+      "appSettingViewPoliciesRosterApp"
+    ]
   },
   {
     "label": "Care app",
@@ -3809,7 +3947,10 @@ export const CATALOG_SETTINGS: CatalogSetting[] = [
     "permissions": [
       "lookups.read"
     ],
-    "hint": "Allow fingerprint or biometric login on the Care app."
+    "hint": "Allow fingerprint or biometric login on the Care app.",
+    "fields": [
+      "appSettingFingerprintLoginCareApp"
+    ]
   },
   {
     "label": "Allow multiple device login?",
@@ -3850,6 +3991,11 @@ export const CATALOG_SETTINGS: CatalogSetting[] = [
     },
     "permissions": [
       "lookups.read"
+    ],
+    "fields": [
+      "privacyNonActiveServiceUserDays",
+      "privacyNotifyInternalMessage",
+      "privacyNotifyEmail"
     ]
   },
   {
@@ -3864,7 +4010,12 @@ export const CATALOG_SETTINGS: CatalogSetting[] = [
     "permissions": [
       "lookups.read"
     ],
-    "hint": "Send privacy officer notifications as internal system messages within Care Admin."
+    "hint": "Send privacy officer notifications as internal system messages within Care Admin.",
+    "fields": [
+      "privacyNonActiveServiceUserDays",
+      "privacyNotifyInternalMessage",
+      "privacyNotifyEmail"
+    ]
   },
   {
     "label": "Group Name",

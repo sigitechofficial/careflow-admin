@@ -25,6 +25,7 @@ import {
   SettingsHint,
   SettingsNoYesToggle,
   SettingsRow,
+  ComingSoonSection,
 } from '@/features/settings/components/GeneralSettingsCard'
 import { useAuthStore } from '@/features/auth/store'
 
@@ -39,11 +40,13 @@ const TOOLTIPS = {
     'If it is set to yes, on the app when a Service user is selected - go to the obs tab first as a default. If No then go to the actions list tab first as a default.',
   allocateEmployeeBy: 'How employees are allocated to service users on shifts (care home / supported living).',
   restrictCarerToAllocatedServiceUsers:
-    'This will restrict Carer and Senior carer RBAC roles to only see Service Users that they have been allocated to on the shift For roles : Senior Carer/Nurse',
+    'Yes: logins whose roles are only Carer/Domestic or Senior Carer/Nurse see only the people they are booked to visit today and in the next days set below, plus anyone whose visit they have started. This applies in the Care app and on the website, in lists, records and search. No: the Care app shows their usual round (standing visit plans and upcoming visits) and the website is not limited. Office staff and anyone with another role are not affected.',
+  carerPeopleLookaheadDays:
+    'How many days ahead count as booked: 0 means today only. Also how far ahead the Care app round looks when the restriction is off. 0 to 28; 14 by default.',
   restrictLoginToShiftTimes:
-    'If set to YES, then L1 & L2 Employee will only be able to log in if they have an allocated shift',
+    'Yes: a carer can sign in to the Care app only from the minutes before their first visit of the day to the minutes after their last (a visit they have started keeps them in). With no visits that day they are refused. The office can let one carer in for a while from their Sign-in access.',
   preventCarerWebLogin:
-    'This will restrict the 2 RBAC roles from logging into the web system, so they can only log in on the APP',
+    'Yes: office logins whose roles are only Carer/Domestic or Senior Carer/Nurse cannot use the website (they are signed out at once and use the Care app). Anyone who also has another role is not affected.',
   carePlanMinFieldsToPublish:
     'A care plan can only be published once it has at least this many answered fields. 0 means no minimum. The next review date must always be after today.',
   assessmentBookingInPast:
@@ -64,6 +67,7 @@ type ServiceManagementDraft = {
   preventCarerWebLogin: boolean
   shiftAccessMinutesBefore: number
   shiftAccessMinutesAfter: number
+  carerPeopleLookaheadDays: number
   carePlanMinFieldsToPublish: number
   assessmentBookingInPast: 'WARN' | 'BLOCK'
 }
@@ -75,11 +79,12 @@ const DEFAULTS: ServiceManagementDraft = {
   actionsDefaultView: 'TASK_LIST',
   appDefaultToObservationsTab: true,
   allocateEmployeeBy: 'FLOOR',
-  restrictCarerToAllocatedServiceUsers: true,
-  restrictLoginToShiftTimes: true,
-  preventCarerWebLogin: true,
+  restrictCarerToAllocatedServiceUsers: false,
+  restrictLoginToShiftTimes: false,
+  preventCarerWebLogin: false,
   shiftAccessMinutesBefore: 60,
   shiftAccessMinutesAfter: 30,
+  carerPeopleLookaheadDays: 14,
   carePlanMinFieldsToPublish: 0,
   assessmentBookingInPast: 'WARN',
 }
@@ -97,9 +102,14 @@ function toDraft(s: OrganisationGeneralSettings): ServiceManagementDraft {
     preventCarerWebLogin: s.preventCarerWebLogin,
     shiftAccessMinutesBefore: s.shiftAccessMinutesBefore,
     shiftAccessMinutesAfter: s.shiftAccessMinutesAfter,
+    carerPeopleLookaheadDays: s.carerPeopleLookaheadDays ?? 14,
     carePlanMinFieldsToPublish: s.carePlanMinFieldsToPublish ?? 0,
     assessmentBookingInPast: s.assessmentBookingInPast === 'BLOCK' ? 'BLOCK' : 'WARN',
   }
+}
+
+function clampLookaheadDays(n: number) {
+  return Math.min(28, Math.max(0, Number.isFinite(n) ? Math.round(n) : 14))
 }
 
 function clampMinutes(n: number) {
@@ -135,6 +145,7 @@ export function GeneralSettingsServiceManagementPanel() {
         ...draft,
         shiftAccessMinutesBefore: clampMinutes(draft.shiftAccessMinutesBefore),
         shiftAccessMinutesAfter: clampMinutes(draft.shiftAccessMinutesAfter),
+        carerPeopleLookaheadDays: clampLookaheadDays(draft.carerPeopleLookaheadDays),
         carePlanMinFieldsToPublish: Math.min(100, Math.max(0, Math.round(draft.carePlanMinFieldsToPublish) || 0)),
       })
       const d = toDraft(updated)
@@ -169,7 +180,7 @@ export function GeneralSettingsServiceManagementPanel() {
 
       <div className="grid gap-6 lg:grid-cols-2">
         <GeneralSettingsCard title="Care Home Actions">
-          <SettingsRow
+          <SettingsRow field="enhancedRegularActionChecks"
             label="Enhanced Regular Action checks"
             hint={TOOLTIPS.enhancedRegularActionChecks}
           >
@@ -179,21 +190,21 @@ export function GeneralSettingsServiceManagementPanel() {
               disabled={!canUpdate}
             />
           </SettingsRow>
-          <SettingsRow label="Show regular actions in daily list">
+          <SettingsRow field="showRegularActionsInDailyList" label="Show regular actions in daily list">
             <SettingsNoYesToggle
               value={draft.showRegularActionsInDailyList}
               onChange={v => setDraft(d => ({ ...d, showRegularActionsInDailyList: v }))}
               disabled={!canUpdate}
             />
           </SettingsRow>
-          <SettingsRow label="Allow Fast Action" hint={TOOLTIPS.allowFastAction}>
+          <SettingsRow field="allowFastAction" label="Allow Fast Action" hint={TOOLTIPS.allowFastAction}>
             <SettingsNoYesToggle
               value={draft.allowFastAction}
               onChange={v => setDraft(d => ({ ...d, allowFastAction: v }))}
               disabled={!canUpdate}
             />
           </SettingsRow>
-          <SettingsRow label="Actions Default View">
+          <SettingsRow field="actionsDefaultView" label="Actions Default View">
             <SettingsNoYesToggle
               value={draft.actionsDefaultView === 'TASK_LIST'}
               onChange={v =>
@@ -205,7 +216,7 @@ export function GeneralSettingsServiceManagementPanel() {
               disabled={!canUpdate}
             />
           </SettingsRow>
-          <SettingsRow
+          <SettingsRow field="appDefaultToObservationsTab"
             label="On app default to observations tab"
             hint={TOOLTIPS.appDefaultToObservationsTab}
           >
@@ -221,7 +232,7 @@ export function GeneralSettingsServiceManagementPanel() {
           <p className="-mt-2 text-xs text-muted-foreground">
             These settings only apply to care home and supported living modules (Not Dom care)
           </p>
-          <SettingsRow
+          <SettingsRow field="allocateEmployeeBy"
             label={
               <>
                 Allocate Employee by <span className="text-destructive">*</span>
@@ -245,8 +256,8 @@ export function GeneralSettingsServiceManagementPanel() {
               </SelectContent>
             </Select>
           </SettingsRow>
-          <SettingsRow
-            label="Restrict Carer and Senior carer RBAC roles to only see allocated Service User"
+          <SettingsRow field="restrictCarerToAllocatedServiceUsers"
+            label="Restrict carers to the people they are booked to visit"
             hint={TOOLTIPS.restrictCarerToAllocatedServiceUsers}
           >
             <SettingsNoYesToggle
@@ -255,7 +266,27 @@ export function GeneralSettingsServiceManagementPanel() {
               disabled={!canUpdate}
             />
           </SettingsRow>
-          <SettingsRow
+          <div className="flex flex-wrap items-center gap-2 text-sm text-foreground" data-setting-row data-testid="carer-people-lookahead">
+            <label htmlFor="carer-people-lookahead-days">Also show people the carer visits in the next</label>
+            <Input
+              id="carer-people-lookahead-days"
+              type="number"
+              min={0}
+              max={28}
+              className="h-9 w-16 text-center tabular-nums"
+              value={draft.carerPeopleLookaheadDays}
+              disabled={!canUpdate}
+              onChange={e =>
+                setDraft(d => ({
+                  ...d,
+                  carerPeopleLookaheadDays: clampLookaheadDays(Number.parseInt(e.target.value, 10) || 0),
+                }))
+              }
+            />
+            <span>days</span>
+            <SettingsHint text={TOOLTIPS.carerPeopleLookaheadDays} />
+          </div>
+          <SettingsRow field="restrictLoginToShiftTimes"
             label="Restrict login to shift times"
             hint={TOOLTIPS.restrictLoginToShiftTimes}
             helperText={SHIFT_ROLES_NOTE}
@@ -266,7 +297,7 @@ export function GeneralSettingsServiceManagementPanel() {
               disabled={!canUpdate}
             />
           </SettingsRow>
-          <SettingsRow
+          <SettingsRow field="preventCarerWebLogin"
             label="Prevent Carer and Senior Carer RBAC roles from logging on to the web"
             hint={TOOLTIPS.preventCarerWebLogin}
           >
@@ -276,40 +307,42 @@ export function GeneralSettingsServiceManagementPanel() {
               disabled={!canUpdate}
             />
           </SettingsRow>
-          <div className="flex flex-wrap items-center gap-2 text-sm text-foreground">
-            <span>Allow carers to access shift information</span>
-            <Input
-              type="number"
-              min={0}
-              max={120}
-              className="h-9 w-16 text-center tabular-nums"
-              value={draft.shiftAccessMinutesBefore}
-              disabled={!canUpdate}
-              onChange={e =>
-                setDraft(d => ({
-                  ...d,
-                  shiftAccessMinutesBefore: clampMinutes(Number.parseInt(e.target.value, 10) || 0),
-                }))
-              }
-            />
-            <span>minutes before a shift starts and</span>
-            <Input
-              type="number"
-              min={0}
-              max={120}
-              className="h-9 w-16 text-center tabular-nums"
-              value={draft.shiftAccessMinutesAfter}
-              disabled={!canUpdate}
-              onChange={e =>
-                setDraft(d => ({
-                  ...d,
-                  shiftAccessMinutesAfter: clampMinutes(Number.parseInt(e.target.value, 10) || 0),
-                }))
-              }
-            />
-            <span>minutes after the shift end</span>
-            <SettingsHint text={TOOLTIPS.shiftAccess} />
-          </div>
+          <ComingSoonSection fields={['shiftAccessMinutesBefore', 'shiftAccessMinutesAfter']}>
+            <div className="flex flex-wrap items-center gap-2 text-sm text-foreground">
+              <span>Allow carers to access shift information</span>
+              <Input
+                type="number"
+                min={0}
+                max={120}
+                className="h-9 w-16 text-center tabular-nums"
+                value={draft.shiftAccessMinutesBefore}
+                disabled={!canUpdate}
+                onChange={e =>
+                  setDraft(d => ({
+                    ...d,
+                    shiftAccessMinutesBefore: clampMinutes(Number.parseInt(e.target.value, 10) || 0),
+                  }))
+                }
+              />
+              <span>minutes before a shift starts and</span>
+              <Input
+                type="number"
+                min={0}
+                max={120}
+                className="h-9 w-16 text-center tabular-nums"
+                value={draft.shiftAccessMinutesAfter}
+                disabled={!canUpdate}
+                onChange={e =>
+                  setDraft(d => ({
+                    ...d,
+                    shiftAccessMinutesAfter: clampMinutes(Number.parseInt(e.target.value, 10) || 0),
+                  }))
+                }
+              />
+              <span>minutes after the shift end</span>
+              <SettingsHint text={TOOLTIPS.shiftAccess} />
+            </div>
+          </ComingSoonSection>
         </GeneralSettingsCard>
 
         <GeneralSettingsCard title="Enquiries and care plans">

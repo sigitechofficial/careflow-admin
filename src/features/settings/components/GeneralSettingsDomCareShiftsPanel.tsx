@@ -1,4 +1,5 @@
 import * as React from 'react'
+import { ComingSoonSection } from '@/features/settings/components/GeneralSettingsCard'
 import { Clock, Loader2, Plus, Trash2 } from 'lucide-react'
 import { ApiError } from '@/shared/api/api-client'
 import {
@@ -168,92 +169,94 @@ export function GeneralSettingsDomCareShiftsPanel() {
         </p>
       )}
 
-      <section className="rounded-lg border border-border bg-card p-5 shadow-sm">
-        <div className="mb-4 flex items-center gap-2">
-          <h3 className="text-sm font-semibold text-primary">Define Shifts</h3>
-          {canUpdate ? (
-            <Button
-              type="button"
-              size="icon"
-              className="h-7 w-7 rounded-full bg-destructive text-destructive-foreground hover:bg-destructive/90"
-              aria-label="Add shift"
-              onClick={addShift}
-            >
+      <ComingSoonSection fields="domCareShiftDefinitions">
+        <section className="rounded-lg border border-border bg-card p-5 shadow-sm">
+          <div className="mb-4 flex items-center gap-2">
+            <h3 className="text-sm font-semibold text-primary">Define Shifts</h3>
+            {canUpdate ? (
+              <Button
+                type="button"
+                size="icon"
+                className="h-7 w-7 rounded-full bg-destructive text-destructive-foreground hover:bg-destructive/90"
+                aria-label="Add shift"
+                onClick={addShift}
+              >
+                <Plus className="h-4 w-4" />
+              </Button>
+            ) : null}
+          </div>
+
+          <div className="space-y-3">
+            {shifts.map((shift, index) => (
+              <div
+                key={shift.id}
+                className="grid w-full grid-cols-[1fr_auto_1fr_auto_1fr_auto_auto] items-center gap-x-2 gap-y-2 rounded-lg border border-border/80 bg-muted/10 p-3"
+              >
+                <Input
+                  className="h-9 min-w-0 w-full"
+                  placeholder="Shift name"
+                  value={shift.name}
+                  disabled={!canUpdate}
+                  onChange={e => updateShift(shift.id, { name: e.target.value })}
+                  aria-label={`Shift ${index + 1} name`}
+                />
+                <span className="shrink-0 text-sm text-foreground">
+                  From <span className="text-destructive">*</span>
+                </span>
+                <ShiftTimeField
+                  value={shift.fromTime}
+                  disabled={!canUpdate}
+                  onChange={v => updateShift(shift.id, { fromTime: v })}
+                  aria-label={`Shift ${index + 1} from time`}
+                />
+                <span className="shrink-0 text-sm text-foreground">
+                  To <span className="text-destructive">*</span>
+                </span>
+                <ShiftTimeField
+                  value={shift.toTime}
+                  disabled={!canUpdate}
+                  onChange={v => updateShift(shift.id, { toTime: v })}
+                  aria-label={`Shift ${index + 1} to time`}
+                />
+                <label className="relative flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center overflow-hidden rounded border border-border">
+                  <span
+                    className="absolute inset-0"
+                    style={{ backgroundColor: shift.colorHex }}
+                    aria-hidden
+                  />
+                  <input
+                    type="color"
+                    className="absolute inset-0 h-full w-full cursor-pointer opacity-0 disabled:cursor-not-allowed"
+                    value={shift.colorHex}
+                    disabled={!canUpdate}
+                    onChange={e => updateShift(shift.id, { colorHex: e.target.value })}
+                    aria-label={`Shift ${index + 1} colour`}
+                  />
+                </label>
+                {index > 0 && canUpdate ? (
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="icon"
+                    className="h-9 w-9 shrink-0 text-primary"
+                    aria-label="Remove shift"
+                    onClick={() => removeShift(shift.id)}
+                  >
+                    <Trash2 className="h-4 w-4" />
+                  </Button>
+                ) : null}
+              </div>
+            ))}
+          </div>
+
+          {shifts.length === 0 && canUpdate ? (
+            <Button type="button" variant="outline" size="sm" className="gap-1" onClick={addShift}>
               <Plus className="h-4 w-4" />
+              Add shift
             </Button>
           ) : null}
-        </div>
-
-        <div className="space-y-3">
-          {shifts.map((shift, index) => (
-            <div
-              key={shift.id}
-              className="grid w-full grid-cols-[1fr_auto_1fr_auto_1fr_auto_auto] items-center gap-x-2 gap-y-2 rounded-lg border border-border/80 bg-muted/10 p-3"
-            >
-              <Input
-                className="h-9 min-w-0 w-full"
-                placeholder="Shift name"
-                value={shift.name}
-                disabled={!canUpdate}
-                onChange={e => updateShift(shift.id, { name: e.target.value })}
-                aria-label={`Shift ${index + 1} name`}
-              />
-              <span className="shrink-0 text-sm text-foreground">
-                From <span className="text-destructive">*</span>
-              </span>
-              <ShiftTimeField
-                value={shift.fromTime}
-                disabled={!canUpdate}
-                onChange={v => updateShift(shift.id, { fromTime: v })}
-                aria-label={`Shift ${index + 1} from time`}
-              />
-              <span className="shrink-0 text-sm text-foreground">
-                To <span className="text-destructive">*</span>
-              </span>
-              <ShiftTimeField
-                value={shift.toTime}
-                disabled={!canUpdate}
-                onChange={v => updateShift(shift.id, { toTime: v })}
-                aria-label={`Shift ${index + 1} to time`}
-              />
-              <label className="relative flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center overflow-hidden rounded border border-border">
-                <span
-                  className="absolute inset-0"
-                  style={{ backgroundColor: shift.colorHex }}
-                  aria-hidden
-                />
-                <input
-                  type="color"
-                  className="absolute inset-0 h-full w-full cursor-pointer opacity-0 disabled:cursor-not-allowed"
-                  value={shift.colorHex}
-                  disabled={!canUpdate}
-                  onChange={e => updateShift(shift.id, { colorHex: e.target.value })}
-                  aria-label={`Shift ${index + 1} colour`}
-                />
-              </label>
-              {index > 0 && canUpdate ? (
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="icon"
-                  className="h-9 w-9 shrink-0 text-primary"
-                  aria-label="Remove shift"
-                  onClick={() => removeShift(shift.id)}
-                >
-                  <Trash2 className="h-4 w-4" />
-                </Button>
-              ) : null}
-            </div>
-          ))}
-        </div>
-
-        {shifts.length === 0 && canUpdate ? (
-          <Button type="button" variant="outline" size="sm" className="gap-1" onClick={addShift}>
-            <Plus className="h-4 w-4" />
-            Add shift
-          </Button>
-        ) : null}
-      </section>
+        </section>
+      </ComingSoonSection>
 
       <p className="text-xs text-muted-foreground">
         Shift colours are used on domiciliary schedules and rota views.
