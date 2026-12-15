@@ -29,16 +29,26 @@ export function duplicateMatchReason(m: DuplicatePersonMatch): string | null {
   return labels.length ? labels.join(' · ') : null
 }
 
-export type DuplicatePersonRefusal = { matches: DuplicatePersonMatch[]; otherBranchMatches: number; message: string }
+export type DuplicatePersonRefusal = {
+  matches: DuplicatePersonMatch[]
+  otherBranchMatches: number
+  message: string
+  /**
+   * SU-2: false when the NHS number matches and Care policies › Duplicate NHS numbers is "refuse":
+   * there is no "create anyway" / "save anyway".
+   */
+  canConfirm: boolean
+}
 
 /** The server's DUPLICATE_SERVICE_USER refusal (409), or null for any other error. */
 export function duplicatePersonRefusal(e: unknown): DuplicatePersonRefusal | null {
   if (!(e instanceof ApiError) || e.status !== 409 || !e.body || typeof e.body !== 'object') return null
-  const b = e.body as { code?: unknown; matches?: unknown; otherBranchMatches?: unknown; message?: unknown }
+  const b = e.body as { code?: unknown; matches?: unknown; otherBranchMatches?: unknown; message?: unknown; canConfirm?: unknown }
   if (b.code !== 'DUPLICATE_SERVICE_USER') return null
   return {
     matches: Array.isArray(b.matches) ? (b.matches as DuplicatePersonMatch[]) : [],
     otherBranchMatches: typeof b.otherBranchMatches === 'number' ? b.otherBranchMatches : 0,
     message: typeof b.message === 'string' ? b.message : 'A person with these details already exists.',
+    canConfirm: b.canConfirm !== false,
   }
 }
