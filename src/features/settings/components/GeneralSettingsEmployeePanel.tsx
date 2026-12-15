@@ -29,7 +29,9 @@ import {
 import {
   GeneralSettingsCard,
   SettingsNoYesToggle,
-  SettingsRow, ComingSoonSection } from '@/features/settings/components/GeneralSettingsCard'
+  SettingsRow,
+  ComingSoonSection,
+} from '@/features/settings/components/GeneralSettingsCard'
 import { useAuthStore } from '@/features/auth/store'
 
 const WELLBEING_MOOD_COLORS = ['#22c55e', '#14b8a6', '#eab308', '#ec4899', '#ef4444'] as const

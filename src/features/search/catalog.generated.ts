@@ -3721,14 +3721,7 @@ export const CATALOG_SETTINGS: CatalogSetting[] = [
     "permissions": [
       "lookups.read"
     ],
-    "hint": "This will enable the sharing of resident information with the residents family. This must only be switched on if authorised by the support team.",
-    "fields": [
-      "optionalFamilyPortalEnabled",
-      "optionalFamilySharingAuthRequired",
-      "optionalFamilyShareAllActions",
-      "optionalFamilyShareCarePlans",
-      "optionalFamilyShareVisitInfo"
-    ]
+    "hint": "Yes: people with portal access (the person or their family) can sign in to the portal. No: portal sign-in and every open portal session are refused, and no new portal access can be given. Portal accounts are kept."
   },
   {
     "label": "Sharing authorisation required",
@@ -3742,14 +3735,7 @@ export const CATALOG_SETTINGS: CatalogSetting[] = [
     "permissions": [
       "lookups.read"
     ],
-    "hint": "If switched on then authorisation on sharing is required.",
-    "fields": [
-      "optionalFamilyPortalEnabled",
-      "optionalFamilySharingAuthRequired",
-      "optionalFamilyShareAllActions",
-      "optionalFamilyShareCarePlans",
-      "optionalFamilyShareVisitInfo"
-    ]
+    "hint": "Yes: portal access works only for the email of the person themselves, or for a contact with an active sharing agreement that includes the Portal channel (Privacy › Sharing on the person). When the agreement is stopped or ends, that portal access stops."
   },
   {
     "label": "Share all actions - pressing share not required",
@@ -3765,11 +3751,7 @@ export const CATALOG_SETTINGS: CatalogSetting[] = [
     ],
     "hint": "When enabled, completed actions can be shared without pressing an additional share button each time.",
     "fields": [
-      "optionalFamilyPortalEnabled",
-      "optionalFamilySharingAuthRequired",
-      "optionalFamilyShareAllActions",
-      "optionalFamilyShareCarePlans",
-      "optionalFamilyShareVisitInfo"
+      "optionalFamilyShareAllActions"
     ]
   },
   {

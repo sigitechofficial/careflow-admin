@@ -70,6 +70,26 @@ export function ServiceUserPortalAccessSection({
         dashboard and update profile and About Me.
       </p>
 
+      {data?.familyPortal && !data.familyPortal.enabled ? (
+        <p
+          className="mt-3 rounded-md border border-amber-300 bg-amber-50 p-3 text-xs text-amber-900"
+          role="status"
+          data-testid="family-portal-off"
+        >
+          The family portal is switched off in General settings › Optional, so nobody can sign in to it and portal
+          access can&apos;t be given. This person&apos;s portal details are kept.
+        </p>
+      ) : data?.familyPortal && !data.familyPortal.sharingAuthorised ? (
+        <p
+          className="mt-3 rounded-md border border-amber-300 bg-amber-50 p-3 text-xs text-amber-900"
+          role="status"
+          data-testid="family-portal-needs-authorisation"
+        >
+          A sharing authorisation is required before this email can use the portal. Add a sharing agreement for this
+          contact with the Portal channel (Privacy › Sharing), or use the person&apos;s own email.
+        </p>
+      ) : null}
+
       {isLoading ? (
         <p className="mt-4 text-sm text-muted-foreground">Loading portal status…</p>
       ) : (
@@ -80,7 +100,8 @@ export function ServiceUserPortalAccessSection({
               className="h-4 w-4 rounded border-input"
               checked={enabled}
               onChange={e => setEnabled(e.target.checked)}
-              disabled={!canManage}
+              // SET-2: portal access can still be switched off while the family portal is off, not on.
+              disabled={!canManage || (data?.familyPortal?.enabled === false && !enabled)}
             />
             <span className="font-medium">Portal enabled</span>
           </label>

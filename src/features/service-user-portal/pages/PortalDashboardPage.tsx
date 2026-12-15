@@ -15,6 +15,7 @@ import {
 } from 'lucide-react'
 import { usePortalDashboard } from '@/features/service-user-portal/hooks/usePortalAboutMe'
 import type { PortalDashboardUpcomingVisit, PortalDashboardVisitTask } from '@/features/service-user-portal/api/portal.api'
+import { PORTAL_NOT_SHARED } from '@/features/service-user-portal/components/portal-display.util'
 import { formatPortalDateTime } from '@/features/service-user-portal/components/portal-display.util'
 import {
   normalizeVisitTaskPriority,
@@ -377,7 +378,14 @@ export default function PortalDashboardPage() {
             </CardContent>
           </Card>
 
-          {data.carePlans.length > 0 ? (
+          {data.carePlansShared === false ? (
+            <Card data-testid="portal-care-plans-not-shared">
+              <CardHeader className="pb-3">
+                <CardTitle className="text-base">Care plans</CardTitle>
+              </CardHeader>
+              <CardContent className="text-sm text-muted-foreground">{PORTAL_NOT_SHARED}</CardContent>
+            </Card>
+          ) : data.carePlans.length > 0 ? (
             <Card>
               <CardHeader className="pb-3">
                 <CardTitle className="text-base">Care plans</CardTitle>

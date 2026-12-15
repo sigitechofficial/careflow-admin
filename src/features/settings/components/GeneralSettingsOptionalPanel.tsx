@@ -24,7 +24,10 @@ import {
   GeneralSettingsCard,
   SettingsHint,
   SettingsNoYesToggle,
-  SettingsRow, ComingSoonSection } from '@/features/settings/components/GeneralSettingsCard'
+  SettingsRow,
+  ComingSoonSection,
+  ComingSoonBadge,
+} from '@/features/settings/components/GeneralSettingsCard'
 import {
   DEFAULT_OPTIONAL_SETTINGS,
   MEDICATION_AMEND_ROLE_OPTIONS,
@@ -43,11 +46,13 @@ const MONTH_OPTIONS = Array.from({ length: 24 }, (_, i) => i + 1)
 const VISIT_INFO_FIELDS: {
   key: keyof OrganisationOptionalSettings['familyShareVisitInfo']
   label: string
+  /** SET-2: whether the portal shows this yet (checklists and photographs of visits are not in the portal). */
+  inPortal: boolean
 }[] = [
-  { key: 'recordedNotes', label: 'Recorded Notes' },
-  { key: 'checklists', label: 'Checklists' },
-  { key: 'photographs', label: 'Photographs' },
-  { key: 'medications', label: 'Medications' },
+  { key: 'recordedNotes', label: 'Recorded Notes', inPortal: true },
+  { key: 'checklists', label: 'Checklists', inPortal: false },
+  { key: 'photographs', label: 'Photographs', inPortal: false },
+  { key: 'medications', label: 'Medications', inPortal: true },
 ]
 
 export function GeneralSettingsOptionalPanel() {
@@ -281,7 +286,7 @@ export function GeneralSettingsOptionalPanel() {
             </SettingsRow>
           </GeneralSettingsCard>
 
-          <GeneralSettingsCard title="Family Portal" field={['optionalFamilyPortalEnabled', 'optionalFamilySharingAuthRequired', 'optionalFamilyShareAllActions', 'optionalFamilyShareCarePlans', 'optionalFamilyShareVisitInfo']}>
+          <GeneralSettingsCard title="Family Portal">
             <SettingsRow
               label="Family Portal Enabled"
               hint={OPTIONAL_TOOLTIPS.familyPortalEnabled}
@@ -310,6 +315,7 @@ export function GeneralSettingsOptionalPanel() {
                 />
               </SettingsRow>
               <SettingsRow
+                field="optionalFamilyShareAllActions"
                 label="Share all actions - pressing share not required"
                 hint={OPTIONAL_TOOLTIPS.familyShareAllActions}
               >
@@ -337,7 +343,7 @@ export function GeneralSettingsOptionalPanel() {
                   <SettingsHint text={OPTIONAL_TOOLTIPS.familyShareVisitInfo} />
                 </p>
                 <div className="space-y-2 pl-1">
-                  {VISIT_INFO_FIELDS.map(({ key, label }) => (
+                  {VISIT_INFO_FIELDS.map(({ key, label, inPortal }) => (
                     <label
                       key={key}
                       className="flex cursor-pointer items-center gap-2 text-sm text-foreground"
@@ -352,9 +358,10 @@ export function GeneralSettingsOptionalPanel() {
                             },
                           })
                         }
-                        disabled={!canUpdate || !portalOn}
+                        disabled={!canUpdate || !portalOn || !inPortal}
                       />
                       {label}
+                      {inPortal ? null : <ComingSoonBadge />}
                     </label>
                   ))}
                 </div>

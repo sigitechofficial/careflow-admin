@@ -24,7 +24,9 @@ import {
   GeneralSettingsCard,
   SettingsHint,
   SettingsNoYesToggle,
-  SettingsRow, ComingSoonSection } from '@/features/settings/components/GeneralSettingsCard'
+  SettingsRow,
+  ComingSoonSection,
+} from '@/features/settings/components/GeneralSettingsCard'
 import { useAuthStore } from '@/features/auth/store'
 
 const SHIFT_ROLES_NOTE = 'For roles: Senior Carer/Nurse, Carer/Domestic, Inspector'

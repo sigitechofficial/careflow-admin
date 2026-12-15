@@ -16,7 +16,9 @@ import {
   GeneralSettingsCard,
   SettingsHint,
   SettingsNoYesToggle,
-  SettingsRow, ComingSoonSection } from '@/features/settings/components/GeneralSettingsCard'
+  SettingsRow,
+  ComingSoonSection,
+} from '@/features/settings/components/GeneralSettingsCard'
 import {
   ALERTS_TOOLTIPS,
   alertsSettingsToPayload,

@@ -23,7 +23,9 @@ import {
 import {
   GeneralSettingsCard,
   SettingsHint,
-  SettingsNoYesToggle, ComingSoonSection } from '@/features/settings/components/GeneralSettingsCard'
+  SettingsNoYesToggle,
+  ComingSoonSection,
+} from '@/features/settings/components/GeneralSettingsCard'
 import {
   DEFAULT_INCIDENT_SEVERITY_SETTINGS,
   DEFAULT_INCIDENT_TYPE_SETTINGS,

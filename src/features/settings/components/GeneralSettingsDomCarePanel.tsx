@@ -39,7 +39,9 @@ import {
   GeneralSettingsCard,
   SettingsHint,
   SettingsNoYesToggle,
-  SettingsRow, ComingSoonSection } from '@/features/settings/components/GeneralSettingsCard'
+  SettingsRow,
+  ComingSoonSection,
+} from '@/features/settings/components/GeneralSettingsCard'
 import { useAuthStore } from '@/features/auth/store'
 
 const TOOLTIPS = {

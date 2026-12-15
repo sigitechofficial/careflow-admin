@@ -1,9 +1,13 @@
 import * as React from 'react'
 import { LayoutGrid, List } from 'lucide-react'
-import { usePortalCompletedVisits } from '@/features/service-user-portal/hooks/usePortalAboutMe'
+import {
+  usePortalCompletedVisits,
+  usePortalDisplaySettings,
+} from '@/features/service-user-portal/hooks/usePortalAboutMe'
 import type { PortalCompletedVisit } from '@/features/service-user-portal/api/portal.api'
 import {
   formatPortalDateTime,
+  PORTAL_NOT_SHARED,
   PortalReadOnlyField,
   PortalSection,
 } from '@/features/service-user-portal/components/portal-display.util'
@@ -116,13 +120,15 @@ function CompletedVisitsCards({ visits }: { visits: PortalCompletedVisit[] }) {
 
 export default function PortalCompletedVisitsPage() {
   const { data, isLoading } = usePortalCompletedVisits()
+  // SET-2: General settings › Family Portal › Recorded Notes (the API leaves notes out when not shared).
+  const notesShared = usePortalDisplaySettings().data?.sharing?.visitNotes !== false
   const [viewMode, setViewMode] = React.useState<ViewMode>('list')
 
   if (isLoading) {
     return <p className="text-sm text-muted-foreground">Loading completed visits…</p>
   }
 
-  const visits = data ?? []
+  const visits = (data ?? []).map(v => (notesShared ? v : { ...v, notes: PORTAL_NOT_SHARED }))
 
   return (
     <div className="space-y-6">
