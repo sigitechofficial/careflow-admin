@@ -53,6 +53,8 @@ import { ModuleIllustration } from '@/components/layout/NavIllustration'
 import { ModuleSnapshot, hasModuleDashboard } from '@/features/home/module-dashboards'
 
 import { formatOrganisationDay, formatOrganisationTime } from '@/shared/lib/organisation-display-format.store'
+import { useOnCallCoverGaps } from '@/features/on-call/hooks/useOnCall'
+import { coverGapLine } from '@/features/on-call/components/OnCallCoverGapsCard'
 import { FIGURE_PLACEHOLDER, figureStatus, type FigureStatus } from '@/shared/lib/figure-status'
 /*
  * Home overview: everything that needs attention, ordered by urgency rather than by module.
@@ -875,6 +877,26 @@ export function CqcNotificationDueRow() {
   return <Row illustration="outbox-tray" testId="home-cqc-notifications-due" label="CQC notifications due soon" detail="Drafts and ready ones to send" value={n(q.data?.dueSoon)} to="/governance/cqc-notifications" status={figureStatus(q)} />
 }
 
+/** OC-1: out-of-office hours coming up with nobody on call (Care policies › On-call cover). */
+export function OnCallGapsRow() {
+  const q = useOnCallCoverGaps()
+  if (q.data && q.data.daysAhead == null) return null
+  const gaps = q.data?.gaps ?? []
+  return (
+    <Row
+      illustration="telephone-receiver"
+      testId="home-on-call-gaps"
+      label="Out-of-hours periods with nobody on call"
+      detail={q.data ? `In the next ${q.data.daysAhead} days` : undefined}
+      value={gaps.length}
+      tone="critical"
+      to="/on-call/rota"
+      status={figureStatus(q)}
+      items={gaps.slice(0, 8).map(g => ({ id: `${g.locationId}-${g.from}`, primary: g.locationName, secondary: coverGapLine(g) }))}
+    />
+  )
+}
+
 export function SupervisionRows({ locationId }: { locationId: string | null }) {
   const q = useSupervisionOverview(locationId)
   const d = q.data
@@ -964,6 +986,7 @@ function ComingUp({ locationId }: { locationId: string | null }) {
         {can('surveys.responses.record') ? <SurveysToCollectRow key="surveys" /> : null}
         {can('safeguarding.read', 'safeguarding.manage') ? <SafeguardingReviewRow key="sg-rev" locationId={locationId} /> : null}
         {can('cqc_notifications.read') ? <CqcNotificationDueRow key="cqcn-due" /> : null}
+        {can('on_call.read') ? <OnCallGapsRow key="on-call-gaps" /> : null}
         {can('supervision.read') ? <SupervisionRows key="sup" locationId={locationId} /> : null}
         {can('cqc_mock_inspection.read') ? <MockActionRow key="mock" locationId={locationId} /> : null}
         {canSu ? <OnboardingStuckRow key="onb" locationId={locationId} /> : null}
