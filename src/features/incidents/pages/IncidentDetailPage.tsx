@@ -2,6 +2,7 @@ import * as React from 'react'
 import { Link, useParams, useSearch } from '@tanstack/react-router'
 import { AlertTriangle, ArrowLeft, Check, Lock, PencilLine, ShieldAlert } from 'lucide-react'
 import { PageHeader } from '@/shared/ui/page-elements'
+import { useRecordTitle } from '@/shared/lib/use-document-title'
 import { Button } from '@/shared/ui/button'
 import { Badge } from '@/shared/ui/badge'
 import { REPORT_CHANNEL_LABEL, REPORTER_TYPE_LABEL } from '@/features/incidents/incident-reporter'
@@ -166,6 +167,7 @@ export default function IncidentDetailPage() {
   // Re-render when the organisation timezone loads so dates/timeline use it.
   useOrganisationDisplayFormat()
   const { data: incident, isLoading, isError } = useIncident(incidentId)
+  useRecordTitle(incident?.referenceNumber, incident?.category.label)
 
   const allegedStaffId =
     ((incident?.categoryDetails?.allegedPerson as { employeeId?: string } | undefined)?.employeeId) ?? ''

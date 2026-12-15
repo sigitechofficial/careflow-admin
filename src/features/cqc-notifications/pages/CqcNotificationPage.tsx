@@ -1,3 +1,4 @@
+import { useRecordTitle } from '@/shared/lib/use-document-title'
 import * as React from 'react'
 import { Link, useParams } from '@tanstack/react-router'
 import {
@@ -831,6 +832,7 @@ function Workspace({ notification: n }: { notification: CqcNotificationDetail })
 export default function CqcNotificationPage() {
   const { notificationId } = useParams({ strict: false }) as { notificationId: string }
   const query = useCqcNotification(notificationId)
+  useRecordTitle(query.data?.referenceNumber, query.data?.typeLabel)
   if (query.isLoading) return <p className="p-6 text-sm text-muted-foreground">Loading…</p>
   if (query.error || !query.data) {
     return (
