@@ -97,7 +97,7 @@ export function GeneralSettingsPrivacyPanel() {
       )}
 
       <div className="grid gap-6 lg:grid-cols-2">
-        <GeneralSettingsCard title="Privacy Setting">
+        <GeneralSettingsCard title="Privacy Setting" field={['privacyNonActiveServiceUserDays', 'privacyNotifyInternalMessage', 'privacyNotifyEmail']}>
           <div className="flex flex-wrap items-center gap-2 text-sm text-foreground">
             <span>Access non active Service Users for</span>
             <Input
@@ -142,7 +142,7 @@ export function GeneralSettingsPrivacyPanel() {
           </div>
         </GeneralSettingsCard>
 
-        <GeneralSettingsCard title="Sensitive Information">
+        <GeneralSettingsCard title="Sensitive Information" field="privacySensitiveViewerRoles">
           <div className="space-y-2">
             <p className="flex items-center gap-2 text-sm text-foreground">
               Who can view information flagged as sensitive?

@@ -94,7 +94,7 @@ export function GeneralSettingsCriticalInformationPanel() {
       <div className="grid gap-6 lg:grid-cols-2">
         <div className="space-y-6">
           <GeneralSettingsCard title="Core Operation">
-            <SettingsRow label="Generate actions" hint={CRITICAL_INFORMATION_TOOLTIPS.generateActions}>
+            <SettingsRow field="criticalGenerateActions" label="Generate actions" hint={CRITICAL_INFORMATION_TOOLTIPS.generateActions}>
               <SettingsNoYesToggle
                 value={draft.generateActions}
                 onChange={v => patch({ generateActions: v })}
@@ -104,7 +104,7 @@ export function GeneralSettingsCriticalInformationPanel() {
           </GeneralSettingsCard>
 
           <GeneralSettingsCard title="Multifactor Authentication">
-            <SettingsRow
+            <SettingsRow field="criticalMemorableAnswerRequired"
               label="Memorable answer required"
               hint={CRITICAL_INFORMATION_TOOLTIPS.memorableAnswerRequired}
             >
@@ -119,7 +119,7 @@ export function GeneralSettingsCriticalInformationPanel() {
 
         <GeneralSettingsCard title="IP Lockdown Security">
           <p className="text-sm leading-relaxed text-muted-foreground">{IP_LOCKDOWN_DESCRIPTION}</p>
-          <SettingsRow
+          <SettingsRow field="criticalLockdownWebAccess"
             label="Lock down web access to whitelisted IP Addresses"
             hint={CRITICAL_INFORMATION_TOOLTIPS.lockdownWebAccess}
           >
@@ -129,7 +129,7 @@ export function GeneralSettingsCriticalInformationPanel() {
               disabled={!canUpdate}
             />
           </SettingsRow>
-          <SettingsRow
+          <SettingsRow field="criticalLockdownCareAppAccess"
             label="Lock down Care App access to whitelisted IP Addresses"
             hint={CRITICAL_INFORMATION_TOOLTIPS.lockdownCareAppAccess}
           >

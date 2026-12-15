@@ -39,8 +39,7 @@ import {
   GeneralSettingsCard,
   SettingsHint,
   SettingsNoYesToggle,
-  SettingsRow,
-} from '@/features/settings/components/GeneralSettingsCard'
+  SettingsRow, ComingSoonSection } from '@/features/settings/components/GeneralSettingsCard'
 import { useAuthStore } from '@/features/auth/store'
 
 const TOOLTIPS = {
@@ -899,7 +898,7 @@ export function GeneralSettingsDomCarePanel() {
               }
             />
           </SettingsRow>
-          <SettingsRow label="Work pattern cycles">
+          <SettingsRow field="domWorkPatternCycles" label="Work pattern cycles">
             <Select
               value={String(draft.domWorkPatternCycles)}
               onValueChange={v =>
@@ -919,7 +918,7 @@ export function GeneralSettingsDomCarePanel() {
               </SelectContent>
             </Select>
           </SettingsRow>
-          <SettingsRow
+          <SettingsRow field="domShowAllEmployeesAcrossZones"
             label="Show all employee and visits from across all zones"
             hint={TOOLTIPS.showAllZones}
           >
@@ -933,7 +932,7 @@ export function GeneralSettingsDomCarePanel() {
 
         <div className="space-y-6">
           <GeneralSettingsCard title="Email Dom Schedule">
-            <SettingsRow label="Email tomorrows schedule?" hint={TOOLTIPS.emailTomorrow}>
+            <SettingsRow field="domEmailTomorrowsSchedule" label="Email tomorrows schedule?" hint={TOOLTIPS.emailTomorrow}>
               <SettingsNoYesToggle
                 value={draft.domEmailTomorrowsSchedule}
                 onChange={v => setDraft(d => ({ ...d, domEmailTomorrowsSchedule: v }))}
@@ -943,24 +942,26 @@ export function GeneralSettingsDomCarePanel() {
           </GeneralSettingsCard>
 
           <GeneralSettingsCard title="App Settings">
-            <div className="flex flex-wrap items-center gap-2 text-sm text-foreground">
-              <span>Show</span>
-              <Input
-                type="number"
-                min={0}
-                max={168}
-                className="h-9 w-16 text-center tabular-nums"
-                value={draft.domAppShowHoursBefore}
-                disabled={!canUpdate}
-                onChange={e =>
-                  setDraft(d => ({
-                    ...d,
-                    domAppShowHoursBefore: Number.parseInt(e.target.value, 10) || 0,
-                  }))
-                }
-              />
-              <span>hours before current time</span>
-            </div>
+            <ComingSoonSection fields="domAppShowHoursBefore">
+              <div className="flex flex-wrap items-center gap-2 text-sm text-foreground">
+                <span>Show</span>
+                <Input
+                  type="number"
+                  min={0}
+                  max={168}
+                  className="h-9 w-16 text-center tabular-nums"
+                  value={draft.domAppShowHoursBefore}
+                  disabled={!canUpdate}
+                  onChange={e =>
+                    setDraft(d => ({
+                      ...d,
+                      domAppShowHoursBefore: Number.parseInt(e.target.value, 10) || 0,
+                    }))
+                  }
+                />
+                <span>hours before current time</span>
+              </div>
+            </ComingSoonSection>
             <SettingsRow label="Restrict Job Starting Outside Geofence">
               <SettingsNoYesToggle
                 value={draft.domRestrictJobOutsideGeofence}
@@ -1014,40 +1015,42 @@ export function GeneralSettingsDomCarePanel() {
               />
               <span className="text-muted-foreground">Meters</span>
             </div>
-            <SettingsRow label="Download all Service User" hint={TOOLTIPS.downloadAllSu}>
+            <SettingsRow field="domDownloadAllServiceUsers" label="Download all Service User" hint={TOOLTIPS.downloadAllSu}>
               <SettingsNoYesToggle
                 value={draft.domDownloadAllServiceUsers}
                 onChange={v => setDraft(d => ({ ...d, domDownloadAllServiceUsers: v }))}
                 disabled={!canUpdate}
               />
             </SettingsRow>
-            <p className="text-sm font-medium text-primary">Future visit on app setting</p>
-            <div className="flex flex-wrap items-center gap-2 text-sm text-foreground">
-              <span>Show</span>
-              <Input
-                type="number"
-                min={0}
-                max={365}
-                className="h-9 w-16 text-center tabular-nums"
-                value={draft.domFutureVisitsDays}
-                disabled={!canUpdate}
-                onChange={e =>
-                  setDraft(d => ({
-                    ...d,
-                    domFutureVisitsDays: Number.parseInt(e.target.value, 10) || 0,
-                  }))
-                }
-              />
-              <span>days future visits</span>
-            </div>
-            <SettingsRow label="Show weekly hours">
+            <ComingSoonSection fields="domFutureVisitsDays">
+              <p className="text-sm font-medium text-primary">Future visit on app setting</p>
+              <div className="flex flex-wrap items-center gap-2 text-sm text-foreground">
+                <span>Show</span>
+                <Input
+                  type="number"
+                  min={0}
+                  max={365}
+                  className="h-9 w-16 text-center tabular-nums"
+                  value={draft.domFutureVisitsDays}
+                  disabled={!canUpdate}
+                  onChange={e =>
+                    setDraft(d => ({
+                      ...d,
+                      domFutureVisitsDays: Number.parseInt(e.target.value, 10) || 0,
+                    }))
+                  }
+                />
+                <span>days future visits</span>
+              </div>
+            </ComingSoonSection>
+            <SettingsRow field="domShowWeeklyHours" label="Show weekly hours">
               <SettingsNoYesToggle
                 value={draft.domShowWeeklyHours}
                 onChange={v => setDraft(d => ({ ...d, domShowWeeklyHours: v }))}
                 disabled={!canUpdate}
               />
             </SettingsRow>
-            <SettingsRow label="Show Service User name">
+            <SettingsRow field="domShowServiceUserName" label="Show Service User name">
               <SettingsNoYesToggle
                 value={draft.domShowServiceUserName}
                 onChange={v => setDraft(d => ({ ...d, domShowServiceUserName: v }))}
@@ -1119,31 +1122,35 @@ export function GeneralSettingsDomCarePanel() {
             />
           </SettingsRow>
         </div>
-        <div className="grid gap-4 sm:grid-cols-2">
-          <p className="text-sm text-muted-foreground">
-            Text alert sent this month :{' '}
-            <span className="font-medium text-foreground tabular-nums">
-              {draft.domTextAlertsSentThisMonth}
-            </span>
-          </p>
-          <p className="text-sm text-muted-foreground">
-            Text alert sent last month :{' '}
-            <span className="font-medium text-foreground tabular-nums">
-              {draft.domTextAlertsSentLastMonth}
-            </span>
-          </p>
-        </div>
-        <div className="grid gap-4 md:grid-cols-2">
-          {draft.domLateVisitZoneAlerts.map(zone => (
-            <ZoneAlertBlock
-              key={zone.zoneKey}
-              zone={zone}
-              employeeOptions={employeeOptions}
-              disabled={!canUpdate}
-              onChange={patch => updateZone(zone.zoneKey, patch)}
-            />
-          ))}
-        </div>
+        <ComingSoonSection fields={['domTextAlertsSentThisMonth', 'domTextAlertsSentLastMonth']}>
+          <div className="grid gap-4 sm:grid-cols-2">
+            <p className="text-sm text-muted-foreground">
+              Text alert sent this month :{' '}
+              <span className="font-medium text-foreground tabular-nums">
+                {draft.domTextAlertsSentThisMonth}
+              </span>
+            </p>
+            <p className="text-sm text-muted-foreground">
+              Text alert sent last month :{' '}
+              <span className="font-medium text-foreground tabular-nums">
+                {draft.domTextAlertsSentLastMonth}
+              </span>
+            </p>
+          </div>
+        </ComingSoonSection>
+        <ComingSoonSection fields="domLateVisitZoneAlerts">
+          <div className="grid gap-4 md:grid-cols-2">
+            {draft.domLateVisitZoneAlerts.map(zone => (
+              <ZoneAlertBlock
+                key={zone.zoneKey}
+                zone={zone}
+                employeeOptions={employeeOptions}
+                disabled={!canUpdate}
+                onChange={patch => updateZone(zone.zoneKey, patch)}
+              />
+            ))}
+          </div>
+        </ComingSoonSection>
       </GeneralSettingsCard>
 
       <div className="flex justify-end gap-2 border-t border-border pt-4">

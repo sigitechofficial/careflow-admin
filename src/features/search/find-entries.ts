@@ -186,6 +186,7 @@ export function buildFindEntries(can: (p: Permission) => boolean, user: { role?:
         href: s.path,
         search: s.search,
         highlight: s.label,
+        settingFields: s.fields,
       })
     }
     const pageByPath = new Map(CATALOG_PAGES.map(p => [p.path, p]))

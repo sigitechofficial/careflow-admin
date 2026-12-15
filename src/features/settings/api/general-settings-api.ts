@@ -369,8 +369,15 @@ export type OrganisationGeneralSettings = {
   criticalInformationSettings: OrganisationCriticalInformationSettings
   appSettings: OrganisationAppSettings
   privacySettings: OrganisationPrivacySettings
+  /**
+   * SET-2: per settings column, whether the system acts on it yet. A COMING_SOON setting is saved but not used:
+   * its control shows "Coming soon" and is disabled. Older APIs don't send it (treated as all LIVE).
+   */
+  fieldStatus?: Record<string, GeneralSettingStatus>
   updatedAt: string
 }
+
+export type GeneralSettingStatus = 'LIVE' | 'COMING_SOON'
 
 /** Read-only counters returned by GET; not accepted on PATCH. */
 export type DomCareReadOnlySettings = Pick<
@@ -448,6 +455,7 @@ export type UpdateOrganisationGeneralSettingsPayload = Partial<
     OrganisationGeneralSettings,
     | 'id'
     | 'updatedAt'
+    | 'fieldStatus'
     | 'wellbeingLabels'
     | 'optionalSettings'
     | 'preAssessmentSettings'
@@ -477,8 +485,11 @@ function toUpdatePayload(payload: UpdateOrganisationGeneralSettingsPayload) {
     wellbeingLabels,
     domTextAlertsSentThisMonth: _thisMonth,
     domTextAlertsSentLastMonth: _lastMonth,
+    fieldStatus: _fieldStatus,
     ...rest
-  } = payload as UpdateOrganisationGeneralSettingsPayload & Partial<DomCareReadOnlySettings>
+  } = payload as UpdateOrganisationGeneralSettingsPayload &
+    Partial<DomCareReadOnlySettings> &
+    Pick<Partial<OrganisationGeneralSettings>, 'fieldStatus'>
   const base = { ...rest }
   if (!wellbeingLabels) return base
   return {

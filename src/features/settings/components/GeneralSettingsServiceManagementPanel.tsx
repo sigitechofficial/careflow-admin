@@ -24,8 +24,7 @@ import {
   GeneralSettingsCard,
   SettingsHint,
   SettingsNoYesToggle,
-  SettingsRow,
-} from '@/features/settings/components/GeneralSettingsCard'
+  SettingsRow, ComingSoonSection } from '@/features/settings/components/GeneralSettingsCard'
 import { useAuthStore } from '@/features/auth/store'
 
 const SHIFT_ROLES_NOTE = 'For roles: Senior Carer/Nurse, Carer/Domestic, Inspector'
@@ -169,7 +168,7 @@ export function GeneralSettingsServiceManagementPanel() {
 
       <div className="grid gap-6 lg:grid-cols-2">
         <GeneralSettingsCard title="Care Home Actions">
-          <SettingsRow
+          <SettingsRow field="enhancedRegularActionChecks"
             label="Enhanced Regular Action checks"
             hint={TOOLTIPS.enhancedRegularActionChecks}
           >
@@ -179,21 +178,21 @@ export function GeneralSettingsServiceManagementPanel() {
               disabled={!canUpdate}
             />
           </SettingsRow>
-          <SettingsRow label="Show regular actions in daily list">
+          <SettingsRow field="showRegularActionsInDailyList" label="Show regular actions in daily list">
             <SettingsNoYesToggle
               value={draft.showRegularActionsInDailyList}
               onChange={v => setDraft(d => ({ ...d, showRegularActionsInDailyList: v }))}
               disabled={!canUpdate}
             />
           </SettingsRow>
-          <SettingsRow label="Allow Fast Action" hint={TOOLTIPS.allowFastAction}>
+          <SettingsRow field="allowFastAction" label="Allow Fast Action" hint={TOOLTIPS.allowFastAction}>
             <SettingsNoYesToggle
               value={draft.allowFastAction}
               onChange={v => setDraft(d => ({ ...d, allowFastAction: v }))}
               disabled={!canUpdate}
             />
           </SettingsRow>
-          <SettingsRow label="Actions Default View">
+          <SettingsRow field="actionsDefaultView" label="Actions Default View">
             <SettingsNoYesToggle
               value={draft.actionsDefaultView === 'TASK_LIST'}
               onChange={v =>
@@ -205,7 +204,7 @@ export function GeneralSettingsServiceManagementPanel() {
               disabled={!canUpdate}
             />
           </SettingsRow>
-          <SettingsRow
+          <SettingsRow field="appDefaultToObservationsTab"
             label="On app default to observations tab"
             hint={TOOLTIPS.appDefaultToObservationsTab}
           >
@@ -221,7 +220,7 @@ export function GeneralSettingsServiceManagementPanel() {
           <p className="-mt-2 text-xs text-muted-foreground">
             These settings only apply to care home and supported living modules (Not Dom care)
           </p>
-          <SettingsRow
+          <SettingsRow field="allocateEmployeeBy"
             label={
               <>
                 Allocate Employee by <span className="text-destructive">*</span>
@@ -245,7 +244,7 @@ export function GeneralSettingsServiceManagementPanel() {
               </SelectContent>
             </Select>
           </SettingsRow>
-          <SettingsRow
+          <SettingsRow field="restrictCarerToAllocatedServiceUsers"
             label="Restrict Carer and Senior carer RBAC roles to only see allocated Service User"
             hint={TOOLTIPS.restrictCarerToAllocatedServiceUsers}
           >
@@ -255,7 +254,7 @@ export function GeneralSettingsServiceManagementPanel() {
               disabled={!canUpdate}
             />
           </SettingsRow>
-          <SettingsRow
+          <SettingsRow field="restrictLoginToShiftTimes"
             label="Restrict login to shift times"
             hint={TOOLTIPS.restrictLoginToShiftTimes}
             helperText={SHIFT_ROLES_NOTE}
@@ -266,7 +265,7 @@ export function GeneralSettingsServiceManagementPanel() {
               disabled={!canUpdate}
             />
           </SettingsRow>
-          <SettingsRow
+          <SettingsRow field="preventCarerWebLogin"
             label="Prevent Carer and Senior Carer RBAC roles from logging on to the web"
             hint={TOOLTIPS.preventCarerWebLogin}
           >
@@ -276,40 +275,42 @@ export function GeneralSettingsServiceManagementPanel() {
               disabled={!canUpdate}
             />
           </SettingsRow>
-          <div className="flex flex-wrap items-center gap-2 text-sm text-foreground">
-            <span>Allow carers to access shift information</span>
-            <Input
-              type="number"
-              min={0}
-              max={120}
-              className="h-9 w-16 text-center tabular-nums"
-              value={draft.shiftAccessMinutesBefore}
-              disabled={!canUpdate}
-              onChange={e =>
-                setDraft(d => ({
-                  ...d,
-                  shiftAccessMinutesBefore: clampMinutes(Number.parseInt(e.target.value, 10) || 0),
-                }))
-              }
-            />
-            <span>minutes before a shift starts and</span>
-            <Input
-              type="number"
-              min={0}
-              max={120}
-              className="h-9 w-16 text-center tabular-nums"
-              value={draft.shiftAccessMinutesAfter}
-              disabled={!canUpdate}
-              onChange={e =>
-                setDraft(d => ({
-                  ...d,
-                  shiftAccessMinutesAfter: clampMinutes(Number.parseInt(e.target.value, 10) || 0),
-                }))
-              }
-            />
-            <span>minutes after the shift end</span>
-            <SettingsHint text={TOOLTIPS.shiftAccess} />
-          </div>
+          <ComingSoonSection fields={['shiftAccessMinutesBefore', 'shiftAccessMinutesAfter']}>
+            <div className="flex flex-wrap items-center gap-2 text-sm text-foreground">
+              <span>Allow carers to access shift information</span>
+              <Input
+                type="number"
+                min={0}
+                max={120}
+                className="h-9 w-16 text-center tabular-nums"
+                value={draft.shiftAccessMinutesBefore}
+                disabled={!canUpdate}
+                onChange={e =>
+                  setDraft(d => ({
+                    ...d,
+                    shiftAccessMinutesBefore: clampMinutes(Number.parseInt(e.target.value, 10) || 0),
+                  }))
+                }
+              />
+              <span>minutes before a shift starts and</span>
+              <Input
+                type="number"
+                min={0}
+                max={120}
+                className="h-9 w-16 text-center tabular-nums"
+                value={draft.shiftAccessMinutesAfter}
+                disabled={!canUpdate}
+                onChange={e =>
+                  setDraft(d => ({
+                    ...d,
+                    shiftAccessMinutesAfter: clampMinutes(Number.parseInt(e.target.value, 10) || 0),
+                  }))
+                }
+              />
+              <span>minutes after the shift end</span>
+              <SettingsHint text={TOOLTIPS.shiftAccess} />
+            </div>
+          </ComingSoonSection>
         </GeneralSettingsCard>
 
         <GeneralSettingsCard title="Enquiries and care plans">

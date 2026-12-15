@@ -5,6 +5,7 @@ import { useNavigate } from '@tanstack/react-router'
 import { useRecordSearch, type RecordSearchHit } from '@/components/layout/useRecordSearch'
 import { useAuthStore } from '@/features/auth/store'
 import { locate, useFindEntries } from '@/features/search/find-entries'
+import { useGeneralSettings } from '@/features/settings/hooks/useGeneralSettings'
 import { clearRecent, openFindTarget, readRecent, type FindTarget } from '@/features/search/find-navigation'
 import { insideRecordHits } from '@/features/search/inside-records'
 import { normalise, queryTerms, rank, type ScoredEntry } from '@/features/search/search-engine'
@@ -83,6 +84,9 @@ function FindResults({ query, onPick }: { query: string; onPick: (t: FindTarget)
   const userId = useAuthStore(s => s.user?.id)
   const branchLimited = useAuthStore(s => s.user?.assignedLocationIds != null)
   const { groups, mentions, inside, records, empty } = useFindResults(query)
+  // SET-2: a setting the system doesn't use yet says so in the results (people who can read General settings).
+  const canReadGeneral = useAuthStore(s => s.can('lookups.read'))
+  const fieldStatus = useGeneralSettings(canReadGeneral).data?.fieldStatus
   const [recent, setRecent] = React.useState(() => readRecent(userId))
   const recordTarget = (hit: RecordSearchHit): FindTarget => ({
     id: hit.id,
@@ -184,6 +188,7 @@ function FindResults({ query, onPick }: { query: string; onPick: (t: FindTarget)
                     // A page's trail ends with the page itself: show the way there. Answers and settings: where they are.
                     trail={e.kind === 'setting' || e.kind === 'howto' ? e.trail : e.trail?.slice(0, -1)}
                     answer={e.answer}
+                    detail={e.settingFields?.some(f => fieldStatus?.[f] === 'COMING_SOON') ? 'Coming soon' : undefined}
                   />
                 </CommandItem>
               ))

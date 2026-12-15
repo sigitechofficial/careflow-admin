@@ -26,6 +26,8 @@ export type CatalogSetting = {
   search?: Record<string, string>
   permissions: string[]
   hint?: string
+  /** The General settings columns it edits (SET-2: the search shows Coming soon when the API marks one). */
+  fields?: string[]
 }
 
 /** Tabs inside a record: a service user's pages, a staff member's tabs. */
