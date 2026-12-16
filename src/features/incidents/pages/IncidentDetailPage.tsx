@@ -282,7 +282,7 @@ export default function IncidentDetailPage() {
         ]}
       />
 
-      <PolicyContextPanel moduleType="INCIDENT" recordId={incident.id} />
+      <PolicyContextPanel moduleType="INCIDENT" recordId={incident.id} incidentType={incident.category ?? undefined} />
 
       <div className="flex flex-wrap items-center gap-2">
         <Link to="/incidents/view">
