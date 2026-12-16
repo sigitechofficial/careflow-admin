@@ -11,7 +11,10 @@ export type EmployeeLookupsBundle = {
   nationalities: LookupRow[]
   employeeStatuses: LookupRow[]
   workAreas: LookupRow[]
-  roles: LookupRow[]
+  /** showOnRotaBoard (S-3): listed as a row on the rota board (Settings › General › Dom Care). */
+  roles: Array<LookupRow & { showOnRotaBoard?: boolean }>
+  /** W-2: Care policies › "Minimum employee age". The API checks it on save. */
+  minimumEmployeeAge?: number
   jobTitles: LookupRow[]
   rbacLevels: LookupRow[]
   grades: LookupRow[]
@@ -330,6 +333,7 @@ export type CreateEmployeePayload = {
   nationalityId?: string
   ethnicityId?: string
   statusId?: string
+  dateOfBirth?: string
 }
 
 export async function createEmployee(body: CreateEmployeePayload): Promise<{ id: string }> {
