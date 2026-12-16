@@ -567,6 +567,8 @@ export function useCorrectIncident(id: string) {
       // I-1: a correction can make the incident one CQC must be told about.
       const cqc = incidentCqcSummary(result.cqcNotifications)
       if (cqc) toastWarning('CQC notification needed', cqc)
+      // I-7: what is left to check after the incident was made more private.
+      if (result.privacyNotes.length) toastWarning('Privacy raised', result.privacyNotes.join(' '))
       void qc.invalidateQueries({ queryKey: incidentKeys.all() })
     },
     onError: (e) => toastApiError(e),

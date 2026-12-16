@@ -21,6 +21,7 @@ import { useCorrectIncident, useIncidentCategories } from '@/features/incidents/
 import { IncidentVisitPicker, NOT_DURING_VISIT } from '@/features/incidents/components/IncidentVisitPicker'
 import { IncidentStaffMultiSelect } from '@/features/incidents/components/IncidentStaffMultiSelect'
 import { PickedChips } from '@/features/incidents/components/PickedChips'
+import { IncidentPrivacyField } from '@/features/incidents/components/IncidentPrivacyField'
 import {
   IncidentCategoryDetailsFields,
   YesNoField,
@@ -91,6 +92,7 @@ function initialState(incident: IncidentDetail) {
     actionCodes: incident.immediateActionCodes,
     whoInformed: incident.whoInformedKeys,
     severity: incident.severity,
+    privacyLevel: incident.privacyLevel,
   }
 }
 
@@ -219,6 +221,7 @@ export function IncidentCorrectionDialog({
     if (!sameSet(form.actionCodes, start.actionCodes)) out.immediateActionCodes = form.actionCodes
     if (!sameSet(form.whoInformed, start.whoInformed)) out.whoInformedKeys = form.whoInformed
     if (form.severity !== start.severity) out.severity = form.severity as IncidentSeverity
+    if (form.privacyLevel !== start.privacyLevel) out.privacyLevel = form.privacyLevel
     return out
   }
 
@@ -564,6 +567,13 @@ export function IncidentCorrectionDialog({
               ))}
             </div>
           </fieldset>
+
+          <IncidentPrivacyField
+            name="corr-privacy"
+            value={form.privacyLevel}
+            current={incident.privacyLevel}
+            onChange={(v) => set('privacyLevel', v)}
+          />
 
           <FormField label="Reason for the correction" htmlFor="corr-reason" required error={errors.reason}>
             <Textarea

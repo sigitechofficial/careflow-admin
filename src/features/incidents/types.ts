@@ -14,6 +14,12 @@ export type IncidentSeverity = 'LOW' | 'MEDIUM' | 'HIGH' | 'CRITICAL'
 
 export type IncidentPrivacyLevel = 'NORMAL' | 'RESTRICTED' | 'HIGHLY_CONFIDENTIAL'
 
+export const INCIDENT_PRIVACY_LABEL: Record<IncidentPrivacyLevel, string> = {
+  NORMAL: 'Normal',
+  RESTRICTED: 'Restricted',
+  HIGHLY_CONFIDENTIAL: 'Highly confidential',
+}
+
 export type IncidentSubtypeOption = {
   id: string
   key: string
@@ -1014,6 +1020,8 @@ export type CorrectIncidentInput = {
   immediateActionCodes?: string[]
   whoInformedKeys?: string[]
   severity?: IncidentSeverity
+  /** Needs incidents.set_privacy. */
+  privacyLevel?: IncidentPrivacyLevel
 }
 
 export const INCIDENT_PERSON_KIND_OPTIONS: { value: IncidentPersonKind; label: string }[] = [

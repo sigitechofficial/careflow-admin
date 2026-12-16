@@ -14,6 +14,7 @@ import { InlineConfirm } from '@/shared/ui/inline-confirm'
 import { toastApiError, toastWarning } from '@/shared/lib/toast'
 import { IncidentCqcNotice } from '@/features/incidents/components/IncidentCqcNotice'
 import { IncidentDeathRotaCard } from '@/features/incidents/components/IncidentDeathRotaCard'
+import { IncidentPrivacyField, canOpenPrivacyLevel } from '@/features/incidents/components/IncidentPrivacyField'
 import type { IncidentCqcOutcome } from '@/features/incidents/api/incidents.api'
 import { useAuthStore } from '@/features/auth/store'
 import { useServiceUsers } from '@/features/service-users/hooks/useServiceUsers'
@@ -71,11 +72,13 @@ import {
   OFFICE_WHO_INFORMED_OPTIONS,
   INCIDENT_INJURY_SEVERITY_LABELS,
   INCIDENT_PERSON_KIND_OPTIONS,
+  INCIDENT_PRIVACY_LABEL,
   type CreateIncidentInput,
   type IncidentInjurySeverity,
   type IncidentVisitOption,
   type IncidentListItem,
   type IncidentPersonKind,
+  type IncidentPrivacyLevel,
   type IncidentSeverity,
 } from '@/features/incidents/types'
 
@@ -190,6 +193,8 @@ export default function RaiseIncidentPage() {
   // Blocks rapid repeat clicks that land before React re-renders the disabled button.
   const submittingRef = React.useRef(false)
   const [severity, setSeverity] = React.useState<IncidentSeverity | ''>('')
+  const [privacy, setPrivacy] = React.useState<IncidentPrivacyLevel>('NORMAL')
+  const can = useAuthStore((s) => s.can)
   const [errors, setErrors] = React.useState<Record<string, string>>({})
   const [submitted, setSubmitted] = React.useState<IncidentListItem | null>(null)
   const [cqcOutcome, setCqcOutcome] = React.useState<IncidentCqcOutcome | null>(null)
@@ -441,6 +446,7 @@ export default function RaiseIncidentPage() {
       // "Injury: yes" whenever at least one injury was added.
       injuryOccurred: injuries.length > 0,
       severity: severity || undefined,
+      privacyLevel: privacy === 'NORMAL' ? undefined : privacy,
       ...reporterPayload(reporter),
       scheduledJobId: visitChoice && visitChoice !== NOT_DURING_VISIT ? visitChoice : undefined,
       categoryDetails: categoryDetailsForSubmit(categoryKey, {
@@ -505,6 +511,7 @@ export default function RaiseIncidentPage() {
   }
 
   if (submitted) {
+    const canOpen = canOpenPrivacyLevel(can, submitted.privacyLevel)
     return (
       <div className="space-y-4">
         <PageHeader
@@ -539,7 +546,15 @@ export default function RaiseIncidentPage() {
               </p>
             )}
           </div>
-          <IncidentCqcNotice outcome={cqcOutcome} canOpen={canOpenCqc} />
+          {submitted.privacyLevel !== 'NORMAL' && (
+            <p className="mt-4 rounded-lg border border-border bg-muted/40 p-3 text-left text-sm text-foreground" data-testid="incident-raised-privacy">
+              This incident is <strong>{INCIDENT_PRIVACY_LABEL[submitted.privacyLevel].toLowerCase()}</strong>.{' '}
+              {canOpen
+                ? 'Only people allowed to view incidents at this level can open it.'
+                : 'You can’t open it after this page. Note the reference; the people allowed to view it have been told.'}
+            </p>
+          )}
+          <IncidentCqcNotice outcome={cqcOutcome} canOpen={canOpenCqc && canOpen} />
           {/* SU-1 / I-2: the same death prompt as the incident page (record the date of death, take them off the rota). */}
           <div className="mt-3 text-left">
             <IncidentDeathRotaCard incident={submitted} />
@@ -592,6 +607,7 @@ export default function RaiseIncidentPage() {
               setWhoInformed([])
               setInjuries([])
               setSeverity('')
+              setPrivacy('NORMAL')
               setReporter(EMPTY_REPORTER)
               setVisitChoice('')
               setInvolvedStaff([])
@@ -609,12 +625,14 @@ export default function RaiseIncidentPage() {
           >
             Report another
           </Button>
-          <Button
-            variant="outline"
-            onClick={() => navigate({ to: '/incidents/$incidentId', params: { incidentId: submitted.id } })}
-          >
-            Open incident
-          </Button>
+          {canOpen && (
+            <Button
+              variant="outline"
+              onClick={() => navigate({ to: '/incidents/$incidentId', params: { incidentId: submitted.id } })}
+            >
+              Open incident
+            </Button>
+          )}
           <Button onClick={() => navigate({ to: '/incidents/view' })}>View all incidents</Button>
         </div>
       </div>
@@ -1331,6 +1349,9 @@ export default function RaiseIncidentPage() {
               <p className="mt-1 text-xs font-medium text-destructive dark:text-red-400">{errors.severity}</p>
             )}
           </fieldset>
+          <div className="mt-4 empty:hidden">
+            <IncidentPrivacyField name="inc-privacy" value={privacy} onChange={setPrivacy} />
+          </div>
         </div>
 
         <div className="flex items-center justify-end gap-3">

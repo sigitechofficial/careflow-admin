@@ -187,12 +187,17 @@ export async function startIncidentReview(id: string): Promise<IncidentListItem>
 export async function correctIncident(
   id: string,
   input: CorrectIncidentInput,
-): Promise<{ incident: IncidentListItem; cqcNotifications: IncidentCqcOutcome | null }> {
+): Promise<{ incident: IncidentListItem; cqcNotifications: IncidentCqcOutcome | null; privacyNotes: string[] }> {
   const res = await apiJson<ApiEnvelope<IncidentListItem>>(`/incidents/${id}/corrections`, {
     method: 'POST',
     body: JSON.stringify(input),
   })
-  return { incident: res.data, cqcNotifications: incidentCqcOutcome(res.meta) }
+  const notes = (res.meta as { privacyNotes?: unknown } | undefined)?.privacyNotes
+  return {
+    incident: res.data,
+    cqcNotifications: incidentCqcOutcome(res.meta),
+    privacyNotes: Array.isArray(notes) ? notes.map(String) : [],
+  }
 }
 
 /** Add a clarification note to the reporter's account (the original text is never changed). */
