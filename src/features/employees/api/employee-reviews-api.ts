@@ -126,8 +126,8 @@ export async function previewEmployeeReviewNextDue(
 
 export async function deleteEmployeeReview(employeeId: string, reviewId: string, reason: string): Promise<void> {
   await apiJson<ApiEnvelope<unknown>>(
-    `/employees/${employeeId}/reviews/${reviewId}?${new URLSearchParams({ reason }).toString()}`,
-    { method: 'DELETE' },
+    `/employees/${employeeId}/reviews/${reviewId}`,
+    { method: 'DELETE', body: JSON.stringify({ reason }) },
   )
 }
 
