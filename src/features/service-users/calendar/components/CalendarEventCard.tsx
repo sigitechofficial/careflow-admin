@@ -44,7 +44,7 @@ export function CalendarEventCard({
   const status = (
     <span
       className={cn(
-        'rounded px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide',
+        'max-w-full rounded px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide',
         STATUS_STYLES[event.status] ?? STATUS_STYLES.SCHEDULED,
       )}
     >
@@ -64,20 +64,20 @@ export function CalendarEventCard({
           onClick && 'cursor-pointer',
         )}
       >
-        <p className="line-clamp-2 break-words text-sm font-semibold leading-snug text-foreground">{event.title}</p>
+        <p className="line-clamp-3 break-words text-sm font-semibold leading-snug text-foreground">{event.title}</p>
         <p className="mt-0.5 text-xs text-muted-foreground">{time}</p>
         {suName ? <p className="mt-0.5 truncate text-xs font-medium text-teal-700 dark:text-teal-400">{suName}</p> : null}
         {event.location ? <p className="mt-0.5 line-clamp-2 break-words text-xs text-muted-foreground">{event.location}</p> : null}
-        <div className="mt-1.5 flex min-w-0 flex-wrap gap-1">
+        <div className="mt-1.5 flex min-w-0 flex-col items-start gap-1">
           {event.eventType ? (
             <CalendarEventTypeBadge
               name={event.eventType.name}
               color={event.eventType.color}
-              className="max-w-full whitespace-normal break-words px-1.5 text-[11px] leading-tight"
+              className="max-w-full whitespace-normal rounded-md px-1.5 text-[11px] leading-tight [overflow-wrap:anywhere]"
             />
           ) : null}
           {status}
-          {event.visibleToCarers ? <CarersSeeThisMarker /> : null}
+          {event.visibleToCarers ? <CarersSeeThisMarker className="max-w-full" /> : null}
         </div>
       </button>
     )
