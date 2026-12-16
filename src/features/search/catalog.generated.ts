@@ -639,6 +639,20 @@ export const CATALOG_PAGES: CatalogPage[] = [
     ]
   },
   {
+    "path": "/medication/controlled-drugs",
+    "title": "Controlled drugs",
+    "permissions": [
+      "service_users.read"
+    ]
+  },
+  {
+    "path": "/medication/covert",
+    "title": "Covert medicines",
+    "permissions": [
+      "service_users.read"
+    ]
+  },
+  {
     "path": "/medication/exceptions",
     "title": "Missed & refused doses",
     "permissions": [
@@ -648,6 +662,20 @@ export const CATALOG_PAGES: CatalogPage[] = [
   {
     "path": "/medication/late",
     "title": "Late doses",
+    "permissions": [
+      "service_users.read"
+    ]
+  },
+  {
+    "path": "/medication/mar-completion",
+    "title": "MAR completion",
+    "permissions": [
+      "service_users.read"
+    ]
+  },
+  {
+    "path": "/medication/orders",
+    "title": "Pharmacy orders",
     "permissions": [
       "service_users.read"
     ]

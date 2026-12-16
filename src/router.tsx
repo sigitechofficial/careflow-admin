@@ -124,6 +124,7 @@ import MedicationExceptionsPage from '@/features/emar/pages/MedicationExceptions
 import MedicationStockPage from '@/features/emar/pages/MedicationStockPage'
 import MedicationPeoplePage from '@/features/emar/pages/MedicationPeoplePage'
 import MarCompletionPage from '@/features/emar/pages/MarCompletionPage'
+import { ControlledDrugsPage, CovertAgreementsPage, PharmacyOrdersPage } from '@/features/emar/pages/MedicinesGovernancePages'
 import { MedicationAdministeredPage, MedicationLatePage } from '@/features/emar/pages/MedicationDoseLogPage'
 import { moduleLabelForSlug } from '@/components/layout/nav-modules'
 import InProgressPage from '@/features/home/pages/InProgressPage'
@@ -561,6 +562,9 @@ const pageTitles: Record<string, string> = {
   '/medication/administered': 'Administration log',
   '/medication/people': 'Support levels & reviews',
   '/medication/mar-completion': 'MAR completion',
+  '/medication/covert': 'Covert medicines',
+  '/medication/controlled-drugs': 'Controlled drugs',
+  '/medication/orders': 'Pharmacy orders',
   '/medication/stock': 'Stock movements',
 }
 
@@ -1103,6 +1107,27 @@ const medicationMarCompletionRoute = createRoute({
   component: MarCompletionPage,
 })
 
+const medicationCovertRoute = createRoute({
+  getParentRoute: () => appShellRoute,
+  path: '/medication/covert',
+  beforeLoad: requirePermission('service_users.read'),
+  component: CovertAgreementsPage,
+})
+
+const medicationControlledDrugsRoute = createRoute({
+  getParentRoute: () => appShellRoute,
+  path: '/medication/controlled-drugs',
+  beforeLoad: requirePermission('service_users.read'),
+  component: ControlledDrugsPage,
+})
+
+const medicationOrdersRoute = createRoute({
+  getParentRoute: () => appShellRoute,
+  path: '/medication/orders',
+  beforeLoad: requirePermission('service_users.read'),
+  component: PharmacyOrdersPage,
+})
+
 const medicationStockRoute = createRoute({
   getParentRoute: () => appShellRoute,
   path: '/medication/stock',
@@ -1289,13 +1314,13 @@ const serviceUsersMedicationRoute = createRoute({
   validateSearch: (
     raw: Record<string, unknown>,
   ): {
-    view?: 'calendar' | 'supply' | 'packs' | 'events' | 'reviews' | 'med-reviews' | 'export' | 'support' | 'activity' | 'allergies'
+    view?: 'calendar' | 'supply' | 'packs' | 'events' | 'reviews' | 'med-reviews' | 'covert' | 'orders' | 'export' | 'support' | 'activity' | 'allergies'
     from?: string
     submissionId?: string
   } => {
     const v = raw.view
     const out: {
-      view?: 'calendar' | 'supply' | 'packs' | 'events' | 'reviews' | 'med-reviews' | 'export' | 'support' | 'activity' | 'allergies'
+      view?: 'calendar' | 'supply' | 'packs' | 'events' | 'reviews' | 'med-reviews' | 'covert' | 'orders' | 'export' | 'support' | 'activity' | 'allergies'
       from?: string
       submissionId?: string
     } = {}
@@ -1306,6 +1331,8 @@ const serviceUsersMedicationRoute = createRoute({
       v === 'events' ||
       v === 'reviews' ||
       v === 'med-reviews' ||
+      v === 'covert' ||
+      v === 'orders' ||
       v === 'export' ||
       v === 'support' ||
       v === 'activity' ||
@@ -3444,6 +3471,9 @@ const routeTree = rootRoute.addChildren([
     medicationAdministeredRoute,
     medicationPeopleRoute,
     medicationMarCompletionRoute,
+    medicationCovertRoute,
+    medicationControlledDrugsRoute,
+    medicationOrdersRoute,
     medicationStockRoute,
     indexRoute,
     serviceUsersRoute,

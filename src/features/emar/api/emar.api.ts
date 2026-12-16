@@ -142,6 +142,55 @@ export type MarCompletion = MarCompletionCounts & {
   people: Array<MarCompletionCounts & { id: string; firstName: string | null; lastName: string | null; branch: string | null }>
 }
 
+/** One person's row on a medicines governance list. */
+type GovernancePerson = { id: string; serviceUserId: string; firstName: string | null; lastName: string | null; branch: string | null }
+
+/** API: GET /dashboard/covert-agreements. NO_AGREEMENT rows are packs marked covert. */
+export type CovertAgreementRow = GovernancePerson & {
+  medicine: string
+  decisionDate: string | null
+  reviewDate: string | null
+  state: 'NO_AGREEMENT' | 'OVERDUE' | 'DUE_SOON' | 'OK'
+}
+type CovertCounts = { inForce: number; overdue: number; dueSoon: number; noAgreement: number }
+export type CovertAgreementList = { counts: CovertCounts; dueSoonDays: number; items: CovertAgreementRow[] }
+
+/** API: GET /dashboard/pharmacy-orders. */
+export type PharmacyOrderRow = GovernancePerson & {
+  medicines: string[]
+  pharmacyName: string
+  orderedOn: string
+  dueOn: string
+  overdue: boolean
+}
+type OrderCounts = { outstanding: number; overdue: number }
+export type PharmacyOrderList = { counts: OrderCounts; items: PharmacyOrderRow[] }
+
+/** API: GET /dashboard/controlled-drugs. */
+export type ControlledDrug = GovernancePerson & {
+  medicine: string
+  /** Null until a delivery or a count opens the register. */
+  balance: number | null
+  lastCountedAt: string | null
+  /** Counted minus the register; null when the count opened the register. */
+  lastDifference: number | null
+  everyDays: number | null
+  dueOn: string | null
+  countDue: boolean
+}
+type ControlledCounts = { total: number; withInterval: number; countDue: number; neverCounted: number; lastCountDiffered: number }
+export type ControlledDrugList = { counts: ControlledCounts; items: ControlledDrug[] }
+
+/** API: GET /dashboard/medicines-governance. Errors and audits are null without permission to see those records. */
+export type MedicinesGovernance = {
+  days: number
+  covert: CovertCounts & { dueSoonDays: number }
+  orders: OrderCounts
+  controlledDrugs: ControlledCounts
+  errors: { errors: number; dosesDue: number; perThousand: number | null } | null
+  audits: { completed: number; open: number; percent: number | null } | null
+}
+
 type PersonRef = { personalDetail?: { firstName?: string | null; lastName?: string | null } | null } | null
 type ServiceUserRef = { id: string; firstName?: string | null; lastName?: string | null } | null
 
@@ -218,6 +267,14 @@ export async function fetchMarCompletion(
 ): Promise<MarCompletion> {
   const res = await apiJson<ApiEnvelope<MarCompletion>>(`/dashboard/mar-completion${qs(params)}`, { method: 'GET', signal })
   return res.data
+}
+
+export async function fetchMedicinesGovernance<T>(
+  list: 'medicines-governance' | 'covert-agreements' | 'pharmacy-orders' | 'controlled-drugs',
+  locationId: string | null | undefined,
+  signal?: AbortSignal,
+): Promise<T> {
+  return (await apiJson<ApiEnvelope<T>>(`/dashboard/${list}${qs({ locationId })}`, { method: 'GET', signal })).data
 }
 
 export async function fetchMedicationPeople(

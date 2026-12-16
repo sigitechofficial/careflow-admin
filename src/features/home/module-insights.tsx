@@ -26,7 +26,7 @@ import { usePayrollRunsSummary } from '@/features/billing/hooks/usePayrollRuns'
 import { usePayrollOverview } from '@/features/payroll/hooks/usePayroll'
 import { useRecruitmentSummary } from '@/features/hr/recruitment/hooks/useRecruitment'
 import { useSetupChecklist } from '@/features/setup-checklist/hooks'
-import { useMarCompletion, useMedicationOverview, type MedicationOverview } from '@/features/emar/hooks/useEmar'
+import { useMarCompletion, useMedicationOverview, useMedicinesGovernance, type MedicationOverview, type MedicinesGovernance } from '@/features/emar/hooks/useEmar'
 import { usePathwaySummary } from '@/features/specialist-pathways/hooks/useSpecialistPathways'
 import { PATHWAY_META } from '@/features/specialist-pathways/pathway-specs'
 import { useSafeguardingSummary } from '@/features/safeguarding/hooks/useSafeguarding'
@@ -479,6 +479,21 @@ export function onTimeHint(p: MedicationOverview['doses'] | undefined): string {
     .join(' · ')
 }
 
+/** Medication incidents (refusals are not errors) against the doses that were due. */
+function MedicationErrorsKpi({ errors, loading }: { errors: MedicinesGovernance['errors'] | undefined; loading: boolean }) {
+  return (
+    <Kpi
+      label="Medication errors per 1,000 doses (30 days)"
+      value={errors?.perThousand}
+      art="chart-increasing"
+      tone={attn(errors?.errors, 'warn')}
+      loading={loading}
+      to="/incidents/view"
+      hint={errors ? `${errors.errors} ${errors.errors === 1 ? 'error' : 'errors'} reported · ${errors.dosesDue.toLocaleString('en-GB')} doses due` : undefined}
+    />
+  )
+}
+
 function MedicationInsights() {
   const can = useCan()
   const ok = can('service_users.read')
@@ -488,6 +503,8 @@ function MedicationInsights() {
   const L = q.isLoading
   const marQ = useMarCompletion(locationId, 30, ok)
   const mar = marQ.data
+  const govQ = useMedicinesGovernance(locationId, ok)
+  const g = govQ.data
   const t = d?.today.byStatus
   const p = d?.doses
   const m = d?.medicines
@@ -521,8 +538,17 @@ function MedicationInsights() {
         <Kpi label="Controlled drugs on record" value={m?.controlled} art="locked" loading={L} />
         <Kpi label="Controlled doses given (30 days)" value={p?.controlledGiven} art="syringe" loading={L} to="/medication/administered" />
         <Kpi label="Given without a witness" value={p?.controlledWithoutWitness} art="warning" tone={attn(p?.controlledWithoutWitness, 'bad')} loading={L} to="/medication/administered" hint="No witness recorded on the visit" />
-        <Kpi label="Running balance below zero" value={d?.controlledStock?.belowZero} art="balance-scale" tone={attn(d?.controlledStock?.belowZero, 'bad')} loading={L} to="/medication/stock" hint="More given than received: count the stock and record a correction" />
-        <Kpi label="No running balance" value={d?.controlledStock?.noBalance} art="balance-scale" tone={attn(d?.controlledStock?.noBalance, 'warn')} loading={L} to="/medication/stock" hint={`Of ${n0(m?.controlled)} controlled drugs · starts with a delivery or a stock count on the person's Supply tab`} />
+        <Kpi
+          label="Stock counts due"
+          value={g?.controlledDrugs.withInterval ? g.controlledDrugs.countDue : null}
+          art="clipboard"
+          tone={attn(g?.controlledDrugs.countDue, 'bad')}
+          loading={govQ.isLoading}
+          to="/medication/controlled-drugs"
+          hint={!g ? undefined : g.controlledDrugs.withInterval ? `${g.controlledDrugs.lastCountDiffered} differed from the register at the last count` : 'Choose how often to count in the care policies to start tracking'}
+        />
+        <Kpi label="Running balance below zero" value={d?.controlledStock?.belowZero} art="balance-scale" tone={attn(d?.controlledStock?.belowZero, 'bad')} loading={L} to="/medication/controlled-drugs" hint="More given than received: count the stock and record a correction" />
+        <Kpi label="No running balance" value={d?.controlledStock?.noBalance} art="balance-scale" tone={attn(d?.controlledStock?.noBalance, 'warn')} loading={L} to="/medication/controlled-drugs" hint={`Of ${n0(m?.controlled)} controlled drugs · starts with a delivery or a stock count`} />
       </Group>
 
       <Group title="Medicines on record" description="What service users are prescribed">
@@ -573,8 +599,25 @@ function MedicationInsights() {
                 : 'Carers who gave medicines in the last 30 days and passed a medication competency that is still in date'
           }
         />
-        <Planned label="Medication errors per 1,000 doses" art="chart-increasing" needs="Medication incidents linked to doses, divided by doses given each month." />
-        <Planned label="Monthly audit score" art="check-mark-button" needs="A monthly MAR and stock audit per service user, scored." />
+        {can('incidents.read') ? <MedicationErrorsKpi errors={g?.errors} loading={govQ.isLoading} /> : null}
+        {can('quality_audits.read') ? (
+          <Kpi
+            label="Medicines audit score (30 days)"
+            value={g?.audits?.percent === null || g?.audits?.percent === undefined ? null : `${g.audits.percent}%`}
+            progress={g?.audits?.percent}
+            art="check-mark-button"
+            tone={pctTone(g?.audits?.percent)}
+            loading={govQ.isLoading}
+            to="/governance/audits"
+            hint={
+              !g?.audits
+                ? undefined
+                : g.audits.completed
+                  ? `Average of ${g.audits.completed} completed ${g.audits.completed === 1 ? 'audit' : 'audits'} · ${g.audits.open} still to do`
+                  : `No medicines audit completed · ${g.audits.open} still to do`
+            }
+          />
+        ) : null}
         <Kpi
           label="MAR completion (30 days)"
           value={mar?.percent === null || mar?.percent === undefined ? null : `${mar.percent}%`}
@@ -585,8 +628,16 @@ function MedicationInsights() {
           to="/medication/mar-completion"
           hint={!mar ? undefined : mar.due ? `Of ${mar.due} due doses: ${mar.noRecord} with no record, ${mar.missed} missed` : 'No doses were due on visits'}
         />
-        <Planned label="Pharmacy orders outstanding" art="outbox-tray" needs="Repeat orders sent to the pharmacy and marked when received." />
-        <Planned label="Covert medication agreements due" art="test-tube" needs="Covert administration agreements with best-interest review dates." />
+        <Kpi label="Pharmacy orders outstanding" value={g?.orders.outstanding} art="outbox-tray" tone={attn(g?.orders.overdue, 'bad')} loading={govQ.isLoading} to="/medication/orders" hint={g ? `${g.orders.overdue} overdue` : undefined} />
+        <Kpi
+          label="Covert agreements to review"
+          value={g ? g.covert.overdue + g.covert.dueSoon + g.covert.noAgreement : undefined}
+          art="test-tube"
+          tone={attn(n0(g?.covert.overdue) + n0(g?.covert.noAgreement), 'bad')}
+          loading={govQ.isLoading}
+          to="/medication/covert"
+          hint={g ? `${g.covert.overdue} overdue · ${g.covert.dueSoon} due in ${g.covert.dueSoonDays} days · ${g.covert.noAgreement} covert packs with no agreement` : undefined}
+        />
       </Group>
     </>
   )
@@ -751,6 +802,8 @@ function QualityInsights() {
   const inc = useIncidentStats(locationId ?? undefined, canInc)
   const fb = useFeedbackSummary()
   const policies = usePolicyReviews(30, can('policies.read'))
+  const canErrors = canInc && can('service_users.read')
+  const gov = useMedicinesGovernance(locationId, canErrors)
   const bodyMapAlerts = useBodyMapGovernanceAlerts(can('service_users.read'))
   const canSg = can('safeguarding.read', 'safeguarding.manage')
   const sg = useSafeguardingSummary(locationId ?? undefined, canSg)
@@ -801,9 +854,9 @@ function QualityInsights() {
         <Planned label="CQC notifications pending" art="outbox-tray" needs="Statutory notifications tracked from incidents to submission." />
       </Group>
 
-      <Group title="Rates" description="Planned KPIs to compare quality over time">
+      <Group title="Rates" description="Compare quality over time">
         <Planned label="Incidents per 1,000 visits" art="chart-increasing" needs="Incident counts divided by completed visits each month." />
-        <Planned label="Medication errors per 1,000 doses" art="pill" needs="Medication incidents divided by administered doses." />
+        {canErrors ? <MedicationErrorsKpi errors={gov.data?.errors} loading={gov.isLoading} /> : null}
         <Planned label="Average days to close an incident" art="hourglass-done" needs="Reported date compared with closed date." />
         <Planned label="Complaints answered on time" art="stopwatch" needs="Response date compared with the target date per complaint." />
       </Group>

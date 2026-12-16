@@ -5,14 +5,21 @@ import {
   fetchMarCompletion,
   fetchMedicationOverview,
   fetchMedicationPeople,
+  fetchMedicinesGovernance,
   fetchStockMovements,
   reviewDose,
+  type ControlledDrugList,
+  type CovertAgreementList,
   type DoseExceptionStatus,
   type MedicationPeopleFilter,
+  type MedicinesGovernance,
+  type PharmacyOrderList,
 } from '@/features/emar/api/emar.api'
 
 export type {
   AdministeredDose,
+  ControlledDrug,
+  CovertAgreementRow,
   DoseException,
   DoseExceptionList,
   DoseExceptionStatus,
@@ -21,6 +28,8 @@ export type {
   MedicationOverview,
   MedicationPeopleFilter,
   MedicationPerson,
+  MedicinesGovernance,
+  PharmacyOrderRow,
   StockMovement,
   SupportLevelBucket,
   StockMovementType,
@@ -32,6 +41,7 @@ export const medicationKeys = {
   exceptions: (p: object) => [...medicationKeys.all, 'exceptions', p] as const,
   report: (kind: string, p: object) => [...medicationKeys.all, 'report', kind, p] as const,
   marCompletion: (loc: string | null | undefined, days: number) => [...medicationKeys.all, 'mar-completion', loc ?? null, days] as const,
+  governance: (list: string, loc: string | null | undefined) => [...medicationKeys.all, 'governance', list, loc ?? null] as const,
   people: (p: object) => [...medicationKeys.all, 'people', p] as const,
   stock: (p: object) => [...medicationKeys.all, 'stock', p] as const,
 }
@@ -54,6 +64,41 @@ export function useMarCompletion(locationId: string | null | undefined, days = 3
     queryFn: ({ signal }) => fetchMarCompletion({ days, locationId }, signal),
     enabled,
     staleTime: 5 * 60_000,
+    placeholderData: keepPreviousData,
+  })
+}
+
+/** M-2: the medicines governance figures for the dashboard tiles. */
+export function useMedicinesGovernance(locationId: string | null | undefined, enabled = true) {
+  return useQuery({
+    queryKey: medicationKeys.governance('medicines-governance', locationId),
+    queryFn: ({ signal }) => fetchMedicinesGovernance<MedicinesGovernance>('medicines-governance', locationId, signal),
+    enabled,
+    staleTime: 5 * 60_000,
+    placeholderData: keepPreviousData,
+  })
+}
+
+export function useCovertAgreements(locationId: string | null | undefined) {
+  return useQuery({
+    queryKey: medicationKeys.governance('covert-agreements', locationId),
+    queryFn: ({ signal }) => fetchMedicinesGovernance<CovertAgreementList>('covert-agreements', locationId, signal),
+    placeholderData: keepPreviousData,
+  })
+}
+
+export function usePharmacyOrders(locationId: string | null | undefined) {
+  return useQuery({
+    queryKey: medicationKeys.governance('pharmacy-orders', locationId),
+    queryFn: ({ signal }) => fetchMedicinesGovernance<PharmacyOrderList>('pharmacy-orders', locationId, signal),
+    placeholderData: keepPreviousData,
+  })
+}
+
+export function useControlledDrugs(locationId: string | null | undefined) {
+  return useQuery({
+    queryKey: medicationKeys.governance('controlled-drugs', locationId),
+    queryFn: ({ signal }) => fetchMedicinesGovernance<ControlledDrugList>('controlled-drugs', locationId, signal),
     placeholderData: keepPreviousData,
   })
 }
