@@ -1899,7 +1899,21 @@ export const CATALOG_SETTINGS: CatalogSetting[] = [
     ]
   },
   {
-    "label": "Archive service user after",
+    "label": "Archive people who have left care",
+    "group": "Care Information",
+    "pageTitle": "General Settings",
+    "tabLabel": "General",
+    "path": "/settings/general",
+    "search": {
+      "tab": "general"
+    },
+    "permissions": [
+      "lookups.read"
+    ],
+    "hint": "Every night, people who are Discharged, Deceased or Inactive for this many months move to the Archived list. Nothing is deleted, and a record can be restored. Someone who still has visits or a running visit plan is left until the rota is sorted out."
+  },
+  {
+    "label": "Archive after",
     "group": "Care Information",
     "pageTitle": "General Settings",
     "tabLabel": "General",
@@ -4005,7 +4019,26 @@ export const CATALOG_SETTINGS: CatalogSetting[] = [
     "hint": "Yes lets the same carer be signed in on more than one phone. No allows one phone: signing in on another phone signs the first one out."
   },
   {
-    "label": "Days to access non-active service users",
+    "label": "Remind us to review the records of people who have left care",
+    "group": "Privacy Setting",
+    "pageTitle": "General Settings",
+    "tabLabel": "Privacy",
+    "path": "/settings/general",
+    "search": {
+      "tab": "privacy"
+    },
+    "permissions": [
+      "lookups.read"
+    ],
+    "hint": "When someone has been Discharged, Deceased or Inactive for this many days, their record is marked \"Record to review\" and the Privacy Officer is told once. Nothing is hidden or deleted.",
+    "fields": [
+      "privacyNonActiveServiceUserDays",
+      "privacyNotifyInternalMessage",
+      "privacyNotifyEmail"
+    ]
+  },
+  {
+    "label": "Days after leaving care before a review reminder",
     "group": "Privacy Setting",
     "pageTitle": "General Settings",
     "tabLabel": "Privacy",
@@ -4034,7 +4067,7 @@ export const CATALOG_SETTINGS: CatalogSetting[] = [
     "permissions": [
       "lookups.read"
     ],
-    "hint": "Send privacy officer notifications as internal system messages within Care Admin.",
+    "hint": "A message in the bell that names the people.",
     "fields": [
       "privacyNonActiveServiceUserDays",
       "privacyNotifyInternalMessage",

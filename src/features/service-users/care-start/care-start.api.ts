@@ -40,6 +40,10 @@ export const activateServiceUser = (serviceUserId: string, body: { reason?: stri
     body: JSON.stringify(body),
   })
 
+/** Restore an archived record, or keep one that is due a review. */
+export const keepServiceUserRecord = (serviceUserId: string) =>
+  data<{ id: string }>(`/service-users/${serviceUserId}/keep-record`, { method: 'POST' })
+
 export const readmitServiceUser = (serviceUserId: string, body: { reason: string; serviceStartDate?: string }) =>
   data<{ id: string }>(`/service-users/${serviceUserId}/readmit`, { method: 'POST', body: JSON.stringify(body) })
 

@@ -7,6 +7,7 @@ import {
   fetchLeftCareVisits,
   fetchCareStartPolicy,
   fetchCareStartReadiness,
+  keepServiceUserRecord,
   readmitServiceUser,
   recordCareAgreement,
   revokeCareStartOverride,
@@ -107,6 +108,11 @@ export function useRevokeCareStartOverride(serviceUserId: string) {
     mutationFn: ({ overrideId, reason }: { overrideId: string; reason: string }) => revokeCareStartOverride(serviceUserId, overrideId, reason),
     onSuccess: invalidate,
   })
+}
+
+export function useKeepServiceUserRecord(serviceUserId: string) {
+  const invalidate = useInvalidatePerson(serviceUserId)
+  return useMutation({ mutationFn: () => keepServiceUserRecord(serviceUserId), onSuccess: invalidate })
 }
 
 export function useReadmitServiceUser(serviceUserId: string) {

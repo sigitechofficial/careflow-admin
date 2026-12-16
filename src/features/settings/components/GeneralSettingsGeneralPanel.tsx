@@ -21,13 +21,14 @@ import { Input } from '@/shared/ui/input'
 import { Label } from '@/shared/ui/form-field'
 import { RadioGroup, RadioGroupItem } from '@/shared/ui/toggle-controls'
 import { Combobox } from '@/shared/ui/combobox'
-import { GeneralSettingsCard, ComingSoonSection } from '@/features/settings/components/GeneralSettingsCard'
+import { GeneralSettingsCard, SettingsNoYesToggle, SettingsRow } from '@/features/settings/components/GeneralSettingsCard'
 import { dateDisplayFormatLabel } from '@/shared/lib/display-format.util'
 import { useAuthStore } from '@/features/auth/store'
 
 const DEFAULTS = {
   handoverReportLastHours: 12,
   incidentCandourOverdueDays: null as number | null,
+  archiveServiceUsersEnabled: false,
   archiveServiceUserAfterMonths: 3,
   timeDisplayFormat: 'HH_MM' as TimeDisplayFormat,
   dateDisplayFormat: 'DD_MM_YYYY' as DateDisplayFormat,
@@ -82,6 +83,7 @@ function settingsToDraft(s: OrganisationGeneralSettings) {
   return {
     handoverReportLastHours: s.handoverReportLastHours,
     incidentCandourOverdueDays: s.incidentCandourOverdueDays ?? null,
+    archiveServiceUsersEnabled: s.archiveServiceUsersEnabled ?? false,
     archiveServiceUserAfterMonths: s.archiveServiceUserAfterMonths,
     timeDisplayFormat: s.timeDisplayFormat,
     dateDisplayFormat: s.dateDisplayFormat ?? 'DD_MM_YYYY',
@@ -151,16 +153,24 @@ export function GeneralSettingsGeneralPanel() {
             disabled={!canUpdate}
             onChange={n => setDraft(d => ({ ...d, handoverReportLastHours: n }))}
           />
-          <ComingSoonSection fields="archiveServiceUserAfterMonths">
-            <NumericField
-              id="archive-months"
-              label="Archive service user after"
-              suffix="Months"
-              value={draft.archiveServiceUserAfterMonths}
+          <SettingsRow
+            label="Archive people who have left care"
+            hint="Every night, people who are Discharged, Deceased or Inactive for this many months move to the Archived list. Nothing is deleted, and a record can be restored. Someone who still has visits or a running visit plan is left until the rota is sorted out."
+          >
+            <SettingsNoYesToggle
+              value={draft.archiveServiceUsersEnabled}
+              onChange={v => setDraft(d => ({ ...d, archiveServiceUsersEnabled: v }))}
               disabled={!canUpdate}
-              onChange={n => setDraft(d => ({ ...d, archiveServiceUserAfterMonths: n }))}
             />
-          </ComingSoonSection>
+          </SettingsRow>
+          <NumericField
+            id="archive-months"
+            label="Archive after"
+            suffix="Months"
+            value={draft.archiveServiceUserAfterMonths}
+            disabled={!canUpdate || !draft.archiveServiceUsersEnabled}
+            onChange={n => setDraft(d => ({ ...d, archiveServiceUserAfterMonths: n }))}
+          />
           <div className="space-y-1">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <Label htmlFor="candour-overdue-days" className="text-sm font-normal text-foreground">

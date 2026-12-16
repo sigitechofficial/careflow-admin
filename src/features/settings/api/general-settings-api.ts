@@ -99,6 +99,7 @@ export type PreAssessmentChecklistItem = {
 }
 
 export type OrganisationPrivacySettings = {
+  nonActiveReviewEnabled: boolean
   nonActiveServiceUserDays: number
   notifyInternalMessage: boolean
   notifyEmail: boolean
@@ -248,6 +249,7 @@ export type OrganisationGeneralSettings = {
   handoverReportLastHours: number
   /** Incidents: Duty of Candour flagged overdue after this many days; null = off. */
   incidentCandourOverdueDays: number | null
+  archiveServiceUsersEnabled: boolean
   archiveServiceUserAfterMonths: number
   timeDisplayFormat: TimeDisplayFormat
   dateDisplayFormat: DateDisplayFormat
@@ -387,6 +389,7 @@ export type DomCareReadOnlySettings = Pick<
 >
 
 export type PrivacySettingsUpdatePayload = {
+  privacyNonActiveReviewEnabled?: boolean
   privacyNonActiveServiceUserDays?: number
   privacyNotifyInternalMessage?: boolean
   privacyNotifyEmail?: boolean

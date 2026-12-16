@@ -58,6 +58,8 @@ export type ServiceUserListRow = {
   preferredName: string | null
   dateOfBirth: string | null
   isActive: boolean
+  archivedAt?: string | null
+  recordReviewDueAt?: string | null
   serviceStartDate: string | null
   profilePhotoUrl: string | null
   title: { id: string; name: string; code: string } | null
@@ -107,6 +109,10 @@ export type ListServiceUsersParams = {
   statusId?: string
   showInactive?: boolean
   showDeleted?: boolean
+  /** Only people archived after leaving care; they are in no other list. */
+  showArchived?: boolean
+  /** Only people who left care whose records are due a review. */
+  reviewDue?: boolean
   sortBy?: string
   sortOrder?: 'asc' | 'desc'
   /** Branch / location scope (singular). */
@@ -274,6 +280,8 @@ export type ServiceUserDetail = {
   nationalInsuranceNumber: string | null
   serviceStartDate: string | null
   serviceEndDate: string | null
+  archivedAt?: string | null
+  recordReviewDueAt?: string | null
   profilePhotoUrl: string | null
   notes: string | null
   defaultChargeCardId?: string | null
@@ -2087,6 +2095,8 @@ export async function listServiceUsers(
   if (params.statusId) qs.set('statusId', params.statusId)
   if (params.showInactive === true) qs.set('showInactive', 'true')
   if (params.showDeleted === true) qs.set('showDeleted', 'true')
+  if (params.showArchived === true) qs.set('showArchived', 'true')
+  if (params.reviewDue === true) qs.set('reviewDue', 'true')
   if (params.sortBy) qs.set('sortBy', params.sortBy)
   if (params.sortOrder) qs.set('sortOrder', params.sortOrder)
   if (params.locationIds?.length) qs.set('locationIds', params.locationIds.join(','))
