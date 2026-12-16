@@ -43,6 +43,7 @@ import {
   ComingSoonSection,
 } from '@/features/settings/components/GeneralSettingsCard'
 import { useAuthStore } from '@/features/auth/store'
+import { RotaBoardRolesSetting } from '@/features/settings/components/RotaBoardRolesSetting'
 
 const TOOLTIPS = {
   defaultVisitMinutes:
@@ -1069,6 +1070,7 @@ export function GeneralSettingsDomCarePanel() {
                 disabled={!canUpdate}
               />
             </SettingsRow>
+            <RotaBoardRolesSetting />
           </GeneralSettingsCard>
         </div>
       </div>

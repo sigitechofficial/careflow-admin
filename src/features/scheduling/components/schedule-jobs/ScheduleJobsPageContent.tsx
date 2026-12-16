@@ -242,6 +242,13 @@ export function ScheduleJobsPageContent() {
         />
       ) : null}
 
+      {url.layout === 'board' && url.rowAxis === 'carers' && board.hiddenOfficeStaffCount > 0 ? (
+        <p className="text-xs text-muted-foreground" data-testid="rota-hidden-office-staff">
+          {board.hiddenOfficeStaffCount === 1 ? '1 person is' : `${board.hiddenOfficeStaffCount} people are`} not listed
+          because of their role. Change this in Settings › General › Dom Care › Roles shown on the rota board.
+        </p>
+      ) : null}
+
       <div className="min-h-0 flex-1">
         {url.layout === 'runs' ? (
           <div className="flex h-full min-h-0 flex-col overflow-hidden rounded-xl border border-border bg-card shadow-sm">

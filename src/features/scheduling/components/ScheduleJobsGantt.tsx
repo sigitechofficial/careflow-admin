@@ -41,6 +41,7 @@ import {
 import { useMedicationRounds } from '@/features/settings/hooks/useMedicationRounds'
 import { resolveScheduleJobsTimelineViewport } from '@/features/scheduling/utils/schedule-jobs-timeline-viewport.util'
 import { serviceUserLabel } from '@/features/scheduling/utils/scheduling-format'
+import { CarerVisitFitContext, useCarerVisitFit } from '@/features/scheduling/hooks/useCarerVisitFit'
 
 export type { ScheduleJobsGanttProps } from '@/features/scheduling/components/schedule-jobs-gantt/schedule-jobs-gantt.types'
 
@@ -154,6 +155,15 @@ export function ScheduleJobsGantt({
     return map
   }, [byServiceUser, employeeRows, serviceUserRows, unassignedJobs, cancelledJobs])
 
+  // S-2: point at a visit, or drag it, and each carer row says whether that carer can take it.
+  const employeeRowIds = React.useMemo(() => employeeRows.map((row) => row.employee.id), [employeeRows])
+  const carerFit = useCarerVisitFit({
+    enabled: !byServiceUser,
+    jobsById,
+    employeeIds: employeeRowIds,
+    draggingJobId: drag.draggingJobId,
+  })
+
   const handleSelectionComplete = React.useCallback(
     (jobs: TimelineJob[], point: { x: number; y: number }) => {
       onJobsSelected?.(jobs, point)
@@ -247,6 +257,7 @@ export function ScheduleJobsGantt({
   }
 
   return (
+    <CarerVisitFitContext.Provider value={carerFit.fits}>
     <TooltipProvider delayDuration={200} disableHoverableContent={false}>
       <ScheduleJobsMarqueeOverlay rect={marquee.marqueeRect} />
       <div
@@ -259,7 +270,13 @@ export function ScheduleJobsGantt({
             <ScheduleJobsRunLegend runs={runs} onReassignRun={onReassignRun} />
           ) : null}
         </div>
-        <div ref={scrollRef} data-schedule-jobs-scroll className="min-h-0 flex-1 overflow-x-auto overflow-y-auto">
+        <div
+          ref={scrollRef}
+          data-schedule-jobs-scroll
+          className="min-h-0 flex-1 overflow-x-auto overflow-y-auto"
+          onPointerOver={byServiceUser ? undefined : carerFit.onPointerOver}
+          onPointerLeave={byServiceUser ? undefined : carerFit.onPointerLeave}
+        >
           <div className="py-1.5" style={{ width: boardMinWidth, minWidth: boardMinWidth }}>
             <ScheduleJobsGanttHeader
               leftColumnLabel={leftColumnLabel}
@@ -520,5 +537,6 @@ export function ScheduleJobsGantt({
         </div>
       </div>
     </TooltipProvider>
+    </CarerVisitFitContext.Provider>
   )
 }
