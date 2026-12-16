@@ -1,7 +1,7 @@
 import { Archive, ClipboardCheck } from 'lucide-react'
 import { useAuthStore } from '@/features/auth/store'
 import { useKeepServiceUserRecord } from '@/features/service-users/care-start/useCareStart'
-import { formatServiceUserDob } from '@/features/service-users/lib/service-user-display'
+import { formatOrganisationDate } from '@/shared/lib/organisation-display-format.store'
 import { toastApiError, toastSuccess } from '@/shared/lib/toast'
 import { Button } from '@/shared/ui/button'
 
@@ -38,7 +38,7 @@ export function ServiceUserRecordNotice({ serviceUserId, name, archivedAt, recor
         <span>
           {archivedAt ? (
             <>
-              <strong>Archived on {formatServiceUserDob(archivedAt)}.</strong> They left care, so they are only in the
+              <strong>Archived on {formatOrganisationDate(archivedAt)}.</strong> They left care, so they are only in the
               Archived list. Nothing was deleted.
             </>
           ) : (

@@ -65,7 +65,7 @@ describe('SET-2 wave 6 settings', () => {
 
   it('an archived person can be restored, by someone who may change their status', async () => {
     const { rerender } = render(<ServiceUserRecordNotice serviceUserId="a" name="Abeeha" archivedAt="2026-12-16T01:15:00Z" />)
-    expect(screen.getByText(/Archived on 16-12-2026/)).toBeInTheDocument()
+    expect(screen.getByText(/Archived on 16\/12\/2026/)).toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: 'Restore record' }))
     await waitFor(() => expect(keep).toHaveBeenCalledTimes(1))
     state.can = false
