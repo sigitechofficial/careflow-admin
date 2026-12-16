@@ -2949,34 +2949,8 @@ export const CATALOG_SETTINGS: CatalogSetting[] = [
     ]
   },
   {
-    "label": "Minutes incident details remain editable",
-    "group": "Incident Management",
-    "pageTitle": "General Settings",
-    "tabLabel": "Incident Management",
-    "path": "/settings/general",
-    "search": {
-      "tab": "incident-management"
-    },
-    "permissions": [
-      "lookups.read"
-    ]
-  },
-  {
-    "label": "Hours incidents remain displayed",
-    "group": "Incident Management",
-    "pageTitle": "General Settings",
-    "tabLabel": "Incident Management",
-    "path": "/settings/general",
-    "search": {
-      "tab": "incident-management"
-    },
-    "permissions": [
-      "lookups.read"
-    ]
-  },
-  {
-    "label": "New who-was-informed option",
-    "group": "Who was informed",
+    "label": "Limit how long carers can change their report",
+    "group": "Incidents in the Care app",
     "pageTitle": "General Settings",
     "tabLabel": "Incident Management",
     "path": "/settings/general",
@@ -2986,8 +2960,46 @@ export const CATALOG_SETTINGS: CatalogSetting[] = [
     "permissions": [
       "lookups.read"
     ],
-    "fields": [
-      "incidentWhoInformedSettings"
+    "hint": "Yes: after these minutes a carer can no longer change an incident they reported in the Care app, and is told to call the office.\\nNo: they can change it until the office starts the review. Once the review starts, it can never be changed from the app."
+  },
+  {
+    "label": "Minutes incident details remain editable",
+    "group": "Incidents in the Care app",
+    "pageTitle": "General Settings",
+    "tabLabel": "Incident Management",
+    "path": "/settings/general",
+    "search": {
+      "tab": "incident-management"
+    },
+    "permissions": [
+      "lookups.read"
+    ]
+  },
+  {
+    "label": "Limit how long closed incidents stay in the carer’s list",
+    "group": "Incidents in the Care app",
+    "pageTitle": "General Settings",
+    "tabLabel": "Incident Management",
+    "path": "/settings/general",
+    "search": {
+      "tab": "incident-management"
+    },
+    "permissions": [
+      "lookups.read"
+    ],
+    "hint": "Yes: a closed incident leaves the carer’s own list in the Care app this many hours after it is closed. Open incidents always stay.\\nNo: closed incidents stay in the list.\\nThe office always sees every incident."
+  },
+  {
+    "label": "Hours closed incidents remain displayed",
+    "group": "Incidents in the Care app",
+    "pageTitle": "General Settings",
+    "tabLabel": "Incident Management",
+    "path": "/settings/general",
+    "search": {
+      "tab": "incident-management"
+    },
+    "permissions": [
+      "lookups.read"
     ]
   },
   {

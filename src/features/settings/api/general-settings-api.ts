@@ -134,9 +134,6 @@ export type OrganisationAlertsSettings = {
   actionsOverdueMinutes: number
   requiredCheckNotTicked: boolean
   requiredMedicationNotGiven: boolean
-  scheduleJobsBeforeHours: number
-  beepOnNewAlert: boolean
-  fluidAlertsEnabled: boolean
 }
 
 export type OrganisationPreAssessmentSettings = {
@@ -169,8 +166,6 @@ export type OrganisationOptionalSettings = {
   familyShareVisitInfo: OptionalFamilyShareVisitInfo
   allowInspectorLogin: boolean
 }
-
-export type IncidentDefaultStatus = 'REPORTED' | 'DRAFT' | 'UNDER_REVIEW' | 'CLOSED'
 
 export type IncidentTypeSetting = {
   key: string
@@ -363,10 +358,10 @@ export type OrganisationGeneralSettings = {
   reviewSettings?: ReviewSettings
   incidentDetailsEditableMinutes: number
   incidentDisplayHours: number
-  incidentDefaultStatus: IncidentDefaultStatus
-  incidentTypeSettings: IncidentTypeSetting[]
+  /** SET-2: off = no limit. Older APIs don't send them. */
+  incidentEditLimitEnabled?: boolean
+  incidentDisplayLimitEnabled?: boolean
   incidentSeveritySettings?: IncidentTypeSetting[]
-  incidentWhoInformedSettings?: IncidentTypeSetting[]
   optionalSettings: OrganisationOptionalSettings
   preAssessmentSettings: OrganisationPreAssessmentSettings
   alertsSettings: OrganisationAlertsSettings
@@ -381,7 +376,7 @@ export type OrganisationGeneralSettings = {
   updatedAt: string
 }
 
-export type GeneralSettingStatus = 'LIVE' | 'COMING_SOON'
+export type GeneralSettingStatus = 'LIVE' | 'COMING_SOON' | 'REPLACED'
 
 /** Read-only counters returned by GET; not accepted on PATCH. */
 export type DomCareReadOnlySettings = Pick<

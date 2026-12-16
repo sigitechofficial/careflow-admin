@@ -1,8 +1,7 @@
 import * as React from 'react'
-import { Loader2, Trash2 } from 'lucide-react'
+import { Loader2 } from 'lucide-react'
 import { ApiError } from '@/shared/api/api-client'
 import {
-  type IncidentDefaultStatus,
   type IncidentTypeSetting,
   type OrganisationGeneralSettings,
 } from '@/features/settings/types'
@@ -14,75 +13,48 @@ import { toastApiError, toastSuccess } from '@/shared/lib/toast'
 import { Button } from '@/shared/ui/button'
 import { Input } from '@/shared/ui/input'
 import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/shared/ui/select'
-import {
   GeneralSettingsCard,
   SettingsHint,
+  SettingsMovedNote,
   SettingsNoYesToggle,
-  ComingSoonSection,
+  SettingsRow,
 } from '@/features/settings/components/GeneralSettingsCard'
 import {
   DEFAULT_INCIDENT_SEVERITY_SETTINGS,
-  DEFAULT_INCIDENT_TYPE_SETTINGS,
-  DEFAULT_INCIDENT_WHO_INFORMED_SETTINGS,
-  INCIDENT_STATUS_OPTIONS,
-  isDefaultWhoInformedKey,
   mergeIncidentSeveritySettings,
-  mergeIncidentTypeSettings,
-  mergeIncidentWhoInformedSettings,
-  slugIncidentCatalogKey,
 } from '@/features/settings/incident/incident-management-defaults'
 import { useAuthStore } from '@/features/auth/store'
-import { cn } from '@/shared/lib/utils'
 
 const TOOLTIPS = {
-  editableMinutes:
-    'How long after an incident is created that staff can still edit the incident details.',
-  displayHours: 'How long completed or closed incidents remain visible on dashboards and lists.',
-  showOnApp: 'Yes shows this option on the carer Report an incident sheet.',
+  editLimit:
+    'Yes: after these minutes a carer can no longer change an incident they reported in the Care app, and is told to call the office.\nNo: they can change it until the office starts the review. Once the review starts, it can never be changed from the app.',
+  displayLimit:
+    'Yes: a closed incident leaves the carer’s own list in the Care app this many hours after it is closed. Open incidents always stay.\nNo: closed incidents stay in the list.\nThe office always sees every incident.',
 } as const
 
 type IncidentDraft = {
+  incidentEditLimitEnabled: boolean
   incidentDetailsEditableMinutes: number
+  incidentDisplayLimitEnabled: boolean
   incidentDisplayHours: number
-  incidentDefaultStatus: IncidentDefaultStatus
-  incidentTypeSettings: IncidentTypeSetting[]
   incidentSeveritySettings: IncidentTypeSetting[]
-  incidentWhoInformedSettings: IncidentTypeSetting[]
 }
 
 const DEFAULTS: IncidentDraft = {
+  incidentEditLimitEnabled: false,
   incidentDetailsEditableMinutes: 60,
+  incidentDisplayLimitEnabled: false,
   incidentDisplayHours: 12,
-  incidentDefaultStatus: 'REPORTED',
-  incidentTypeSettings: DEFAULT_INCIDENT_TYPE_SETTINGS,
   incidentSeveritySettings: DEFAULT_INCIDENT_SEVERITY_SETTINGS,
-  incidentWhoInformedSettings: DEFAULT_INCIDENT_WHO_INFORMED_SETTINGS,
 }
 
 function toDraft(s: OrganisationGeneralSettings): IncidentDraft {
   return {
+    incidentEditLimitEnabled: s.incidentEditLimitEnabled ?? false,
     incidentDetailsEditableMinutes: s.incidentDetailsEditableMinutes ?? 60,
+    incidentDisplayLimitEnabled: s.incidentDisplayLimitEnabled ?? false,
     incidentDisplayHours: s.incidentDisplayHours ?? 12,
-    incidentDefaultStatus: s.incidentDefaultStatus ?? 'REPORTED',
-    incidentTypeSettings: mergeIncidentTypeSettings(
-      s.incidentTypeSettings?.length ? s.incidentTypeSettings : DEFAULT_INCIDENT_TYPE_SETTINGS,
-    ),
-    incidentSeveritySettings: mergeIncidentSeveritySettings(
-      s.incidentSeveritySettings?.length
-        ? s.incidentSeveritySettings
-        : DEFAULT_INCIDENT_SEVERITY_SETTINGS,
-    ),
-    incidentWhoInformedSettings: mergeIncidentWhoInformedSettings(
-      s.incidentWhoInformedSettings?.length
-        ? s.incidentWhoInformedSettings
-        : DEFAULT_INCIDENT_WHO_INFORMED_SETTINGS,
-    ),
+    incidentSeveritySettings: mergeIncidentSeveritySettings(s.incidentSeveritySettings ?? []),
   }
 }
 
@@ -90,67 +62,11 @@ function clampInt(n: number, min: number, max: number) {
   return Math.min(max, Math.max(min, Number.isFinite(n) ? Math.round(n) : min))
 }
 
-function CatalogList({
-  items,
-  canUpdate,
-  onToggle,
-  onRemove,
-  canRemove,
-}: {
-  items: IncidentTypeSetting[]
-  canUpdate: boolean
-  onToggle: (key: string, required: boolean) => void
-  onRemove?: (key: string) => void
-  canRemove?: (key: string) => boolean
-}) {
-  return (
-    <>
-      <div className="grid grid-cols-[1fr_auto] gap-4 border-b border-border pb-2 text-sm font-medium text-foreground">
-        <span>Option</span>
-        <span className="text-right">Show on app</span>
-      </div>
-      <div className="divide-y divide-border">
-        {items.map((row, index) => (
-          <div
-            key={row.key}
-            className={cn(
-              'grid grid-cols-[1fr_auto] items-center gap-4 py-3',
-              index % 2 === 1 && 'bg-muted/20',
-            )}
-          >
-            <span className="flex items-center gap-2 text-sm text-foreground">
-              {row.label}
-              {onRemove && canRemove?.(row.key) ? (
-                <button
-                  type="button"
-                  className="rounded-md p-1 text-muted-foreground hover:bg-muted hover:text-destructive"
-                  disabled={!canUpdate}
-                  aria-label={`Remove ${row.label}`}
-                  onClick={() => onRemove(row.key)}
-                >
-                  <Trash2 className="h-3.5 w-3.5" />
-                </button>
-              ) : null}
-            </span>
-            <SettingsNoYesToggle
-              value={row.required}
-              onChange={v => onToggle(row.key, v)}
-              disabled={!canUpdate}
-            />
-          </div>
-        ))}
-      </div>
-    </>
-  )
-}
-
 export function GeneralSettingsIncidentManagementPanel() {
   const canUpdate = useAuthStore(s => s.can('lookups.manage'))
   const { data: settingsData, isLoading: loading, error: queryError } = useGeneralSettings()
   const updateMutation = useUpdateGeneralSettings()
-  const [saved, setSaved] = React.useState<IncidentDraft | null>(null)
   const [draft, setDraft] = React.useState<IncidentDraft>(DEFAULTS)
-  const [newWhoLabel, setNewWhoLabel] = React.useState('')
   const saving = updateMutation.isPending
   const error =
     queryError instanceof ApiError
@@ -160,71 +76,24 @@ export function GeneralSettingsIncidentManagementPanel() {
         : null
 
   React.useEffect(() => {
-    if (settingsData) {
-      const d = toDraft(settingsData)
-      setSaved(d)
-      setDraft(d)
-    }
+    if (settingsData) setDraft(toDraft(settingsData))
   }, [settingsData])
 
-  function updateList(
-    field: 'incidentTypeSettings' | 'incidentSeveritySettings' | 'incidentWhoInformedSettings',
-    key: string,
-    required: boolean,
-  ) {
-    setDraft(d => ({
-      ...d,
-      [field]: d[field].map(t => (t.key === key ? { ...t, required } : t)),
-    }))
-  }
-
-  function addWhoInformed() {
-    const label = newWhoLabel.trim()
-    if (!label) return
-    let key = slugIncidentCatalogKey(label)
-    if (draft.incidentWhoInformedSettings.some(t => t.key === key)) {
-      key = `${key}_${Date.now()}`
-    }
-    setDraft(d => ({
-      ...d,
-      incidentWhoInformedSettings: [
-        ...d.incidentWhoInformedSettings,
-        { key, label, required: true },
-      ],
-    }))
-    setNewWhoLabel('')
-  }
+  const patch = (p: Partial<IncidentDraft>) => setDraft(d => ({ ...d, ...p }))
 
   async function onSave() {
     if (!canUpdate) return
     try {
       const updated = await updateMutation.mutateAsync({
+        ...draft,
         incidentDetailsEditableMinutes: clampInt(draft.incidentDetailsEditableMinutes, 1, 10080),
         incidentDisplayHours: clampInt(draft.incidentDisplayHours, 1, 8760),
-        incidentDefaultStatus: draft.incidentDefaultStatus,
-        incidentTypeSettings: draft.incidentTypeSettings,
-        incidentSeveritySettings: draft.incidentSeveritySettings,
-        incidentWhoInformedSettings: draft.incidentWhoInformedSettings,
       })
-      const d = toDraft(updated)
-      setSaved(d)
-      setDraft(d)
+      setDraft(toDraft(updated))
       toastSuccess('Saved', 'Incident management settings updated.')
     } catch (e) {
       toastApiError(e, 'Save failed')
     }
-  }
-
-  function onReset() {
-    if (saved) {
-      setDraft({
-        ...saved,
-        incidentTypeSettings: saved.incidentTypeSettings.map(t => ({ ...t })),
-        incidentSeveritySettings: saved.incidentSeveritySettings.map(t => ({ ...t })),
-        incidentWhoInformedSettings: saved.incidentWhoInformedSettings.map(t => ({ ...t })),
-      })
-    } else setDraft(DEFAULTS)
-    setNewWhoLabel('')
   }
 
   if (loading) {
@@ -244,150 +113,91 @@ export function GeneralSettingsIncidentManagementPanel() {
       )}
 
       <div className="grid gap-6 lg:grid-cols-2">
-        <GeneralSettingsCard title="Incident Management">
-          <ComingSoonSection fields="incidentDetailsEditableMinutes">
-            <div className="flex flex-wrap items-center gap-2 text-sm text-foreground">
-              <span>Allow incident details to be edited for</span>
-              <Input
-                type="number"
-                min={1}
-                max={10080}
-                className="h-9 w-16 text-center tabular-nums"
-                value={draft.incidentDetailsEditableMinutes}
-                disabled={!canUpdate}
-                onChange={e =>
-                  setDraft(d => ({
-                    ...d,
-                    incidentDetailsEditableMinutes: Number.parseInt(e.target.value, 10) || 1,
-                  }))
-                }
-                aria-label="Minutes incident details remain editable"
-              />
-              <span>minutes — default to 60 minutes</span>
-              <SettingsHint text={TOOLTIPS.editableMinutes} />
-            </div>
-          </ComingSoonSection>
+        <GeneralSettingsCard title="Incidents in the Care app">
+          <SettingsRow label="Limit how long carers can change their report" hint={TOOLTIPS.editLimit}>
+            <SettingsNoYesToggle
+              value={draft.incidentEditLimitEnabled}
+              onChange={v => patch({ incidentEditLimitEnabled: v })}
+              disabled={!canUpdate}
+            />
+          </SettingsRow>
+          <div className="flex flex-wrap items-center gap-2 text-sm text-foreground">
+            <span>Carers can change it for</span>
+            <Input
+              type="number"
+              min={1}
+              max={10080}
+              className="h-9 w-20 text-center tabular-nums"
+              value={draft.incidentDetailsEditableMinutes}
+              disabled={!canUpdate || !draft.incidentEditLimitEnabled}
+              onChange={e => patch({ incidentDetailsEditableMinutes: Number.parseInt(e.target.value, 10) || 1 })}
+              aria-label="Minutes incident details remain editable"
+            />
+            <span>minutes after reporting it</span>
+          </div>
 
-          <ComingSoonSection fields="incidentDisplayHours">
-            <div className="flex flex-wrap items-center gap-2 text-sm text-foreground">
-              <span>Allow Incident to be displayed for</span>
-              <Input
-                type="number"
-                min={1}
-                max={8760}
-                className="h-9 w-16 text-center tabular-nums"
-                value={draft.incidentDisplayHours}
-                disabled={!canUpdate}
-                onChange={e =>
-                  setDraft(d => ({
-                    ...d,
-                    incidentDisplayHours: Number.parseInt(e.target.value, 10) || 1,
-                  }))
-                }
-                aria-label="Hours incidents remain displayed"
-              />
-              <span>hours — default to 12 hours</span>
-              <SettingsHint text={TOOLTIPS.displayHours} />
-            </div>
-          </ComingSoonSection>
-
-          <ComingSoonSection fields="incidentDefaultStatus">
-            <div className="flex flex-wrap items-center gap-2 text-sm text-foreground">
-              <span>Set default incident status</span>
-              <Select
-                value={draft.incidentDefaultStatus}
-                onValueChange={v =>
-                  setDraft(d => ({ ...d, incidentDefaultStatus: v as IncidentDefaultStatus }))
-                }
-                disabled={!canUpdate}
-              >
-                <SelectTrigger className="h-9 w-[10rem]">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  {INCIDENT_STATUS_OPTIONS.map(opt => (
-                    <SelectItem key={opt.value} value={opt.value}>
-                      {opt.label}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
-          </ComingSoonSection>
-        </GeneralSettingsCard>
-
-        <GeneralSettingsCard title="Incident Types" field="incidentTypeSettings">
-          <p className="text-xs text-muted-foreground">
-            Carer Report an incident · Type.{' '}
-            <SettingsHint text={TOOLTIPS.showOnApp} />
-          </p>
-          <CatalogList
-            items={draft.incidentTypeSettings}
-            canUpdate={canUpdate}
-            onToggle={(key, required) => updateList('incidentTypeSettings', key, required)}
-          />
+          <SettingsRow label="Limit how long closed incidents stay in the carer’s list" hint={TOOLTIPS.displayLimit}>
+            <SettingsNoYesToggle
+              value={draft.incidentDisplayLimitEnabled}
+              onChange={v => patch({ incidentDisplayLimitEnabled: v })}
+              disabled={!canUpdate}
+            />
+          </SettingsRow>
+          <div className="flex flex-wrap items-center gap-2 text-sm text-foreground">
+            <span>Closed incidents stay for</span>
+            <Input
+              type="number"
+              min={1}
+              max={8760}
+              className="h-9 w-20 text-center tabular-nums"
+              value={draft.incidentDisplayHours}
+              disabled={!canUpdate || !draft.incidentDisplayLimitEnabled}
+              onChange={e => patch({ incidentDisplayHours: Number.parseInt(e.target.value, 10) || 1 })}
+              aria-label="Hours closed incidents remain displayed"
+            />
+            <span>hours after closing</span>
+          </div>
         </GeneralSettingsCard>
 
         <GeneralSettingsCard title="Severity">
           <p className="text-xs text-muted-foreground">
-            Fixed scale for filters and audit. Hide a level with Show on app = No.
+            The levels are fixed, for filters and audit. No hides a level on the carer’s Report an incident form.{' '}
+            <SettingsHint text="Yes shows this level on the carer Report an incident form." />
           </p>
-          <CatalogList
-            items={draft.incidentSeveritySettings}
-            canUpdate={canUpdate}
-            onToggle={(key, required) => updateList('incidentSeveritySettings', key, required)}
-          />
+          {draft.incidentSeveritySettings.map(row => (
+            <SettingsRow key={row.key} label={row.label}>
+              <SettingsNoYesToggle
+                value={row.required}
+                onChange={v =>
+                  patch({
+                    incidentSeveritySettings: draft.incidentSeveritySettings.map(t =>
+                      t.key === row.key ? { ...t, required: v } : t,
+                    ),
+                  })
+                }
+                disabled={!canUpdate}
+              />
+            </SettingsRow>
+          ))}
         </GeneralSettingsCard>
 
-        <GeneralSettingsCard title="Who was informed" field="incidentWhoInformedSettings">
-          <p className="text-xs text-muted-foreground">
-            Carer Report an incident checklist. Add extra contacts for this organisation.
-          </p>
-          <CatalogList
-            items={draft.incidentWhoInformedSettings}
-            canUpdate={canUpdate}
-            onToggle={(key, required) =>
-              updateList('incidentWhoInformedSettings', key, required)
-            }
-            canRemove={key => !isDefaultWhoInformedKey(key)}
-            onRemove={key =>
-              setDraft(d => ({
-                ...d,
-                incidentWhoInformedSettings: d.incidentWhoInformedSettings.filter(
-                  t => t.key !== key,
-                ),
-              }))
-            }
-          />
-          <div className="flex flex-wrap items-center gap-2 pt-2">
-            <Input
-              className="h-9 min-w-[12rem] flex-1"
-              placeholder="Add contact (e.g. CQC)"
-              value={newWhoLabel}
-              disabled={!canUpdate}
-              onChange={e => setNewWhoLabel(e.target.value)}
-              onKeyDown={e => {
-                if (e.key === 'Enter') {
-                  e.preventDefault()
-                  addWhoInformed()
-                }
-              }}
-              aria-label="New who-was-informed option"
-            />
-            <Button
-              type="button"
-              variant="outline"
-              disabled={!canUpdate || !newWhoLabel.trim()}
-              onClick={addWhoInformed}
-            >
-              Add
-            </Button>
-          </div>
+        <GeneralSettingsCard title="Not set here">
+          <SettingsMovedNote title="Incident types and who was informed">
+            The Care app offers the same categories and “who was informed” list as the office’s Raise incident form.
+          </SettingsMovedNote>
+          <SettingsMovedNote title="Status of a new incident">
+            Every incident starts as Reported and moves on when a manager starts the review.
+          </SettingsMovedNote>
         </GeneralSettingsCard>
       </div>
 
       <div className="flex justify-end gap-2 border-t border-border pt-4">
-        <Button type="button" variant="outline" onClick={onReset} disabled={saving}>
+        <Button
+          type="button"
+          variant="outline"
+          onClick={() => setDraft(settingsData ? toDraft(settingsData) : DEFAULTS)}
+          disabled={saving}
+        >
           Reset
         </Button>
         <Button type="button" onClick={() => void onSave()} disabled={!canUpdate || saving}>

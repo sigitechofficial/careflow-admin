@@ -1,5 +1,6 @@
 import type { ComponentProps, ReactNode } from 'react'
 import { Info } from 'lucide-react'
+import { Link } from '@tanstack/react-router'
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/shared/ui/tooltip'
 import { NoYesToggle } from '@/shared/ui/no-yes-toggle'
 import { cn } from '@/shared/lib/utils'
@@ -174,5 +175,33 @@ export function SettingsRow({
         </div>
       )}
     />
+  )
+}
+
+/** SET-2: a setting that is decided somewhere else now: what decides it, and a link there. */
+export function SettingsMovedNote({
+  title,
+  children,
+  tab,
+  linkLabel,
+}: {
+  title: string
+  children: ReactNode
+  /** General settings tab that holds it. */
+  tab?: 'care-policies'
+  linkLabel?: string
+}) {
+  return (
+    <div className="space-y-1 text-sm">
+      <p className="font-medium text-foreground">{title}</p>
+      <p className="text-xs text-muted-foreground">
+        {children}{' '}
+        {tab ? (
+          <Link to="/settings/general" search={{ tab }} className="font-medium text-primary underline">
+            {linkLabel}
+          </Link>
+        ) : null}
+      </p>
+    </div>
   )
 }
