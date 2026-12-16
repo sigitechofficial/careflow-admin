@@ -21,7 +21,7 @@ export function carerVisitFit(c: VisitPlanCarerCandidate): CarerVisitFit {
   no.push(...(c.ruleBlockReasons ?? []))
   if (c.ruleBlocked && !c.ruleBlockReasons?.length) no.push('Not allowed by your allocation rules')
   if (c.complianceBlocksAllocation) no.push('Compliance is not in order')
-  if (no.length) return { level: 'no', label: no[0], reasons: [...new Set(no)] }
+  if (no.length) return { level: 'no', label: no[0] ?? '', reasons: [...new Set(no)] }
 
   const check: string[] = []
   if (c.otherBranch) check.push('Works in another branch')
@@ -31,5 +31,5 @@ export function carerVisitFit(c: VisitPlanCarerCandidate): CarerVisitFit {
   }
   for (const w of c.warnings) if (w !== 'Preferred carer') check.push(w)
   const reasons = [...new Set(check)]
-  return reasons.length ? { level: 'check', label: reasons[0], reasons } : CAN_TAKE
+  return reasons.length ? { level: 'check', label: reasons[0] ?? '', reasons } : CAN_TAKE
 }
