@@ -21,6 +21,7 @@ import {
 } from '@/features/incidents/types'
 
 import { DateInput } from '@/shared/ui/date-time-input'
+import { employeeOption } from '@/features/incidents/person-options'
 const inputClass =
   'mt-1 h-9 w-full rounded-md border border-border bg-background px-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-ring'
 const labelClass = 'text-xs uppercase tracking-wide text-muted-foreground'
@@ -63,11 +64,7 @@ function StaffPicker({
   const [search, setSearch] = React.useState('')
   const q = useEmployees({ limit: 50, search: search || undefined })
   const options: ComboboxOption[] = React.useMemo(() => {
-    const rows = (q.data?.rows ?? []).map((r) => ({
-      value: r.id,
-      label: r.fullName || [r.firstName, r.lastName].filter(Boolean).join(' ') || 'Unnamed',
-      description: r.jobTitle?.name ?? undefined,
-    }))
+    const rows = (q.data?.rows ?? []).map(employeeOption)
     if (value && initialName && !rows.some((r) => r.value === value)) {
       rows.unshift({ value, label: initialName, description: undefined })
     }

@@ -93,6 +93,8 @@ type PendingPhoto = {
 import { createClientUuid } from '@/shared/lib/create-client-uuid'
 
 import { DateTimeInput } from '@/shared/ui/date-time-input'
+import { employeeOption, serviceUserOption } from '@/features/incidents/person-options'
+import { useLiveErrors, type FieldErrors } from '@/features/incidents/live-errors'
 const INJURY_SEVERITY_BADGE: Record<IncidentInjurySeverity, 'info' | 'warning' | 'destructive'> = {
   MINOR: 'info',
   MODERATE: 'warning',
@@ -162,10 +164,7 @@ export default function RaiseIncidentPage() {
     () =>
       (otherSuQuery.data?.rows ?? [])
         .filter((r) => r.id !== serviceUserId && !otherServiceUsers.some((p) => p.id === r.id))
-        .map((r) => ({
-          value: r.id,
-          label: [r.firstName, r.lastName].filter(Boolean).join(' ') || 'Unnamed',
-        })),
+        .map(serviceUserOption),
     [otherSuQuery.data, serviceUserId, otherServiceUsers],
   )
   const [description, setDescription] = React.useState('')
@@ -195,7 +194,6 @@ export default function RaiseIncidentPage() {
   const [severity, setSeverity] = React.useState<IncidentSeverity | ''>('')
   const [privacy, setPrivacy] = React.useState<IncidentPrivacyLevel>('NORMAL')
   const can = useAuthStore((s) => s.can)
-  const [errors, setErrors] = React.useState<Record<string, string>>({})
   const [submitted, setSubmitted] = React.useState<IncidentListItem | null>(null)
   const [cqcOutcome, setCqcOutcome] = React.useState<IncidentCqcOutcome | null>(null)
   const canOpenCqc = useAuthStore(s => s.can('cqc_notifications.read'))
@@ -207,7 +205,6 @@ export default function RaiseIncidentPage() {
   const subtypeKey = selectedCategory?.subtypes.find((s) => s.id === subtypeId)?.key
   // Category-specific answers — cleared whenever the category changes.
   const [categoryDetails, setCategoryDetails] = React.useState<CategoryDetails>({})
-  const [detailErrors, setDetailErrors] = React.useState<Record<string, string>>({})
   // Hospital outcome at raise: null = "Not known" (e.g. reported by phone).
   const [ambulanceAttended, setAmbulanceAttended] = React.useState<boolean | null>(null)
   const [takenToAe, setTakenToAe] = React.useState<boolean | null>(null)
@@ -218,21 +215,13 @@ export default function RaiseIncidentPage() {
 
   const serviceUserOptions: ComboboxOption[] = React.useMemo(
     () =>
-      (serviceUsersQuery.data?.rows ?? []).map((r) => ({
-        value: r.id,
-        label: [r.firstName, r.lastName].filter(Boolean).join(' ') || 'Unnamed',
-        description: r.serviceUserNumber ?? undefined,
-      })),
+      (serviceUsersQuery.data?.rows ?? []).map(serviceUserOption),
     [serviceUsersQuery.data],
   )
 
   const employeeOptions: ComboboxOption[] = React.useMemo(
     () =>
-      (employeesQuery.data?.rows ?? []).map((r) => ({
-        value: r.id,
-        label: r.fullName || [r.firstName, r.lastName].filter(Boolean).join(' ') || 'Unnamed',
-        description: r.jobTitle?.name ?? undefined,
-      })),
+      (employeesQuery.data?.rows ?? []).map(employeeOption),
     [employeesQuery.data],
   )
 
@@ -376,7 +365,8 @@ export default function RaiseIncidentPage() {
     setInjuries((prev) => prev.filter((i) => i.id !== id))
   }
 
-  function validate(): boolean {
+  /** What is wrong with the form as it stands now. */
+  function findErrors(): FieldErrors {
     const next: Record<string, string> = {}
     const reporterProblem = reporterError(reporter)
     if (reporterProblem) next.reporterId = reporterProblem
@@ -399,13 +389,30 @@ export default function RaiseIncidentPage() {
       next.injuries = 'An injury is linked to someone no longer listed under "Who was affected?". Edit or remove it.'
     if (actionCodes.includes('OTHER') && !immediateActions.trim())
       next.immediateActions = 'Describe the other action taken'
+    return next
+  }
+
+  function findDetailErrors(): FieldErrors {
     const cdErrors = validateCategoryDetails(categoryKey, subtypeKey, categoryDetails, {
       hasLinkedVisit: Boolean(visitChoice && visitChoice !== NOT_DURING_VISIT),
       today: operationalTodayIso(),
     })
     if (bodyMapNeeded && !bodyMapPinned) cdErrors.bodyMap = 'Mark it on the body map'
-    setDetailErrors(cdErrors)
-    setErrors(next)
+    return cdErrors
+  }
+
+  const { errors, show: showErrors, clear: clearErrors } = useLiveErrors(findErrors)
+  const {
+    errors: detailErrors,
+    show: showDetailErrors,
+    clear: clearDetailErrors,
+  } = useLiveErrors(findDetailErrors)
+
+  function validate(): boolean {
+    const next = findErrors()
+    const cdErrors = findDetailErrors()
+    showErrors(next)
+    showDetailErrors(cdErrors)
     return Object.keys(next).length === 0 && Object.keys(cdErrors).length === 0
   }
 
@@ -612,7 +619,7 @@ export default function RaiseIncidentPage() {
               setVisitChoice('')
               setInvolvedStaff([])
               setCategoryDetails({})
-              setDetailErrors({})
+              clearDetailErrors()
               setAmbulanceAttended(null)
               setTakenToAe(null)
               setAdmittedToHospital(null)
@@ -620,7 +627,7 @@ export default function RaiseIncidentPage() {
               setLocationKey('')
               setLocationDetail('')
               setOtherServiceUsers([])
-              setErrors({})
+              clearErrors()
             }}
           >
             Report another
@@ -675,7 +682,7 @@ export default function RaiseIncidentPage() {
                 onChange={(e) => {
                   setCategoryId(e.target.value)
                   setCategoryDetails({})
-                  setDetailErrors({})
+                  clearDetailErrors()
                   setSubtypeId('')
                 }}
                 className="h-9 w-full rounded-md border border-input bg-background px-3 text-sm focus:outline-none focus:ring-2 focus:ring-ring"
@@ -745,7 +752,12 @@ export default function RaiseIncidentPage() {
             </FormField>
 
             {affectedKinds.includes('SERVICE_USER') && (
-              <FormField label="Service user" required error={errors.serviceUserId}>
+              <FormField
+                label="Service user"
+                required
+                error={errors.serviceUserId}
+                hint={serviceUserOptions.find((o) => o.value === serviceUserId)?.description}
+              >
                 <Combobox
                   options={serviceUserOptions}
                   value={serviceUserId}
@@ -761,7 +773,12 @@ export default function RaiseIncidentPage() {
             )}
 
             {affectedKinds.includes('EMPLOYEE') && (
-              <FormField label="Staff member" required error={errors.employeeId}>
+              <FormField
+                label="Staff member"
+                required
+                error={errors.employeeId}
+                hint={employeeOptions.find((o) => o.value === employeeId)?.description}
+              >
                 <Combobox
                   options={employeeOptions}
                   value={employeeId}
