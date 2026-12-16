@@ -43,6 +43,10 @@ export type OfficeUserRow = {
   invitePending?: boolean
   /** U-2: can sign in but sees nothing (no role, or no branch for a role that works by branch). */
   accessGap?: OfficeUserAccessGap | null
+  /** SEC-1: locked after too many failed sign-ins: when it unlocks by itself. */
+  signInLock?: { lockedUntil: string; failedCount: number } | null
+  /** SEC-1: when they set up an authenticator app for two-step sign-in. */
+  authenticatorSetUpAt?: string | null
   roles: OfficeUserRole[]
   locations: OfficeUserLocation[]
   scopeType: 'platform' | 'company' | 'branch'
@@ -95,6 +99,16 @@ export async function sendOfficeUserInvite(userId: string, opts: { passwordGiven
     body: JSON.stringify({ passwordGiven: Boolean(opts.passwordGiven) }),
   })
   return res.message
+}
+
+/** SEC-1: takes the lock off someone else's account. Returns the message to show. */
+export async function unlockOfficeUser(userId: string): Promise<string> {
+  return (await apiJson<ApiEnvelope<unknown>>(`/users/${userId}/unlock`, { method: 'POST' })).message
+}
+
+/** SEC-1: someone else lost their phone: removes their authenticator app, recovery codes and trusted devices. */
+export async function resetOfficeUserTwoStep(userId: string): Promise<string> {
+  return (await apiJson<ApiEnvelope<unknown>>(`/users/${userId}/two-step/reset`, { method: 'POST' })).message
 }
 
 export async function setOfficeUserRoles(

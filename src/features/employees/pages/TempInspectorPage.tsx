@@ -37,6 +37,7 @@ import {
   useDeleteTemporaryInspector,
   useTemporaryInspectorOptions,
   useTemporaryInspectors,
+  useUnlockTemporaryInspector,
 } from '@/features/employees/hooks/useTemporaryInspectors'
 import { Button } from '@/shared/ui/button'
 import { Input } from '@/shared/ui/input'
@@ -48,6 +49,10 @@ import { operationalTodayIso, orgDatetimeLocalToIso } from '@/shared/lib/operati
 
 import { DateTimeInput } from '@/shared/ui/date-time-input'
 const PAGE_SIZE = 5
+
+/** SEC-1: locked after too many failed sign-ins (it also unlocks by itself). */
+const isLocked = (row: TemporaryInspectorRow) =>
+  Boolean(row.signInLock && new Date(row.signInLock.lockedUntil).getTime() > Date.now())
 
 const RESIDENT_SCOPE_TOOLTIP =
   "The inspector can read the chosen service users’ records only: profile, contacts, care plans and assessments, medical details, medication and MAR, body map, observations, notes, documents and incidents. Nothing can be changed, and funding, invoices and the portal are never shown. Leave empty for all service users. Every record they open is written to the data access log."
@@ -119,6 +124,7 @@ export default function TempInspectorPage() {
   const listQuery = useTemporaryInspectors(enabled)
   const createMutation = useCreateTemporaryInspector()
   const deleteMutation = useDeleteTemporaryInspector()
+  const unlockMutation = useUnlockTemporaryInspector()
   // SET-2: General settings › Optional › Allow inspector login. When No, inspectors can't sign in and no new login
   // can be added (the API refuses both); existing logins are kept for when it is switched back on.
   const canReadSettings = useAuthStore(s => s.can('lookups.read'))
@@ -168,6 +174,16 @@ export default function TempInspectorPage() {
     } catch (e) {
       const msg = e instanceof ApiError ? e.message : 'Delete failed.'
       setBanner({ type: 'error', text: msg })
+    }
+  }
+
+  const handleUnlock = async (id: string) => {
+    setBanner(null)
+    try {
+      await unlockMutation.mutateAsync(id)
+      setBanner({ type: 'success', text: 'Login unlocked. They can sign in again now.' })
+    } catch (e) {
+      setBanner({ type: 'error', text: e instanceof ApiError ? e.message : 'Could not unlock this login.' })
     }
   }
 
@@ -453,6 +469,11 @@ export default function TempInspectorPage() {
                           <Badge variant={row.status === 'Active' ? 'success' : 'muted'} size="sm">
                             {row.status}
                           </Badge>
+                          {isLocked(row) ? (
+                            <Badge variant="destructive" size="sm" className="ml-1" title="Too many failed sign-ins">
+                              Locked
+                            </Badge>
+                          ) : null}
                         </td>
                         <td className="whitespace-nowrap px-4 py-3 text-muted-foreground">{row.expireOnLabel}</td>
                         <td className="whitespace-nowrap px-4 py-3 text-muted-foreground">{row.username}</td>
@@ -462,6 +483,18 @@ export default function TempInspectorPage() {
                         <td className="px-4 py-3 text-muted-foreground">{row.reason}</td>
                         <td className="px-4 py-3">
                           <div className="flex items-center justify-end gap-2">
+                            {isLocked(row) ? (
+                              <Button
+                                type="button"
+                                size="sm"
+                                variant="outline"
+                                disabled={unlockMutation.isPending}
+                                aria-label={`Unlock ${row.firstName} ${row.lastName}`}
+                                onClick={() => void handleUnlock(row.id)}
+                              >
+                                Unlock
+                              </Button>
+                            ) : null}
                             <button
                               type="button"
                               title="Remove"

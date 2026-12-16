@@ -3933,6 +3933,22 @@ export const CATALOG_SETTINGS: CatalogSetting[] = [
     "hint": "When enabled, an initial assessment can be submitted without recorded consent and assessor sign-off; the reviewer sees what is missing. When disabled, both are required before it can be submitted."
   },
   {
+    "label": "Memorable answer required",
+    "pageTitle": "General Settings",
+    "tabLabel": "Critical Information",
+    "path": "/settings/general",
+    "search": {
+      "tab": "critical-information"
+    },
+    "permissions": [
+      "lookups.read"
+    ],
+    "hint": "When enabled, users must set and verify a memorable answer for additional account security.",
+    "fields": [
+      "criticalMemorableAnswerRequired"
+    ]
+  },
+  {
     "label": "Generate actions",
     "group": "Core Operation",
     "pageTitle": "General Settings",
@@ -3947,23 +3963,6 @@ export const CATALOG_SETTINGS: CatalogSetting[] = [
     "hint": "When enabled, the system automatically generates scheduled actions from care plans and configured templates.",
     "fields": [
       "criticalGenerateActions"
-    ]
-  },
-  {
-    "label": "Memorable answer required",
-    "group": "Multifactor Authentication",
-    "pageTitle": "General Settings",
-    "tabLabel": "Critical Information",
-    "path": "/settings/general",
-    "search": {
-      "tab": "critical-information"
-    },
-    "permissions": [
-      "lookups.read"
-    ],
-    "hint": "When enabled, users must set and verify a memorable answer for additional account security.",
-    "fields": [
-      "criticalMemorableAnswerRequired"
     ]
   },
   {
@@ -3982,6 +3981,108 @@ export const CATALOG_SETTINGS: CatalogSetting[] = [
     "fields": [
       "criticalLockdownCareAppAccess"
     ]
+  },
+  {
+    "label": "Lock an account after too many failed sign-ins",
+    "group": "Sign-in security",
+    "pageTitle": "General Settings",
+    "tabLabel": "Critical Information",
+    "path": "/settings/general",
+    "search": {
+      "tab": "critical-information"
+    },
+    "permissions": [
+      "lookups.read"
+    ],
+    "fields": [
+      "signInLockEnabled"
+    ]
+  },
+  {
+    "label": "Failed sign-ins before it locks",
+    "group": "Sign-in security",
+    "pageTitle": "General Settings",
+    "tabLabel": "Critical Information",
+    "path": "/settings/general",
+    "search": {
+      "tab": "critical-information"
+    },
+    "permissions": [
+      "lookups.read"
+    ]
+  },
+  {
+    "label": "Locked for",
+    "group": "Sign-in security",
+    "pageTitle": "General Settings",
+    "tabLabel": "Critical Information",
+    "path": "/settings/general",
+    "search": {
+      "tab": "critical-information"
+    },
+    "permissions": [
+      "lookups.read"
+    ]
+  },
+  {
+    "label": "Email the person when their account is locked",
+    "group": "Sign-in security",
+    "pageTitle": "General Settings",
+    "tabLabel": "Critical Information",
+    "path": "/settings/general",
+    "search": {
+      "tab": "critical-information"
+    },
+    "permissions": [
+      "lookups.read"
+    ],
+    "hint": "So they know if someone else is trying to sign in as them. Temporary inspectors have no email, so they aren’t emailed.",
+    "fields": [
+      "signInLockEmailPerson"
+    ]
+  },
+  {
+    "label": "Two-step sign-in",
+    "group": "Sign-in security",
+    "pageTitle": "General Settings",
+    "tabLabel": "Critical Information",
+    "path": "/settings/general",
+    "search": {
+      "tab": "critical-information"
+    },
+    "permissions": [
+      "lookups.read"
+    ]
+  },
+  {
+    "label": "Allow codes by email",
+    "group": "Sign-in security",
+    "pageTitle": "General Settings",
+    "tabLabel": "Critical Information",
+    "path": "/settings/general",
+    "search": {
+      "tab": "critical-information"
+    },
+    "permissions": [
+      "lookups.read"
+    ],
+    "fields": [
+      "twoStepEmailCodes"
+    ]
+  },
+  {
+    "label": "Remember a device",
+    "group": "Sign-in security",
+    "pageTitle": "General Settings",
+    "tabLabel": "Critical Information",
+    "path": "/settings/general",
+    "search": {
+      "tab": "critical-information"
+    },
+    "permissions": [
+      "lookups.read"
+    ],
+    "hint": "How long someone can choose not to be asked for a code again on the same device. Their password is still needed. Changing a password forgets their devices."
   },
   {
     "label": "How many at once?",

@@ -3,9 +3,11 @@ import {
   createOfficeUser,
   fetchOfficeUsers,
   officeUserNoAccessQuestion,
+  resetOfficeUserTwoStep,
   sendOfficeUserInvite,
   setOfficeUserLocations,
   setOfficeUserRoles,
+  unlockOfficeUser,
   updateOfficeUser,
   rolesNeedBranches,
   type CreateOfficeUserInput,
@@ -106,6 +108,26 @@ export function useSendOfficeUserLink() {
     },
     onError: (err) => {
       useToastStore.getState().push({ title: 'Link not sent', description: apiErrorMessage(err), variant: 'destructive' })
+    },
+  })
+}
+
+/** SEC-1: unlock someone's account, or reset their two-step sign-in. */
+export function useOfficeUserSignInHelp() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: ({ userId, action }: { userId: string; action: 'unlock' | 'reset-two-step' }) =>
+      action === 'unlock' ? unlockOfficeUser(userId) : resetOfficeUserTwoStep(userId),
+    onSuccess: title => {
+      void qc.invalidateQueries({ queryKey: settingsKeys.officeUsers() })
+      useToastStore.getState().push({ title, variant: 'success' })
+    },
+    onError: (err, { action }) => {
+      useToastStore.getState().push({
+        title: action === 'unlock' ? 'Account not unlocked' : 'Two-step sign-in not reset',
+        description: apiErrorMessage(err),
+        variant: 'destructive',
+      })
     },
   })
 }

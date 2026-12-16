@@ -14,6 +14,7 @@ import {
 import { useAuthStore } from '@/features/auth/store'
 import {
   useCreateOfficeUser,
+  useOfficeUserSignInHelp,
   useSendOfficeUserLink,
   useOfficeUsers,
   useSetOfficeUserLocations,
@@ -33,11 +34,80 @@ import { useIdentityRoles } from '@/features/settings/hooks/useRolesPermissions'
 import { fetchLookupList } from '@/features/settings/api/lookups-admin-api'
 import { settingsKeys } from '@/features/settings/keys'
 import { accessibleBranchIds, isBranchScoped } from '@/features/auth/org-scope'
+import { formatOrganisationTime } from '@/shared/lib/organisation-display-format.store'
 import { PasswordChoiceForm, type PasswordChoice } from '@/features/employees/components/PasswordChoiceForm'
 
 function displayName(u: OfficeUserRow): string {
   const name = [u.firstName, u.lastName].filter(Boolean).join(' ').trim()
   return name || u.email
+}
+
+/** SEC-1: when a locked account unlocks by itself; null when it isn't locked (any more). */
+const lockedUntil = (u: OfficeUserRow): string | null =>
+  u.signInLock && new Date(u.signInLock.lockedUntil).getTime() > Date.now() ? u.signInLock.lockedUntil : null
+
+/** SEC-1: unlock, and reset two-step sign-in. Never offered for your own account (the server refuses it too). */
+function SignInHelp({ user }: { user: OfficeUserRow }) {
+  const help = useOfficeUserSignInHelp()
+  const [confirming, setConfirming] = React.useState(false)
+  const twoStepOn = (useGeneralSettings().data?.signInSecuritySettings?.twoStepMode ?? 'OFF') !== 'OFF'
+  const locked = lockedUntil(user)
+  if (!locked && !user.authenticatorSetUpAt && !twoStepOn) return null
+  return (
+    <div className="space-y-2 rounded-md border border-border p-3 text-sm" data-testid="office-user-sign-in-help">
+      {locked ? (
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <p>Locked after too many failed sign-ins. It unlocks by itself at {formatOrganisationTime(locked)}.</p>
+          <Button
+            type="button"
+            size="sm"
+            disabled={help.isPending}
+            onClick={() => help.mutate({ userId: user.id, action: 'unlock' })}
+          >
+            Unlock account
+          </Button>
+        </div>
+      ) : null}
+      {user.authenticatorSetUpAt || twoStepOn ? (
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <p className="text-muted-foreground">
+            {user.authenticatorSetUpAt ? 'Authenticator app set up.' : 'No authenticator app set up.'}
+          </p>
+          <Button type="button" size="sm" variant="outline" disabled={help.isPending} onClick={() => setConfirming(true)}>
+            Reset two-step sign-in
+          </Button>
+        </div>
+      ) : null}
+      <Dialog open={confirming} onOpenChange={setConfirming}>
+        <DialogContent size="sm">
+          <DialogHeader>
+            <DialogTitle>Reset two-step sign-in for {displayName(user)}?</DialogTitle>
+          </DialogHeader>
+          <DialogBody>
+            <p className="text-sm text-muted-foreground">
+              For someone who has lost their phone. First check it is really them, by phone or in person. Their authenticator app,
+              recovery codes and remembered devices stop working. Their password stays the same, and we email them to say it was
+              reset.
+            </p>
+          </DialogBody>
+          <DialogFooter>
+            <Button type="button" variant="outline" onClick={() => setConfirming(false)}>
+              Cancel
+            </Button>
+            <Button
+              type="button"
+              onClick={() => {
+                setConfirming(false)
+                help.mutate({ userId: user.id, action: 'reset-two-step' })
+              }}
+            >
+              Reset
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+    </div>
+  )
 }
 
 const BRANCH_CHIP_LIMIT = 4
@@ -89,6 +159,7 @@ const emptyCreateForm = {
 export function OfficeUsersPanel() {
   const canManage = useAuthStore(s => s.can('roles.manage'))
   const canCreate = useAuthStore(s => s.can('users.create'))
+  const myId = useAuthStore(s => s.user?.id)
   const [editOpen, setEditOpen] = React.useState(false)
   const actorRoleKeys = useAuthStore(s => s.user?.backendRoleKeys)
   const actorPermissions = useAuthStore(s => s.user?.permissions)
@@ -378,6 +449,11 @@ export function OfficeUsersPanel() {
                     >
                       <span className="flex items-center gap-2 text-sm font-medium">
                         {displayName(u)}
+                        {lockedUntil(u) ? (
+                          <span className="rounded bg-destructive/15 px-1.5 py-0.5 text-[10px] font-medium text-destructive" data-testid="office-user-locked">
+                            Locked
+                          </span>
+                        ) : null}
                         {u.invitePending ? (
                           <span className="rounded bg-warning/15 px-1.5 py-0.5 text-[10px] font-medium text-foreground" data-testid="office-user-invite-pending">
                             Waiting for password
@@ -459,6 +535,7 @@ export function OfficeUsersPanel() {
                   </div>
                 ) : null}
               </div>
+              {canCreate && selected.id !== myId ? <SignInHelp key={selected.id + '-sign-in'} user={selected} /> : null}
               <EditOfficeUserDialog
                 key={selected.id}
                 user={selected}
