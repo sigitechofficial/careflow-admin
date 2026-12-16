@@ -87,6 +87,7 @@ export function BillingPayrollRunsPanel() {
   const handleCreate = async (values: { periodStart: string; periodEnd: string }) => {
     const created = await createMutation.mutateAsync(values)
     setCreateOpen(false)
+    toastSuccess('Payroll run created')
     await calculate(created.id)
   }
 
