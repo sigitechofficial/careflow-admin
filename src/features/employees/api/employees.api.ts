@@ -1,6 +1,10 @@
 import { getApiBaseUrl } from '@/shared/lib/api-base'
 import type { ApiEnvelope } from '@/shared/api/api-client'
 import { ApiError, apiJson } from '@/shared/api/api-client'
+import type {
+  AbsenceBookedVisitChoice,
+  AbsenceOverlapResolution,
+} from '@/features/employees/api/employee-absences.api'
 import { useAuthStore } from '@/features/auth/store'
 
 export type LookupRow = { id: string; name: string }
@@ -660,6 +664,8 @@ export type ScheduleImpactSummary = {
   jobsCancelled: number
   jobsUnallocated: number
   jobIds: string[]
+  /** Visits a carer was taken off (the first 20). */
+  visits?: Array<{ scheduledJobId: string; jobName: string | null; start: string }>
 }
 
 export type NonCoreActivityRegistryRow = {
@@ -733,14 +739,13 @@ export async function createEmployeeNonCoreActivity(
 }> {
   const res = await apiJson<
     ApiEnvelope<EmployeeNonCoreActivityRow> & {
-      scheduleImpact?: ScheduleImpactSummary
-      removedVisitPay?: RemovedVisitPay[]
+      meta?: { scheduleImpact?: ScheduleImpactSummary; removedVisitPay?: RemovedVisitPay[] }
     }
   >(`/employees/${employeeId}/non-core-activities`, {
     method: 'POST',
     body: JSON.stringify(body),
   })
-  return { data: res.data, scheduleImpact: res.scheduleImpact, removedVisitPay: res.removedVisitPay }
+  return { data: res.data, scheduleImpact: res.meta?.scheduleImpact, removedVisitPay: res.meta?.removedVisitPay }
 }
 
 export async function updateEmployeeNonCoreActivity(
@@ -773,8 +778,19 @@ export type CreateEmployeeHolidayPayload = {
   startDate: string
   endDate: string
   notes?: string
-  applyToSchedule?: boolean
+  /** Answers to the questions a holiday can raise, as for any absence (AB-1, AB-2). */
+  overlapResolution?: AbsenceOverlapResolution
+  bookedVisits?: AbsenceBookedVisitChoice
 }
+
+/** What saving a holiday changed besides the booking itself. */
+export type EmployeeHolidaySaveResult = {
+  data: EmployeeHolidayRow
+  overlapsReplaced?: number
+  scheduleImpact?: ScheduleImpactSummary
+}
+
+type HolidaySaveEnvelope = ApiEnvelope<EmployeeHolidayRow> & { meta?: Omit<EmployeeHolidaySaveResult, 'data'> }
 
 export async function listEmployeeHolidays(employeeId: string): Promise<EmployeeHolidayRow[]> {
   const res = await apiJson<ApiEnvelope<EmployeeHolidayRow[]>>(`/employees/${employeeId}/holidays`, {
@@ -786,43 +802,28 @@ export async function listEmployeeHolidays(employeeId: string): Promise<Employee
 export async function createEmployeeHoliday(
   employeeId: string,
   body: CreateEmployeeHolidayPayload,
-): Promise<{ data: EmployeeHolidayRow; scheduleImpact?: ScheduleImpactSummary }> {
-  const res = await apiJson<
-    ApiEnvelope<EmployeeHolidayRow> & { scheduleImpact?: ScheduleImpactSummary }
-  >(`/employees/${employeeId}/holidays`, {
+): Promise<EmployeeHolidaySaveResult> {
+  const res = await apiJson<HolidaySaveEnvelope>(`/employees/${employeeId}/holidays`, {
     method: 'POST',
     body: JSON.stringify(body),
   })
-  return { data: res.data, scheduleImpact: res.scheduleImpact }
+  return { data: res.data, ...res.meta }
 }
 
 export async function updateEmployeeHoliday(
   employeeId: string,
   holidayId: string,
   body: Partial<CreateEmployeeHolidayPayload>,
-): Promise<EmployeeHolidayRow> {
-  const res = await apiJson<ApiEnvelope<EmployeeHolidayRow>>(
+): Promise<EmployeeHolidaySaveResult> {
+  const res = await apiJson<HolidaySaveEnvelope>(
     `/employees/${employeeId}/holidays/${holidayId}`,
     { method: 'PATCH', body: JSON.stringify(body) },
   )
-  return res.data
+  return { data: res.data, ...res.meta }
 }
 
 export async function deleteEmployeeHoliday(employeeId: string, holidayId: string): Promise<void> {
   await apiJson(`/employees/${employeeId}/holidays/${holidayId}`, { method: 'DELETE' })
-}
-
-export async function previewEmployeeScheduleImpact(
-  employeeId: string,
-  params: { startDate: string; endDate?: string },
-): Promise<ScheduleImpactSummary> {
-  const qs = new URLSearchParams({ startDate: params.startDate })
-  if (params.endDate?.trim()) qs.set('endDate', params.endDate.trim())
-  const res = await apiJson<ApiEnvelope<ScheduleImpactSummary>>(
-    `/employees/${employeeId}/schedule-impact-preview?${qs.toString()}`,
-    { method: 'GET' },
-  )
-  return res.data
 }
 
 /* ─── Employee documents (multipart upload) ─────────────────── */

@@ -1,5 +1,6 @@
 import * as React from 'react'
 import { Filter, PenLine, Trash2 } from 'lucide-react'
+import { takenOffVisits } from '@/features/employees/utils/taken-off-visits'
 import { ApiError } from '@/shared/api/api-client'
 import { getApiBaseUrl } from '@/shared/lib/api-base'
 import { useAuthStore } from '@/features/auth/store'
@@ -228,14 +229,13 @@ export function EmployeeNonCoreActivityTab() {
           employeeId: formEmployeeId.trim(),
           body: { ...body, payRemovedVisits },
         })
-        const unallocated = result.scheduleImpact?.jobsUnallocated ?? 0
         const paid = (result.removedVisitPay ?? []).filter(v => v.payItemId)
         const notPriced = (result.removedVisitPay ?? []).filter(v => !v.payItemId)
         setBanner({
           type: notPriced.length ? 'error' : 'success',
           text: [
             'Record added.',
-            unallocated > 0 ? `${unallocated} scheduled visit${unallocated === 1 ? '' : 's'} unallocated.` : null,
+            takenOffVisits(result.scheduleImpact),
             paid.length
               ? `${paid.length} visit pay item${paid.length === 1 ? '' : 's'} (£${paid
                   .reduce((sum, v) => sum + (v.amount ?? 0), 0)

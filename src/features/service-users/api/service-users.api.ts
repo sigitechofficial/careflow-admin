@@ -1937,12 +1937,12 @@ export async function createServiceUserAbsence(
   body: CreateServiceUserAbsencePayload,
 ): Promise<{ data: ServiceUserAbsenceRow; scheduleImpact?: ScheduleImpactSummary }> {
   const res = await apiJson<
-    ApiEnvelope<ServiceUserAbsenceRow> & { scheduleImpact?: ScheduleImpactSummary }
+    ApiEnvelope<ServiceUserAbsenceRow> & { meta?: { scheduleImpact?: ScheduleImpactSummary } }
   >(`/service-users/${serviceUserId}/absences`, {
     method: 'POST',
     body: JSON.stringify(body),
   })
-  return { data: res.data, scheduleImpact: res.scheduleImpact }
+  return { data: res.data, scheduleImpact: res.meta?.scheduleImpact }
 }
 
 export async function updateServiceUserAbsence(
@@ -1951,12 +1951,12 @@ export async function updateServiceUserAbsence(
   body: UpdateServiceUserAbsencePayload,
 ): Promise<{ data: ServiceUserAbsenceRow; scheduleImpact?: ScheduleImpactSummary }> {
   const res = await apiJson<
-    ApiEnvelope<ServiceUserAbsenceRow> & { scheduleImpact?: ScheduleImpactSummary }
+    ApiEnvelope<ServiceUserAbsenceRow> & { meta?: { scheduleImpact?: ScheduleImpactSummary } }
   >(
     `/service-users/${serviceUserId}/absences/${absenceId}`,
     { method: 'PATCH', body: JSON.stringify(body) },
   )
-  return { data: res.data, scheduleImpact: res.scheduleImpact }
+  return { data: res.data, scheduleImpact: res.meta?.scheduleImpact }
 }
 
 export async function deleteServiceUserAbsence(serviceUserId: string, absenceId: string): Promise<void> {

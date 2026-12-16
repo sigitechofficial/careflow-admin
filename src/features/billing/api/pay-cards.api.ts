@@ -88,14 +88,14 @@ export async function fetchPayCard(id: string): Promise<PayCard> {
 /** PAY1 (D42): a saved pay card, with any hourly rates below the minimum wage the API warned about. */
 export type SavedPayCard = PayCard & { minimumWageWarnings: string[] }
 
-type SaveEnvelope<T> = ApiEnvelope<T> & { warnings?: string[] }
+type SaveEnvelope<T> = ApiEnvelope<T> & { meta?: { warnings?: string[] } }
 
 export async function createPayCard(body: PayCardInput): Promise<SavedPayCard> {
   const res = await apiJson<SaveEnvelope<PayCard>>('/billing/pay-cards', {
     method: 'POST',
     body: JSON.stringify(body),
   })
-  return { ...normalizePayCard(res.data), minimumWageWarnings: res.warnings ?? [] }
+  return { ...normalizePayCard(res.data), minimumWageWarnings: res.meta?.warnings ?? [] }
 }
 
 export async function updatePayCard(id: string, body: Partial<PayCardInput>): Promise<SavedPayCard> {
@@ -103,7 +103,7 @@ export async function updatePayCard(id: string, body: Partial<PayCardInput>): Pr
     method: 'PATCH',
     body: JSON.stringify(body),
   })
-  return { ...normalizePayCard(res.data), minimumWageWarnings: res.warnings ?? [] }
+  return { ...normalizePayCard(res.data), minimumWageWarnings: res.meta?.warnings ?? [] }
 }
 
 export async function fetchPayCardVersions(id: string): Promise<PayCardVersionHistoryItem[]> {
@@ -130,7 +130,7 @@ export async function changeEmployeePayCard(
     `/billing/pay-cards/employee-history/${employeeId}/change`,
     { method: 'POST', body: JSON.stringify(body) },
   )
-  return { ...res.data, minimumWageWarnings: res.warnings ?? [] }
+  return { ...res.data, minimumWageWarnings: res.meta?.warnings ?? [] }
 }
 
 export async function deletePayCard(id: string): Promise<void> {

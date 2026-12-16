@@ -6,7 +6,6 @@ import { getApiBaseUrl } from '@/shared/lib/api-base'
 import { toastApiError, toastSuccess } from '@/shared/lib/toast'
 import { useAuthStore } from '@/features/auth/store'
 import { type EmployeeHolidayRow } from '@/features/employees/api/employees.api'
-import { previewEmployeeScheduleImpact } from '@/features/employees/api/employees.api'
 import {
   useCreateEmployeeHoliday,
   useDeleteEmployeeHoliday,
@@ -17,7 +16,15 @@ import {
   useDeleteEmployeeAbsence,
   useEmployeeAbsences,
 } from '@/features/employees/hooks/useEmployeeAbsences'
-import type { EmployeeAbsenceRow } from '@/features/employees/api/employee-absences.api'
+import {
+  absenceSaveQuestion,
+  type AbsenceBookedVisitChoice,
+  type AbsenceOverlapResolution,
+  type AbsenceSaveQuestion,
+  type EmployeeAbsenceRow,
+} from '@/features/employees/api/employee-absences.api'
+import { AbsenceSaveQuestionDialog } from '@/features/employees/components/AbsenceSaveQuestionDialog'
+import { takenOffVisits } from '@/features/employees/utils/taken-off-visits'
 import { EmployeeAbsenceFormDialog } from '@/features/employees/components/EmployeeAbsenceFormDialog'
 import { Badge } from '@/shared/ui/badge'
 import { Button } from '@/shared/ui/button'
@@ -379,6 +386,11 @@ function EmployeeAbsenceRecordsSection({
   )
 }
 
+type HolidayAnswers = {
+  overlapResolution?: AbsenceOverlapResolution
+  bookedVisits?: AbsenceBookedVisitChoice
+}
+
 export function EmployeeEditHolidaysPanel({ employeeId }: { employeeId: string }) {
   const apiConfigured = Boolean(getApiBaseUrl())
   const accessToken = useAuthStore((s) => s.accessToken)
@@ -405,42 +417,16 @@ export function EmployeeEditHolidaysPanel({ employeeId }: { employeeId: string }
   const [formStartDate, setFormStartDate] = React.useState('')
   const [formEndDate, setFormEndDate] = React.useState('')
   const [formNotes, setFormNotes] = React.useState('')
-  const [formApplyToSchedule, setFormApplyToSchedule] = React.useState(true)
   const [formError, setFormError] = React.useState<string | null>(null)
-  const [impactPreview, setImpactPreview] = React.useState<number | null>(null)
-  const [impactPreviewLoading, setImpactPreviewLoading] = React.useState(false)
+  // AB-1 / AB-2: a question the API asked on save, and the answers given so far.
+  const [question, setQuestion] = React.useState<{ question: AbsenceSaveQuestion; answers: HolidayAnswers } | null>(null)
   const saving = createMutation.isPending || updateMutation.isPending
-
-  React.useEffect(() => {
-    if (!modalOpen || editingId || !formApplyToSchedule || !formStartDate.trim() || !formEndDate.trim()) {
-      setImpactPreview(null)
-      return
-    }
-    const timer = window.setTimeout(() => {
-      void (async () => {
-        setImpactPreviewLoading(true)
-        try {
-          const result = await previewEmployeeScheduleImpact(employeeId, {
-            startDate: formStartDate.trim(),
-            endDate: formEndDate.trim(),
-          })
-          setImpactPreview(result.jobsUnallocated)
-        } catch {
-          setImpactPreview(null)
-        } finally {
-          setImpactPreviewLoading(false)
-        }
-      })()
-    }, 400)
-    return () => window.clearTimeout(timer)
-  }, [modalOpen, editingId, formApplyToSchedule, formStartDate, formEndDate, employeeId])
 
   const openCreate = () => {
     setEditingId(null)
     setFormStartDate('')
     setFormEndDate('')
     setFormNotes('')
-    setFormApplyToSchedule(true)
     setFormError(null)
     setModalOpen(true)
   }
@@ -450,12 +436,12 @@ export function EmployeeEditHolidaysPanel({ employeeId }: { employeeId: string }
     setFormStartDate(toDateInputValue(row.startDate))
     setFormEndDate(toDateInputValue(row.endDate))
     setFormNotes(row.notes ?? '')
-    setFormApplyToSchedule(true)
     setFormError(null)
     setModalOpen(true)
   }
 
-  const onSave = async () => {
+  const onSave = async (answers: HolidayAnswers = {}) => {
+    setQuestion(null)
     if (!formStartDate.trim() || !formEndDate.trim()) {
       setFormError('Start and end dates are required.')
       return
@@ -464,25 +450,31 @@ export function EmployeeEditHolidaysPanel({ employeeId }: { employeeId: string }
       startDate: calendarDateToIso(formStartDate.trim()),
       endDate: calendarDateToIso(formEndDate.trim()),
       notes: formNotes.trim() || undefined,
-      applyToSchedule: formApplyToSchedule,
+      ...answers,
     }
     setFormError(null)
     try {
-      if (editingId) {
-        await updateMutation.mutateAsync({ holidayId: editingId, body })
-        toastSuccess('Holiday updated', 'Leave record saved.')
-      } else {
-        const result = await createMutation.mutateAsync(body)
-        const unallocated = result.scheduleImpact?.jobsUnallocated ?? 0
-        toastSuccess(
-          'Holiday recorded',
-          unallocated > 0
-            ? `${unallocated} scheduled visit${unallocated === 1 ? '' : 's'} unallocated on the rota.`
-            : 'Leave record saved.',
-        )
-      }
+      const result = editingId
+        ? await updateMutation.mutateAsync({ holidayId: editingId, body })
+        : await createMutation.mutateAsync(body)
+      toastSuccess(
+        editingId ? 'Holiday updated' : 'Holiday recorded',
+        [
+          result.overlapsReplaced
+            ? `${result.overlapsReplaced} overlapping absence${result.overlapsReplaced === 1 ? '' : 's'} changed.`
+            : null,
+          takenOffVisits(result.scheduleImpact),
+        ]
+          .filter(Boolean)
+          .join(' ') || 'Leave record saved.',
+      )
       setModalOpen(false)
     } catch (e) {
+      const asked = absenceSaveQuestion(e)
+      if (asked) {
+        setQuestion({ question: asked, answers })
+        return
+      }
       setFormError(e instanceof ApiError ? e.message : 'Save failed.')
     }
   }
@@ -615,29 +607,6 @@ export function EmployeeEditHolidaysPanel({ employeeId }: { employeeId: string }
                 className="flex w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
               />
             </div>
-            {!editingId ? (
-              <div className="flex items-start gap-2 rounded-md border border-border bg-muted/30 p-3">
-                <Checkbox
-                  id="holiday-apply-schedule"
-                  checked={formApplyToSchedule}
-                  onCheckedChange={(checked) => setFormApplyToSchedule(checked === true)}
-                />
-                <Label htmlFor="holiday-apply-schedule" className="cursor-pointer text-sm leading-snug">
-                  Unallocate this carer from scheduled visits in this date range
-                </Label>
-              </div>
-            ) : null}
-            {!editingId && formApplyToSchedule && formStartDate.trim() && formEndDate.trim() ? (
-              <p className="text-xs text-muted-foreground">
-                {impactPreviewLoading
-                  ? 'Checking rota impact…'
-                  : impactPreview != null
-                    ? impactPreview > 0
-                      ? `${impactPreview} visit${impactPreview === 1 ? '' : 's'} would be unallocated and need cover.`
-                      : 'No allocated visits found in this date range.'
-                    : null}
-              </p>
-            ) : null}
           </DialogBody>
           <DialogFooter>
             <Button type="button" variant="outline" onClick={() => setModalOpen(false)}>
@@ -648,6 +617,16 @@ export function EmployeeEditHolidaysPanel({ employeeId }: { employeeId: string }
             </Button>
           </DialogFooter>
         </DialogContent>
+        <AbsenceSaveQuestionDialog
+          what="holiday"
+          question={question?.question ?? null}
+          busy={saving}
+          onCancel={() => setQuestion(null)}
+          onOverlap={(overlapResolution: AbsenceOverlapResolution) =>
+            void onSave({ ...question?.answers, overlapResolution })
+          }
+          onVisits={(bookedVisits: AbsenceBookedVisitChoice) => void onSave({ ...question?.answers, bookedVisits })}
+        />
       </Dialog>
       </div>
 
