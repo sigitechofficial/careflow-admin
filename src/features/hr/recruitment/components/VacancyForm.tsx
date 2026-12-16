@@ -84,6 +84,7 @@ const NONE = "__none__";
 const fieldClass = "flex flex-col gap-1.5";
 const labelClass = "block text-sm font-medium leading-none text-foreground";
 const hintClass = "text-xs text-muted-foreground";
+const required = <span className="ml-0.5 text-destructive dark:text-red-400" aria-hidden>*</span>;
 const optional = <span className="font-normal text-muted-foreground"> (optional)</span>;
 
 const textareaClass = cn(
@@ -185,6 +186,16 @@ function formFrom(v: VacancyRow, copy: boolean): Form {
 const toNumber = (s: string) => (s.trim() === "" ? null : Number(s));
 
 /** What is wrong with a step, or null. */
+/** What saving did, said on the list afterwards: above all whether the job is now on the careers page (HR-3). */
+export function savedMessage(before: VacancyStatus | undefined, after: VacancyStatus): [title: string, detail?: string] {
+  if (before === after) return ["Vacancy saved", after === "OPEN" ? "The changes are on the careers page now." : undefined];
+  if (after === "OPEN") return ["Vacancy published", "It is on the careers page now."];
+  if (after === "DRAFT") {
+    return [before ? "Vacancy moved back to draft" : "Draft saved", "It is not on the careers page until you publish it."];
+  }
+  return [after === "PAUSED" ? "Vacancy paused" : "Vacancy closed", "It is not on the careers page."];
+}
+
 function stepProblem(step: number, f: Form): string | null {
   if (step === 0) {
     if (!f.title.trim()) return "Give the job a title.";
@@ -434,6 +445,9 @@ export function VacancyForm({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [vacancy?.id]);
 
+  // A message goes as soon as something is corrected; the next step or save checks again.
+  React.useEffect(() => setProblem(null), [form]);
+
   const set = <K extends keyof Form>(key: K, value: Form[K]) => setForm((f) => ({ ...f, [key]: value }));
   const lookups = lookupsQuery.data;
   const managers = managersQuery.data?.data ?? [];
@@ -532,10 +546,10 @@ export function VacancyForm({
       if (editing) {
         await updateMutation.mutateAsync(payload);
         if (status !== vacancy?.status) await statusMutation.mutateAsync(status);
-        toastSuccess("Vacancy saved");
+        toastSuccess(...savedMessage(vacancy?.status, status));
       } else {
         await createMutation.mutateAsync({ ...payload, status: asStatus ?? "OPEN" });
-        toastSuccess(asStatus === "DRAFT" ? "Draft saved" : "Vacancy published", asStatus === "DRAFT" ? "It is not on the careers page until you publish it." : "It is on the careers page now.");
+        toastSuccess(...savedMessage(undefined, asStatus ?? "OPEN"));
       }
       onDone();
     } catch (err) {
@@ -588,8 +602,8 @@ export function VacancyForm({
                 ) : null}
 
                 <div className={fieldClass}>
-                  <label htmlFor="vacancy-title" className={labelClass}>Job title shown to applicants</label>
-                  <Input id="vacancy-title" value={form.title} onChange={(e) => set("title", e.target.value)} placeholder="e.g. Home Care Worker" />
+                  <label htmlFor="vacancy-title" className={labelClass}>Job title shown to applicants{required}</label>
+                  <Input id="vacancy-title" aria-required value={form.title} onChange={(e) => set("title", e.target.value)} placeholder="e.g. Home Care Worker" />
                   <p className={hintClass}>Use the words people search for. Keep pay and location out of the title.</p>
                 </div>
 
@@ -960,7 +974,7 @@ export function VacancyForm({
             </Button>
             <div className="flex flex-wrap gap-2">
               {!editing ? (
-                <Button type="button" variant="outline" disabled={saving || !form.title.trim()} onClick={() => void save("DRAFT")}>
+                <Button type="button" variant="outline" disabled={saving} onClick={() => void save("DRAFT")}>
                   Save as draft
                 </Button>
               ) : null}
