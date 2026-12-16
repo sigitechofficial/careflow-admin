@@ -260,6 +260,8 @@ export type OrganisationGeneralSettings = {
   allowMultipleRoles: boolean
   allowWeekendDaysInHoliday: boolean
   mandateComplianceForNewEmployees: boolean
+  /** When it was switched on; employees added from then on are held to it. Set by the API. */
+  mandateComplianceForNewEmployeesFrom?: string | null
   defaultHolidaysUnit: HolidayUnit
   salaryCalculationBasis: SalaryCalculationBasis
   multiCarerFunderChargeMode: MultiCarerFunderChargeMode

@@ -806,6 +806,15 @@ export default function AddEmployeePage({ editEmployeeId }: { editEmployeeId?: s
     }
   }, [accessAllZones, baseLocationIds, serviceUserAreaIds, setValue])
 
+  // SET-2: a new employee starts with the status set in General settings › Employee, unless another is chosen.
+  const defaultStatusName = generalSettingsQuery.data?.defaultCarerStatus
+  const employeeStatuses = L?.employeeStatuses
+  React.useEffect(() => {
+    if (editEmployeeId || !defaultStatusName || !employeeStatuses || getValues('statusId')) return
+    const match = employeeStatuses.find(s => s.name.trim().toUpperCase() === defaultStatusName)
+    if (match) setValue('statusId', match.id)
+  }, [editEmployeeId, defaultStatusName, employeeStatuses, getValues, setValue])
+
   React.useEffect(() => {
     if (!visaTypeId) {
       prevVisaTypeIdRef.current = undefined

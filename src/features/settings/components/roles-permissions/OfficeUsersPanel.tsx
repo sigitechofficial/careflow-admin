@@ -25,6 +25,7 @@ import {
   rolesNeedBranches,
   type OfficeUserRow,
 } from '@/features/settings/api/users-access.api'
+import { useGeneralSettings } from '@/features/settings/hooks/useGeneralSettings'
 import { useIdentityRoles } from '@/features/settings/hooks/useRolesPermissions'
 import { fetchLookupList } from '@/features/settings/api/lookups-admin-api'
 import { settingsKeys } from '@/features/settings/keys'
@@ -188,8 +189,12 @@ export function OfficeUsersPanel() {
   const allCreateBranchesSelected =
     locationOptions.length > 0 && createForm.locationIds.length === locationOptions.length
 
+  // SET-2: with one role per person, choosing another role replaces the first.
+  const oneRole = useGeneralSettings().data?.allowMultipleRoles === false
+  const withRole = (held: string[], name: string) =>
+    held.includes(name) ? held.filter(r => r !== name) : oneRole ? [name] : [...held, name]
   const toggleRole = (name: string) => {
-    setDraftRoles(prev => (prev.includes(name) ? prev.filter(r => r !== name) : [...prev, name]))
+    setDraftRoles(prev => withRole(prev, name))
   }
 
   const toggleLocation = (id: string) => {
@@ -422,6 +427,7 @@ export function OfficeUsersPanel() {
                 <p className="text-xs text-muted-foreground">
                   If this person also has a staff record with the same email, saving the CareFlow access level
                   on that record updates these roles. Admin roles are never given that way: give them here.
+                  {oneRole ? ' Your organisation allows one role per person, so choosing another replaces it.' : ''}
                 </p>
                 <div className="grid gap-2 sm:grid-cols-2">
                   {(canManage ? assignableRoles : draftRoles).map(role => (
@@ -626,9 +632,7 @@ export function OfficeUsersPanel() {
                             onChange={() =>
                               setCreateForm(f => ({
                                 ...f,
-                                roleNames: f.roleNames.includes(role)
-                                  ? f.roleNames.filter(r => r !== role)
-                                  : [...f.roleNames, role],
+                                roleNames: withRole(f.roleNames, role),
                               }))
                             }
                             className="h-4 w-4 rounded border-input"

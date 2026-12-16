@@ -13,6 +13,7 @@ vi.mock('@/features/settings/hooks/useGeneralSettings', () => ({
 }))
 
 import { GeneralSettingsAlertsPanel } from './GeneralSettingsAlertsPanel'
+import { GeneralSettingsEmployeePanel } from './GeneralSettingsEmployeePanel'
 import { GeneralSettingsIncidentManagementPanel } from './GeneralSettingsIncidentManagementPanel'
 
 const row = (label: string) => screen.getByText(label).closest('[data-setting-row]') as HTMLElement
@@ -51,6 +52,23 @@ describe('SET-2 wave 2 settings', () => {
     })
     expect(sent).not.toHaveProperty('incidentDefaultStatus')
     expect(sent).not.toHaveProperty('incidentTypeSettings')
+  })
+
+  it('workforce: holding new employees back says who it applies to once it is on', () => {
+    state.settings = {
+      mandateComplianceForNewEmployees: true,
+      mandateComplianceForNewEmployeesFrom: '2026-12-16T09:00:00.000Z',
+      complianceRequiredBy: 'ROLE_WORK_AREA',
+      complianceApprovalForNewEmployee: 'HR_APPROVAL',
+      wellbeingLabels: ['a', 'b', 'c', 'd', 'e'],
+      fieldStatus: { recruitmentFunctionalityRequired: 'COMING_SOON' },
+    }
+    render(<GeneralSettingsEmployeePanel />)
+    const r = row('New employees must complete their compliance first')
+    expect(within(r).getByText(/Applies to employees added since .*2026/)).toBeInTheDocument()
+    fireEvent.click(within(r).getByRole('switch'))
+    expect(within(r).queryByText(/Applies to/)).toBeNull()
+    expect(screen.getAllByText('Coming soon')).toHaveLength(1)
   })
 
   it('alerts: settings that another setting decides are not offered or sent', async () => {

@@ -1,3 +1,4 @@
+import { bradfordTip } from '@/features/employees/utils/bradford-tip'
 import * as React from 'react'
 import { CalendarDays, ClipboardList, ExternalLink, Loader2, PenLine, Plus, Trash2 } from 'lucide-react'
 import { Link } from '@tanstack/react-router'
@@ -214,6 +215,11 @@ function EmployeeAbsenceRecordsSection({
           <StatChip label={totals.durationDays === 1 ? 'Day' : 'Days'} value={totals.durationDays} />
           <StatChip label="Hours" value={`${totals.durationHours}h`} />
           <StatChip label="Sickness" value={totals.sicknessCount} />
+          {absencesQuery.data?.employeeBradford ? (
+            <div title={bradfordTip(absencesQuery.data.employeeBradford)}>
+              <StatChip label="Bradford factor" value={absencesQuery.data.employeeBradford.score} />
+            </div>
+          ) : null}
           <StatChip
             label="Unauthorised"
             value={totals.unauthorisedCount}

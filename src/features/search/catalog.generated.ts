@@ -1937,7 +1937,7 @@ export const CATALOG_SETTINGS: CatalogSetting[] = [
     ]
   },
   {
-    "label": "Default Carer Status",
+    "label": "Status of a new employee",
     "group": "Employee Settings",
     "pageTitle": "General Settings",
     "tabLabel": "Employee Settings",
@@ -1948,12 +1948,13 @@ export const CATALOG_SETTINGS: CatalogSetting[] = [
     "permissions": [
       "lookups.read"
     ],
+    "hint": "The status a new employee starts with when nobody chooses one. It is filled in on the Add employee page and used when a candidate is hired. An inactive employee can’t be given visits.",
     "fields": [
       "defaultCarerStatus"
     ]
   },
   {
-    "label": "Send email when Employee is active",
+    "label": "Email an employee when they become active",
     "group": "Employee Settings",
     "pageTitle": "General Settings",
     "tabLabel": "Employee Settings",
@@ -1964,12 +1965,13 @@ export const CATALOG_SETTINGS: CatalogSetting[] = [
     "permissions": [
       "lookups.read"
     ],
+    "hint": "Sent when their status changes from Inactive to Active. Message delivery must also allow the “Staff record active” email.",
     "fields": [
       "sendEmailWhenEmployeeActive"
     ]
   },
   {
-    "label": "Allow multiple roles",
+    "label": "Allow more than one role",
     "group": "Employee Settings",
     "pageTitle": "General Settings",
     "tabLabel": "Employee Settings",
@@ -1980,6 +1982,7 @@ export const CATALOG_SETTINGS: CatalogSetting[] = [
     "permissions": [
       "lookups.read"
     ],
+    "hint": "Off: each person who signs in to CareFlow has one role. People who already have several keep them until someone changes their roles.",
     "fields": [
       "allowMultipleRoles"
     ]
@@ -1998,7 +2001,7 @@ export const CATALOG_SETTINGS: CatalogSetting[] = [
     ]
   },
   {
-    "label": "Mandate compliance for new employees",
+    "label": "New employees must complete their compliance first",
     "group": "Employee Settings",
     "pageTitle": "General Settings",
     "tabLabel": "Employee Settings",
@@ -2056,7 +2059,7 @@ export const CATALOG_SETTINGS: CatalogSetting[] = [
     ]
   },
   {
-    "label": "Calculate sickness using Bradford Scale",
+    "label": "Show the Bradford factor for sickness",
     "group": "Absence Management",
     "pageTitle": "General Settings",
     "tabLabel": "Employee Settings",
