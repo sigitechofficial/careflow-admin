@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import {
   createOfficeUser,
   fetchOfficeUsers,
+  officeUserNoAccessQuestion,
   sendOfficeUserInvite,
   setOfficeUserLocations,
   setOfficeUserRoles,
@@ -27,23 +28,14 @@ export function useOfficeUsers(enabled = true) {
 export function useCreateOfficeUser() {
   const qc = useQueryClient()
   return useMutation({
-    mutationFn: async (input: CreateOfficeUserInput & {
-      roleNames?: string[]
-      locationIds?: string[]
-    }) => {
-      const { roleNames = [], locationIds = [], ...profile } = input
-      const created = await createOfficeUser(profile)
-      if (roleNames.length > 0) {
-        await setOfficeUserRoles(created.id, roleNames)
-      }
-      if (locationIds.length > 0) {
-        await setOfficeUserLocations(created.id, locationIds)
-      }
+    mutationFn: async (input: CreateOfficeUserInput) => {
+      const { roleNames = [], locationIds = [] } = input
+      const created = await createOfficeUser(input)
       // Roles and branches first, so the welcome email shows their access. Nobody types a password.
       let invited: string | null = null
       let inviteError: string | null = null
       try {
-        invited = await sendOfficeUserInvite(created.id, { passwordGiven: Boolean(profile.password) })
+        invited = await sendOfficeUserInvite(created.id, { passwordGiven: Boolean(input.password) })
       } catch (err) {
         inviteError = apiErrorMessage(err)
       }
@@ -62,6 +54,7 @@ export function useCreateOfficeUser() {
       })
     },
     onError: (err) => {
+      if (officeUserNoAccessQuestion(err)) return // asked on the screen instead
       useToastStore.getState().push({
         title: 'Could not create user',
         description: apiErrorMessage(err),
@@ -120,8 +113,8 @@ export function useSendOfficeUserLink() {
 export function useSetOfficeUserRoles() {
   const qc = useQueryClient()
   return useMutation({
-    mutationFn: ({ userId, roleNames }: { userId: string; roleNames: string[] }) =>
-      setOfficeUserRoles(userId, roleNames),
+    mutationFn: (v: { userId: string; roleNames: string[]; confirmNoAccess?: boolean }) =>
+      setOfficeUserRoles(v.userId, v.roleNames, v.confirmNoAccess),
     onSuccess: (data) => {
       void qc.invalidateQueries({ queryKey: settingsKeys.officeUsers() })
       useToastStore.getState().push({
@@ -133,6 +126,7 @@ export function useSetOfficeUserRoles() {
       })
     },
     onError: (err) => {
+      if (officeUserNoAccessQuestion(err)) return
       useToastStore.getState().push({
         title: 'Could not update roles',
         description: apiErrorMessage(err),
@@ -145,8 +139,8 @@ export function useSetOfficeUserRoles() {
 export function useSetOfficeUserLocations() {
   const qc = useQueryClient()
   return useMutation({
-    mutationFn: ({ userId, locationIds }: { userId: string; locationIds: string[] }) =>
-      setOfficeUserLocations(userId, locationIds),
+    mutationFn: (v: { userId: string; locationIds: string[]; confirmNoAccess?: boolean }) =>
+      setOfficeUserLocations(v.userId, v.locationIds, v.confirmNoAccess),
     onSuccess: () => {
       void qc.invalidateQueries({ queryKey: settingsKeys.officeUsers() })
       useToastStore.getState().push({
@@ -155,6 +149,7 @@ export function useSetOfficeUserLocations() {
       })
     },
     onError: (err) => {
+      if (officeUserNoAccessQuestion(err)) return
       useToastStore.getState().push({
         title: 'Could not update branches',
         description: apiErrorMessage(err),
