@@ -130,6 +130,17 @@ export type OrganisationCriticalInformationSettings = {
   lockdownWebRoles?: string[]
 }
 
+/** SEC-1: failed sign-ins and two-step sign-in (office users). Older APIs leave it out. */
+export type OrganisationSignInSecuritySettings = {
+  lockEnabled: boolean
+  lockAfterAttempts: number
+  lockMinutes: number
+  lockEmailPerson: boolean
+  twoStepMode: 'OFF' | 'ADMINS_AND_MANAGERS' | 'EVERYONE'
+  twoStepEmailCodes: boolean
+  twoStepTrustedDeviceDays: number
+}
+
 export type OrganisationAlertsSettings = {
   actionsOverdueEnabled: boolean
   actionsOverdueMinutes: number
@@ -370,6 +381,7 @@ export type OrganisationGeneralSettings = {
   preAssessmentSettings: OrganisationPreAssessmentSettings
   alertsSettings: OrganisationAlertsSettings
   criticalInformationSettings: OrganisationCriticalInformationSettings
+  signInSecuritySettings?: OrganisationSignInSecuritySettings
   appSettings: OrganisationAppSettings
   privacySettings: OrganisationPrivacySettings
   /**
@@ -413,6 +425,13 @@ export type CriticalInformationSettingsUpdatePayload = {
   criticalMemorableAnswerRequired?: boolean
   criticalLockdownWebAccess?: boolean
   criticalLockdownCareAppAccess?: boolean
+  signInLockEnabled?: boolean
+  signInLockAfterAttempts?: number
+  signInLockMinutes?: number
+  signInLockEmailPerson?: boolean
+  twoStepMode?: OrganisationSignInSecuritySettings['twoStepMode']
+  twoStepEmailCodes?: boolean
+  twoStepTrustedDeviceDays?: number
 }
 
 export type AlertsSettingsUpdatePayload = {
@@ -465,6 +484,7 @@ export type UpdateOrganisationGeneralSettingsPayload = Partial<
     | 'preAssessmentSettings'
     | 'alertsSettings'
     | 'criticalInformationSettings'
+    | 'signInSecuritySettings'
     | 'appSettings'
     | 'privacySettings'
     | keyof DomCareReadOnlySettings

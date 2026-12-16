@@ -4,6 +4,7 @@ import { ApiError } from '@/shared/api/api-client'
 import {
   type OrganisationCriticalInformationSettings,
   type OrganisationGeneralSettings,
+  type OrganisationSignInSecuritySettings,
 } from '@/features/settings/types'
 import {
   useGeneralSettings,
@@ -26,6 +27,8 @@ import {
   LOCKDOWN_ROLE_OPTIONS,
   lockdownRoleNames,
 } from '@/features/settings/critical-information/critical-information-settings-defaults'
+import { signInSecuritySettingsToPayload } from '@/features/settings/critical-information/sign-in-security-settings'
+import { SignInSecurityCard } from '@/features/settings/components/SignInSecurityCard'
 import { useAuthStore } from '@/features/auth/store'
 
 function toDraft(s: OrganisationGeneralSettings): OrganisationCriticalInformationSettings {
@@ -34,6 +37,8 @@ function toDraft(s: OrganisationGeneralSettings): OrganisationCriticalInformatio
 
 export function GeneralSettingsCriticalInformationPanel() {
   const canUpdate = useAuthStore(s => s.can('lookups.manage'))
+  const canChangeSignIn = useAuthStore(s => s.can('settings.general.update'))
+  const [signIn, setSignIn] = React.useState<OrganisationSignInSecuritySettings | null>(null)
   const { data: settingsData, isLoading: loading, error: queryError } = useGeneralSettings()
   const updateMutation = useUpdateGeneralSettings()
   const [saved, setSaved] = React.useState<OrganisationCriticalInformationSettings | null>(null)
@@ -51,6 +56,7 @@ export function GeneralSettingsCriticalInformationPanel() {
   React.useEffect(() => {
     if (settingsData) {
       const d = toDraft(settingsData)
+      setSignIn(settingsData.signInSecuritySettings ?? null)
       setSaved(structuredClone(d))
       setDraft(structuredClone(d))
     }
@@ -67,8 +73,12 @@ export function GeneralSettingsCriticalInformationPanel() {
       return
     }
     try {
-      const updated = await updateMutation.mutateAsync(criticalInformationSettingsToPayload(draft))
+      const updated = await updateMutation.mutateAsync({
+        ...criticalInformationSettingsToPayload(draft),
+        ...(signIn && canChangeSignIn ? signInSecuritySettingsToPayload(signIn) : {}),
+      })
       const d = toDraft(updated)
+      setSignIn(updated.signInSecuritySettings ?? null)
       setSaved(structuredClone(d))
       setDraft(structuredClone(d))
       toastSuccess('Saved', 'Critical information settings updated.')
@@ -78,6 +88,7 @@ export function GeneralSettingsCriticalInformationPanel() {
   }
 
   function onReset() {
+    setSignIn(settingsData?.signInSecuritySettings ?? null)
     if (saved) setDraft(structuredClone(saved))
     else setDraft(structuredClone(DEFAULT_CRITICAL_INFORMATION_SETTINGS))
   }
@@ -89,6 +100,20 @@ export function GeneralSettingsCriticalInformationPanel() {
       </div>
     )
   }
+
+  const memorableAnswer = (
+    <SettingsRow
+      field="criticalMemorableAnswerRequired"
+      label="Memorable answer required"
+      hint={CRITICAL_INFORMATION_TOOLTIPS.memorableAnswerRequired}
+    >
+      <SettingsNoYesToggle
+        value={draft.memorableAnswerRequired}
+        onChange={v => patch({ memorableAnswerRequired: v })}
+        disabled={!canUpdate}
+      />
+    </SettingsRow>
+  )
 
   return (
     <div className="space-y-6" data-testid="general-settings-critical-information-panel">
@@ -110,18 +135,17 @@ export function GeneralSettingsCriticalInformationPanel() {
             </SettingsRow>
           </GeneralSettingsCard>
 
-          <GeneralSettingsCard title="Multifactor Authentication">
-            <SettingsRow field="criticalMemorableAnswerRequired"
-              label="Memorable answer required"
-              hint={CRITICAL_INFORMATION_TOOLTIPS.memorableAnswerRequired}
+          {signIn ? (
+            <SignInSecurityCard
+              value={signIn}
+              onChange={p => setSignIn(v => (v ? { ...v, ...p } : v))}
+              disabled={!canUpdate || !canChangeSignIn}
             >
-              <SettingsNoYesToggle
-                value={draft.memorableAnswerRequired}
-                onChange={v => patch({ memorableAnswerRequired: v })}
-                disabled={!canUpdate}
-              />
-            </SettingsRow>
-          </GeneralSettingsCard>
+              {memorableAnswer}
+            </SignInSecurityCard>
+          ) : (
+            <GeneralSettingsCard title="Sign-in security">{memorableAnswer}</GeneralSettingsCard>
+          )}
         </div>
 
         <GeneralSettingsCard title="Emergency lockdown">

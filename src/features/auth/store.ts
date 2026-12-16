@@ -18,7 +18,10 @@ import {
   backendTemporaryInspectorLogin,
   backendUpdateProfile,
   type BackendMeUser,
+  type SignInStep,
+  type SignInTokens,
 } from '@/features/auth/api'
+import { rememberedDeviceToken } from '@/features/auth/remembered-device'
 import {
   clearHeaderLocationScope,
   syncHeaderLocationToAuth,
@@ -38,10 +41,8 @@ import type {
 const ACCESS_MS = 60 * 60 * 1000
 const REFRESH_MS = 7 * 24 * 60 * 60 * 1000
 const DEMO_PASSWORD = 'CareAdmin1!'
+/** Demo mode and the service user portal only: the API counts failed sign-ins for everyone else (SEC-1). */
 const MAX_FAILED_LOGIN_ATTEMPTS = 5
-const LOGIN_LOCKOUT_MS = 15 * 60 * 1000
-const LOGIN_LOCKOUT_MESSAGE =
-  'Account temporarily locked. Try again later or contact an administrator.'
 
 const MOCK_USERS: Record<
   string,
@@ -95,81 +96,9 @@ function buildUser(row: (typeof MOCK_USERS)[string]): AuthUser {
   return { ...row.user, permissions: perms }
 }
 
-function loginFailureCountsTowardLockout(error: unknown): boolean {
-  if (error instanceof TypeError) return false
-  const msg = error instanceof Error ? error.message.toLowerCase() : ''
-  if (!msg) return false
-  if (
-    msg.includes('failed to fetch') ||
-    msg.includes('network') ||
-    msg.includes('load failed') ||
-    msg.includes('econnrefused') ||
-    msg.includes('not set')
-  ) {
-    return false
-  }
-  return msg.includes('invalid credentials') || msg.includes('unauthorized')
-}
-
 function pruneExpiredLoginLocks(lockedAccounts: LockedAccount[], now = Date.now()): LockedAccount[] {
   // A null `lockedUntil` is a permanent lock (no auto-expiry) and is never pruned.
   return lockedAccounts.filter(l => l.lockedUntil === null || l.lockedUntil > now)
-}
-
-function resolveLoginLockState(
-  email: string,
-  failedByEmail: Record<string, number>,
-  lockedAccounts: LockedAccount[],
-): { locked: boolean; failedByEmail: Record<string, number>; lockedAccounts: LockedAccount[] } {
-  const now = Date.now()
-  const prunedLocks = pruneExpiredLoginLocks(lockedAccounts, now)
-  const fails = failedByEmail[email] ?? 0
-  if (fails < MAX_FAILED_LOGIN_ATTEMPTS) {
-    return { locked: false, failedByEmail, lockedAccounts: prunedLocks }
-  }
-  const lock = prunedLocks.find(l => l.email === email)
-  // No lock, or a time-limited lock whose expiry has passed → clear it. A null (permanent) lock stays locked.
-  if (!lock || (lock.lockedUntil !== null && now >= lock.lockedUntil)) {
-    return {
-      locked: false,
-      failedByEmail: { ...failedByEmail, [email]: 0 },
-      lockedAccounts: prunedLocks.filter(l => l.email !== email),
-    }
-  }
-  return { locked: true, failedByEmail, lockedAccounts: prunedLocks }
-}
-
-function registerLoginFailure(
-  email: string,
-  userId: string,
-  state: Pick<AuthState, 'failedByEmail' | 'lockedAccounts'>,
-): Pick<AuthState, 'failedByEmail' | 'lockedAccounts'> {
-  const fails = (state.failedByEmail[email] ?? 0) + 1
-  const failedByEmail = { ...state.failedByEmail, [email]: fails }
-  if (fails < MAX_FAILED_LOGIN_ATTEMPTS) {
-    return { failedByEmail, lockedAccounts: state.lockedAccounts }
-  }
-  const lock: LockedAccount = {
-    userId,
-    email,
-    failedAttempts: fails,
-    lockedUntil: Date.now() + LOGIN_LOCKOUT_MS,
-    reason: 'Too many failed attempts',
-  }
-  return {
-    failedByEmail,
-    lockedAccounts: [lock, ...state.lockedAccounts.filter(l => l.email !== email)],
-  }
-}
-
-function clearLoginFailures(
-  email: string,
-  state: Pick<AuthState, 'failedByEmail' | 'lockedAccounts'>,
-): Pick<AuthState, 'failedByEmail' | 'lockedAccounts'> {
-  return {
-    failedByEmail: { ...state.failedByEmail, [email]: 0 },
-    lockedAccounts: state.lockedAccounts.filter(l => l.email !== email),
-  }
 }
 
 interface AuthState {
@@ -198,7 +127,10 @@ interface AuthState {
    * their own work (the API allows it), so they have none.
    */
   makerCheckerUserId: () => string | null
-  login: (email: string, password: string) => Promise<{ ok: boolean; error?: string }>
+  /** `step`: the password was right and a second step is needed (SEC-1). */
+  login: (email: string, password: string) => Promise<{ ok: boolean; error?: string; step?: SignInStep }>
+  /** API mode: signs this browser in with the tokens from the password or the second step. */
+  finishSignIn: (tokens: SignInTokens) => Promise<void>
   /** API mode only: `POST /auth/login/temporary-inspector` with username + password. */
   loginAsTemporaryInspector: (username: string, password: string) => Promise<{ ok: boolean; error?: string }>
   /** API mode only: `POST /auth/service-user/login` with email + password. */
@@ -439,19 +371,6 @@ export const useAuthStore = create<AuthState>()(
         const key = email.trim().toLowerCase()
 
         if (getApiBaseUrl()) {
-          const lockState = resolveLoginLockState(key, get().failedByEmail, get().lockedAccounts)
-          if (
-            lockState.failedByEmail !== get().failedByEmail ||
-            lockState.lockedAccounts !== get().lockedAccounts
-          ) {
-            set({
-              failedByEmail: lockState.failedByEmail,
-              lockedAccounts: lockState.lockedAccounts,
-            })
-          }
-          if (lockState.locked) {
-            return { ok: false, error: LOGIN_LOCKOUT_MESSAGE }
-          }
           if (!get().ipAllowedForCurrent()) {
             get().appendLocalAudit({
               at: Date.now(),
@@ -463,66 +382,12 @@ export const useAuthStore = create<AuthState>()(
             return { ok: false, error: 'Sign-in blocked from this IP address (allowlist enabled).' }
           }
           try {
-            const { accessToken, refreshToken } = await backendLogin(key, password)
-            const me = await backendMe(accessToken)
-            const user = userFromMe(me)
-            const t = Date.now()
-            const accessExpiresAt = accessTokenExpiryMs(accessToken) ?? t + ACCESS_MS
-            const refreshExpiresAt = accessTokenExpiryMs(refreshToken) ?? t + REFRESH_MS
-            const session: AuthSession = {
-              id: `ses_${t}`,
-              startedAt: t,
-              lastSeenAt: t,
-              ip: nowIp(),
-              userAgent: parseUa(),
-              label: 'This device',
-              current: true,
-            }
-            const device: TrustedDevice = {
-              id: `dev_${t}`,
-              name: 'Current browser',
-              browser: /Chrome/.test(parseUa()) ? 'Chrome' : 'Browser',
-              os: /Win/.test(parseUa()) ? 'Windows' : 'OS',
-              ip: nowIp(),
-              lastSeenAt: t,
-              trusted: true,
-            }
-            set({
-              accessToken,
-              refreshToken,
-              accessExpiresAt,
-              refreshExpiresAt,
-              user,
-              sessions: [session],
-              devices: [device],
-              ...clearLoginFailures(key, get()),
-              forgotMessage: null,
-            })
-            syncHeaderLocationToAuth(user.assignedLocationIds)
-            get().appendLocalAudit({
-              at: Date.now(),
-              actorId: user.id,
-              actorEmail: user.email,
-              action: 'auth.login.success',
-              ip: nowIp(),
-              meta: { mode: 'api' },
-            })
+            // SEC-1: the server counts wrong passwords and locks the account, the same in every browser.
+            const answer = await backendLogin(key, password, rememberedDeviceToken(key))
+            if ('step' in answer) return { ok: false, step: answer }
+            await get().finishSignIn(answer)
             return { ok: true }
           } catch (e) {
-            if (loginFailureCountsTowardLockout(e)) {
-              const next = registerLoginFailure(key, 'unknown', get())
-              set(next)
-              if ((next.failedByEmail[key] ?? 0) >= MAX_FAILED_LOGIN_ATTEMPTS) {
-                get().appendLocalAudit({
-                  at: Date.now(),
-                  actorId: null,
-                  actorEmail: key,
-                  action: 'auth.lockout.triggered',
-                  ip: nowIp(),
-                  meta: { email: key, mode: 'api' },
-                })
-              }
-            }
             get().appendLocalAudit({
               at: Date.now(),
               actorId: null,
@@ -532,9 +397,6 @@ export const useAuthStore = create<AuthState>()(
               meta: { mode: 'api' },
             })
             const msg = e instanceof Error ? e.message : 'Sign-in failed.'
-            if ((get().failedByEmail[key] ?? 0) >= MAX_FAILED_LOGIN_ATTEMPTS) {
-              return { ok: false, error: LOGIN_LOCKOUT_MESSAGE }
-            }
             return { ok: false, error: msg }
           }
         }
@@ -631,14 +493,55 @@ export const useAuthStore = create<AuthState>()(
         return { ok: true }
       },
 
+      finishSignIn: async ({ accessToken, refreshToken }) => {
+        const me = await backendMe(accessToken)
+        const user = userFromMe(me)
+        const t = Date.now()
+        const accessExpiresAt = accessTokenExpiryMs(accessToken) ?? t + ACCESS_MS
+        const refreshExpiresAt = accessTokenExpiryMs(refreshToken) ?? t + REFRESH_MS
+        const session: AuthSession = {
+          id: `ses_${t}`,
+          startedAt: t,
+          lastSeenAt: t,
+          ip: nowIp(),
+          userAgent: parseUa(),
+          label: 'This device',
+          current: true,
+        }
+        const device: TrustedDevice = {
+          id: `dev_${t}`,
+          name: 'Current browser',
+          browser: /Chrome/.test(parseUa()) ? 'Chrome' : 'Browser',
+          os: /Win/.test(parseUa()) ? 'Windows' : 'OS',
+          ip: nowIp(),
+          lastSeenAt: t,
+          trusted: true,
+        }
+        set({
+          accessToken,
+          refreshToken,
+          accessExpiresAt,
+          refreshExpiresAt,
+          user,
+          sessions: [session],
+          devices: [device],
+          forgotMessage: null,
+        })
+        syncHeaderLocationToAuth(user.assignedLocationIds)
+        get().appendLocalAudit({
+          at: Date.now(),
+          actorId: user.id,
+          actorEmail: user.email,
+          action: 'auth.login.success',
+          ip: nowIp(),
+          meta: { mode: 'api' },
+        })
+      },
+
       loginAsTemporaryInspector: async (username, password) => {
         const key = `ti:${username.trim().toLowerCase()}`
         if (!getApiBaseUrl()) {
           return { ok: false, error: 'Temporary inspector sign-in requires VITE_API_BASE_URL (API mode).' }
-        }
-        const fails = get().failedByEmail[key] ?? 0
-        if (fails >= 5) {
-          return { ok: false, error: 'Too many failed attempts. Try again later or contact an administrator.' }
         }
         if (!get().ipAllowedForCurrent()) {
           get().appendLocalAudit({
@@ -683,7 +586,6 @@ export const useAuthStore = create<AuthState>()(
             user,
             sessions: [session],
             devices: [device],
-            failedByEmail: { ...get().failedByEmail, [key]: 0 },
             forgotMessage: null,
           })
           syncHeaderLocationToAuth(user.assignedLocationIds)
@@ -697,9 +599,6 @@ export const useAuthStore = create<AuthState>()(
           })
           return { ok: true }
         } catch (e) {
-          set(state => ({
-            failedByEmail: { ...state.failedByEmail, [key]: (state.failedByEmail[key] ?? 0) + 1 },
-          }))
           get().appendLocalAudit({
             at: Date.now(),
             actorId: null,
