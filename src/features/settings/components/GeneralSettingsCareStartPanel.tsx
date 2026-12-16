@@ -4,14 +4,14 @@ import { useAuthStore } from '@/features/auth/store'
 import { isCompanyScoped } from '@/features/auth/org-scope'
 import { GeneralSettingsCard, SettingsRow } from '@/features/settings/components/GeneralSettingsCard'
 import { useCareStartPolicy, useUpdateCareStartPolicy } from '@/features/service-users/care-start/useCareStart'
-import type { CareStartGateCode, CareStartGateMode, CareStartPolicy } from '@/features/service-users/care-start/care-start.types'
+import type { CareStartPolicyGateCode, CareStartGateMode, CareStartPolicy } from '@/features/service-users/care-start/care-start.types'
 import { Button } from '@/shared/ui/button'
 import { Input } from '@/shared/ui/input'
 import { DateInput } from '@/shared/ui/date-time-input'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/shared/ui/select'
 import { toastApiError, toastSuccess } from '@/shared/lib/toast'
 
-const GATE_ORDER: CareStartGateCode[] = ['ASSESSMENT', 'FUNDING', 'CHARGE_CARD', 'CARE_PLAN', 'AGREEMENT']
+const GATE_ORDER: CareStartPolicyGateCode[] = ['ASSESSMENT', 'FUNDING', 'CHARGE_CARD', 'CARE_PLAN', 'AGREEMENT']
 const MODE_LABEL: Record<CareStartGateMode, string> = {
   BLOCK: 'Required (blocks care start)',
   WARN: 'Recommended (warning only)',
@@ -65,6 +65,9 @@ export function GeneralSettingsCareStartPanel() {
             </Select>
           </SettingsRow>
         ))}
+        <p className="text-sm text-muted-foreground">
+          More checks can be switched on in Optional (medicine list, Mental Health Act status, restraint) and in Pre-assessment.
+        </p>
       </GeneralSettingsCard>
 
       <GeneralSettingsCard title="Manager override">

@@ -3647,7 +3647,7 @@ export const CATALOG_SETTINGS: CatalogSetting[] = [
     ]
   },
   {
-    "label": "Medication list Required",
+    "label": "Medicine list required before care starts",
     "group": "Medication Management",
     "pageTitle": "General Settings",
     "tabLabel": "Optional Settings",
@@ -3658,14 +3658,14 @@ export const CATALOG_SETTINGS: CatalogSetting[] = [
     "permissions": [
       "lookups.read"
     ],
-    "hint": "When enabled, a medication list must be maintained for each service user.",
+    "hint": "Yes: care cannot start until the person has a medicine on their list, or someone records that they take none. A person already receiving care only sees the gap; their visits are not stopped. A manager with the override permission can start care without it, with a reason.",
     "fields": [
       "optionalMedicationListRequired"
     ]
   },
   {
-    "label": "Detention Under Mental Health Act (MHA) Required",
-    "group": "Detention Under Mental Health Act (MHA) Required",
+    "label": "Mental Health Act status required before care starts",
+    "group": "Mental Health Act",
     "pageTitle": "General Settings",
     "tabLabel": "Optional Settings",
     "path": "/settings/general",
@@ -3675,12 +3675,13 @@ export const CATALOG_SETTINGS: CatalogSetting[] = [
     "permissions": [
       "lookups.read"
     ],
+    "hint": "Yes: care cannot start until someone records whether the person is subject to the Mental Health Act, and how. A person already receiving care only sees the gap; their visits are not stopped. A manager with the override permission can start care without it, with a reason.",
     "fields": [
       "optionalMhaDetentionRequired"
     ]
   },
   {
-    "label": "Is restraint intervention recording required?",
+    "label": "Restraint record required before care starts",
     "group": "Enhanced Interventions",
     "pageTitle": "General Settings",
     "tabLabel": "Optional Settings",
@@ -3691,7 +3692,7 @@ export const CATALOG_SETTINGS: CatalogSetting[] = [
     "permissions": [
       "lookups.read"
     ],
-    "hint": "Select Yes if the advanced physical interventions based on RRN standards recording is required. NOTE: this will require your carers to be fully trained on physical interventions and how to record them.",
+    "hint": "Yes: care cannot start until someone records whether restraint or restrictive practice is agreed for the person, and what. A person already receiving care only sees the gap; their visits are not stopped. A manager with the override permission can start care without it, with a reason.",
     "fields": [
       "optionalRestraintRecordingRequired"
     ]
@@ -3744,6 +3745,23 @@ export const CATALOG_SETTINGS: CatalogSetting[] = [
     ],
     "fields": [
       "optionalFormBuilderRequired"
+    ]
+  },
+  {
+    "label": "Hide care plans that were not recommended",
+    "group": "Form Builder",
+    "pageTitle": "General Settings",
+    "tabLabel": "Optional Settings",
+    "path": "/settings/general",
+    "search": {
+      "tab": "optional"
+    },
+    "permissions": [
+      "lookups.read"
+    ],
+    "hint": "Yes: the “Available care plans” list is hidden, so staff create only the plans recommended by the initial assessment or medical conditions. Plans already made are not affected.",
+    "fields": [
+      "optionalRemoveCreateNewCarePlan"
     ]
   },
   {
@@ -3841,7 +3859,7 @@ export const CATALOG_SETTINGS: CatalogSetting[] = [
     ]
   },
   {
-    "label": "Care assessment required",
+    "label": "Pre-assessment required before care starts",
     "group": "Care Assessment",
     "pageTitle": "General Settings",
     "tabLabel": "Pre Assessment",
@@ -3852,7 +3870,7 @@ export const CATALOG_SETTINGS: CatalogSetting[] = [
     "permissions": [
       "lookups.read"
     ],
-    "hint": "When enabled, care assessments are required as part of the pre-assessment process for service users.",
+    "hint": "Yes: care cannot start until everything chosen below is recorded for the person. A person already receiving care only sees the gap; their visits are not stopped. A manager with the override permission can start care without it, with a reason.",
     "fields": [
       "preAssessmentCareRequired"
     ]

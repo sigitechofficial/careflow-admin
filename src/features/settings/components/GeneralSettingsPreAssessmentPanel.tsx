@@ -26,6 +26,7 @@ import {
 } from '@/features/settings/pre-assessment/pre-assessment-settings-defaults'
 import { useAuthStore } from '@/features/auth/store'
 import { cn } from '@/shared/lib/utils'
+import { useCareStartPolicy } from '@/features/service-users/care-start/useCareStart'
 
 function toDraft(s: OrganisationGeneralSettings): OrganisationPreAssessmentSettings {
   // Spread over the defaults so an older API response without the A3 fields still gets a full draft.
@@ -38,12 +39,15 @@ function ChecklistSection({
   items,
   onToggle,
   disabled,
+  unavailable = [],
 }: {
   title: string
   hint?: string
   items: PreAssessmentChecklistItem[]
   onToggle: (key: string, selected: boolean) => void
   disabled: boolean
+  /** Forms nobody can complete yet; shown, but not selectable. */
+  unavailable?: readonly string[]
 }) {
   return (
     <div className="space-y-3">
@@ -62,9 +66,9 @@ function ChecklistSection({
           >
             <Checkbox
               id={`pre-assessment-${item.key}`}
-              checked={item.selected}
+              checked={item.selected && !unavailable.includes(item.key)}
               onCheckedChange={checked => onToggle(item.key, checked === true)}
-              disabled={disabled}
+              disabled={disabled || unavailable.includes(item.key)}
               className="mt-0.5"
             />
             <label
@@ -72,6 +76,9 @@ function ChecklistSection({
               className="cursor-pointer text-sm leading-snug text-foreground"
             >
               {item.label}
+              {unavailable.includes(item.key) ? (
+                <span className="ml-2 text-xs text-muted-foreground">No form set up</span>
+              ) : null}
             </label>
           </li>
         ))}
@@ -84,6 +91,7 @@ export function GeneralSettingsPreAssessmentPanel() {
   const canUpdate = useAuthStore(s => s.can('lookups.manage'))
   const { data: settingsData, isLoading: loading, error: queryError } = useGeneralSettings()
   const updateMutation = useUpdateGeneralSettings()
+  const careStart = useCareStartPolicy()
   const [saved, setSaved] = React.useState<OrganisationPreAssessmentSettings | null>(null)
   const [draft, setDraft] = React.useState<OrganisationPreAssessmentSettings>(
     DEFAULT_PRE_ASSESSMENT_SETTINGS,
@@ -162,7 +170,7 @@ export function GeneralSettingsPreAssessmentPanel() {
 
       <GeneralSettingsCard title="Care Assessment">
         <SettingsRow field="preAssessmentCareRequired"
-          label="Care assessment required"
+          label="Pre-assessment required before care starts"
           hint={PRE_ASSESSMENT_TOOLTIPS.careAssessmentRequired}
         >
           <SettingsNoYesToggle
@@ -193,9 +201,9 @@ export function GeneralSettingsPreAssessmentPanel() {
         </SettingsRow>
       </GeneralSettingsCard>
 
-      <GeneralSettingsCard title="Care Assessment Components" field={['preAssessmentComponents', 'preAssessmentForms']}>
+      <GeneralSettingsCard title="What the pre-assessment needs" field={['preAssessmentComponents', 'preAssessmentForms']}>
         <ChecklistSection
-          title="Please select Assessment Components for Checklist"
+          title="What must be recorded"
           hint={PRE_ASSESSMENT_TOOLTIPS.assessmentComponents}
           items={draft.assessmentComponents}
           onToggle={toggleComponent}
@@ -203,11 +211,12 @@ export function GeneralSettingsPreAssessmentPanel() {
         />
         <div className="border-t border-border pt-6">
           <ChecklistSection
-            title="Please select assessments forms"
+            title="Which assessments must be completed"
             hint={PRE_ASSESSMENT_TOOLTIPS.assessmentForms}
             items={draft.assessmentForms}
             onToggle={toggleForm}
             disabled={!canUpdate}
+            unavailable={careStart.data?.unavailableForms}
           />
         </div>
       </GeneralSettingsCard>

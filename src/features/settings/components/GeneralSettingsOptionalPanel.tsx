@@ -25,17 +25,16 @@ import {
   SettingsHint,
   SettingsNoYesToggle,
   SettingsRow,
-  ComingSoonSection,
   ComingSoonBadge,
 } from '@/features/settings/components/GeneralSettingsCard'
 import {
   DEFAULT_OPTIONAL_SETTINGS,
-  MEDICATION_AMEND_ROLE_OPTIONS,
   OPTIONAL_TOOLTIPS,
   optionalSettingsToPayload,
 } from '@/features/settings/optional/optional-settings-defaults'
 import { useAuthStore } from '@/features/auth/store'
 import { cn } from '@/shared/lib/utils'
+import { useIdentityRoles } from '@/features/settings/hooks/useRolesPermissions'
 
 function toDraft(s: OrganisationGeneralSettings): OrganisationOptionalSettings {
   return s.optionalSettings ?? DEFAULT_OPTIONAL_SETTINGS
@@ -100,10 +99,8 @@ export function GeneralSettingsOptionalPanel() {
   }
 
   const portalOn = draft.familyPortalEnabled
-  const roleOptions = MEDICATION_AMEND_ROLE_OPTIONS.map(r => ({
-    value: r.value,
-    label: r.label,
-  }))
+  const roles = useIdentityRoles()
+  const roleOptions = (roles.data ?? []).filter(r => r.systemKey !== 'SUPER_ADMIN').map(r => ({ value: r.id, label: r.name }))
 
   if (loading) {
     return (
@@ -135,7 +132,7 @@ export function GeneralSettingsOptionalPanel() {
               />
             </SettingsRow>
             <SettingsRow field="optionalMedicationListRequired"
-              label="Medication list Required"
+              label="Medicine list required before care starts"
               hint={OPTIONAL_TOOLTIPS.medicationListRequired}
             >
               <SettingsNoYesToggle
@@ -144,25 +141,25 @@ export function GeneralSettingsOptionalPanel() {
                 disabled={!canUpdate}
               />
             </SettingsRow>
-            <ComingSoonSection fields="optionalMedicationAmendRoles">
+            <div data-setting-row>
               <div className="space-y-2">
                 <p className="flex items-center gap-2 text-sm text-foreground">
-                  Specify the roles who can amend medication
+                  Roles that can change medicines
                   <SettingsHint text={OPTIONAL_TOOLTIPS.medicationAmendRoles} />
                 </p>
                 <MultiSelect
                   options={roleOptions}
                   value={draft.medicationAmendRoles}
                   onChange={ids => patch({ medicationAmendRoles: ids })}
-                  placeholder="Select roles…"
+                  placeholder={roles.isLoading ? 'Loading roles…' : 'Anyone with the permission'}
                   disabled={!canUpdate}
                 />
               </div>
-            </ComingSoonSection>
+            </div>
           </GeneralSettingsCard>
 
-          <GeneralSettingsCard title="Detention Under Mental Health Act (MHA) Required">
-            <SettingsRow field="optionalMhaDetentionRequired" label="Detention Under Mental Health Act (MHA) Required">
+          <GeneralSettingsCard title="Mental Health Act">
+            <SettingsRow field="optionalMhaDetentionRequired" label="Mental Health Act status required before care starts" hint={OPTIONAL_TOOLTIPS.mhaDetention}>
               <SettingsNoYesToggle
                 value={draft.mhaDetentionRequired}
                 onChange={v => patch({ mhaDetentionRequired: v })}
@@ -173,7 +170,7 @@ export function GeneralSettingsOptionalPanel() {
 
           <GeneralSettingsCard title="Enhanced Interventions">
             <SettingsRow field="optionalRestraintRecordingRequired"
-              label="Is restraint intervention recording required?"
+              label="Restraint record required before care starts"
               hint={OPTIONAL_TOOLTIPS.restraintRecording}
             >
               <SettingsNoYesToggle
@@ -226,7 +223,7 @@ export function GeneralSettingsOptionalPanel() {
                 disabled={!canUpdate}
               />
             </SettingsRow>
-            <SettingsRow field="optionalRemoveCreateNewCarePlan" label="Remove create new care plan option">
+            <SettingsRow field="optionalRemoveCreateNewCarePlan" label="Hide care plans that were not recommended" hint={OPTIONAL_TOOLTIPS.removeCreateNewCarePlan}>
               <SettingsNoYesToggle
                 value={draft.removeCreateNewCarePlan}
                 onChange={v => patch({ removeCreateNewCarePlan: v })}
@@ -248,6 +245,7 @@ export function GeneralSettingsOptionalPanel() {
 
         <div className="space-y-6">
           <GeneralSettingsCard title="About Me Settings" field="optionalAboutMeFields">
+            <p className="text-xs text-muted-foreground">{OPTIONAL_TOOLTIPS.aboutMe}</p>
             {draft.aboutMeFields.map(field => (
               <SettingsRow key={field.key} label={field.label}>
                 <SettingsNoYesToggle

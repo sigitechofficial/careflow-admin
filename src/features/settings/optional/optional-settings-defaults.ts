@@ -1,21 +1,15 @@
 import type { OrganisationOptionalSettings } from '@/features/settings/types'
 
-export const MEDICATION_AMEND_ROLE_OPTIONS = [
-  { value: 'area_supervisor', label: 'Area Supervisor' },
-  { value: 'allocator_coordinator', label: 'Allocator Coordinator' },
-  { value: 'care_manager', label: 'Care Manager' },
-] as const
-
 export const DEFAULT_OPTIONAL_SETTINGS: OrganisationOptionalSettings = {
   emarIntegration: false,
-  medicationListRequired: true,
-  medicationAmendRoles: ['area_supervisor', 'allocator_coordinator', 'care_manager'],
+  medicationListRequired: false,
+  medicationAmendRoles: [],
   mhaDetentionRequired: false,
   restraintRecordingRequired: false,
-  carePlanReadRequired: true,
+  carePlanReadRequired: false,
   carePlanReadCycleMonths: 1,
   formBuilderRequired: true,
-  removeCreateNewCarePlan: true,
+  removeCreateNewCarePlan: false,
   aboutMeFields: [
     { key: 'interests', label: 'Interests', enabled: true },
     { key: 'life_history', label: 'My Life History', enabled: true },
@@ -41,10 +35,18 @@ export const DEFAULT_OPTIONAL_SETTINGS: OrganisationOptionalSettings = {
 
 export const OPTIONAL_TOOLTIPS = {
   emarIntegration: 'Connect medication records to an external electronic medication administration (eMAR) system.',
-  medicationListRequired: 'When enabled, a medication list must be maintained for each service user.',
-  medicationAmendRoles: 'Select which roles are allowed to amend medication records.',
+  medicationListRequired:
+    'Yes: care cannot start until the person has a medicine on their list, or someone records that they take none. A person already receiving care only sees the gap; their visits are not stopped. A manager with the override permission can start care without it, with a reason.',
+  medicationAmendRoles:
+    'Only these roles can add, change, stop or remove medicines, dose times and packs. Recording doses, deliveries and counts is not affected. Choose none to let anyone with the medicines permission change them. A Super Admin always can.',
+  mhaDetention:
+    'Yes: care cannot start until someone records whether the person is subject to the Mental Health Act, and how. A person already receiving care only sees the gap; their visits are not stopped. A manager with the override permission can start care without it, with a reason.',
+  removeCreateNewCarePlan:
+    'Yes: the “Available care plans” list is hidden, so staff create only the plans recommended by the initial assessment or medical conditions. Plans already made are not affected.',
+  aboutMe:
+    'Sections set to No are hidden on the person’s About Me tab and in the family portal. A section that already holds information stays visible, so nothing recorded is lost from view.',
   restraintRecording:
-    'Select Yes if the advanced physical interventions based on RRN standards recording is required. NOTE: this will require your carers to be fully trained on physical interventions and how to record them.',
+    'Yes: care cannot start until someone records whether restraint or restrictive practice is agreed for the person, and what. A person already receiving care only sees the gap; their visits are not stopped. A manager with the override permission can start care without it, with a reason.',
   carePlanReadRequired:
     'If this is set, then all employees with appropriate roles will be prompted to read care plans every number of months set.',
   carePlanReadCycle: 'How often (in months) employees are prompted to re-read care plans.',

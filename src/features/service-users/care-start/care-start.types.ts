@@ -1,7 +1,12 @@
 import { ApiError } from '@/shared/api/api-client'
 
 /** RP-12: care-start readiness (one model for activation, care packages and the rota). */
-export type CareStartGateCode = 'ASSESSMENT' | 'FUNDING' | 'CHARGE_CARD' | 'CARE_PLAN' | 'AGREEMENT'
+export type CareStartPolicyGateCode = 'ASSESSMENT' | 'FUNDING' | 'CHARGE_CARD' | 'CARE_PLAN' | 'AGREEMENT'
+/** SET-2: checks switched on in General settings (Optional and Pre-assessment); absent when off. */
+export type CareStartRecordGateCode = 'PRE_ASSESSMENT' | 'MEDICINE_LIST' | 'MHA_STATUS' | 'RESTRAINT'
+export type CareStartGateCode = CareStartPolicyGateCode | CareStartRecordGateCode
+
+export type CareStartAnswerTopic = 'MEDICINES' | 'MHA' | 'RESTRAINT'
 export type CareStartGateMode = 'BLOCK' | 'WARN' | 'OFF'
 
 export type CareStartGate = {
@@ -33,11 +38,13 @@ export type CareStartReadiness = {
 }
 
 export type CareStartPolicy = {
-  gates: Record<CareStartGateCode, CareStartGateMode>
+  gates: Record<CareStartPolicyGateCode, CareStartGateMode>
   overrideReasonMinLength: number
   overrideValidDays: number
   enforceFrom: string | null
   labels: Record<CareStartGateCode, string>
+  /** Pre-assessment forms nobody can complete yet, by key. */
+  unavailableForms?: string[]
 }
 
 /** A 409 from any care-start route: the unmet gates and whether this user may override them. */

@@ -16,6 +16,8 @@ import {
   useReadmitServiceUser,
   useRecordCareAgreement,
 } from './useCareStart'
+import { CareStartAnswers } from './CareStartAnswers'
+import { CARE_START_QUESTIONS } from './care-start-questions'
 
 /**
  * RP-12: what must be true before this person's care starts, from the one server readiness model.
@@ -45,6 +47,7 @@ export function CareStartReadinessCard({ serviceUserId, name }: { serviceUserId:
   const canStartCare = can('service_users.care_start.activate')
   const canMakeActive = code !== 'ACTIVE' && !r.terminal && canStartCare && Boolean(activeId)
   const agreementGate = r.gates.find((g) => g.code === 'AGREEMENT')
+  const answerGates = can('service_users.update') && !r.terminal ? r.gates.filter((g) => g.code in CARE_START_QUESTIONS) : []
   const shown = r.gates.filter((g) => g.mode !== 'OFF')
   const established = code === 'ACTIVE' && r.blocking.length === 0 && r.warnings.length === 0
 
@@ -112,6 +115,8 @@ export function CareStartReadinessCard({ serviceUserId, name }: { serviceUserId:
           <CareStartGateList gates={shown} serviceUserId={serviceUserId} compact />
         </div>
       ) : null}
+
+      {answerGates.length ? <CareStartAnswers gates={answerGates} serviceUserId={serviceUserId} /> : null}
 
       {readmitOpen ? (
         <div className="mt-4 space-y-2 rounded-md border border-border p-3">
