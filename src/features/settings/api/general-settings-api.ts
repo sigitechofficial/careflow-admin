@@ -304,6 +304,8 @@ export type OrganisationGeneralSettings = {
   domGeofenceDistanceMeters: number
   domWorkPatternCycles: number
   domShowAllEmployeesAcrossZones: boolean
+  carerPickerOrder?: CarerPickerOrder
+  domLateVisitZoneAlertsEnabled?: boolean
   domEmailTomorrowsSchedule: boolean
   domAppShowHoursBefore: number
   domRestrictJobOutsideGeofence: boolean
@@ -351,8 +353,6 @@ export type OrganisationGeneralSettings = {
   domLateVisitAlertEmail: boolean
   domLateVisitAlertText: boolean
   domLateVisitAlertNotification: boolean
-  domTextAlertsSentThisMonth: number
-  domTextAlertsSentLastMonth: number
   domLateVisitZoneAlerts: DomLateVisitZoneAlert[]
   domCareShiftDefinitions: DomCareShiftDefinition[]
   domCareAllocationRules: DomCareAllocationRule[]
@@ -381,13 +381,10 @@ export type OrganisationGeneralSettings = {
   updatedAt: string
 }
 
-export type GeneralSettingStatus = 'LIVE' | 'COMING_SOON'
+/** How carers who match a visit equally well are ordered. */
+export type CarerPickerOrder = 'NAME' | 'FREE_HOURS' | 'CONTINUITY' | 'DISTANCE'
 
-/** Read-only counters returned by GET; not accepted on PATCH. */
-export type DomCareReadOnlySettings = Pick<
-  OrganisationGeneralSettings,
-  'domTextAlertsSentThisMonth' | 'domTextAlertsSentLastMonth'
->
+export type GeneralSettingStatus = 'LIVE' | 'COMING_SOON'
 
 export type PrivacySettingsUpdatePayload = {
   privacyNonActiveServiceUserDays?: number
@@ -467,7 +464,6 @@ export type UpdateOrganisationGeneralSettingsPayload = Partial<
     | 'criticalInformationSettings'
     | 'appSettings'
     | 'privacySettings'
-    | keyof DomCareReadOnlySettings
   > & {
     wellbeingLabels?: string[]
     wellbeingLabel1?: string
@@ -487,12 +483,9 @@ export type UpdateOrganisationGeneralSettingsPayload = Partial<
 function toUpdatePayload(payload: UpdateOrganisationGeneralSettingsPayload) {
   const {
     wellbeingLabels,
-    domTextAlertsSentThisMonth: _thisMonth,
-    domTextAlertsSentLastMonth: _lastMonth,
     fieldStatus: _fieldStatus,
     ...rest
   } = payload as UpdateOrganisationGeneralSettingsPayload &
-    Partial<DomCareReadOnlySettings> &
     Pick<Partial<OrganisationGeneralSettings>, 'fieldStatus'>
   const base = { ...rest }
   if (!wellbeingLabels) return base

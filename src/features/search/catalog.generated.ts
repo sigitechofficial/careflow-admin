@@ -2675,7 +2675,7 @@ export const CATALOG_SETTINGS: CatalogSetting[] = [
     ]
   },
   {
-    "label": "Show all employee and visits from across all zones",
+    "label": "Show carers from all branches when choosing a carer",
     "group": "Global Settings",
     "pageTitle": "General Settings",
     "tabLabel": "Dom Care Settings",
@@ -2686,14 +2686,14 @@ export const CATALOG_SETTINGS: CatalogSetting[] = [
     "permissions": [
       "lookups.read"
     ],
-    "hint": "When enabled, employees and visits from all zones are visible across the organisation.",
+    "hint": "On: lists of carers for a visit also show carers who work in other branches, marked “Works in another branch”, to everyone who can choose carers. Off: only carers from the person’s own branches.",
     "fields": [
       "domShowAllEmployeesAcrossZones"
     ]
   },
   {
-    "label": "Email tomorrows schedule?",
-    "group": "Email Dom Schedule",
+    "label": "Order of the carer list",
+    "group": "Global Settings",
     "pageTitle": "General Settings",
     "tabLabel": "Dom Care Settings",
     "path": "/settings/general",
@@ -2703,7 +2703,24 @@ export const CATALOG_SETTINGS: CatalogSetting[] = [
     "permissions": [
       "lookups.read"
     ],
-    "hint": "Automatically email tomorrow’s domiciliary schedule to configured recipients.",
+    "hint": "Preferred carers always come first, then the best match for the visit. This sets the order of carers who match equally well. “Most visits to the person” counts the last 90 days; “Nearest home” is the straight-line distance, with carers whose address has no map location last.",
+    "fields": [
+      "carerPickerOrder"
+    ]
+  },
+  {
+    "label": "Email carers tomorrow’s visits",
+    "group": "Tomorrow’s visits by email",
+    "pageTitle": "General Settings",
+    "tabLabel": "Dom Care Settings",
+    "path": "/settings/general",
+    "search": {
+      "tab": "dom-care"
+    },
+    "permissions": [
+      "lookups.read"
+    ],
+    "hint": "At 18:00 each day, emails every carer who has visits tomorrow the times and the person’s first name and initial. Addresses and notes stay in the Care app.",
     "fields": [
       "domEmailTomorrowsSchedule"
     ]
@@ -2832,6 +2849,23 @@ export const CATALOG_SETTINGS: CatalogSetting[] = [
       "lookups.read"
     ],
     "hint": "Send late visit alerts as in-app notifications to selected staff per zone."
+  },
+  {
+    "label": "Also alert the people chosen for each branch",
+    "group": "Late Visit Alert Settings",
+    "pageTitle": "General Settings",
+    "tabLabel": "Dom Care Settings",
+    "path": "/settings/general",
+    "search": {
+      "tab": "dom-care"
+    },
+    "permissions": [
+      "lookups.read"
+    ],
+    "hint": "The office team for the visit’s branch is always alerted. Turn this on to also alert the people you choose for each branch, by notification or by email (when Email is on above). They need an office login.",
+    "fields": [
+      "domLateVisitZoneAlertsEnabled"
+    ]
   },
   {
     "label": "Visits over a carer's weekly hours need manager approval",
