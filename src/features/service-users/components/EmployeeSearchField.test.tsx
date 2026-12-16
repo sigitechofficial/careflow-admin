@@ -67,6 +67,24 @@ describe('Staff search (key worker, named nurse)', () => {
     expect(changed).not.toHaveBeenCalled()
   })
 
+  it.each([
+    ['with nobody selected', { id: '', name: '' }],
+    ['with someone selected', { id: 'old', name: 'White Ali' }],
+  ])('hides the names at once when the text is deleted, and they do not come back (%s)', async (_when, start) => {
+    render(<Field start={start} />)
+    type('abeeha')
+    await screen.findByRole('list')
+    type('a')
+    expect(screen.queryByRole('list')).toBeNull()
+    type('')
+    expect(screen.queryByRole('list')).toBeNull()
+    await new Promise((r) => setTimeout(r, 600))
+    expect(screen.queryByRole('list')).toBeNull()
+    expect(screen.queryByText(/Abeeha/)).toBeNull()
+    expect(screen.queryByText('Searching…')).toBeNull()
+    expect(changed).not.toHaveBeenCalled()
+  })
+
   it('never shows an earlier search’s matches, and says when nobody matches', async () => {
     render(<Field />)
     type('abeeha')
