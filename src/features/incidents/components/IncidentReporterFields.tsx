@@ -15,6 +15,7 @@ import {
   type IncidentReporterType,
   type ReporterFormState,
 } from '@/features/incidents/incident-reporter'
+import { employeeOption, serviceUserOption } from '@/features/incidents/person-options'
 
 const SELECT_CLASS =
   'h-9 w-full rounded-md border border-input bg-background px-3 text-sm focus:outline-none focus:ring-2 focus:ring-ring'
@@ -39,11 +40,7 @@ export function IncidentReporterFields({ value, onChange, error }: Props) {
   const staffQuery = useEmployees({ limit: 50, search: staffSearch || undefined })
   const staffOptions: ComboboxOption[] = React.useMemo(
     () =>
-      (staffQuery.data?.rows ?? []).map((r) => ({
-        value: r.id,
-        label: r.fullName || [r.firstName, r.lastName].filter(Boolean).join(' ') || 'Unnamed',
-        description: r.jobTitle?.name ?? undefined,
-      })),
+      (staffQuery.data?.rows ?? []).map(employeeOption),
     [staffQuery.data],
   )
 
@@ -51,11 +48,7 @@ export function IncidentReporterFields({ value, onChange, error }: Props) {
   const suQuery = useServiceUsers({ limit: 50, search: suSearch || undefined }, type === 'SERVICE_USER')
   const suOptions: ComboboxOption[] = React.useMemo(
     () =>
-      (suQuery.data?.rows ?? []).map((r) => ({
-        value: r.id,
-        label: [r.firstName, r.lastName].filter(Boolean).join(' ') || 'Unnamed',
-        description: r.serviceUserNumber ?? undefined,
-      })),
+      (suQuery.data?.rows ?? []).map(serviceUserOption),
     [suQuery.data],
   )
 

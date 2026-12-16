@@ -1934,7 +1934,21 @@ export const CATALOG_SETTINGS: CatalogSetting[] = [
     ]
   },
   {
-    "label": "Archive service user after",
+    "label": "Archive people who have left care",
+    "group": "Care Information",
+    "pageTitle": "General Settings",
+    "tabLabel": "General",
+    "path": "/settings/general",
+    "search": {
+      "tab": "general"
+    },
+    "permissions": [
+      "lookups.read"
+    ],
+    "hint": "Every night, people who are Discharged, Deceased or Inactive for this many months move to the Archived list. Nothing is deleted, and a record can be restored. Someone who still has visits or a running visit plan is left until the rota is sorted out."
+  },
+  {
+    "label": "Archive after",
     "group": "Care Information",
     "pageTitle": "General Settings",
     "tabLabel": "General",
@@ -1972,7 +1986,7 @@ export const CATALOG_SETTINGS: CatalogSetting[] = [
     ]
   },
   {
-    "label": "Default Carer Status",
+    "label": "Status of a new employee",
     "group": "Employee Settings",
     "pageTitle": "General Settings",
     "tabLabel": "Employee Settings",
@@ -1983,12 +1997,13 @@ export const CATALOG_SETTINGS: CatalogSetting[] = [
     "permissions": [
       "lookups.read"
     ],
+    "hint": "The status a new employee starts with when nobody chooses one. It is filled in on the Add employee page and used when a candidate is hired. An inactive employee can’t be given visits.",
     "fields": [
       "defaultCarerStatus"
     ]
   },
   {
-    "label": "Send email when Employee is active",
+    "label": "Email an employee when they become active",
     "group": "Employee Settings",
     "pageTitle": "General Settings",
     "tabLabel": "Employee Settings",
@@ -1999,12 +2014,13 @@ export const CATALOG_SETTINGS: CatalogSetting[] = [
     "permissions": [
       "lookups.read"
     ],
+    "hint": "Sent when their status changes from Inactive to Active. Message delivery must also allow the “Staff record active” email.",
     "fields": [
       "sendEmailWhenEmployeeActive"
     ]
   },
   {
-    "label": "Allow multiple roles",
+    "label": "Allow more than one role",
     "group": "Employee Settings",
     "pageTitle": "General Settings",
     "tabLabel": "Employee Settings",
@@ -2015,6 +2031,7 @@ export const CATALOG_SETTINGS: CatalogSetting[] = [
     "permissions": [
       "lookups.read"
     ],
+    "hint": "Off: each person who signs in to CareFlow has one role. People who already have several keep them until someone changes their roles.",
     "fields": [
       "allowMultipleRoles"
     ]
@@ -2033,7 +2050,7 @@ export const CATALOG_SETTINGS: CatalogSetting[] = [
     ]
   },
   {
-    "label": "Mandate compliance for new employees",
+    "label": "New employees must complete their compliance first",
     "group": "Employee Settings",
     "pageTitle": "General Settings",
     "tabLabel": "Employee Settings",
@@ -2091,7 +2108,7 @@ export const CATALOG_SETTINGS: CatalogSetting[] = [
     ]
   },
   {
-    "label": "Calculate sickness using Bradford Scale",
+    "label": "Show the Bradford factor for sickness",
     "group": "Absence Management",
     "pageTitle": "General Settings",
     "tabLabel": "Employee Settings",
@@ -3018,34 +3035,8 @@ export const CATALOG_SETTINGS: CatalogSetting[] = [
     ]
   },
   {
-    "label": "Minutes incident details remain editable",
-    "group": "Incident Management",
-    "pageTitle": "General Settings",
-    "tabLabel": "Incident Management",
-    "path": "/settings/general",
-    "search": {
-      "tab": "incident-management"
-    },
-    "permissions": [
-      "lookups.read"
-    ]
-  },
-  {
-    "label": "Hours incidents remain displayed",
-    "group": "Incident Management",
-    "pageTitle": "General Settings",
-    "tabLabel": "Incident Management",
-    "path": "/settings/general",
-    "search": {
-      "tab": "incident-management"
-    },
-    "permissions": [
-      "lookups.read"
-    ]
-  },
-  {
-    "label": "New who-was-informed option",
-    "group": "Who was informed",
+    "label": "Limit how long carers can change their report",
+    "group": "Incidents in the Care app",
     "pageTitle": "General Settings",
     "tabLabel": "Incident Management",
     "path": "/settings/general",
@@ -3055,8 +3046,46 @@ export const CATALOG_SETTINGS: CatalogSetting[] = [
     "permissions": [
       "lookups.read"
     ],
-    "fields": [
-      "incidentWhoInformedSettings"
+    "hint": "Yes: after these minutes a carer can no longer change an incident they reported in the Care app, and is told to call the office.\\nNo: they can change it until the office starts the review. Once the review starts, it can never be changed from the app."
+  },
+  {
+    "label": "Minutes incident details remain editable",
+    "group": "Incidents in the Care app",
+    "pageTitle": "General Settings",
+    "tabLabel": "Incident Management",
+    "path": "/settings/general",
+    "search": {
+      "tab": "incident-management"
+    },
+    "permissions": [
+      "lookups.read"
+    ]
+  },
+  {
+    "label": "Limit how long closed incidents stay in the carer’s list",
+    "group": "Incidents in the Care app",
+    "pageTitle": "General Settings",
+    "tabLabel": "Incident Management",
+    "path": "/settings/general",
+    "search": {
+      "tab": "incident-management"
+    },
+    "permissions": [
+      "lookups.read"
+    ],
+    "hint": "Yes: a closed incident leaves the carer’s own list in the Care app this many hours after it is closed. Open incidents always stay.\\nNo: closed incidents stay in the list.\\nThe office always sees every incident."
+  },
+  {
+    "label": "Hours closed incidents remain displayed",
+    "group": "Incidents in the Care app",
+    "pageTitle": "General Settings",
+    "tabLabel": "Incident Management",
+    "path": "/settings/general",
+    "search": {
+      "tab": "incident-management"
+    },
+    "permissions": [
+      "lookups.read"
     ]
   },
   {
@@ -4077,7 +4106,26 @@ export const CATALOG_SETTINGS: CatalogSetting[] = [
     "hint": "Yes lets the same carer be signed in on more than one phone. No allows one phone: signing in on another phone signs the first one out."
   },
   {
-    "label": "Days to access non-active service users",
+    "label": "Remind us to review the records of people who have left care",
+    "group": "Privacy Setting",
+    "pageTitle": "General Settings",
+    "tabLabel": "Privacy",
+    "path": "/settings/general",
+    "search": {
+      "tab": "privacy"
+    },
+    "permissions": [
+      "lookups.read"
+    ],
+    "hint": "When someone has been Discharged, Deceased or Inactive for this many days, their record is marked \"Record to review\" and the Privacy Officer is told once. Nothing is hidden or deleted.",
+    "fields": [
+      "privacyNonActiveServiceUserDays",
+      "privacyNotifyInternalMessage",
+      "privacyNotifyEmail"
+    ]
+  },
+  {
+    "label": "Days after leaving care before a review reminder",
     "group": "Privacy Setting",
     "pageTitle": "General Settings",
     "tabLabel": "Privacy",
@@ -4106,7 +4154,7 @@ export const CATALOG_SETTINGS: CatalogSetting[] = [
     "permissions": [
       "lookups.read"
     ],
-    "hint": "Send privacy officer notifications as internal system messages within Care Admin.",
+    "hint": "A message in the bell that names the people.",
     "fields": [
       "privacyNonActiveServiceUserDays",
       "privacyNotifyInternalMessage",

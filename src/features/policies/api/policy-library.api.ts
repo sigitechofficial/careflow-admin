@@ -82,7 +82,34 @@ export async function applyLibraryUpdate(policyId: string): Promise<{ policyId: 
   ).data
 }
 
+/** A ready-made policy for a type of incident that staff do not see on those incidents yet. */
+export type IncidentTypeSuggestion = {
+  libraryId: string
+  reference: string
+  title: string
+  /** The organisation's own copy, if adopted. */
+  policyId: string | null
+  state: 'NOT_ADOPTED' | 'NOT_PUBLISHED' | 'NOT_LINKED'
+}
+
+export async function fetchIncidentTypeSuggestions(key: string): Promise<IncidentTypeSuggestion[]> {
+  return (
+    await apiJson<ApiEnvelope<IncidentTypeSuggestion[]>>(`/policy-library/for-incident-type/${encodeURIComponent(key)}`, {
+      method: 'GET',
+    })
+  ).data
+}
+
 const libraryKey = [...policyKeys.all, 'ready-made'] as const
+
+export function useIncidentTypeSuggestions(key: string | undefined, enabled: boolean) {
+  return useQuery({
+    queryKey: [...libraryKey, 'incident-type', key],
+    queryFn: () => fetchIncidentTypeSuggestions(key!),
+    enabled: enabled && Boolean(key),
+    staleTime: 60_000,
+  })
+}
 
 export function useLibraryPolicies() {
   return useQuery({ queryKey: libraryKey, queryFn: fetchLibraryPolicies, staleTime: 60_000 })

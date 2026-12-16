@@ -24,6 +24,7 @@ import {
   useDownloadComplianceDocument,
   useEmployeeComplianceChecklist,
 } from '@/features/employees/hooks/useEmployeeCompliance'
+import { ComplianceDecisionButtons } from '@/features/employees/components/ComplianceDecisionButtons'
 import { EmployeeComplianceEditSheet } from '@/features/employees/components/EmployeeComplianceEditSheet'
 import { Badge } from '@/shared/ui/badge'
 import { Button } from '@/shared/ui/button'
@@ -361,7 +362,13 @@ export function EmployeeEditCompliancePanel({
                         </span>
                       ) : null}
                     </td>
-                    <td className="px-3 py-2">{statusBadge(item)}</td>
+                    <td className="px-3 py-2">
+                      {statusBadge(item)}
+                      {row?.status === 'REJECTED' && row.rejectionReason ? (
+                        <p className="mt-1 max-w-[12rem] text-xs text-muted-foreground">{row.rejectionReason}</p>
+                      ) : null}
+                      <ComplianceDecisionButtons employeeId={employeeId} item={item} onBanner={setBanner} />
+                    </td>
                     {hasDbsRow ? (
                       <td className="px-3 py-2">
                         {isDbsCode ? (

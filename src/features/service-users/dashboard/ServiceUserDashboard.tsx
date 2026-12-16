@@ -42,6 +42,7 @@ import {
   SERVICE_USER_MODULE_PAGE_CLASS,
   ServiceUserModuleHeader,
 } from '@/features/service-users/components/ServiceUserModuleHeader'
+import { ServiceUserRecordNotice } from '@/features/service-users/components/ServiceUserRecordNotice'
 import { ServiceUserModuleTabs } from '@/features/service-users/components/ServiceUserModuleTabs'
 import { EditFlashMessageDialog } from '@/features/service-users/components/EditFlashMessageDialog'
 import { Button } from '@/shared/ui/button'
@@ -580,6 +581,13 @@ export function ServiceUserDashboardSimple({ serviceUserId }: { serviceUserId: s
             Set VITE_API_BASE_URL to load live dashboard data.
           </p>
         ) : null}
+
+        <ServiceUserRecordNotice
+          serviceUserId={serviceUserId}
+          name={`${detail.firstName} ${detail.lastName}`.trim()}
+          archivedAt={detail.archivedAt}
+          recordReviewDueAt={detail.recordReviewDueAt}
+        />
 
         {/* RP-12 / RP-10: is care ready to start, and where the person came from. */}
         <div className="grid gap-5 lg:grid-cols-[2fr_1fr]">

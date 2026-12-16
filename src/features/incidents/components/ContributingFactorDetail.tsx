@@ -9,6 +9,7 @@ import {
   type ContributingFactorDetails,
   type ContributingFactorPick,
 } from '@/features/incidents/types'
+import { employeeOption } from '@/features/incidents/person-options'
 
 type Item = { id: string; label: string }
 
@@ -71,11 +72,7 @@ function StaffPicker({
     }))
     const others: ComboboxOption[] = (employeesQuery.data?.rows ?? [])
       .filter((r) => !involvedEmployees.some((e) => e.id === r.id))
-      .map((r) => ({
-        value: r.id,
-        label: r.fullName || [r.firstName, r.lastName].filter(Boolean).join(' ') || 'Unnamed',
-        description: r.jobTitle?.name ?? undefined,
-      }))
+      .map(employeeOption)
     return [...involved, ...others]
   }, [employeesQuery.data, involvedEmployees])
   return (

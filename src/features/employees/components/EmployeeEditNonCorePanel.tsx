@@ -1,5 +1,6 @@
 import * as React from 'react'
 import { Filter, PenLine, Plus, Trash2 } from 'lucide-react'
+import { takenOffVisits } from '@/features/employees/utils/taken-off-visits'
 import { ApiError } from '@/shared/api/api-client'
 import { getApiBaseUrl } from '@/shared/lib/api-base'
 import { toastApiError, toastError, toastSuccess } from '@/shared/lib/toast'
@@ -159,15 +160,12 @@ export function EmployeeEditNonCorePanel({ employeeId }: { employeeId: string })
           applyToSchedule: formApplyToSchedule,
           payRemovedVisits,
         })
-        const unallocated = result.scheduleImpact?.jobsUnallocated ?? 0
         const paid = (result.removedVisitPay ?? []).filter(v => v.payItemId)
         const notPriced = (result.removedVisitPay ?? []).filter(v => !v.payItemId)
         toastSuccess(
           'Non-core activity recorded',
           [
-            unallocated > 0
-              ? `${unallocated} scheduled visit${unallocated === 1 ? '' : 's'} unallocated on the rota.`
-              : 'Record saved.',
+            takenOffVisits(result.scheduleImpact) ?? 'Record saved.',
             paid.length
               ? `${paid.length} visit pay item${paid.length === 1 ? '' : 's'} (£${paid
                   .reduce((sum, v) => sum + (v.amount ?? 0), 0)

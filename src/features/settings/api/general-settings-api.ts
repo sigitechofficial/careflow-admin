@@ -99,6 +99,7 @@ export type PreAssessmentChecklistItem = {
 }
 
 export type OrganisationPrivacySettings = {
+  nonActiveReviewEnabled: boolean
   nonActiveServiceUserDays: number
   notifyInternalMessage: boolean
   notifyEmail: boolean
@@ -134,9 +135,6 @@ export type OrganisationAlertsSettings = {
   actionsOverdueMinutes: number
   requiredCheckNotTicked: boolean
   requiredMedicationNotGiven: boolean
-  scheduleJobsBeforeHours: number
-  beepOnNewAlert: boolean
-  fluidAlertsEnabled: boolean
 }
 
 export type OrganisationPreAssessmentSettings = {
@@ -169,8 +167,6 @@ export type OrganisationOptionalSettings = {
   familyShareVisitInfo: OptionalFamilyShareVisitInfo
   allowInspectorLogin: boolean
 }
-
-export type IncidentDefaultStatus = 'REPORTED' | 'DRAFT' | 'UNDER_REVIEW' | 'CLOSED'
 
 export type IncidentTypeSetting = {
   key: string
@@ -253,6 +249,7 @@ export type OrganisationGeneralSettings = {
   handoverReportLastHours: number
   /** Incidents: Duty of Candour flagged overdue after this many days; null = off. */
   incidentCandourOverdueDays: number | null
+  archiveServiceUsersEnabled: boolean
   archiveServiceUserAfterMonths: number
   timeDisplayFormat: TimeDisplayFormat
   dateDisplayFormat: DateDisplayFormat
@@ -265,6 +262,8 @@ export type OrganisationGeneralSettings = {
   allowMultipleRoles: boolean
   allowWeekendDaysInHoliday: boolean
   mandateComplianceForNewEmployees: boolean
+  /** When it was switched on; employees added from then on are held to it. Set by the API. */
+  mandateComplianceForNewEmployeesFrom?: string | null
   defaultHolidaysUnit: HolidayUnit
   salaryCalculationBasis: SalaryCalculationBasis
   multiCarerFunderChargeMode: MultiCarerFunderChargeMode
@@ -363,10 +362,10 @@ export type OrganisationGeneralSettings = {
   reviewSettings?: ReviewSettings
   incidentDetailsEditableMinutes: number
   incidentDisplayHours: number
-  incidentDefaultStatus: IncidentDefaultStatus
-  incidentTypeSettings: IncidentTypeSetting[]
+  /** SET-2: off = no limit. Older APIs don't send them. */
+  incidentEditLimitEnabled?: boolean
+  incidentDisplayLimitEnabled?: boolean
   incidentSeveritySettings?: IncidentTypeSetting[]
-  incidentWhoInformedSettings?: IncidentTypeSetting[]
   optionalSettings: OrganisationOptionalSettings
   preAssessmentSettings: OrganisationPreAssessmentSettings
   alertsSettings: OrganisationAlertsSettings
@@ -383,10 +382,10 @@ export type OrganisationGeneralSettings = {
 
 /** How carers who match a visit equally well are ordered. */
 export type CarerPickerOrder = 'NAME' | 'FREE_HOURS' | 'CONTINUITY' | 'DISTANCE'
-
-export type GeneralSettingStatus = 'LIVE' | 'COMING_SOON'
+export type GeneralSettingStatus = 'LIVE' | 'COMING_SOON' | 'REPLACED'
 
 export type PrivacySettingsUpdatePayload = {
+  privacyNonActiveReviewEnabled?: boolean
   privacyNonActiveServiceUserDays?: number
   privacyNotifyInternalMessage?: boolean
   privacyNotifyEmail?: boolean

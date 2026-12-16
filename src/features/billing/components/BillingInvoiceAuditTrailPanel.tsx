@@ -17,6 +17,7 @@ import { useOrganisationDisplayFormat } from '@/shared/context/organisation-disp
 import { InvoiceRunStatusBadge } from '@/features/billing/components/BillingStatusBadge'
 import { InvoiceRunAuditTrail } from '@/features/billing/components/InvoiceRunAuditTrail'
 import { InvoiceRunDateFilterBar } from '@/features/billing/components/InvoiceRunDateFilterBar'
+import { DRAFT_INVOICE_NUMBER } from '@/features/billing/utils/invoice-run-result.util'
 import { InvoiceRunCadenceBadge } from '@/features/billing/utils/invoice-run-cadence.util'
 import {
   useInvoiceRun,
@@ -34,7 +35,7 @@ function formatInvoiceNumbers(
   opts?: { maxVisible?: number },
 ): string {
   const list = (numbers ?? []).map(n => n.trim()).filter(Boolean)
-  if (list.length === 0) return '—'
+  if (list.length === 0) return DRAFT_INVOICE_NUMBER
   const max = opts?.maxVisible
   if (max != null && list.length > max) {
     return `${list.slice(0, max).join(', ')} +${list.length - max}`
