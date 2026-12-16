@@ -48,13 +48,6 @@ function needsReason(code: string, reasonRequirement: string): boolean {
   return reasonRequirement === 'REQUIRED'
 }
 
-function scheduledDateTimeIso(date: string, dueTime: string | null): string {
-  if (dueTime && /^\d{2}:\d{2}$/.test(dueTime)) {
-    return `${date}T${dueTime}:00.000Z`
-  }
-  return `${date}T12:00:00.000Z`
-}
-
 export function RecordAdministrationDialog({
   open,
   onOpenChange,
@@ -149,7 +142,8 @@ export function RecordAdministrationDialog({
         serviceUserMedicationId: row.medicationId,
         medicationScheduleId: row.scheduleId ?? undefined,
         statusCode,
-        scheduledDateTime: scheduledDateTimeIso(target.date, row.dueTime),
+        dueDate: target.date,
+        dueTime: row.dueTime || undefined,
         // The time the dose was given; for an outcome with nothing given, when it was recorded.
         actualDateTime: isGivenCode(statusCode)
           ? timeGivenIso(target.date, timeGiven)

@@ -56,6 +56,11 @@ const RULES: Array<{ name: string; test: (line: string, file: string) => boolean
   },
   { name: "browser date format (toLocaleDateString() with the browser's language)", test: line => /\.toLocaleDateString\(\s*(\)|undefined|\[\])/.test(line) },
   { name: 'browser time format (toLocaleTimeString)', test: line => /\.toLocaleTimeString\(/.test(line) && !/'en-GB'/.test(line) },
+  {
+    // M-7: office dose times were saved an hour out in summer. Send the day and HH:mm, or use combineOperationalDateAndHm.
+    name: 'a typed clock time sent as UTC (`${day}T${time}:00.000Z`)',
+    test: line => /T\$\{[^}]+\}(:00)?(\.000)?Z`/.test(line),
+  },
   { name: '12-hour clock (hour12: true)', test: line => /hour12:\s*true/.test(line) },
   {
     name: 'browser date-and-time format (date.toLocaleString())',

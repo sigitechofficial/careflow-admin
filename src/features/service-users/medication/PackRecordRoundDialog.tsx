@@ -28,10 +28,6 @@ function needsReason(code: string, statusCodes: StatusPickRow[]): boolean {
   return row?.reasonRequirement === 'REQUIRED'
 }
 
-function scheduledDateTimeIso(date: string, dueTime: string): string {
-  return `${date}T${dueTime}:00.000Z`
-}
-
 function isAlreadyRecordedError(e: unknown): boolean {
   const msg = extractApiErrorMessage(e, '').toLowerCase()
   return msg.includes('already exists')
@@ -367,7 +363,6 @@ export function PackRecordRoundDialog({
     }
 
     setSubmitting(true)
-    const scheduledDateTime = scheduledDateTimeIso(date, compartment.dueTime)
     const recordedNow = new Date().toISOString()
     const givenAt = recordsGivenDose ? timeGivenIso(date, timeGiven) : recordedNow
     let recorded = 0
@@ -399,7 +394,8 @@ export function PackRecordRoundDialog({
             serviceUserMedicationId: line.serviceUserMedicationId,
             medicationScheduleId: line.medicationScheduleId,
             statusCode: s.statusCode,
-            scheduledDateTime,
+            dueDate: date,
+            dueTime: compartment.dueTime,
             actualDateTime: isGivenCode(s.statusCode) ? givenAt : recordedNow,
             doseGiven: s.statusCode === 'G' ? (line.dose ?? undefined) : undefined,
             reason: needsReason(s.statusCode, statusCodes) ? s.reason.trim() : undefined,
