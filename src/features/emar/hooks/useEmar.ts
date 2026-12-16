@@ -2,6 +2,7 @@ import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tansta
 import {
   fetchDoseExceptions,
   fetchDoseReport,
+  fetchMarCompletion,
   fetchMedicationOverview,
   fetchMedicationPeople,
   fetchStockMovements,
@@ -16,6 +17,7 @@ export type {
   DoseExceptionList,
   DoseExceptionStatus,
   DoseStatus,
+  MarCompletion,
   MedicationOverview,
   MedicationPeopleFilter,
   MedicationPerson,
@@ -29,6 +31,7 @@ export const medicationKeys = {
   overview: (loc: string | null | undefined, days: number) => [...medicationKeys.all, 'overview', loc ?? null, days] as const,
   exceptions: (p: object) => [...medicationKeys.all, 'exceptions', p] as const,
   report: (kind: string, p: object) => [...medicationKeys.all, 'report', kind, p] as const,
+  marCompletion: (loc: string | null | undefined, days: number) => [...medicationKeys.all, 'mar-completion', loc ?? null, days] as const,
   people: (p: object) => [...medicationKeys.all, 'people', p] as const,
   stock: (p: object) => [...medicationKeys.all, 'stock', p] as const,
 }
@@ -41,6 +44,17 @@ export function useMedicationOverview(locationId: string | null | undefined, day
     enabled,
     refetchInterval: 60_000,
     staleTime: 30_000,
+  })
+}
+
+/** Due doses against the MAR; worked out on the server from every visit, so not refetched every minute. */
+export function useMarCompletion(locationId: string | null | undefined, days = 30, enabled = true) {
+  return useQuery({
+    queryKey: medicationKeys.marCompletion(locationId, days),
+    queryFn: ({ signal }) => fetchMarCompletion({ days, locationId }, signal),
+    enabled,
+    staleTime: 5 * 60_000,
+    placeholderData: keepPreviousData,
   })
 }
 

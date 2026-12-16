@@ -419,6 +419,7 @@ const navItems: NavItem[] = [
       { section: 'Administration', label: 'Missed & refused doses', icon: <AlertOctagon className="h-4 w-4" />, href: '/medication/exceptions', permission: 'service_users.read', navTestId: 'nav-medication-exceptions' },
       { section: 'Administration', label: 'Late doses', icon: <Clock className="h-4 w-4" />, href: '/medication/late', permission: 'service_users.read', navTestId: 'nav-medication-late' },
       { section: 'Administration', label: 'Administration log', icon: <ClipboardList className="h-4 w-4" />, href: '/medication/administered', permission: 'service_users.read', navTestId: 'nav-medication-administered' },
+      { section: 'Administration', label: 'MAR completion', icon: <ListChecks className="h-4 w-4" />, href: '/medication/mar-completion', permission: 'service_users.read', navTestId: 'nav-medication-mar-completion' },
       planned("Administration", "MAR charts (all service users)", <CalendarDays className="h-4 w-4" />, "Every service user's MAR chart in one place, filtered by branch, round or carer, with gaps highlighted."),
       planned("Administration", "PRN protocols & use", <Activity className="h-4 w-4" />, "PRN protocols with maximum doses and minimum gaps, plus how often each PRN medicine is used and whether it worked."),
       planned("Prescriptions", "Medicines across service users", <List className="h-4 w-4" />, "Search every current medicine across all service users, for example everyone on a recalled medicine."),

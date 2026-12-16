@@ -120,6 +120,28 @@ export type MedicationPeople = {
   people: MedicationPerson[]
 }
 
+export type MarCompletionCounts = {
+  /** Doses a visit covered whose window has passed. */
+  due: number
+  given: number
+  /** Refused, held or not given, with the reason recorded. */
+  notGiven: number
+  missed: number
+  noRecord: number
+  notOnVisit: number
+  familyOrSelf: number
+  percent: number | null
+}
+/** API: GET /dashboard/mar-completion. */
+export type MarCompletion = MarCompletionCounts & {
+  rangeStart: string
+  rangeEnd: string
+  days: number
+  noSetTimeMedicines: number
+  unclearMedicines: number
+  people: Array<MarCompletionCounts & { id: string; firstName: string | null; lastName: string | null; branch: string | null }>
+}
+
 type PersonRef = { personalDetail?: { firstName?: string | null; lastName?: string | null } | null } | null
 type ServiceUserRef = { id: string; firstName?: string | null; lastName?: string | null } | null
 
@@ -187,6 +209,14 @@ export async function fetchMedicationOverview(
     method: 'GET',
     signal,
   })
+  return res.data
+}
+
+export async function fetchMarCompletion(
+  params: { days?: number; locationId?: string | null },
+  signal?: AbortSignal,
+): Promise<MarCompletion> {
+  const res = await apiJson<ApiEnvelope<MarCompletion>>(`/dashboard/mar-completion${qs(params)}`, { method: 'GET', signal })
   return res.data
 }
 

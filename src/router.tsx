@@ -123,6 +123,7 @@ import ModuleHomePage from '@/features/home/pages/ModuleHomePage'
 import MedicationExceptionsPage from '@/features/emar/pages/MedicationExceptionsPage'
 import MedicationStockPage from '@/features/emar/pages/MedicationStockPage'
 import MedicationPeoplePage from '@/features/emar/pages/MedicationPeoplePage'
+import MarCompletionPage from '@/features/emar/pages/MarCompletionPage'
 import { MedicationAdministeredPage, MedicationLatePage } from '@/features/emar/pages/MedicationDoseLogPage'
 import { moduleLabelForSlug } from '@/components/layout/nav-modules'
 import InProgressPage from '@/features/home/pages/InProgressPage'
@@ -559,6 +560,7 @@ const pageTitles: Record<string, string> = {
   '/medication/late': 'Late doses',
   '/medication/administered': 'Administration log',
   '/medication/people': 'Support levels & reviews',
+  '/medication/mar-completion': 'MAR completion',
   '/medication/stock': 'Stock movements',
 }
 
@@ -1092,6 +1094,13 @@ const medicationPeopleRoute = createRoute({
     return show ? { show } : {}
   },
   component: MedicationPeoplePage,
+})
+
+const medicationMarCompletionRoute = createRoute({
+  getParentRoute: () => appShellRoute,
+  path: '/medication/mar-completion',
+  beforeLoad: requirePermission('service_users.read'),
+  component: MarCompletionPage,
 })
 
 const medicationStockRoute = createRoute({
@@ -3434,6 +3443,7 @@ const routeTree = rootRoute.addChildren([
     medicationLateRoute,
     medicationAdministeredRoute,
     medicationPeopleRoute,
+    medicationMarCompletionRoute,
     medicationStockRoute,
     indexRoute,
     serviceUsersRoute,

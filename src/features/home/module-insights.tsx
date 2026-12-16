@@ -26,7 +26,7 @@ import { usePayrollRunsSummary } from '@/features/billing/hooks/usePayrollRuns'
 import { usePayrollOverview } from '@/features/payroll/hooks/usePayroll'
 import { useRecruitmentSummary } from '@/features/hr/recruitment/hooks/useRecruitment'
 import { useSetupChecklist } from '@/features/setup-checklist/hooks'
-import { useMedicationOverview, type MedicationOverview } from '@/features/emar/hooks/useEmar'
+import { useMarCompletion, useMedicationOverview, type MedicationOverview } from '@/features/emar/hooks/useEmar'
 import { usePathwaySummary } from '@/features/specialist-pathways/hooks/useSpecialistPathways'
 import { PATHWAY_META } from '@/features/specialist-pathways/pathway-specs'
 import { useSafeguardingSummary } from '@/features/safeguarding/hooks/useSafeguarding'
@@ -486,6 +486,8 @@ function MedicationInsights() {
   const q = useMedicationOverview(locationId, 30, ok)
   const d = q.data
   const L = q.isLoading
+  const marQ = useMarCompletion(locationId, 30, ok)
+  const mar = marQ.data
   const t = d?.today.byStatus
   const p = d?.doses
   const m = d?.medicines
@@ -573,7 +575,16 @@ function MedicationInsights() {
         />
         <Planned label="Medication errors per 1,000 doses" art="chart-increasing" needs="Medication incidents linked to doses, divided by doses given each month." />
         <Planned label="Monthly audit score" art="check-mark-button" needs="A monthly MAR and stock audit per service user, scored." />
-        <Planned label="MAR completion" art="spiral-notepad" needs="Due doses generated from schedules, so gaps (no record at all) can be counted." />
+        <Kpi
+          label="MAR completion (30 days)"
+          value={mar?.percent === null || mar?.percent === undefined ? null : `${mar.percent}%`}
+          progress={mar?.percent}
+          art="spiral-notepad"
+          tone={pctTone(mar?.percent, 98, 90)}
+          loading={marQ.isLoading}
+          to="/medication/mar-completion"
+          hint={!mar ? undefined : mar.due ? `Of ${mar.due} due doses: ${mar.noRecord} with no record, ${mar.missed} missed` : 'No doses were due on visits'}
+        />
         <Planned label="Pharmacy orders outstanding" art="outbox-tray" needs="Repeat orders sent to the pharmacy and marked when received." />
         <Planned label="Covert medication agreements due" art="test-tube" needs="Covert administration agreements with best-interest review dates." />
       </Group>
