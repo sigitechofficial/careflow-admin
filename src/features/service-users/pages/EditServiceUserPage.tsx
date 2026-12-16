@@ -25,16 +25,7 @@ import {
   type ServiceUserProfileTabId,
 } from '@/features/service-users/service-user-profile-tabs'
 import { Button } from '@/shared/ui/button'
-
-function formatDob(iso: string | null): string {
-  if (!iso) return '—'
-  const d = new Date(iso)
-  if (Number.isNaN(d.getTime())) return '—'
-  const dd = String(d.getUTCDate()).padStart(2, '0')
-  const mm = String(d.getUTCMonth() + 1).padStart(2, '0')
-  const yyyy = d.getUTCFullYear()
-  return `${dd}-${mm}-${yyyy}`
-}
+import { formatServiceUserDob } from '@/features/service-users/lib/service-user-display'
 
 export default function EditServiceUserPage() {
   const navigate = useNavigate()
@@ -78,7 +69,7 @@ export default function EditServiceUserPage() {
   }, [queryClient, serviceUserId])
 
   const headerTitle = detail
-    ? `${[detail.firstName, detail.lastName].filter(Boolean).join(' ')} (${formatDob(detail.dateOfBirth)})`
+    ? `${[detail.firstName, detail.lastName].filter(Boolean).join(' ')} (${formatServiceUserDob(detail.dateOfBirth)})`
     : 'Service user'
 
   const photoSrc = resolveMediaUrl(detail?.profilePhoto?.fileUrl ?? detail?.profilePhotoUrl)

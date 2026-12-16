@@ -653,6 +653,13 @@ export const CATALOG_PAGES: CatalogPage[] = [
     ]
   },
   {
+    "path": "/medication/people",
+    "title": "Support levels & reviews",
+    "permissions": [
+      "service_users.read"
+    ]
+  },
+  {
     "path": "/medication/stock",
     "title": "Stock movements",
     "permissions": [

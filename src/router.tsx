@@ -122,6 +122,7 @@ import HomePage from '@/features/home/pages/HomePage'
 import ModuleHomePage from '@/features/home/pages/ModuleHomePage'
 import MedicationExceptionsPage from '@/features/emar/pages/MedicationExceptionsPage'
 import MedicationStockPage from '@/features/emar/pages/MedicationStockPage'
+import MedicationPeoplePage from '@/features/emar/pages/MedicationPeoplePage'
 import { MedicationAdministeredPage, MedicationLatePage } from '@/features/emar/pages/MedicationDoseLogPage'
 import { moduleLabelForSlug } from '@/components/layout/nav-modules'
 import InProgressPage from '@/features/home/pages/InProgressPage'
@@ -557,6 +558,7 @@ const pageTitles: Record<string, string> = {
   '/medication/exceptions': 'Missed & refused doses',
   '/medication/late': 'Late doses',
   '/medication/administered': 'Administration log',
+  '/medication/people': 'Support levels & reviews',
   '/medication/stock': 'Stock movements',
 }
 
@@ -1077,6 +1079,19 @@ const medicationAdministeredRoute = createRoute({
   path: '/medication/administered',
   beforeLoad: requirePermission('service_users.read'),
   component: MedicationAdministeredPage,
+})
+
+const MEDICATION_PEOPLE_FILTERS = ['NO_SUPPORT_LEVEL', 'REVIEW_OVERDUE', 'REVIEW_DUE_SOON', 'NEVER_REVIEWED'] as const
+
+const medicationPeopleRoute = createRoute({
+  getParentRoute: () => appShellRoute,
+  path: '/medication/people',
+  beforeLoad: requirePermission('service_users.read'),
+  validateSearch: (raw: Record<string, unknown>): { show?: (typeof MEDICATION_PEOPLE_FILTERS)[number] } => {
+    const show = MEDICATION_PEOPLE_FILTERS.find((f) => f === raw.show)
+    return show ? { show } : {}
+  },
+  component: MedicationPeoplePage,
 })
 
 const medicationStockRoute = createRoute({
@@ -3418,6 +3433,7 @@ const routeTree = rootRoute.addChildren([
     medicationExceptionsRoute,
     medicationLateRoute,
     medicationAdministeredRoute,
+    medicationPeopleRoute,
     medicationStockRoute,
     indexRoute,
     serviceUsersRoute,

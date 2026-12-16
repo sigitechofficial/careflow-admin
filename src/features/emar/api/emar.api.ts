@@ -22,6 +22,8 @@ export type MedicationOverview = {
     onTime: number
     late: number
     early: number
+    /** Regular doses given with no due time to compare with. */
+    noDueTime: number
     onTimePct: number | null
     timeCriticalLate: number
     prnGiven: number
@@ -54,6 +56,10 @@ export type MedicationOverview = {
   /** Profile allergies and medication allergies combined. */
   allergies: { serviceUsersWithAllergies: number; onMedicationWithAllergies: number }
   reviews: { overdue: number; dueSoon: number; neverReviewed: number }
+  /** Active controlled drugs: running balance from the stock register. */
+  controlledStock: { withBalance: number; noBalance: number; belowZero: number }
+  /** Carers who gave medicines in the period; `setUp` = a Medication competency exists in Learning. */
+  competency: { setUp: boolean; carers: number; current: number }
   packs: {
     active: number
     draft: number
@@ -89,6 +95,29 @@ export type DoseExceptionList = {
   awaitingReview: number
   byStatus: Record<DoseExceptionStatus, number>
   items: DoseException[]
+}
+
+export type SupportLevelBucket = 'selfAdministers' | 'prompt' | 'assist' | 'carerAdministers' | 'othersProvide'
+export type MedicationPeopleFilter = 'NO_SUPPORT_LEVEL' | 'REVIEW_OVERDUE' | 'REVIEW_DUE_SOON' | 'NEVER_REVIEWED'
+export type MedicationPerson = {
+  id: string
+  firstName: string | null
+  lastName: string | null
+  branch: string | null
+  activeMedicines: number
+  supportLevel: SupportLevelBucket | null
+  supportSource: 'assessment' | 'profile' | null
+  hasAssessment: boolean
+  lastReviewDate: string | null
+  nextReviewDate: string | null
+  reviewState: 'NEVER_REVIEWED' | 'OVERDUE' | 'DUE_SOON' | 'NO_NEXT_DATE' | 'UP_TO_DATE'
+}
+/** API: GET /dashboard/medication-people. */
+export type MedicationPeople = {
+  total: number
+  counts: { noSupportLevel: number; reviewOverdue: number; reviewDueSoon: number; neverReviewed: number }
+  reviewDueSoonDays: number
+  people: MedicationPerson[]
 }
 
 type PersonRef = { personalDetail?: { firstName?: string | null; lastName?: string | null } | null } | null
@@ -155,6 +184,17 @@ export async function fetchMedicationOverview(
   signal?: AbortSignal,
 ): Promise<MedicationOverview> {
   const res = await apiJson<ApiEnvelope<MedicationOverview>>(`/dashboard/medication-overview${qs(params)}`, {
+    method: 'GET',
+    signal,
+  })
+  return res.data
+}
+
+export async function fetchMedicationPeople(
+  params: { locationId?: string | null; filter?: MedicationPeopleFilter },
+  signal?: AbortSignal,
+): Promise<MedicationPeople> {
+  const res = await apiJson<ApiEnvelope<MedicationPeople>>(`/dashboard/medication-people${qs(params)}`, {
     method: 'GET',
     signal,
   })

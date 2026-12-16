@@ -16,16 +16,7 @@ import { useAuthStore } from '@/features/auth/store'
 import { Button } from '@/shared/ui/button'
 import { Input } from '@/shared/ui/input'
 import { cn } from '@/shared/lib/utils'
-
-function formatDob(iso: string | null): string {
-  if (!iso) return '—'
-  const d = new Date(iso)
-  if (Number.isNaN(d.getTime())) return '—'
-  const dd = String(d.getUTCDate()).padStart(2, '0')
-  const mm = String(d.getUTCMonth() + 1).padStart(2, '0')
-  const yyyy = d.getUTCFullYear()
-  return `${dd}-${mm}-${yyyy}`
-}
+import { formatServiceUserDob } from '@/features/service-users/lib/service-user-display'
 
 function emptyChecklist(): Record<string, boolean> {
   return Object.fromEntries(INITIAL_ASSESSMENT_ITEM_IDS.map((id) => [id, false]))
@@ -184,7 +175,7 @@ export function ServiceUserInitialAssessmentTab({ serviceUserId, displayName, da
               Date of Birth <span className="text-destructive">*</span>
             </label>
             <div className="flex max-w-md items-center gap-2">
-              <Input readOnly value={formatDob(dateOfBirth)} className="flex-1 bg-muted/40" />
+              <Input readOnly value={formatServiceUserDob(dateOfBirth)} className="flex-1 bg-muted/40" />
               <Button type="button" variant="default" size="icon" className="shrink-0 bg-teal-900 hover:bg-teal-950" title="Date of birth is edited under Personal Details" disabled>
                 <Calendar className="h-4 w-4 text-white" />
               </Button>

@@ -47,6 +47,13 @@ function sourceFiles(dir: string): string[] {
 const DATE_FIELD = String.raw`(?!format|fmt)[A-Za-z_$][\w$]*(?:\??\.[A-Za-z_$][\w$]*)*(?:Date|[a-z]At|[a-z]On|Until|[dD]ateFrom|[dD]ateTo|effectiveFrom|effectiveTo|validFrom|validTo)`
 
 const RULES: Array<{ name: string; test: (line: string, file: string) => boolean }> = [
+  {
+    // M-5: the service user header showed 12-03-1941 while the rest of the admin showed 12/03/1941.
+    name: 'a day built by hand (`${dd}-${mm}-${yyyy}`): use formatOrganisationDate',
+    test: line =>
+      /`\$\{dd\}[-/.]\$\{mm\}[-/.]\$\{yyyy\}/.test(line) ||
+      /\.slice\(8, 10\)\}[-/.]\$\{\w+\.slice\(5, 7\)\}[-/.]/.test(line),
+  },
   { name: "browser date format (toLocaleDateString() with the browser's language)", test: line => /\.toLocaleDateString\(\s*(\)|undefined|\[\])/.test(line) },
   { name: 'browser time format (toLocaleTimeString)', test: line => /\.toLocaleTimeString\(/.test(line) && !/'en-GB'/.test(line) },
   { name: '12-hour clock (hour12: true)', test: line => /hour12:\s*true/.test(line) },

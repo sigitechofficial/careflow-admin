@@ -16,6 +16,7 @@ import type { MarChartCell, MarChartMedicationRow } from '@/features/service-use
 import { operationalTodayIso } from '@/shared/lib/operational-day.util'
 import { DateInput } from '@/shared/ui/date-time-input'
 import './mar-record.css'
+import { defaultTimeGiven, isGivenCode, TimeGivenField, timeGivenIso } from './given-time'
 
 /** Same recordable set as standalone MAR record dialog (excludes Pending / PR display-only). */
 const RECORDABLE_CODES = new Set([
@@ -149,6 +150,7 @@ export function PackRecordRoundDialog({
   }, [chartRows, compartment, liveChartQuery.data?.medications, pack.name])
 
   const [date, setDate] = React.useState(todayInput())
+  const [timeGiven, setTimeGiven] = React.useState('')
   const [lineStates, setLineStates] = React.useState<Record<string, LineState>>({})
   const [pickingMemberId, setPickingMemberId] = React.useState<string | null>(null)
   const [submitting, setSubmitting] = React.useState(false)
@@ -167,6 +169,10 @@ export function PackRecordRoundDialog({
     setDate(defaultDate ?? todayInput())
     setSubmitting(false)
   }, [open, compartment?.id, defaultDate])
+
+  React.useEffect(() => {
+    if (open) setTimeGiven(defaultTimeGiven(date))
+  }, [open, date])
 
   const members = React.useMemo(
     () => (membersQuery.data ?? []).filter(m => m.status === 'ACTIVE'),
@@ -337,6 +343,14 @@ export function PackRecordRoundDialog({
       return
     }
 
+    const recordsGivenDose = lines.some(
+      l => !recordedByLine.get(l.memberId)?.recordId && isGivenCode(resolveState(l.memberId).statusCode),
+    )
+    if (recordsGivenDose && !timeGiven) {
+      toastWarning('Time given required', 'Enter when these medicines were given.')
+      return
+    }
+
     const effectiveCorrectionNotes =
       correctionNotes.trim() || 'Updated during round recording'
     const effectiveCorrectionReason =
@@ -354,7 +368,8 @@ export function PackRecordRoundDialog({
 
     setSubmitting(true)
     const scheduledDateTime = scheduledDateTimeIso(date, compartment.dueTime)
-    const actualDateTime = new Date().toISOString()
+    const recordedNow = new Date().toISOString()
+    const givenAt = recordsGivenDose ? timeGivenIso(date, timeGiven) : recordedNow
     let recorded = 0
     let corrected = 0
     let skipped = 0
@@ -385,7 +400,7 @@ export function PackRecordRoundDialog({
             medicationScheduleId: line.medicationScheduleId,
             statusCode: s.statusCode,
             scheduledDateTime,
-            actualDateTime,
+            actualDateTime: isGivenCode(s.statusCode) ? givenAt : recordedNow,
             doseGiven: s.statusCode === 'G' ? (line.dose ?? undefined) : undefined,
             reason: needsReason(s.statusCode, statusCodes) ? s.reason.trim() : undefined,
           })
@@ -470,6 +485,11 @@ export function PackRecordRoundDialog({
                 className="w-44"
               />
             </div>
+            <TimeGivenField
+              value={timeGiven}
+              onChange={setTimeGiven}
+              hint="For the medicines recorded as given in this round."
+            />
             <Button
               variant="outline"
               size="sm"

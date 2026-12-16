@@ -3,9 +3,11 @@ import {
   fetchDoseExceptions,
   fetchDoseReport,
   fetchMedicationOverview,
+  fetchMedicationPeople,
   fetchStockMovements,
   reviewDose,
   type DoseExceptionStatus,
+  type MedicationPeopleFilter,
 } from '@/features/emar/api/emar.api'
 
 export type {
@@ -15,7 +17,10 @@ export type {
   DoseExceptionStatus,
   DoseStatus,
   MedicationOverview,
+  MedicationPeopleFilter,
+  MedicationPerson,
   StockMovement,
+  SupportLevelBucket,
   StockMovementType,
 } from '@/features/emar/api/emar.api'
 
@@ -24,6 +29,7 @@ export const medicationKeys = {
   overview: (loc: string | null | undefined, days: number) => [...medicationKeys.all, 'overview', loc ?? null, days] as const,
   exceptions: (p: object) => [...medicationKeys.all, 'exceptions', p] as const,
   report: (kind: string, p: object) => [...medicationKeys.all, 'report', kind, p] as const,
+  people: (p: object) => [...medicationKeys.all, 'people', p] as const,
   stock: (p: object) => [...medicationKeys.all, 'stock', p] as const,
 }
 
@@ -35,6 +41,15 @@ export function useMedicationOverview(locationId: string | null | undefined, day
     enabled,
     refetchInterval: 60_000,
     staleTime: 30_000,
+  })
+}
+
+/** Everyone on medication with their support level and review dates. */
+export function useMedicationPeople(params: { locationId?: string | null; filter?: MedicationPeopleFilter }) {
+  return useQuery({
+    queryKey: medicationKeys.people(params),
+    queryFn: ({ signal }) => fetchMedicationPeople(params, signal),
+    placeholderData: keepPreviousData,
   })
 }
 

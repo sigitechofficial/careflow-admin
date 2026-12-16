@@ -35,13 +35,12 @@ import {
 } from '@/shared/ui/select'
 
 import { DateTimeInput } from '@/shared/ui/date-time-input'
+import { formatOrganisationDateTime } from '@/shared/lib/organisation-display-format.store'
 const REASON_NONE = '__none__'
 
-/** DD-MM-YYYY HH:mm in the organisation timezone (not the device's). */
+/** Date and time in the organisation's format and timezone (not the device's). */
 function formatActivityCell(iso: string): string {
-  const local = isoToOrgDatetimeLocal(iso)
-  if (!local) return '—'
-  return `${local.slice(8, 10)}-${local.slice(5, 7)}-${local.slice(0, 4)} ${local.slice(11, 16)}`
+  return formatOrganisationDateTime(iso)
 }
 
 function toDatetimeLocalValue(iso: string): string {

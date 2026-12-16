@@ -89,7 +89,7 @@ const TOOLTIPS = {
   marAllergyConflictMode:
     'What happens when a medicine is added that matches a recorded allergy, by name or by drug class (for example Amoxicillin for a penicillin allergy). Block (recommended): it cannot be saved unless a manager with the allergy override permission gives a reason, which is audited. Warn: it is saved with a warning on the record and on the carer app.',
   marDoseWindowMinutes:
-    'How far either side of the due time a dose that is not time-critical may be given before it counts as early or late.',
+    'How far either side of the due time a dose that is not time-critical may be given before it counts as early or late. The medication dashboard and the Late doses page use it too, even when the check is off.',
   visitResetWindowHours:
     'A visit that was planned to start more than this many hours ago needs the manager override (with a reason) to be reset. An open SOS or welfare alert on the visit needs the override too.',
   multiCarerFunderCharge:
@@ -795,7 +795,7 @@ export function GeneralSettingsDomCarePanel() {
               aria-label="Dose window minutes"
               className="h-9 w-16 text-center tabular-nums"
               value={draft.marDoseWindowMinutes}
-              disabled={!canUpdate || draft.marDoseWindowMode === 'OFF'}
+              disabled={!canUpdate}
               onChange={e =>
                 setDraft(d => ({ ...d, marDoseWindowMinutes: Number.parseInt(e.target.value, 10) || 0 }))
               }
