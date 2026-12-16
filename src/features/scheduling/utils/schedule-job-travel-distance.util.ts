@@ -85,17 +85,16 @@ export function estimateTravelMinutesFromStraightLineKm(straightLineKm: number):
 export type TravelSource = 'GOOGLE' | 'ESTIMATE'
 
 /**
- * Distance and driving time between two visits: Google's driving route once the API has answered
- * (see driving-travel.store), otherwise the straight-line estimate.
+ * Distance and driving time between two visits: the API's answer (Google's driving route, or its own
+ * estimate when Google gives none), and until it arrives the built-in straight-line estimate.
  */
 export function travelBetween(
   from: GeoCoordinates,
   to: GeoCoordinates,
 ): { distanceKm: number; travelMinutes: number; travelSource: TravelSource } {
   const leg = drivingLegFor(from, to)
-  if (leg?.source === 'GOOGLE') {
-    return { distanceKm: leg.km, travelMinutes: leg.minutes, travelSource: 'GOOGLE' }
-  }
+  // The API's estimate too: it follows the organisation's own speed and road factor when they are switched on.
+  if (leg) return { distanceKm: leg.km, travelMinutes: leg.minutes, travelSource: leg.source }
   const straightLineKm = haversineDistanceKm(from, to)
   // Road distance, the same estimate the API uses for visit pay (its minutes come from it too).
   return {

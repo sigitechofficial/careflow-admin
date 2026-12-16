@@ -213,7 +213,7 @@ export function ScheduleRecommendCarers(props: ScheduleRecommendCarersProps) {
     props.variant === 'job-assign'
       ? props.replacingEmployeeId
         ? 'Pick a carer to replace the current assignment on this job.'
-        : 'Preferred carers appear first, then ranked by availability, skills, and compliance.'
+        : 'Preferred carers appear first, then the best match. Equal matches follow the order set in General settings › Dom Care.'
       : job
         ? 'Based on the first visit in this run — availability, skills, and preferences.'
         : 'Add visits to this run to see recommendations.'
