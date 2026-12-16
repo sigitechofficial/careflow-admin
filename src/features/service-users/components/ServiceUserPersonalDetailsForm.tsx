@@ -1,8 +1,7 @@
 import * as React from 'react'
 import { Info, Loader2 } from 'lucide-react'
 import { extractApiErrorMessage, toastApiError, toastError, toastSuccess } from '@/shared/lib/toast'
-import type { LookupRow, EmployeeListRow } from '@/features/employees/types'
-import { useEmployees } from '@/features/employees/hooks/useEmployees'
+import type { LookupRow } from '@/features/employees/types'
 import type {
   ServiceUserDetail,
   ServiceUserDetailReference,
@@ -59,7 +58,7 @@ import {
 } from '@/features/service-users/utils/service-user-profile-refs'
 
 import { DateInput } from '@/shared/ui/date-time-input'
-import { CarerSuspendedTag } from '@/features/employees/components/CarerSuspendedTag'
+import { EmployeeSearchField } from './EmployeeSearchField'
 import { NhsNumberDuplicateDialog } from '@/features/service-users/components/NhsNumberDuplicateDialog'
 import {
   duplicatePersonRefusal,
@@ -508,10 +507,6 @@ export function ServiceUserPersonalDetailsForm({
   const [carerPrefsLoaded, setCarerPrefsLoaded] = React.useState(false)
 
   const [form, setForm] = React.useState<FormState>(() => detailToForm(detail, lookups))
-  const [kwSearch, setKwSearch] = React.useState('')
-  const [nnSearch, setNnSearch] = React.useState('')
-  const [debouncedKwSearch, setDebouncedKwSearch] = React.useState('')
-  const [debouncedNnSearch, setDebouncedNnSearch] = React.useState('')
   const [kwLabel, setKwLabel] = React.useState(() => employeeLabel(detail.keyWorker))
   const [nnLabel, setNnLabel] = React.useState(() => employeeLabel(detail.namedNurse))
   const [saveError, setSaveError] = React.useState<string | null>(null)
@@ -520,25 +515,10 @@ export function ServiceUserPersonalDetailsForm({
   const [saveOk, setSaveOk] = React.useState(false)
   const saving = updateMutation.isPending
 
-  const kwEmployeesQuery = useEmployees(
-    { search: debouncedKwSearch.trim(), limit: 15 },
-    debouncedKwSearch.trim().length >= 2,
-  )
-  const nnEmployeesQuery = useEmployees(
-    { search: debouncedNnSearch.trim(), limit: 15 },
-    debouncedNnSearch.trim().length >= 2,
-  )
-  const kwHits = kwEmployeesQuery.data?.rows ?? []
-  const nnHits = nnEmployeesQuery.data?.rows ?? []
-
   React.useEffect(() => {
     setForm(detailToForm(detail, lookups))
     setKwLabel(employeeLabel(detail.keyWorker))
     setNnLabel(employeeLabel(detail.namedNurse))
-    setKwSearch('')
-    setNnSearch('')
-    setDebouncedKwSearch('')
-    setDebouncedNnSearch('')
   }, [detail, lookups])
 
   React.useEffect(() => {
@@ -547,16 +527,6 @@ export function ServiceUserPersonalDetailsForm({
       setCarerPrefsLoaded(true)
     }
   }, [domCareQuery.data, carerPrefsLoaded])
-
-  React.useEffect(() => {
-    const t = window.setTimeout(() => setDebouncedKwSearch(kwSearch), 300)
-    return () => clearTimeout(t)
-  }, [kwSearch])
-
-  React.useEffect(() => {
-    const t = window.setTimeout(() => setDebouncedNnSearch(nnSearch), 300)
-    return () => clearTimeout(t)
-  }, [nnSearch])
 
   const set =
     (key: keyof FormState) =>
@@ -679,8 +649,9 @@ export function ServiceUserPersonalDetailsForm({
         careTypeId: form.careTypeId || undefined,
         careLevel: (form.careLevel || undefined) as 'STANDARD' | 'COMPLEX' | undefined,
         riskLevelId: form.riskLevelId || undefined,
-        keyWorkerId: form.keyWorkerId || undefined,
-        namedNurseId: form.namedNurseId || undefined,
+        // null removes the person who was there; left out, the server keeps them.
+        keyWorkerId: form.keyWorkerId || (detail.keyWorker ? null : undefined),
+        namedNurseId: form.namedNurseId || (detail.namedNurse ? null : undefined),
         references: withContactExtraReferences(withoutAs, {
           phones: form.phones.slice(1),
           emails: form.emails.slice(1),
@@ -987,91 +958,29 @@ export function ServiceUserPersonalDetailsForm({
             onChange={set('dateOfDeath')}
             type="date"
           />
-          <div className="sm:col-span-2 space-y-2">
-            <LabelWithTooltip label="Key Worker (search employees)" tooltip={FIELD_HELP.keyWorker} />
-            <Input
-              placeholder="Type 2+ characters to search…"
-              value={kwSearch}
-              onChange={(e) => {
-                setKwSearch(e.target.value)
-                if (!e.target.value.trim()) {
-                  setForm((p) => ({ ...p, keyWorkerId: '' }))
-                  setKwLabel('')
-                }
+          <div className="sm:col-span-2">
+            <EmployeeSearchField
+              label="Key Worker"
+              labelNode={<LabelWithTooltip label="Key Worker (search employees)" tooltip={FIELD_HELP.keyWorker} />}
+              selectedId={form.keyWorkerId}
+              selectedLabel={kwLabel}
+              onChange={(id, name) => {
+                setForm((p) => ({ ...p, keyWorkerId: id }))
+                setKwLabel(name)
               }}
             />
-            {form.keyWorkerId && (
-              <p className="text-xs text-muted-foreground">
-                Selected: {kwLabel || form.keyWorkerId}{' '}
-                <CarerSuspendedTag employeeId={form.keyWorkerId} className="mr-1.5 align-middle" />
-                <button type="button" className="text-primary underline" onClick={() => { setForm((p) => ({ ...p, keyWorkerId: '' })); setKwLabel(''); setKwSearch('') }}>
-                  Clear
-                </button>
-              </p>
-            )}
-            {kwHits.length > 0 && !form.keyWorkerId && (
-              <ul className="max-h-36 overflow-auto rounded border bg-popover text-sm">
-                {kwHits.map((r) => (
-                  <li key={r.id}>
-                    <button
-                      type="button"
-                      className="w-full px-3 py-2 text-left hover:bg-muted"
-                      onClick={() => {
-                        setForm((p) => ({ ...p, keyWorkerId: r.id }))
-                        setKwLabel(r.fullName ?? ([r.firstName, r.lastName].filter(Boolean).join(' ') || r.id))
-                        setKwSearch('')
-                      }}
-                    >
-                      {r.fullName ?? ([r.firstName, r.lastName].filter(Boolean).join(' ') || r.id)}
-                      <CarerSuspendedTag employeeId={r.id} className="ml-1.5 align-middle" />
-                    </button>
-                  </li>
-                ))}
-              </ul>
-            )}
           </div>
-          <div className="sm:col-span-2 space-y-2">
-            <LabelWithTooltip label="Named Nurse (search employees)" tooltip={FIELD_HELP.namedNurse} />
-            <Input
-              placeholder="Type 2+ characters to search…"
-              value={nnSearch}
-              onChange={(e) => {
-                setNnSearch(e.target.value)
-                if (!e.target.value.trim()) {
-                  setForm((p) => ({ ...p, namedNurseId: '' }))
-                  setNnLabel('')
-                }
+          <div className="sm:col-span-2">
+            <EmployeeSearchField
+              label="Named Nurse"
+              labelNode={<LabelWithTooltip label="Named Nurse (search employees)" tooltip={FIELD_HELP.namedNurse} />}
+              selectedId={form.namedNurseId}
+              selectedLabel={nnLabel}
+              onChange={(id, name) => {
+                setForm((p) => ({ ...p, namedNurseId: id }))
+                setNnLabel(name)
               }}
             />
-            {form.namedNurseId && (
-              <p className="text-xs text-muted-foreground">
-                Selected: {nnLabel || form.namedNurseId}{' '}
-                <CarerSuspendedTag employeeId={form.namedNurseId} className="mr-1.5 align-middle" />
-                <button type="button" className="text-primary underline" onClick={() => { setForm((p) => ({ ...p, namedNurseId: '' })); setNnLabel(''); setNnSearch('') }}>
-                  Clear
-                </button>
-              </p>
-            )}
-            {nnHits.length > 0 && !form.namedNurseId && (
-              <ul className="max-h-36 overflow-auto rounded border bg-popover text-sm">
-                {nnHits.map((r) => (
-                  <li key={r.id}>
-                    <button
-                      type="button"
-                      className="w-full px-3 py-2 text-left hover:bg-muted"
-                      onClick={() => {
-                        setForm((p) => ({ ...p, namedNurseId: r.id }))
-                        setNnLabel(r.fullName ?? ([r.firstName, r.lastName].filter(Boolean).join(' ') || r.id))
-                        setNnSearch('')
-                      }}
-                    >
-                      {r.fullName ?? ([r.firstName, r.lastName].filter(Boolean).join(' ') || r.id)}
-                      <CarerSuspendedTag employeeId={r.id} className="ml-1.5 align-middle" />
-                    </button>
-                  </li>
-                ))}
-              </ul>
-            )}
           </div>
           <div className="space-y-1" data-testid="personal-details-funding">
             <LabelWithTooltip
