@@ -101,7 +101,12 @@ export type CreateCalendarEventPayload = {
   carerVisibility?: CalendarEventCarerVisibility
 }
 
-export type UpdateCalendarEventPayload = Partial<CreateCalendarEventPayload>
+type ClearableEventField = 'description' | 'eventTypeId' | 'endDateTime' | 'location' | 'reminderBeforeMinutes'
+
+/** null clears a field; left out, the server keeps it. */
+export type UpdateCalendarEventPayload = Partial<Omit<CreateCalendarEventPayload, ClearableEventField>> & {
+  [K in ClearableEventField]?: CreateCalendarEventPayload[K] | null
+}
 
 export type CalendarEventsListParams = {
   page?: number
@@ -135,4 +140,15 @@ export type CalendarViewParams = {
   date: string
   eventTypeId?: string
   status?: CalendarEventStatus
+}
+
+export type CalendarNotifyStaff = { name: string; website: boolean; careApp: boolean; isYou: boolean }
+
+/** CAL-2: who the Notify boxes on an event reach for this person. */
+export type CalendarNotifyOptions = {
+  /** Care policy "Tell key workers and named nurses about events in the Care app". */
+  careAppNotices: boolean
+  keyWorker: CalendarNotifyStaff | null
+  namedNurse: CalendarNotifyStaff | null
+  managers: Array<{ name: string; isYou: boolean }>
 }

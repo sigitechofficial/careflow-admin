@@ -3,6 +3,7 @@ import type {
   CalendarEventTypePayload,
   CalendarEventTypeRow,
   CalendarEventsListParams,
+  CalendarNotifyOptions,
   CalendarViewParams,
   CalendarViewResponse,
   CreateCalendarEventPayload,
@@ -120,6 +121,15 @@ export async function updateServiceUserCalendarEventStatus(
   const res = await apiJson<ApiEnvelope<ServiceUserCalendarEvent>>(
     `/service-users/${serviceUserId}/calendar/events/${eventId}/status`,
     { method: 'PATCH', body: JSON.stringify(payload) },
+  )
+  return res.data!
+}
+
+/** CAL-2: who "Notify" on an event reaches for this person, and where. */
+export async function getCalendarNotifyOptions(serviceUserId: string) {
+  const res = await apiJson<ApiEnvelope<CalendarNotifyOptions>>(
+    `/service-users/${serviceUserId}/calendar/notify-options`,
+    { method: 'GET' },
   )
   return res.data!
 }
