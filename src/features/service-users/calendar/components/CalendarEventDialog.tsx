@@ -156,7 +156,7 @@ export function CalendarEventDialog({
             errors={errors}
             readOnly={readOnly}
             showServiceUserPicker={showServiceUserPicker}
-            serviceUserId={pickedServiceUserId}
+            serviceUserId={activeServiceUserId}
             serviceUserOptions={serviceUserOptions}
             loadingServiceUsers={loadingServiceUsers}
             onServiceUserChange={setPickedServiceUserId}

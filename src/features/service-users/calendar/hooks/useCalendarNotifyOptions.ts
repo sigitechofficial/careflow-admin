@@ -10,5 +10,7 @@ export function useCalendarNotifyOptions(serviceUserId: string | undefined, enab
     enabled: enabled && !!serviceUserId && !!getApiBaseUrl(),
     // A key worker may have just been added on the profile.
     staleTime: 0,
+    // "Add one in Personal Details" opens another tab: show the new person on coming back.
+    refetchOnWindowFocus: true,
   })
 }

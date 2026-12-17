@@ -1,11 +1,19 @@
+import { Link } from '@tanstack/react-router'
+import { useAuthStore } from '@/features/auth/store'
 import { Checkbox } from '@/shared/ui/toggle-controls'
 import type { CalendarNotifyOptions, CalendarNotifyStaff } from '../types/service-user-calendar.types'
 
 type NotifyValues = { notifyKeyWorker: boolean; notifyNamedNurse: boolean; notifyManager: boolean }
-type Reach = { text: string; nobody: boolean }
+/** `addField`: the Personal Details box to open when nobody is set yet. */
+type Reach = { text: string; nobody: boolean; addField?: string }
+
+const PERSONAL_DETAILS_FIELD = {
+  'key worker': 'Key Worker (search employees)',
+  'named nurse': 'Named Nurse (search employees)',
+} as const
 
 function staffReach(who: CalendarNotifyStaff | null, role: 'key worker' | 'named nurse', careAppNotices: boolean): Reach {
-  if (!who) return { text: `No ${role} is set for this person. Add one in Personal Details.`, nobody: true }
+  if (!who) return { text: `No ${role} is set for this person.`, nobody: true, addField: PERSONAL_DETAILS_FIELD[role] }
   if (who.isYou) return { text: `${who.name} (you): you get the reminder, but not a notice about your own event.`, nobody: false }
   if (who.careApp && who.website) return { text: `${who.name}: Care app and website`, nobody: false }
   if (who.careApp) return { text: `${who.name}: Care app`, nobody: false }
@@ -34,6 +42,7 @@ export function CalendarNotifyFields({
   options,
   readOnly,
   hasReminder,
+  serviceUserId,
 }: {
   values: NotifyValues
   onChange: (patch: Partial<NotifyValues>) => void
@@ -41,7 +50,10 @@ export function CalendarNotifyFields({
   options?: CalendarNotifyOptions
   readOnly?: boolean
   hasReminder?: boolean
+  /** Whose Personal Details the "Add one" link opens. */
+  serviceUserId?: string
 }) {
+  const canEditPerson = useAuthStore(s => s.can('service_users.update'))
   const rows: Array<{ key: keyof NotifyValues; label: string; reach: Reach | null }> = [
     { key: 'notifyKeyWorker', label: 'Key worker', reach: options ? staffReach(options.keyWorker, 'key worker', options.careAppNotices) : null },
     { key: 'notifyNamedNurse', label: 'Named nurse', reach: options ? staffReach(options.namedNurse, 'named nurse', options.careAppNotices) : null },
@@ -74,6 +86,23 @@ export function CalendarNotifyFields({
                   className={reach.nobody ? 'text-xs text-amber-700 dark:text-amber-400' : 'text-xs text-muted-foreground'}
                 >
                   {reach.text}
+                  {reach.addField ? ' ' : null}
+                  {reach.addField && serviceUserId && canEditPerson ? (
+                    // A new tab, so the event being typed is kept.
+                    <Link
+                      to="/service-users/$serviceUserId/profile"
+                      params={{ serviceUserId }}
+                      search={{ tab: 'personal', focus: reach.addField }}
+                      target="_blank"
+                      rel="noopener"
+                      className="font-medium underline underline-offset-2 hover:no-underline"
+                    >
+                      Add one in Personal Details
+                      <span className="sr-only"> (opens in a new tab)</span>
+                    </Link>
+                  ) : reach.addField ? (
+                    'Add one in Personal Details.'
+                  ) : null}
                 </p>
               ) : null}
             </div>
