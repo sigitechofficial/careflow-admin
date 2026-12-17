@@ -53,7 +53,7 @@ import { NAV_MODULES, moduleLandingPath } from '@/components/layout/nav-modules'
 import { ModuleIllustration } from '@/components/layout/NavIllustration'
 import { ModuleSnapshot, hasModuleDashboard } from '@/features/home/module-dashboards'
 
-import { formatOrganisationDay, formatOrganisationTime } from '@/shared/lib/organisation-display-format.store'
+import { formatOrganisationDateTime, formatOrganisationDay, formatOrganisationTime } from '@/shared/lib/organisation-display-format.store'
 import { useOnCallCoverGaps } from '@/features/on-call/hooks/useOnCall'
 import { coverGapLine } from '@/features/on-call/components/OnCallCoverGapsCard'
 import { FIGURE_PLACEHOLDER, figureStatus, type FigureStatus } from '@/shared/lib/figure-status'
@@ -435,7 +435,8 @@ function LiveVisitTiles({ locationId }: { locationId: string | null }) {
   const live = useEcmLiveDashboard({ dateFrom: today, dateTo: today, locationId: locationId ?? undefined })
   const s = live.data?.summary
   const missed = n(s?.potentialMissed) + n(s?.confirmedMissed)
-  const checks = n(s?.missingCheckIn) + n(s?.missingCheckout)
+  const openEarlier = n(live.data?.openFromEarlierDays?.total)
+  const checks = n(s?.missingCheckIn) + n(s?.missingCheckout) + openEarlier
   const pct = s?.completedOnTimePct
   return (
     <>
@@ -458,7 +459,7 @@ function LiveVisitTiles({ locationId }: { locationId: string | null }) {
       <Tile illustration="stopwatch"
         label="Check-in problems"
         value={checks}
-        detail={checks ? `${n(s?.missingCheckIn)} not checked in · ${n(s?.missingCheckout)} not checked out` : 'All carers checked in and out'}
+        detail={checks ? `${n(s?.missingCheckIn)} not checked in · ${n(s?.missingCheckout)} not checked out${openEarlier ? ` · ${openEarlier} still open from earlier days` : ''}` : 'All carers checked in and out'}
         tone="warning"
         to="/ecm/live"
         status={figureStatus(live)}
@@ -732,6 +733,26 @@ export function CqcPossibleNotificationRow() {
   )
 }
 
+export function OpenEarlierVisitsRow({ locationId }: { locationId: string | null }) {
+  // Same query as the live visit tiles, so it costs no extra request.
+  const today = operationalTodayIso()
+  const q = useEcmLiveDashboard({ dateFrom: today, dateTo: today, locationId: locationId ?? undefined })
+  const open = q.data?.openFromEarlierDays
+  return (
+    <Row
+      illustration="door"
+      testId="home-open-earlier-visits"
+      label="Visits still open from earlier days"
+      detail="Carer clocked in but never clocked out: record the finish time"
+      value={n(open?.total)}
+      tone="critical"
+      to="/ecm/live"
+      status={figureStatus(q)}
+      items={(open?.visits ?? []).slice(0, 8).map((v) => ({ id: v.scheduledJobId, primary: v.serviceUserName, secondary: `${v.jobName} · clocked in ${formatOrganisationDateTime(v.actualCheckInAt)}`, alert: true }))}
+    />
+  )
+}
+
 export function WelfareOnArrivalRow({ locationId }: { locationId: string | null }) {
   // Same query as the safety tiles, so it costs no extra request.
   const q = useEcmExceptions({ limit: 200, locationId: locationId ?? undefined })
@@ -812,6 +833,7 @@ export function DecisionQueues({
         {can('complaints.read') ? <ComplaintsOverdueRow key="compl" /> : null}
         {can('cqc_notifications.read') ? <CqcNotificationDecisionRow key="cqcn" /> : null}
         {can('cqc_notifications.read') ? <CqcPossibleNotificationRow key="cqcn-possible" /> : null}
+        {can('ecm.read', 'ecm.monitor') ? <OpenEarlierVisitsRow key="open-earlier" locationId={locationId} /> : null}
         {can('ecm.read', 'ecm.monitor') ? <WelfareOnArrivalRow key="welfare" locationId={locationId} /> : null}
         {can('employees.read', 'incidents.read') ? <CarerSuspensionReviewRow key="carer-susp" /> : null}
       </RowList>

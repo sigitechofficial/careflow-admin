@@ -352,6 +352,8 @@ function CareOperationsInsights() {
   const o = ops.data
   const OL = ops.isLoading
   const s = live.data?.summary
+  const openEarlier = n0(live.data?.openFromEarlierDays?.total)
+  const notCheckedOut = s ? s.missingCheckout + openEarlier : undefined
   const w = week.data?.summary
   const jobs = todayJobs.data?.jobs ?? []
   const dayTotal = (todayJobs.data?.meta as { total?: number } | undefined)?.total ?? jobs.length
@@ -379,7 +381,7 @@ function CareOperationsInsights() {
           <Kpi label="Completed" value={completionPct === null ? s?.completed : `${completionPct}%`} progress={completionPct} art="check-mark-button" tone="good" loading={live.isLoading} to="/ecm/live" hint={`${n0(s?.completed)} of ${n0(s?.total)} visits`} />
           <Kpi label="Completed on time" value={onTime === null ? null : `${onTime}%`} progress={onTime} art="stopwatch" tone={rateTone(onTime, 90, 75)} loading={live.isLoading} to="/ecm/live" hint={s?.completed ? `${n0(s?.completedLate)} completed late` : 'No visits completed yet today'} />
           <Kpi label="Missed or at risk" value={n0(s?.confirmedMissed) + n0(s?.potentialMissed)} art="cross-mark" tone={attn(n0(s?.confirmedMissed) + n0(s?.potentialMissed), 'bad')} loading={live.isLoading} to="/ecm/live" hint={`${n0(s?.confirmedMissed)} confirmed missed · ${n0(s?.potentialMissed)} past start with no check-in`} />
-          <Kpi label="Not checked out" value={s?.missingCheckout} art="door" tone={attn(s?.missingCheckout, 'warn')} loading={live.isLoading} to="/ecm/live" hint="Checked in but no check-out after the planned end" />
+          <Kpi label="Not checked out" value={notCheckedOut} art="door" tone={attn(notCheckedOut, 'bad')} loading={live.isLoading} to="/ecm/live" hint={openEarlier ? `${n0(s?.missingCheckout)} today · ${openEarlier} still open from earlier days` : 'Checked in but no check-out after the planned end'} />
         </Group>
       ) : null}
 

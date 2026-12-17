@@ -8,6 +8,7 @@ export const ecmKeys = {
     scheduleAreaId?: string
     locationId?: string
     serviceUserId?: string
+    bucket?: string
   }) => [...ecmKeys.all, 'live-dashboard', filters ?? {}] as const,
   visitsTable: (filters: {
     dateFrom: string
