@@ -66,12 +66,25 @@ export function RoleTaskRow({ task, showRole = true }: { task: RoleTask; showRol
   // Care app sign-ups and delete requests are decided (Approve / Decline) on the carer's record, never
   // closed here: "Mark done" would close the task and leave the request waiting unseen (20 Nov 2026).
   const carerRequestTask = task.sourceType === 'CARER_SIGNUP' || task.sourceType === 'CARER_DELETION_REQUEST'
-  const closedOnPage = Boolean(task.link?.startsWith('/surveys/follow-ups')) || learningTask || carerRequestTask
+  // A staff document is the same: approving or rejecting it closes the task for every approver (17 Dec 2026).
+  const staffDocumentTask = task.sourceType === 'STAFF_DOCUMENT_REVIEW'
+  const decidedOnRecord = carerRequestTask || staffDocumentTask
+  const closedOnPage = Boolean(task.link?.startsWith('/surveys/follow-ups')) || learningTask || decidedOnRecord
   /** The office's decision on a carer request; PENDING on a closed task = closed without deciding (old tasks). */
-  const decision = carerRequestTask ? (task.decision ?? null) : null
-  const reviewLabel = task.sourceType === 'CARER_SIGNUP' ? 'Review sign-up' : 'Review delete request'
-  // The review page opens for every review role (older tasks linked to the staff edit page).
-  const reviewHref = task.link ? task.link.replace(/\/edit(\?.*)?$/, '/review') : null
+  const decision = decidedOnRecord ? (task.decision ?? null) : null
+  const decisionWord =
+    decision === 'APPROVED' ? 'Approved' : decision === 'DECLINED' ? 'Declined' : decision === 'REJECTED' ? 'Rejected' : null
+  const reviewLabel = staffDocumentTask
+    ? 'Review document'
+    : task.sourceType === 'CARER_SIGNUP'
+      ? 'Review sign-up'
+      : 'Review delete request'
+  // The review page opens for every review role (older tasks linked to the staff edit page). A staff document is
+  // decided on the Compliance tab its link opens.
+  const reviewHref = staffDocumentTask ? task.link : task.link ? task.link.replace(/\/edit(\?.*)?$/, '/review') : null
+
+  const doneNote =
+    decisionWord && task.note?.startsWith(decisionWord) ? task.note.slice(decisionWord.length).replace(/^:\s*/, '') : task.note
 
   return (
     <li className="flex flex-wrap items-start gap-3 px-4 py-3">
@@ -80,7 +93,7 @@ export function RoleTaskRow({ task, showRole = true }: { task: RoleTask; showRol
           <p className={cn('text-sm font-medium', done ? 'text-muted-foreground' : 'text-foreground')}>
             {task.title}
           </p>
-          {done && carerRequestTask ? (
+          {done && (carerRequestTask || decisionWord) ? (
             decision === 'APPROVED' ? (
               <Badge
                 variant="outline"
@@ -89,9 +102,9 @@ export function RoleTaskRow({ task, showRole = true }: { task: RoleTask; showRol
               >
                 Approved
               </Badge>
-            ) : decision === 'DECLINED' ? (
+            ) : decision === 'DECLINED' || decision === 'REJECTED' ? (
               <Badge variant="outline" className="text-muted-foreground" data-testid="role-task-decision-badge">
-                Declined
+                {decisionWord}
               </Badge>
             ) : (
               <Badge
@@ -143,6 +156,7 @@ export function RoleTaskRow({ task, showRole = true }: { task: RoleTask; showRol
           {tags.type ? <Detail label="Type" value={tags.type} /> : null}
           {tags.about ? <Detail label="About" value={tags.about} /> : null}
           {tags.course ? <Detail label="Course" value={tags.course} /> : null}
+          {tags.document ? <Detail label="Document" value={tags.document} /> : null}
           {tags.requestedBy ? <Detail label="Requested by" value={tags.requestedBy} /> : null}
           {!done && task.futureVisits != null ? (
             <Detail
@@ -182,16 +196,16 @@ export function RoleTaskRow({ task, showRole = true }: { task: RoleTask; showRol
         ) : done ? (
           <p className="mt-1 flex items-center gap-1.5 text-xs text-muted-foreground">
             <CheckCircle2 className="h-3.5 w-3.5 shrink-0 text-emerald-600 dark:text-emerald-400" aria-hidden />
-            {decision === 'APPROVED' ? 'Approved' : decision === 'DECLINED' ? 'Declined' : 'Done'}
+            {decisionWord ?? 'Done'}
             {task.completedByName ? ` by ${task.completedByName}` : ''}
             {task.completedAt ? ` · ${formatInstant(task.completedAt)}` : ''}
-            {/* Carer requests: the note "Approved" / "Declined" is the decision itself, already shown. */}
-            {task.note && !(carerRequestTask && (task.note === 'Approved' || task.note === 'Declined')) ? ` — ${task.note}` : ''}
+            {/* The note starts with the decision itself, already shown: only a reason after it is news. */}
+            {doneNote ? ` — ${doneNote}` : ''}
           </p>
         ) : null}
       </div>
       <div className="flex shrink-0 flex-wrap items-center gap-1.5">
-        {carerRequestTask && reviewHref ? (
+        {decidedOnRecord && reviewHref ? (
           // One button that names the job: the decision is made on the carer's record.
           <div className="flex flex-col items-end gap-0.5">
             <Button
@@ -205,7 +219,9 @@ export function RoleTaskRow({ task, showRole = true }: { task: RoleTask; showRol
               {done ? 'View record' : reviewLabel} <ArrowRight className="h-3.5 w-3.5" aria-hidden />
             </Button>
             {done ? null : (
-              <span className="text-[11px] text-muted-foreground">Approve or decline on the carer’s record</span>
+              <span className="text-[11px] text-muted-foreground">
+                {staffDocumentTask ? 'Approve or reject on the Compliance tab' : 'Approve or decline on the carer’s record'}
+              </span>
             )}
           </div>
         ) : task.link ? (
@@ -220,7 +236,7 @@ export function RoleTaskRow({ task, showRole = true }: { task: RoleTask; showRol
             Open page <ExternalLink className="h-3.5 w-3.5" aria-hidden />
           </Button>
         ) : null}
-        {carerRequestTask || (done && learningTask) ? null : done ? (
+        {decidedOnRecord || (done && learningTask) ? null : done ? (
           <Button
             type="button"
             size="sm"

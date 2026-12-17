@@ -9,12 +9,15 @@ export type RoleTaskTags = {
   requestedBy: string | null
   /** Course title for training tasks. */
   course: string | null
+  /** What kind of document a staff document task is about (DBS, Right to work). */
+  document: string | null
 }
 
 /** Exact wording per source (19 Nov 2026, user-approved mockup). */
 const TYPE_BY_SOURCE: Record<string, string> = {
   CARER_SIGNUP: 'Care app sign-up',
   CARER_DELETION_REQUEST: 'Account delete request',
+  STAFF_DOCUMENT_REVIEW: 'Staff document to approve',
   LEARNING_OVERDUE: 'Training overdue',
   LEARNING_LATE_REVIEW: 'Training finished late (review)',
   LEARNING_OUTCOME: 'Training outcome to record',
@@ -30,11 +33,11 @@ export const ALL_ROLE_TASK_TYPES: string[] = [...Object.values(TYPE_BY_SOURCE), 
  * only Care app sign-ups and delete requests were asked for by the carer.
  */
 export function roleTaskTags(
-  task: Pick<RoleTask, 'sourceType' | 'templateId' | 'about' | 'course'>,
+  task: Pick<RoleTask, 'sourceType' | 'templateId' | 'about' | 'course' | 'document'>,
 ): RoleTaskTags {
   const source = task.sourceType ?? ''
   const carerAsked = source === 'CARER_SIGNUP' || source === 'CARER_DELETION_REQUEST'
-  const aboutCarer = carerAsked || source.startsWith('LEARNING_')
+  const aboutCarer = carerAsked || source === 'STAFF_DOCUMENT_REVIEW' || source.startsWith('LEARNING_')
   const type =
     TYPE_BY_SOURCE[source] ??
     (source.startsWith('LEARNING_') ? 'Training' : source.startsWith('SURVEY_') ? 'Survey' : !source ? 'Role task' : null)
@@ -43,5 +46,6 @@ export function roleTaskTags(
     about: aboutCarer ? (task.about?.name ? `Carer · ${task.about.name}` : 'Carer') : null,
     requestedBy: carerAsked ? 'Carer (Care app)' : null,
     course: task.course ?? null,
+    document: task.document ?? null,
   }
 }
