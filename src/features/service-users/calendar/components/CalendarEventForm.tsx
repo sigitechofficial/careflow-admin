@@ -417,6 +417,7 @@ export function CalendarEventForm({
         options={notifyOptions}
         readOnly={readOnly}
         hasReminder={Number(values.reminderBeforeMinutes) > 0}
+        serviceUserId={serviceUserId}
       />
     </div>
   )
