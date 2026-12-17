@@ -40,6 +40,11 @@ export function CareStartGateList({ gates, serviceUserId, compact = false }: { g
                 </p>
               ) : null}
             </div>
+            {!g.met && g.fix?.tab === 'medication' && serviceUserId ? (
+              <Link to="/service-users/$serviceUserId/medication" params={{ serviceUserId }} className="shrink-0 text-xs font-medium text-teal-700 hover:underline">
+                {g.fix.label}
+              </Link>
+            ) : null}
             {!g.met && g.fix && serviceUserId && tab ? (
               g.fix.tab === 'care-plans' ? (
                 <Link to="/service-users/$serviceUserId/care-plan" params={{ serviceUserId }} className="shrink-0 text-xs font-medium text-teal-700 hover:underline">

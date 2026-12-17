@@ -33,6 +33,7 @@ import {
   ComingSoonSection,
 } from '@/features/settings/components/GeneralSettingsCard'
 import { useAuthStore } from '@/features/auth/store'
+import { formatDate } from '@/shared/lib/utils'
 
 const WELLBEING_MOOD_COLORS = ['#22c55e', '#14b8a6', '#eab308', '#ec4899', '#ef4444'] as const
 
@@ -58,7 +59,7 @@ type EmployeeDraft = {
 
 const EMPLOYEE_DEFAULTS: EmployeeDraft = {
   defaultCarerStatus: 'ACTIVE',
-  sendEmailWhenEmployeeActive: true,
+  sendEmailWhenEmployeeActive: false,
   allowMultipleRoles: true,
   allowWeekendDaysInHoliday: true,
   mandateComplianceForNewEmployees: false,
@@ -146,6 +147,12 @@ export function GeneralSettingsEmployeePanel() {
     })
   }
 
+  const ruleFrom = settingsData?.mandateComplianceForNewEmployeesFrom
+  const newEmployeeRuleNote =
+    draft.mandateComplianceForNewEmployees && saved?.mandateComplianceForNewEmployees && ruleFrom
+      ? `Applies to employees added since ${formatDate(ruleFrom)}.`
+      : undefined
+
   if (loading) {
     return (
       <div className="flex justify-center py-16">
@@ -165,7 +172,7 @@ export function GeneralSettingsEmployeePanel() {
       <div className="grid gap-6 lg:grid-cols-2">
         <div className="space-y-6">
           <GeneralSettingsCard title="Employee Settings">
-            <SettingsRow field="defaultCarerStatus" label="Default Carer Status">
+            <SettingsRow field="defaultCarerStatus" label="Status of a new employee" hint="The status a new employee starts with when nobody chooses one. It is filled in on the Add employee page and used when a candidate is hired. An inactive employee can’t be given visits.">
               <Select
                 value={draft.defaultCarerStatus}
                 onValueChange={v => setDraft(d => ({ ...d, defaultCarerStatus: v as DefaultCarerStatus }))}
@@ -180,14 +187,14 @@ export function GeneralSettingsEmployeePanel() {
                 </SelectContent>
               </Select>
             </SettingsRow>
-            <SettingsRow field="sendEmailWhenEmployeeActive" label="Send email when Employee is active">
+            <SettingsRow field="sendEmailWhenEmployeeActive" label="Email an employee when they become active" hint="Sent when their status changes from Inactive to Active. Message delivery must also allow the “Staff record active” email.">
               <SettingsNoYesToggle
                 value={draft.sendEmailWhenEmployeeActive}
                 onChange={v => setDraft(d => ({ ...d, sendEmailWhenEmployeeActive: v }))}
                 disabled={!canUpdate}
               />
             </SettingsRow>
-            <SettingsRow field="allowMultipleRoles" label="Allow multiple roles">
+            <SettingsRow field="allowMultipleRoles" label="Allow more than one role" hint="Off: each person who signs in to CareFlow has one role. People who already have several keep them until someone changes their roles.">
               <SettingsNoYesToggle
                 value={draft.allowMultipleRoles}
                 onChange={v => setDraft(d => ({ ...d, allowMultipleRoles: v }))}
@@ -201,7 +208,7 @@ export function GeneralSettingsEmployeePanel() {
                 disabled={!canUpdate}
               />
             </SettingsRow>
-            <SettingsRow field="mandateComplianceForNewEmployees" label="Mandate compliance for new employees">
+            <SettingsRow field="mandateComplianceForNewEmployees" label="New employees must complete their compliance first" hint={'On: an employee added from now on can’t be given visits until each required compliance item is in date and approved.\nEmployees added before you switch it on are not affected.'} helperText={newEmployeeRuleNote}>
               <SettingsNoYesToggle
                 value={draft.mandateComplianceForNewEmployees}
                 onChange={v => setDraft(d => ({ ...d, mandateComplianceForNewEmployees: v }))}
@@ -256,7 +263,7 @@ export function GeneralSettingsEmployeePanel() {
             </SettingsRow>
             <ComingSoonSection fields="complianceRequiredBy">
               <div className="space-y-2">
-                <p className="text-sm text-foreground">Compliance Required By</p>
+                <p className="text-sm text-foreground">What a new employee must complete</p>
                 <RadioGroup
                   value={draft.complianceRequiredBy}
                   onValueChange={v =>
@@ -267,18 +274,21 @@ export function GeneralSettingsEmployeePanel() {
                 >
                   <label className="flex cursor-pointer items-center gap-2">
                     <RadioGroupItem value="ROLE_WORK_AREA" />
-                    <span className="text-sm">Role/Work Area</span>
+                    <span className="text-sm">Every required item for their role and work area</span>
                   </label>
                   <label className="flex cursor-pointer items-center gap-2">
                     <RadioGroupItem value="CITIZENSHIP" />
-                    <span className="text-sm">Citizenship</span>
+                    <span className="text-sm">Right-to-work items only, by immigration status</span>
                   </label>
                 </RadioGroup>
               </div>
             </ComingSoonSection>
             <ComingSoonSection fields="complianceApprovalForNewEmployee">
               <div className="space-y-2">
-                <p className="text-sm text-foreground">Compliance Approval Required For New Employee</p>
+                <p className="text-sm text-foreground">Who approves a new employee’s compliance</p>
+                <p className="text-xs text-muted-foreground">
+                  They also need “Verify compliance” in Roles &amp; permissions. Admins and Super Admins can always approve.
+                </p>
                 <RadioGroup
                   value={draft.complianceApprovalForNewEmployee}
                   onValueChange={v =>
@@ -292,11 +302,11 @@ export function GeneralSettingsEmployeePanel() {
                 >
                   <label className="flex cursor-pointer items-center gap-2">
                     <RadioGroupItem value="MANAGER_APPROVAL" />
-                    <span className="text-sm">Manager Approval Required</span>
+                    <span className="text-sm">A manager</span>
                   </label>
                   <label className="flex cursor-pointer items-center gap-2">
                     <RadioGroupItem value="HR_APPROVAL" />
-                    <span className="text-sm">HR Approval Required</span>
+                    <span className="text-sm">HR</span>
                   </label>
                 </RadioGroup>
               </div>
@@ -342,7 +352,7 @@ export function GeneralSettingsEmployeePanel() {
           </GeneralSettingsCard>
 
           <GeneralSettingsCard title="Absence Management">
-            <SettingsRow field="calculateSicknessBradfordScale" label="Calculate sickness using Bradford Scale">
+            <SettingsRow field="calculateSicknessBradfordScale" label="Show the Bradford factor for sickness" hint={'Spells × spells × days of sickness in the last 52 weeks. Shown on sickness records and in the Holiday report.\nDays are calendar days; sickness that follows on the next day is one spell.'}>
               <SettingsNoYesToggle
                 value={draft.calculateSicknessBradfordScale}
                 onChange={v => setDraft(d => ({ ...d, calculateSicknessBradfordScale: v }))}

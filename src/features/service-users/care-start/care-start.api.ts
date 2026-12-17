@@ -1,5 +1,5 @@
 import { apiJson, type ApiEnvelope } from '@/shared/api/api-client'
-import type { CareStartPolicy, CareStartReadiness } from './care-start.types'
+import type { CareStartAnswerTopic, CareStartPolicy, CareStartReadiness } from './care-start.types'
 import type { LeftCareImpact, LeftCareOutcome, LeftCareResult } from './left-care'
 
 export type * from './care-start.types'
@@ -14,11 +14,17 @@ export const fetchCareStartReadiness = (serviceUserId: string) =>
 
 export const fetchCareStartPolicy = () => data<CareStartPolicy>('/settings/care-start-readiness', { method: 'GET' })
 
-export const updateCareStartPolicy = (body: Partial<Omit<CareStartPolicy, 'labels'>>) =>
+export const updateCareStartPolicy = (body: Partial<Omit<CareStartPolicy, 'labels' | 'unavailableForms'>>) =>
   data<CareStartPolicy>('/settings/care-start-readiness', { method: 'PUT', body: JSON.stringify(body) })
 
 export const recordCareAgreement = (serviceUserId: string, body: { signedOn?: string; reference?: string; clear?: boolean }) =>
   data<{ serviceUserId: string }>(`/service-users/${serviceUserId}/care-agreement`, { method: 'PUT', body: JSON.stringify(body) })
+
+export const recordCareStartAnswer = (
+  serviceUserId: string,
+  body: { topic: CareStartAnswerTopic; answer: boolean; details?: string },
+) =>
+  data<{ id: string }>(`/service-users/${serviceUserId}/care-start-answers`, { method: 'POST', body: JSON.stringify(body) })
 
 export const revokeCareStartOverride = (serviceUserId: string, overrideId: string, reason: string) =>
   data<{ overrideId: string }>(`/service-users/${serviceUserId}/care-start-overrides/${overrideId}/revoke`, {
@@ -39,6 +45,10 @@ export const activateServiceUser = (serviceUserId: string, body: { reason?: stri
     method: 'POST',
     body: JSON.stringify(body),
   })
+
+/** Restore an archived record, or keep one that is due a review. */
+export const keepServiceUserRecord = (serviceUserId: string) =>
+  data<{ id: string }>(`/service-users/${serviceUserId}/keep-record`, { method: 'POST' })
 
 export const readmitServiceUser = (serviceUserId: string, body: { reason: string; serviceStartDate?: string }) =>
   data<{ id: string }>(`/service-users/${serviceUserId}/readmit`, { method: 'POST', body: JSON.stringify(body) })

@@ -19,6 +19,7 @@ const { create, noTypes, noPeople } = vi.hoisted(() => ({
 }))
 vi.mock('../hooks/useCalendarEventTypes', () => ({ useCalendarEventTypes: () => ({ data: noTypes }) }))
 vi.mock('../hooks/useServiceUsersForCalendar', () => ({ useServiceUsersForCalendar: () => ({ data: noPeople, isLoading: false }) }))
+vi.mock('../hooks/useCalendarNotifyOptions', () => ({ useCalendarNotifyOptions: () => ({ data: undefined, isError: false }) }))
 vi.mock('../hooks/useServiceUserCalendarEvents', () => ({
   useCalendarEventMutations: () => ({
     create,

@@ -1,9 +1,10 @@
 import type { InvoiceRunDetail } from '@/features/billing/api/invoice-runs.api'
+import { formatOrganisationIsoDate } from '@/shared/lib/organisation-display-format.store'
 
 export function formatUkDate(iso: string): string {
   const [year, month, day] = iso.split('-')
   if (!year || !month || !day) return iso
-  return `${day}/${month}/${year}`
+  return formatOrganisationIsoDate(iso)
 }
 
 export function invoiceRunRef(

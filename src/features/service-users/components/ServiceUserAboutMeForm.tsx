@@ -45,6 +45,8 @@ import { LifeHistoryIcon, type LifeHistoryIconId } from '@/features/service-user
 import { DailyRoutineIcon } from '@/features/service-users/components/daily-routine-field-icons'
 import { SupportNeedIcon, type SupportNeedIconId } from '@/features/service-users/components/support-need-field-icons'
 import { FavouriteThingsIcon, type FavouriteThingsIconId } from '@/features/service-users/components/favourite-things-field-icons'
+import { useGeneralSettings } from '@/features/settings/hooks/useGeneralSettings'
+import { hiddenAboutMeTabs } from '@/features/service-users/service-user-about-me'
 
 const ABOUT_SUBTABS: ReadonlyArray<{ id: string; label: string; Icon: LucideIcon }> = [
   { id: 'about-main', label: 'About Me', Icon: UserCircle },
@@ -177,6 +179,12 @@ export function ServiceUserAboutMeForm({
     setAbout(parseAboutMeFromReferences(detail.references))
   }, [detail.id, aboutBlob])
 
+  const { data: settings } = useGeneralSettings()
+  const hiddenTabs = React.useMemo(
+    () => hiddenAboutMeTabs(settings?.optionalSettings?.aboutMeFields, parseAboutMeFromReferences(detail.references)),
+    [settings, detail.references],
+  )
+
   function setRoutine(day: RoutineDay, slot: RoutineSlot, v: string) {
     setAbout((p) => ({
       ...p,
@@ -209,7 +217,7 @@ export function ServiceUserAboutMeForm({
       <Tabs value={sub} onValueChange={setSub} className="w-full">
         <div className="-mx-1 overflow-x-auto border-b border-border">
           <TabsList variant="underline" className="min-w-max bg-transparent px-1">
-            {ABOUT_SUBTABS.map((t) => {
+            {ABOUT_SUBTABS.filter((t) => !hiddenTabs.has(t.id)).map((t) => {
               const TabIcon = t.Icon
               return (
                 <TabsTrigger

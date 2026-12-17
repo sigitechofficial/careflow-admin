@@ -124,6 +124,10 @@ export type TravelGapSettings = {
   waitingGapMinutes: number
   breakGapMinutes: number
   wentHomeGapMinutes: number
+  /** Estimate journeys with the two figures below; false = the built-in figures. */
+  useOwnEstimate: boolean
+  averageSpeedMph: number
+  roadFactor: number
 }
 
 export const HOLIDAY_PREMIUM_BASIS_OPTIONS: { value: HolidayPremiumBasis; title: string; description: string }[] = [

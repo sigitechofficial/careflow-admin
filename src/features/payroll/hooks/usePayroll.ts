@@ -468,7 +468,7 @@ export function useRecordLoanNotice(employeeId: string) {
     mutationFn: (body: RecordLoanNoticeInput) => recordLoanNotice(employeeId, body),
     onSuccess: async (res) => {
       await qc.invalidateQueries({ queryKey: payrollKeys.loanNotices(employeeId) })
-      toastSuccess(res?.duplicate ? 'This notice was already recorded' : 'Notice recorded')
+      toastSuccess(res?.meta?.duplicate ? 'This notice was already recorded' : 'Notice recorded')
     },
     onError: (error) => toastApiError(error),
   })
@@ -482,7 +482,7 @@ export function useCorrectLoanNotice(employeeId: string) {
       correctLoanNotice(employeeId, noticeId, body),
     onSuccess: async (res) => {
       await qc.invalidateQueries({ queryKey: payrollKeys.loanNotices(employeeId) })
-      toastSuccess(res?.duplicate ? 'This correction was already recorded' : res?.message ?? 'Notice corrected')
+      toastSuccess(res?.meta?.duplicate ? 'This correction was already recorded' : res?.message ?? 'Notice corrected')
     },
     onError: (error) => toastApiError(error),
   })

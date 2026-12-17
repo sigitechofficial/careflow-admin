@@ -1,3 +1,4 @@
+import { bradfordTip } from '@/features/employees/utils/bradford-tip'
 import * as React from 'react'
 import { FIGURE_PLACEHOLDER, figureStatus } from '@/shared/lib/figure-status'
 import {
@@ -103,7 +104,8 @@ const CSV_HEADERS = [
   'Next Review Date',
 ]
 
-function exportCsv(rows: EmployeeAbsenceRow[], label: string) {
+function exportCsv(rows: EmployeeAbsenceRow[], label: string, bradfordShown: boolean) {
+  const headers = bradfordShown ? [...CSV_HEADERS, 'Bradford factor (last 52 weeks)'] : CSV_HEADERS
   const lines = rows.map(r =>
     [
       r.recordId,
@@ -141,11 +143,12 @@ function exportCsv(rows: EmployeeAbsenceRow[], label: string) {
       r.ukviActionRequired,
       r.responsiblePerson,
       r.nextReviewDate ?? 'N/A',
+      ...(bradfordShown ? [r.bradford?.score ?? ''] : []),
     ]
       .map(csvEscape)
       .join(','),
   )
-  const blob = new Blob([[CSV_HEADERS.join(','), ...lines].join('\n')], {
+  const blob = new Blob([[headers.join(','), ...lines].join('\n')], {
     type: 'text/csv;charset=utf-8;',
   })
   const url = URL.createObjectURL(blob)
@@ -344,7 +347,7 @@ export default function EmployeeAbsencesPage() {
             size="sm"
             variant="outline"
             disabled={rows.length === 0}
-            onClick={() => exportCsv(rows, month || 'all')}
+            onClick={() => exportCsv(rows, month || 'all', Boolean(data?.bradfordShown))}
             data-testid="absences-export"
           >
             <Download className="mr-1.5 h-4 w-4" />
@@ -586,7 +589,14 @@ export default function EmployeeAbsencesPage() {
                     <td className="whitespace-nowrap px-3 py-2.5">{row.month}</td>
                     <td className="px-3 py-2.5 tabular-nums">{row.year}</td>
                     <td className="whitespace-nowrap px-3 py-2.5">{row.monthYear}</td>
-                    <td className="px-3 py-2.5">{yesNo(row.sicknessFlag)}</td>
+                    <td className="whitespace-nowrap px-3 py-2.5">
+                      {yesNo(row.sicknessFlag)}
+                      {row.bradford ? (
+                        <span className="ml-1.5 text-xs text-muted-foreground" title={bradfordTip(row.bradford)}>
+                          Bradford {row.bradford.score}
+                        </span>
+                      ) : null}
+                    </td>
                     <td className="px-3 py-2.5">{yesNo(row.lastMinuteFlag)}</td>
                     <td className="max-w-[12rem] px-3 py-2.5">
                       <span className="block truncate" title={row.notes ?? ''}>

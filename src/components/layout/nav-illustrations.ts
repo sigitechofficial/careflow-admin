@@ -65,7 +65,7 @@ export const PAGE_ILLUSTRATION: Record<string, string> = {
   'PRN protocols & use': 'stopwatch',
   'Medicines across service users': 'card-index-dividers',
   'Medication reviews': 'magnifying-glass-tilted-left',
-  'Support levels & self-administration': 'handshake',
+  'Support levels & reviews': 'handshake',
   'Controlled drugs register': 'locked',
   'Monthly medication audits': 'check-mark-button',
   'Medication errors': 'red-exclamation-mark',

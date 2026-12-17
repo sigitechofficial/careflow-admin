@@ -17,7 +17,7 @@ export default function PortalAboutMePage() {
           Tell your care team what matters to you — daily routines, preferences, and how you like to be supported.
         </p>
       </div>
-      <PortalAboutMeForm initialAboutMe={data ?? defaultAboutMe()} onSaved={() => void refetch()} />
+      <PortalAboutMeForm initialAboutMe={data?.aboutMe ?? defaultAboutMe()} sections={data?.sections} onSaved={() => void refetch()} />
     </div>
   )
 }

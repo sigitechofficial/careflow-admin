@@ -27,6 +27,8 @@ import { RecordDetailDrawer } from '@/features/service-users/medication/RecordDe
 import { CorrectRecordDialog } from '@/features/service-users/medication/CorrectRecordDialog'
 import { ServiceUserModuleTabs } from '@/features/service-users/components/ServiceUserModuleTabs'
 import type { ServiceUserDetail, ServiceUserMedicationRow } from '@/features/service-users/types'
+import { MedicationCovertTab } from '@/features/service-users/medication/MedicationCovertTab'
+import { MedicationOrdersTab } from '@/features/service-users/medication/MedicationOrdersTab'
 
 function displayName(d: ServiceUserDetail | null | undefined): string {
   if (!d) return 'Service user'
@@ -64,6 +66,8 @@ type MedicationView =
   | 'activity'
   | 'reviews'
   | 'med-reviews'
+  | 'covert'
+  | 'orders'
   | 'export'
 
 const VIEW_TABS: { id: MedicationView; label: string }[] = [
@@ -72,10 +76,12 @@ const VIEW_TABS: { id: MedicationView; label: string }[] = [
   { id: 'allergies', label: 'Allergies' },
   { id: 'calendar', label: 'MAR calendar' },
   { id: 'supply', label: 'Supply & cycles' },
+  { id: 'orders', label: 'Pharmacy orders' },
   { id: 'packs', label: 'Blister packs' },
   { id: 'events', label: 'History' },
   { id: 'activity', label: 'Activity log' },
   { id: 'med-reviews', label: 'Medication reviews' },
+  { id: 'covert', label: 'Covert medicines' },
   { id: 'reviews', label: 'MAR review queue' },
   { id: 'export', label: 'Export MAR' },
 ]
@@ -99,6 +105,8 @@ export default function ServiceUserMedicationPage() {
     search.view === 'activity' ||
     search.view === 'reviews' ||
     search.view === 'med-reviews' ||
+    search.view === 'covert' ||
+    search.view === 'orders' ||
     search.view === 'export'
       ? search.view
       : 'records'
@@ -108,6 +116,9 @@ export default function ServiceUserMedicationPage() {
   const [reviewCorrectOpen, setReviewCorrectOpen] = React.useState(false)
   const [reviewMedLabel, setReviewMedLabel] = React.useState('')
 
+  const canEditGovernance = ((permissions ?? []) as string[]).some(p =>
+    ['service_users.medications.update', 'service_users.update'].includes(p),
+  )
   const canAddMedication = React.useMemo(() => {
     const p = (permissions ?? []) as string[]
     return p.includes('service_users.update') || p.includes('service_users.medications.create')
@@ -196,6 +207,8 @@ export default function ServiceUserMedicationPage() {
                 | 'activity'
                 | 'reviews'
                 | 'med-reviews'
+                | 'covert'
+                | 'orders'
                 | 'export',
             },
       replace: true,
@@ -346,6 +359,12 @@ export default function ServiceUserMedicationPage() {
         )}
         {!error && apiConfigured && view === 'supply' && (
           <MedicationSupplyTab serviceUserId={serviceUserId} />
+        )}
+        {!error && apiConfigured && view === 'covert' && (
+          <MedicationCovertTab serviceUserId={serviceUserId} canEdit={canEditGovernance} />
+        )}
+        {!error && apiConfigured && view === 'orders' && (
+          <MedicationOrdersTab serviceUserId={serviceUserId} canEdit={canEditGovernance} />
         )}
         {!error && apiConfigured && view === 'packs' && (
           <MedicationPacksTab serviceUserId={serviceUserId} serviceUserName={displayName(detail)} />

@@ -51,6 +51,7 @@ import {
 } from '@/shared/ui/content-section'
 import { Input } from '@/shared/ui/input'
 import { Badge } from '@/shared/ui/badge'
+import { useGeneralSettings } from '@/features/settings/hooks/useGeneralSettings'
 
 function CarePlanAccordion({
   title,
@@ -140,6 +141,8 @@ export default function ServiceUserCarePlanPage() {
   const carePlanRecs = useCarePlanRecommendations(serviceUserId)
   const { riskTitle } = useCarePlanIaAccordionTitles(serviceUserId)
   const [availableSearch, setAvailableSearch] = React.useState('')
+  // SET-2: General settings › Optional › "Hide care plans that were not recommended".
+  const hideNotRecommended = useGeneralSettings().data?.optionalSettings?.removeCreateNewCarePlan === true
 
   const detail: ServiceUserDetail | null = profileQuery.data ?? null
   const loading =
@@ -515,57 +518,59 @@ export default function ServiceUserCarePlanPage() {
               </CarePlanAccordion>
             </section>
 
-            <CarePlanLifecycleSection
-              title="Available care plans"
-              description="Additional care-plan templates available when needed."
-              testId="available-care-plans"
-              headingId="care-plans-available"
-            >
-              {buckets.available.length === 0 ? (
-                <p className={contentHelperClass}>
-                  {carePlanForms.length === 0
-                    ? 'No care plans match your form selection.'
-                    : 'No additional care-plan templates in your current form selection.'}
-                </p>
-              ) : (
-                <div className="space-y-2">
-                  {buckets.available.length >= AVAILABLE_CARE_PLANS_SEARCH_THRESHOLD ? (
-                    <div className="max-w-sm">
-                      <label htmlFor="available-care-plans-search" className="sr-only">
-                        Search care plans
-                      </label>
-                      <Input
-                        id="available-care-plans-search"
-                        type="search"
-                        placeholder="Search care plans..."
-                        value={availableSearch}
-                        onChange={(e) => setAvailableSearch(e.target.value)}
-                        leftElement={<Search className="h-4 w-4" aria-hidden />}
-                        autoComplete="off"
-                        data-testid="available-care-plans-search"
-                      />
-                    </div>
-                  ) : null}
-                  {filteredAvailable.length === 0 ? (
-                    <p className={contentHelperClass}>No care plans match your search.</p>
-                  ) : (
-                    <div className={CARE_PLAN_GRID} data-testid="available-care-plans-grid">
-                      {filteredAvailable.map((plan) => (
-                        <CarePlanCard
-                          key={plan.id}
-                          title={plan.name}
-                          pictureUrl={plan.pictureUrl}
-                          onOpen={() => openCarePlanForm(plan.id)}
-                          displayState="AVAILABLE"
-                          appearance="available"
-                          actionLabel="Create plan"
+            {hideNotRecommended ? null : (
+              <CarePlanLifecycleSection
+                title="Available care plans"
+                description="Additional care-plan templates available when needed."
+                testId="available-care-plans"
+                headingId="care-plans-available"
+              >
+                {buckets.available.length === 0 ? (
+                  <p className={contentHelperClass}>
+                    {carePlanForms.length === 0
+                      ? 'No care plans match your form selection.'
+                      : 'No additional care-plan templates in your current form selection.'}
+                  </p>
+                ) : (
+                  <div className="space-y-2">
+                    {buckets.available.length >= AVAILABLE_CARE_PLANS_SEARCH_THRESHOLD ? (
+                      <div className="max-w-sm">
+                        <label htmlFor="available-care-plans-search" className="sr-only">
+                          Search care plans
+                        </label>
+                        <Input
+                          id="available-care-plans-search"
+                          type="search"
+                          placeholder="Search care plans..."
+                          value={availableSearch}
+                          onChange={(e) => setAvailableSearch(e.target.value)}
+                          leftElement={<Search className="h-4 w-4" aria-hidden />}
+                          autoComplete="off"
+                          data-testid="available-care-plans-search"
                         />
-                      ))}
-                    </div>
-                  )}
-                </div>
-              )}
-            </CarePlanLifecycleSection>
+                      </div>
+                    ) : null}
+                    {filteredAvailable.length === 0 ? (
+                      <p className={contentHelperClass}>No care plans match your search.</p>
+                    ) : (
+                      <div className={CARE_PLAN_GRID} data-testid="available-care-plans-grid">
+                        {filteredAvailable.map((plan) => (
+                          <CarePlanCard
+                            key={plan.id}
+                            title={plan.name}
+                            pictureUrl={plan.pictureUrl}
+                            onOpen={() => openCarePlanForm(plan.id)}
+                            displayState="AVAILABLE"
+                            appearance="available"
+                            actionLabel="Create plan"
+                          />
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                )}
+              </CarePlanLifecycleSection>
+            )}
 
             <div data-testid="declined-recommendations">
               <CarePlanDeclinedHistory recommendations={recommendations} />

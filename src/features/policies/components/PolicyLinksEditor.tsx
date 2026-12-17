@@ -2,7 +2,7 @@ import * as React from 'react'
 import { Pencil, Plus, Trash2 } from 'lucide-react'
 import { useSelectableForms } from '@/features/care-pathway/hooks/useCarePathwayTabs'
 import { useEmployees } from '@/features/employees/hooks/useEmployees'
-import { useIncidents } from '@/features/incidents/hooks/useIncidents'
+import { useIncidentCategories, useIncidents } from '@/features/incidents/hooks/useIncidents'
 import { useLearningCourses } from '@/features/learning/hooks/useLearning'
 import { useDebouncedValue } from '@/features/policies/hooks/useDebouncedValue'
 import {
@@ -252,6 +252,9 @@ function LinkTargetFields({
   if (link.moduleType === 'CARE_PLAN' && link.scope === 'RECORD') {
     return <CarePlanRecordPicker link={link} onChange={onChange} />
   }
+  if (link.moduleType === 'INCIDENT' && link.scope === 'SECTION') {
+    return <IncidentTypePicker link={link} onChange={onChange} />
+  }
   if (link.moduleType === 'INCIDENT' && link.scope === 'RECORD') {
     return <IncidentPicker link={link} onChange={onChange} />
   }
@@ -303,6 +306,32 @@ function LinkTargetFields({
     )
   }
   return null
+}
+
+/** One incident type, e.g. Death: the policy shows on incidents of that type (I-3). */
+function IncidentTypePicker({
+  link,
+  onChange,
+}: {
+  link: PolicyLinkInput
+  onChange: (patch: Partial<PolicyLinkInput>) => void
+}) {
+  const { data: categories = [], isLoading, isError } = useIncidentCategories()
+  return (
+    <div className="space-y-1.5">
+      <Label htmlFor="policy-link-incident-type">Type of incident</Label>
+      <Combobox
+        id="policy-link-incident-type"
+        value={link.sectionKey ?? ''}
+        onChange={v => onChange({ sectionKey: v || undefined, label: categories.find(c => c.key === v)?.label })}
+        options={categories.map(c => ({ value: c.key, label: c.label }))}
+        placeholder={isLoading ? 'Loading…' : 'Choose a type, e.g. Death'}
+      />
+      <p className="text-xs text-muted-foreground">
+        {isError ? 'Incident types could not be loaded.' : 'Shown first on every incident of this type.'}
+      </p>
+    </div>
+  )
 }
 
 function CarePlanFormPicker({

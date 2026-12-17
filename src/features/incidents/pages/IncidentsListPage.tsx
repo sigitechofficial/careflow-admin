@@ -43,6 +43,7 @@ import type { TimelineJob } from '@/features/scheduling/types/scheduling.types'
 
 import { DateInput } from '@/shared/ui/date-time-input'
 import { INCIDENT_REPORTER_TYPES, REPORTER_TYPE_LABEL, type IncidentReporterType } from '@/features/incidents/incident-reporter'
+import { employeeOption, serviceUserOption } from '@/features/incidents/person-options'
 const STATUS_OPTIONS: { value: IncidentStatus | ''; label: string }[] = [
   { value: '', label: 'All statuses' },
   { value: 'REPORTED', label: 'Reported' },
@@ -143,11 +144,7 @@ export default function IncidentsListPage() {
   // Filter restored from the URL may not be in the first 50 results — load it so the picker shows a name.
   const selectedServiceUserQuery = useServiceUser(urlState.serviceUserId, canPickServiceUser)
   const serviceUserOptions: ComboboxOption[] = React.useMemo(() => {
-    const options = (serviceUsersQuery.data?.rows ?? []).map((r) => ({
-      value: r.id,
-      label: [r.firstName, r.lastName].filter(Boolean).join(' ') || 'Unnamed',
-      description: r.serviceUserNumber ?? undefined,
-    }))
+    const options = (serviceUsersQuery.data?.rows ?? []).map(serviceUserOption)
     const selected = selectedServiceUserQuery.data
     if (selected && !options.some((o) => o.value === selected.id)) {
       options.unshift({
@@ -163,11 +160,7 @@ export default function IncidentsListPage() {
   const employeesQuery = useEmployees({ limit: 50, search: empSearch || undefined }, canPickEmployee)
   const selectedEmployeeQuery = useEmployee(urlState.employeeId, canPickEmployee)
   const employeeOptions: ComboboxOption[] = React.useMemo(() => {
-    const options = (employeesQuery.data?.rows ?? []).map((r) => ({
-      value: r.id,
-      label: r.fullName || [r.firstName, r.lastName].filter(Boolean).join(' ') || 'Unnamed',
-      description: r.jobTitle?.name ?? undefined,
-    }))
+    const options = (employeesQuery.data?.rows ?? []).map(employeeOption)
     const selected = selectedEmployeeQuery.data
     if (selected && !options.some((o) => o.value === selected.id)) {
       const pd = selected.personalDetail
@@ -185,11 +178,7 @@ export default function IncidentsListPage() {
   const reportersQuery = useEmployees({ limit: 50, search: repSearch || undefined }, canPickEmployee)
   const selectedReporterQuery = useEmployee(urlState.reporterEmployeeId, canPickEmployee)
   const reporterOptions: ComboboxOption[] = React.useMemo(() => {
-    const options = (reportersQuery.data?.rows ?? []).map((r) => ({
-      value: r.id,
-      label: r.fullName || [r.firstName, r.lastName].filter(Boolean).join(' ') || 'Unnamed',
-      description: r.jobTitle?.name ?? undefined,
-    }))
+    const options = (reportersQuery.data?.rows ?? []).map(employeeOption)
     const selected = selectedReporterQuery.data
     if (selected && !options.some((o) => o.value === selected.id)) {
       const pd = selected.personalDetail

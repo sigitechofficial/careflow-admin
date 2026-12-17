@@ -9,8 +9,19 @@ import type { TravelGapSettings, TravelPayBasis } from '@/features/billing/types
 const MIN_REASON_LENGTH = 10
 const MAX_MINUTES = 720
 
-type NumberKey = Exclude<keyof TravelGapSettings, 'enabled' | 'basis'>
-type Field = { key: NumberKey; label: string; unit: string; hint: string }
+type NumberKey = Exclude<keyof TravelGapSettings, 'enabled' | 'basis' | 'useOwnEstimate'>
+type Field = { key: NumberKey; label: string; unit: string; hint: string; step?: number }
+
+const ESTIMATE_FIELDS: Field[] = [
+  { key: 'averageSpeedMph', label: 'Average driving speed', unit: 'mph', hint: 'From 5 to 70. Include lights and parking.' },
+  {
+    key: 'roadFactor',
+    label: 'Road factor',
+    unit: '× straight line',
+    hint: 'From 1 to 3. Roads are longer than the straight line between two addresses.',
+    step: 0.05,
+  },
+]
 
 const GAP_FIELDS: Field[] = [
   {
@@ -55,16 +66,20 @@ export function TravelGapSettingsCard({ canManage }: { canManage: boolean }) {
   const [values, setValues] = React.useState<Record<NumberKey, string> | null>(null)
   const [enabled, setEnabled] = React.useState(true)
   const [basis, setBasis] = React.useState<TravelPayBasis>('GAP')
+  const [ownEstimate, setOwnEstimate] = React.useState(false)
   const [reason, setReason] = React.useState('')
 
   React.useEffect(() => {
     if (current) {
       setEnabled(current.enabled)
       setBasis(current.basis)
+      setOwnEstimate(current.useOwnEstimate)
       setValues({
         waitingGapMinutes: String(current.waitingGapMinutes),
         breakGapMinutes: String(current.breakGapMinutes),
         wentHomeGapMinutes: String(current.wentHomeGapMinutes),
+        averageSpeedMph: String(current.averageSpeedMph),
+        roadFactor: String(current.roadFactor),
       })
     }
   }, [current])
@@ -77,10 +92,13 @@ export function TravelGapSettingsCard({ canManage }: { canManage: boolean }) {
     waitingGapMinutes: Number(values.waitingGapMinutes),
     breakGapMinutes: Number(values.breakGapMinutes),
     wentHomeGapMinutes: Number(values.wentHomeGapMinutes),
+    averageSpeedMph: Number(values.averageSpeedMph),
+    roadFactor: Number(values.roadFactor),
   }
   const changed =
     enabled !== current.enabled ||
     basis !== current.basis ||
+    ownEstimate !== current.useOwnEstimate ||
     (Object.keys(parsed) as NumberKey[]).some(k => parsed[k] !== current[k])
   const problem = (() => {
     const gaps = [parsed.waitingGapMinutes, parsed.breakGapMinutes, parsed.wentHomeGapMinutes]
@@ -89,13 +107,17 @@ export function TravelGapSettingsCard({ canManage }: { canManage: boolean }) {
     }
     if (parsed.waitingGapMinutes >= parsed.breakGapMinutes) return 'Waiting time must be shorter than the break limit.'
     if (parsed.breakGapMinutes > parsed.wentHomeGapMinutes) return 'The break limit can’t be longer than “went home”.'
+    if (!Number.isInteger(parsed.averageSpeedMph) || parsed.averageSpeedMph < 5 || parsed.averageSpeedMph > 70) {
+      return 'The average speed must be a whole number from 5 to 70 mph.'
+    }
+    if (!(parsed.roadFactor >= 1 && parsed.roadFactor <= 3)) return 'The road factor must be from 1 to 3.'
     return null
   })()
   const reasonOk = reason.trim().length >= MIN_REASON_LENGTH
 
   const onSave = async () => {
     try {
-      const res = await mutation.mutateAsync({ enabled, basis, ...parsed, reason: reason.trim() })
+      const res = await mutation.mutateAsync({ enabled, basis, useOwnEstimate: ownEstimate, ...parsed, reason: reason.trim() })
       toastSuccess(res.message)
       setReason('')
     } catch (err) {
@@ -111,7 +133,7 @@ export function TravelGapSettingsCard({ canManage }: { canManage: boolean }) {
           <div className="flex items-center gap-2">
             <Input
               type="number"
-              step={1}
+              step={f.step ?? 1}
               className="w-24"
               value={values[f.key]}
               disabled={!canManage || mutation.isPending}
@@ -197,6 +219,25 @@ export function TravelGapSettingsCard({ canManage }: { canManage: boolean }) {
           {basis === 'GAP' ? renderFields(GAP_FIELDS) : null}
         </>
       ) : null}
+
+      <label className="flex cursor-pointer items-start gap-2 rounded-md border border-border p-2 text-sm">
+        <input
+          type="checkbox"
+          className="mt-0.5 h-4 w-4 shrink-0 rounded border-input"
+          checked={ownEstimate}
+          disabled={!canManage || mutation.isPending}
+          onChange={e => setOwnEstimate(e.target.checked)}
+          aria-label="Use our own figures to estimate journeys"
+        />
+        <span>
+          <span className="font-medium text-foreground">Use our own figures to estimate journeys</span>
+          <span className="block text-xs text-muted-foreground">
+            Used on the rota and for travel pay when Google gives no route.{' '}
+            {ownEstimate ? '' : 'Off: the built-in figures are used (about 17 mph, 1.35 × the straight line).'}
+          </span>
+        </span>
+      </label>
+      {ownEstimate ? renderFields(ESTIMATE_FIELDS) : null}
 
       {changed && problem ? <p className="text-xs text-destructive">{problem}</p> : null}
       {canManage && changed && !problem ? (

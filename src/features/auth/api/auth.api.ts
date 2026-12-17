@@ -63,32 +63,40 @@ async function readJsonResponse(res: Response): Promise<unknown> {
   }
 }
 
-/** Public POST /auth/login â€” no Bearer. */
-export async function backendLogin(
-  email: string,
-  password: string,
-): Promise<{ accessToken: string; refreshToken: string }> {
+export type SignInTokens = { accessToken: string; refreshToken: string }
+export type TwoStepMethod = 'TOTP' | 'EMAIL' | 'RECOVERY'
+
+/** SEC-1: the password was right, and a second step is needed before any tokens are given. */
+export type SignInStep = {
+  step: 'SECOND_FACTOR' | 'SECOND_FACTOR_ENROL'
+  challengeId: string
+  methods: TwoStepMethod[]
+  emailHint?: string
+  trustedDeviceDays: number
+  expiresAt: string
+}
+
+/** Public POST (no Bearer) that answers with data. Throws `ApiError` with the HTTP status and body. */
+export async function postPublicJson<T>(path: string, payload: Record<string, unknown>): Promise<T> {
   const base = getApiBaseUrl()
   if (!base) throw new Error('VITE_API_BASE_URL is not set')
-
   const res = await fetchWithResilience(
-    `${base}/auth/login`,
+    `${base}${path}`,
     {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-      body: JSON.stringify({ email, password }),
+      body: JSON.stringify(payload),
     },
     { retry: { maxRetries: 0 } },
   )
-
   const body: unknown = await readJsonResponse(res)
+  if (!res.ok) throw new ApiError(nestErrorMessage(body, res.statusText || 'Request failed'), res.status, body)
+  return parseJsonEnvelope<T>(body).data
+}
 
-  if (!res.ok) {
-    throw new Error(nestErrorMessage(body, res.statusText || 'Login failed'))
-  }
-
-  const env = parseJsonEnvelope<{ accessToken: string; refreshToken: string }>(body)
-  return env.data
+/** Public POST /auth/login (no Bearer): tokens, or the second step. The server locks the account after wrong passwords. */
+export function backendLogin(email: string, password: string, trustedDevice?: string): Promise<SignInTokens | SignInStep> {
+  return postPublicJson('/auth/login', { email, password, ...(trustedDevice ? { trustedDevice } : {}) })
 }
 
 /** Public POST /auth/login/temporary-inspector â€” no Bearer. */

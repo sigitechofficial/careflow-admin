@@ -3,6 +3,8 @@ import { Link, useNavigate, useRouterState } from '@tanstack/react-router'
 import { SIGNED_OUT_MESSAGE_KEY, useAuthStore } from '@/features/auth/store'
 import { INSPECTOR_SIGN_IN_SEARCH } from '@/features/auth/guard'
 import { getApiBaseUrl } from '@/shared/lib/api-base'
+import type { SignInStep } from '@/features/auth/api'
+import { TwoStepSignIn } from '@/features/auth/components/TwoStepSignIn'
 import { Button } from '@/shared/ui/button'
 import { cn } from '@/shared/lib/utils'
 
@@ -16,6 +18,8 @@ export default function LoginPage() {
     select: s => (s.location.search as { as?: unknown }).as === INSPECTOR_SIGN_IN_SEARCH.as,
   })
   const login = useAuthStore(s => s.login)
+  const finishSignIn = useAuthStore(s => s.finishSignIn)
+  const [step, setStep] = React.useState<SignInStep | null>(null)
   const loginAsTemporaryInspector = useAuthStore(s => s.loginAsTemporaryInspector)
   // Someone is already signed in in this browser (only the inspector link shows this page then).
   const signedInAs = useAuthStore(s => (s.isAuthenticated() ? s.user : null))
@@ -50,6 +54,10 @@ export default function LoginPage() {
     setLoading(true)
     try {
       const r = await login(email, password)
+      if (r.step) {
+        setStep(r.step)
+        return
+      }
       if (!r.ok) {
         setError(r.error ?? 'Sign-in failed.')
         return
@@ -76,6 +84,27 @@ export default function LoginPage() {
     } finally {
       setLoading(false)
     }
+  }
+
+  if (step) {
+    return (
+      <div className="w-full max-w-md rounded-xl border border-border bg-card p-6 shadow-sm">
+        <TwoStepSignIn
+          key={step.challengeId}
+          step={step}
+          email={email}
+          onStartAgain={why => {
+            setStep(null)
+            setPassword('')
+            setError(why ?? null)
+          }}
+          onSignedIn={async tokens => {
+            await finishSignIn(tokens)
+            navigate({ to: redirect && redirect.startsWith('/') ? redirect : '/' })
+          }}
+        />
+      </div>
+    )
   }
 
   return (

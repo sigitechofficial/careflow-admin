@@ -55,6 +55,7 @@ import {
 } from '@/features/incidents/types'
 
 import { DateInput } from '@/shared/ui/date-time-input'
+import { employeeOption } from '@/features/incidents/person-options'
 type Item = { id: string; label: string }
 
 const PRIORITY_BADGE: Record<IncidentActionPriority, 'muted' | 'warning' | 'destructive'> = {
@@ -309,20 +310,8 @@ export function IncidentActionsSection({
   )
   const nameMap = useEmployeeNameMap(assigneeIds)
 
-  const toOption = (r: {
-    id: string
-    fullName?: string | null
-    firstName?: string | null
-    lastName?: string | null
-    jobTitle?: { name: string } | null
-  }): ComboboxOption => ({
-    value: r.id,
-    label: r.fullName || [r.firstName, r.lastName].filter(Boolean).join(' ') || 'Unnamed',
-    description: r.jobTitle?.name ?? undefined,
-  })
-
   const employeeOptions: ComboboxOption[] = React.useMemo(() => {
-    const rows = (employeesQuery.data?.rows ?? []).map(toOption)
+    const rows = (employeesQuery.data?.rows ?? []).map(employeeOption)
     // Keep the current assignee visible even if not in the latest search results.
     if (form.assignedEmployeeId && !rows.some((r) => r.value === form.assignedEmployeeId)) {
       const name = nameMap.get(form.assignedEmployeeId)
@@ -339,7 +328,7 @@ export function IncidentActionsSection({
     }))
     const others = (carersQuery.data?.rows ?? [])
       .filter((r) => !involvedEmployees.some((e) => e.id === r.id))
-      .map(toOption)
+      .map(employeeOption)
     return [...involved, ...others]
   }, [carersQuery.data, involvedEmployees])
 

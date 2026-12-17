@@ -1,3 +1,4 @@
+import { DRAFT_INVOICE_NUMBER } from '@/features/billing/utils/invoice-run-result.util'
 import * as React from 'react'
 import { FileMinus2 } from 'lucide-react'
 import type { InvoiceCorrectionAction, PayerInvoice } from '@/features/billing/types/invoice-corrections.types'
@@ -108,7 +109,7 @@ export function InvoiceCorrectionsSection({ runId }: { runId: string }) {
             {invoices.map((inv) => (
               <tr key={inv.invoiceDocumentId} className="border-t align-top" data-testid={`payer-invoice-${inv.invoiceNumber}`}>
                 <td className="py-1 pr-3 font-mono text-xs">
-                  {inv.invoiceNumber}
+                  {inv.invoiceNumber ?? DRAFT_INVOICE_NUMBER}
                   {inv.issuedAsNumber && inv.issuedAsNumber !== inv.invoiceNumber ? <div className="text-[11px] text-muted-foreground">issued as {inv.issuedAsNumber}</div> : null}
                 </td>
                 <td className="py-1 pr-3">
@@ -138,7 +139,7 @@ export function InvoiceCorrectionsSection({ runId }: { runId: string }) {
                   </Badge>
                 </td>
                 <td className="py-1">
-                  {canCorrect && inv.status !== 'VOID' ? (
+                  {canCorrect && inv.invoiceNumber && inv.status !== 'VOID' ? (
                     <div className="flex flex-wrap gap-1">
                       <Button size="sm" variant="outline" onClick={() => start('credit', inv)} data-testid={`credit-${inv.invoiceNumber}`}>
                         Credit note

@@ -56,7 +56,7 @@ function addressLines(address: string | null): [string, string | null] {
   return [parts.slice(0, -1).join(', '), parts[parts.length - 1] ?? null]
 }
 
-function MissedVisitRow({ visit, canManage }: { visit: MissedVisitForReview; canManage: boolean }) {
+export function MissedVisitRow({ visit, canManage }: { visit: MissedVisitForReview; canManage: boolean }) {
   const navigate = useNavigate()
   const decide = useDecideMissedVisit()
   // SG-2: "Raise concern" opens a short confirm form (pre-filled) instead of raising in one click.
@@ -98,7 +98,11 @@ function MissedVisitRow({ visit, canManage }: { visit: MissedVisitForReview; can
 
   const urgent = visit.priority === 'HIGH' || visit.priority === 'URGENT'
   const notCheckedIn = visit.source === 'NOT_CHECKED_IN'
-  const reason = notCheckedIn
+  // SG-4: with no carer there is nobody to check with; the visit was simply not covered.
+  const notCovered = visit.source === 'NOT_ALLOCATED'
+  const reason = notCovered
+    ? 'No carer allocated – visit not covered'
+    : notCheckedIn
     ? 'Time passed – no check-in'
     : visit.reason ?? (visit.source === 'ECM_CONFIRMED' ? 'Confirmed missed (ECM)' : 'No reason recorded')
   const [line1, line2] = addressLines(visit.address)
@@ -156,7 +160,7 @@ function MissedVisitRow({ visit, canManage }: { visit: MissedVisitForReview; can
         <td className="px-5 py-4">
           <ToneBadge
             className={
-              notCheckedIn
+              notCheckedIn || notCovered
                 ? 'bg-amber-50 text-amber-800 ring-amber-200 dark:bg-amber-950/30 dark:text-amber-400 dark:ring-amber-900'
                 : 'bg-orange-50 text-orange-700 ring-orange-200 dark:bg-orange-950/30 dark:text-orange-400 dark:ring-orange-900'
             }
@@ -164,6 +168,7 @@ function MissedVisitRow({ visit, canManage }: { visit: MissedVisitForReview; can
             {reason}
           </ToneBadge>
           {notCheckedIn && <p className="mt-1 text-xs text-muted-foreground">Not marked missed yet – check with the carer</p>}
+          {notCovered && <p className="mt-1 text-xs text-muted-foreground">Check the person is safe and how their care was met</p>}
           {visit.reasonNotes && <p className="mt-1 text-xs text-muted-foreground">{visit.reasonNotes}</p>}
           {visit.source === 'ECM_CONFIRMED' && visit.reason && (
             <p className="mt-1 text-xs text-muted-foreground">Confirmed missed in ECM</p>

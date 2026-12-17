@@ -22,6 +22,8 @@ export type MedicationOverview = {
     onTime: number
     late: number
     early: number
+    /** Regular doses given with no due time to compare with. */
+    noDueTime: number
     onTimePct: number | null
     timeCriticalLate: number
     prnGiven: number
@@ -54,6 +56,10 @@ export type MedicationOverview = {
   /** Profile allergies and medication allergies combined. */
   allergies: { serviceUsersWithAllergies: number; onMedicationWithAllergies: number }
   reviews: { overdue: number; dueSoon: number; neverReviewed: number }
+  /** Active controlled drugs: running balance from the stock register. */
+  controlledStock: { withBalance: number; noBalance: number; belowZero: number }
+  /** Carers who gave medicines in the period; `setUp` = a Medication competency exists in Learning. */
+  competency: { setUp: boolean; carers: number; current: number }
   packs: {
     active: number
     draft: number
@@ -89,6 +95,100 @@ export type DoseExceptionList = {
   awaitingReview: number
   byStatus: Record<DoseExceptionStatus, number>
   items: DoseException[]
+}
+
+export type SupportLevelBucket = 'selfAdministers' | 'prompt' | 'assist' | 'carerAdministers' | 'othersProvide'
+export type MedicationPeopleFilter = 'NO_SUPPORT_LEVEL' | 'REVIEW_OVERDUE' | 'REVIEW_DUE_SOON' | 'NEVER_REVIEWED'
+export type MedicationPerson = {
+  id: string
+  firstName: string | null
+  lastName: string | null
+  branch: string | null
+  activeMedicines: number
+  supportLevel: SupportLevelBucket | null
+  supportSource: 'assessment' | 'profile' | null
+  hasAssessment: boolean
+  lastReviewDate: string | null
+  nextReviewDate: string | null
+  reviewState: 'NEVER_REVIEWED' | 'OVERDUE' | 'DUE_SOON' | 'NO_NEXT_DATE' | 'UP_TO_DATE'
+}
+/** API: GET /dashboard/medication-people. */
+export type MedicationPeople = {
+  total: number
+  counts: { noSupportLevel: number; reviewOverdue: number; reviewDueSoon: number; neverReviewed: number }
+  reviewDueSoonDays: number
+  people: MedicationPerson[]
+}
+
+export type MarCompletionCounts = {
+  /** Doses a visit covered whose window has passed. */
+  due: number
+  given: number
+  /** Refused, held or not given, with the reason recorded. */
+  notGiven: number
+  missed: number
+  noRecord: number
+  notOnVisit: number
+  familyOrSelf: number
+  percent: number | null
+}
+/** API: GET /dashboard/mar-completion. */
+export type MarCompletion = MarCompletionCounts & {
+  rangeStart: string
+  rangeEnd: string
+  days: number
+  noSetTimeMedicines: number
+  unclearMedicines: number
+  people: Array<MarCompletionCounts & { id: string; firstName: string | null; lastName: string | null; branch: string | null }>
+}
+
+/** One person's row on a medicines governance list. */
+type GovernancePerson = { id: string; serviceUserId: string; firstName: string | null; lastName: string | null; branch: string | null }
+
+/** API: GET /dashboard/covert-agreements. NO_AGREEMENT rows are packs marked covert. */
+export type CovertAgreementRow = GovernancePerson & {
+  medicine: string
+  decisionDate: string | null
+  reviewDate: string | null
+  state: 'NO_AGREEMENT' | 'OVERDUE' | 'DUE_SOON' | 'OK'
+}
+type CovertCounts = { inForce: number; overdue: number; dueSoon: number; noAgreement: number }
+export type CovertAgreementList = { counts: CovertCounts; dueSoonDays: number; items: CovertAgreementRow[] }
+
+/** API: GET /dashboard/pharmacy-orders. */
+export type PharmacyOrderRow = GovernancePerson & {
+  medicines: string[]
+  pharmacyName: string
+  orderedOn: string
+  dueOn: string
+  overdue: boolean
+}
+type OrderCounts = { outstanding: number; overdue: number }
+export type PharmacyOrderList = { counts: OrderCounts; items: PharmacyOrderRow[] }
+
+/** API: GET /dashboard/controlled-drugs. */
+export type ControlledDrug = GovernancePerson & {
+  medicine: string
+  /** Null until a delivery or a count opens the register. */
+  balance: number | null
+  lastCountedAt: string | null
+  /** Counted minus the register; null when the count opened the register. */
+  lastDifference: number | null
+  everyDays: number | null
+  dueOn: string | null
+  countDue: boolean
+}
+type ControlledCounts = { total: number; withInterval: number; countDue: number; neverCounted: number; lastCountDiffered: number }
+export type ControlledDrugList = { counts: ControlledCounts; items: ControlledDrug[] }
+
+/** API: GET /dashboard/medicines-governance. Errors and audits are null without permission to see those records. */
+export type MedicinesGovernance = {
+  days: number
+  covert: CovertCounts & { dueSoonDays: number }
+  orders: OrderCounts
+  controlledDrugs: ControlledCounts
+  errors: { errors: number; dosesDue: number; perThousand: number | null } | null
+  audits: { completed: number; open: number; percent: number | null } | null
 }
 
 type PersonRef = { personalDetail?: { firstName?: string | null; lastName?: string | null } | null } | null
@@ -155,6 +255,33 @@ export async function fetchMedicationOverview(
   signal?: AbortSignal,
 ): Promise<MedicationOverview> {
   const res = await apiJson<ApiEnvelope<MedicationOverview>>(`/dashboard/medication-overview${qs(params)}`, {
+    method: 'GET',
+    signal,
+  })
+  return res.data
+}
+
+export async function fetchMarCompletion(
+  params: { days?: number; locationId?: string | null },
+  signal?: AbortSignal,
+): Promise<MarCompletion> {
+  const res = await apiJson<ApiEnvelope<MarCompletion>>(`/dashboard/mar-completion${qs(params)}`, { method: 'GET', signal })
+  return res.data
+}
+
+export async function fetchMedicinesGovernance<T>(
+  list: 'medicines-governance' | 'covert-agreements' | 'pharmacy-orders' | 'controlled-drugs',
+  locationId: string | null | undefined,
+  signal?: AbortSignal,
+): Promise<T> {
+  return (await apiJson<ApiEnvelope<T>>(`/dashboard/${list}${qs({ locationId })}`, { method: 'GET', signal })).data
+}
+
+export async function fetchMedicationPeople(
+  params: { locationId?: string | null; filter?: MedicationPeopleFilter },
+  signal?: AbortSignal,
+): Promise<MedicationPeople> {
+  const res = await apiJson<ApiEnvelope<MedicationPeople>>(`/dashboard/medication-people${qs(params)}`, {
     method: 'GET',
     signal,
   })

@@ -19,6 +19,8 @@ type Props = {
   lookups: MedicationLookupsBundle | undefined
   disabled?: boolean
   onAutofill: (fields: MedicationOpenFdaAutofill) => void
+  /** Shown under the name box (M-3). */
+  error?: React.ReactNode
 }
 
 export function MedicationNameSearchField({
@@ -29,6 +31,7 @@ export function MedicationNameSearchField({
   lookups,
   disabled,
   onAutofill,
+  error,
 }: Props) {
   const [debouncedQuery, setDebouncedQuery] = React.useState('')
   const [listOpen, setListOpen] = React.useState(false)
@@ -156,6 +159,8 @@ export function MedicationNameSearchField({
           </ul>
         )}
       </div>
+
+      {error}
 
       {basicSearch ? (
         <p className="text-xs text-muted-foreground">

@@ -30,12 +30,11 @@ import { extractApiErrorMessage, toastApiError, toastError, toastSuccess } from 
 import { CareStartBlockedDialog } from '@/features/service-users/care-start/CareStartBlockedDialog'
 import { careStartRefusal, type CareStartRefusal } from '@/features/service-users/care-start/care-start.types'
 import { getApiBaseUrl } from '@/shared/lib/api-base'
-import { type EmployeeListRow } from '@/features/employees/types'
 import {
   type CreateServiceUserPayload,
   type ServiceUserLookupsBundle,
 } from '@/features/service-users/types'
-import { useEmployeeLookups, useEmployees } from '@/features/employees/hooks/useEmployees'
+import { useEmployeeLookups } from '@/features/employees/hooks/useEmployees'
 import { useServiceUserLookups } from '@/features/service-users/hooks/useServiceUserLookups'
 import { useCreateServiceUser } from '@/features/service-users/hooks/useServiceUserMutations'
 import {
@@ -87,7 +86,7 @@ import {
 } from '@/features/service-users/components/ServiceUserContactRows'
 
 import { DateInput, DateTimeInput } from '@/shared/ui/date-time-input'
-import { CarerSuspendedTag } from '@/features/employees/components/CarerSuspendedTag'
+import { EmployeeSearchField } from '@/features/service-users/components/EmployeeSearchField'
 import { duplicatePersonRefusal, type DuplicatePersonMatch } from '@/features/service-users/utils/duplicate-person'
 import { DuplicateMatchReason } from '@/features/service-users/components/DuplicateMatchReason'
 import { formatOrganisationIsoDate } from '@/shared/lib/organisation-display-format.store'
@@ -282,80 +281,6 @@ function FieldError({ message }: { message?: string }) {
     <p className="mt-1 text-sm text-destructive" role="alert">
       {message}
     </p>
-  )
-}
-
-function employeeDisplayName(r: EmployeeListRow): string {
-  return (r.fullName ?? `${r.firstName ?? ''} ${r.lastName ?? ''}`.trim()) || r.id
-}
-
-// Must stay at module scope: defined inside the page it remounts on every render and the input loses focus after each keystroke.
-function EmployeeSearch({
-  label,
-  search,
-  setSearch,
-  selectedId,
-  selectedLabel,
-  hits,
-  onPick,
-  onClear,
-}: {
-  label: string
-  search: string
-  setSearch: (v: string) => void
-  selectedId: string
-  selectedLabel: string
-  hits: EmployeeListRow[]
-  onPick: (r: EmployeeListRow) => void
-  /** Drops the selected employee; the search text is left to the caller. */
-  onClear: () => void
-}) {
-  return (
-    <div className="space-y-2">
-      <LabelWithTip tip={`Search employees for ${label}`}>{label}</LabelWithTip>
-      <Input
-        placeholder="Employee name…"
-        value={search}
-        onChange={(e) => {
-          const next = e.target.value
-          setSearch(next)
-          // Editing the picked name means the user is searching again.
-          if (selectedId && next !== selectedLabel) onClear()
-        }}
-      />
-      {selectedId ? (
-        <p className="text-xs text-muted-foreground">
-          Selected: {selectedLabel || selectedId}{' '}
-          <CarerSuspendedTag employeeId={selectedId} className="mr-1.5 align-middle" />
-          <button
-            type="button"
-            className="text-primary underline"
-            onClick={() => {
-              onClear()
-              setSearch('')
-            }}
-          >
-            Clear
-          </button>
-        </p>
-      ) : null}
-      {hits.length > 0 && !selectedId ? (
-        <ul className="max-h-40 overflow-auto rounded border bg-popover text-sm">
-          {hits.map((r) => (
-            <li key={r.id}>
-              <button
-                type="button"
-                className="w-full px-3 py-2 text-left hover:bg-muted"
-                onClick={() => onPick(r)}
-              >
-                {employeeDisplayName(r)}
-                <CarerSuspendedTag employeeId={r.id} className="ml-1.5 align-middle" />
-              </button>
-            </li>
-          ))}
-        </ul>
-      ) : null}
-    </div>
   )
 }
 
@@ -601,10 +526,6 @@ export default function AddServiceUserPage() {
       ? extractApiErrorMessage(empLookupsQuery.error, 'Failed to load lookups')
       : null
 
-  const [kwSearch, setKwSearch] = React.useState('')
-  const [nnSearch, setNnSearch] = React.useState('')
-  const [kwDebounced, setKwDebounced] = React.useState('')
-  const [nnDebounced, setNnDebounced] = React.useState('')
   const [keyWorkerLabel, setKeyWorkerLabel] = React.useState('')
   const [namedNurseLabel, setNamedNurseLabel] = React.useState('')
   const currentUserName = useAuthStore((st) => st.user?.displayName ?? '')
@@ -641,16 +562,6 @@ export default function AddServiceUserPage() {
   }, [referralForm.funderId, referralForm.requestedHoursPerWeek, funders])
 
   React.useEffect(() => {
-    const t = window.setTimeout(() => setKwDebounced(kwSearch), 300)
-    return () => clearTimeout(t)
-  }, [kwSearch])
-
-  React.useEffect(() => {
-    const t = window.setTimeout(() => setNnDebounced(nnSearch), 300)
-    return () => clearTimeout(t)
-  }, [nnSearch])
-
-  React.useEffect(() => {
     if (!photoFile) {
       setPhotoPreview(null)
       return
@@ -659,17 +570,6 @@ export default function AddServiceUserPage() {
     setPhotoPreview(url)
     return () => URL.revokeObjectURL(url)
   }, [photoFile])
-
-  const kwQuery = useEmployees(
-    { search: kwDebounced.trim(), limit: 15 },
-    apiConfigured && kwDebounced.trim().length >= 2,
-  )
-  const nnQuery = useEmployees(
-    { search: nnDebounced.trim(), limit: 15 },
-    apiConfigured && nnDebounced.trim().length >= 2,
-  )
-  const kwHits: EmployeeListRow[] = kwQuery.data?.rows ?? []
-  const nnHits: EmployeeListRow[] = nnQuery.data?.rows ?? []
 
   const set =
     (key: keyof FormState) =>
@@ -1365,40 +1265,24 @@ export default function AddServiceUserPage() {
               />
             </div>
 
-            <EmployeeSearch
+            <EmployeeSearchField
               label="Key worker"
-              search={kwSearch}
-              setSearch={setKwSearch}
+              labelNode={<LabelWithTip tip="Search employees for Key worker">Key worker</LabelWithTip>}
               selectedId={form.keyWorkerId}
               selectedLabel={keyWorkerLabel}
-              hits={kwHits}
-              onPick={(r) => {
-                const name = employeeDisplayName(r)
-                setForm((p) => ({ ...p, keyWorkerId: r.id }))
+              onChange={(id, name) => {
+                setForm((p) => ({ ...p, keyWorkerId: id }))
                 setKeyWorkerLabel(name)
-                setKwSearch(name)
-              }}
-              onClear={() => {
-                setForm((p) => ({ ...p, keyWorkerId: '' }))
-                setKeyWorkerLabel('')
               }}
             />
-            <EmployeeSearch
+            <EmployeeSearchField
               label="Named nurse"
-              search={nnSearch}
-              setSearch={setNnSearch}
+              labelNode={<LabelWithTip tip="Search employees for Named nurse">Named nurse</LabelWithTip>}
               selectedId={form.namedNurseId}
               selectedLabel={namedNurseLabel}
-              hits={nnHits}
-              onPick={(r) => {
-                const name = employeeDisplayName(r)
-                setForm((p) => ({ ...p, namedNurseId: r.id }))
+              onChange={(id, name) => {
+                setForm((p) => ({ ...p, namedNurseId: id }))
                 setNamedNurseLabel(name)
-                setNnSearch(name)
-              }}
-              onClear={() => {
-                setForm((p) => ({ ...p, namedNurseId: '' }))
-                setNamedNurseLabel('')
               }}
             />
             <div />

@@ -3,7 +3,8 @@ import { apiJson, type ApiEnvelope } from '@/shared/api/api-client'
 /** RP-27: one payer's invoice with its corrections (API /billing/invoices). */
 export type PayerInvoice = {
   invoiceDocumentId: string
-  invoiceNumber: string
+  /** Null while the run is a draft: numbered when it is approved. */
+  invoiceNumber: string | null
   issuedAsNumber: string | null
   serviceUserName: string
   payerName: string

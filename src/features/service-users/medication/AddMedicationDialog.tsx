@@ -14,7 +14,7 @@ import { useMedicationSchedulePreview } from '@/features/service-users/hooks/use
 import type { MedicationSchedulePreviewPayload } from '@/features/service-users/api/medication-schedule-preview.api'
 import { useMedicationSaveGates } from './useMedicationSaveGates'
 import { DoseVisitCoverage } from './DoseVisitCoverage'
-import { toastApiError, toastError, toastSuccess } from '@/shared/lib/toast'
+import { toastApiError, toastSuccess } from '@/shared/lib/toast'
 import { Button } from '@/shared/ui/button'
 import {
   Dialog,
@@ -53,6 +53,14 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/shared/ui/select'
+import {
+  hasMedicationFormErrors,
+  MedicationFieldError,
+  medicationFormErrors,
+  medicationFormErrorSummary,
+  scrollToFirstMedicationError,
+  type MedicationFormErrors,
+} from './medication-form-errors'
 const SELECT_NONE = '__none__'
 
 const HOW_ASSISTED_OPTIONS = [
@@ -192,6 +200,7 @@ export function AddMedicationDialog({
   )
 
   const [formError, setFormError] = React.useState<string | null>(null)
+  const [triedSave, setTriedSave] = React.useState(false)
   const formSaving =
     createMedication.isPending || createPack.isPending || addPackItemMutation.isPending
 
@@ -224,6 +233,7 @@ export function AddMedicationDialog({
     setExistingPackId(SELECT_NONE)
     setPackItems([newPackItem(), newPackItem()])
     setFormError(null)
+    setTriedSave(false)
   }
 
   const timeSlotsSeededRef = React.useRef(false)
@@ -355,30 +365,43 @@ export function AddMedicationDialog({
     )
   }
 
-  function validateMarFields(): string | null {
-    if (!startDate.trim()) return 'Start date on system is required.'
-    if (!optionalId(routeId)) return 'Route administration is required.'
-    if (!optionalId(medicationTypeId)) return 'Medication type is required.'
-    if (isPrnMedication) {
-      const prnError = validatePrnLimits(prnLimits)
-      if (prnError) return prnError
+  /** Every problem on the form at once (M-3). */
+  function collectErrors(): MedicationFormErrors {
+    const errors = medicationFormErrors({
+      medicationName: isBlister ? undefined : medicationName,
+      startDate,
+      routeChosen: Boolean(optionalId(routeId)),
+      typeChosen: Boolean(optionalId(medicationTypeId)),
+      isPrn: isPrnMedication,
+      prnLimitsError: validatePrnLimits(prnLimits),
+      weekly: schedulePattern === 'WEEKLY',
+      weekdayCount: selectedWeekdays.length,
+      scheduleCount: buildSchedules().length,
+    })
+    if (!isBlister) return errors
+    if (packSource === 'NEW') {
+      if (!packName.trim()) errors.packName = 'Enter a name for the blister pack.'
+      if (!packItems.some(i => i.medicationName.trim())) errors.packItems = 'Add at least one medication to the pack.'
+    } else if (!optionalId(existingPackId)) {
+      errors.existingPack = 'Choose the blister pack.'
+    } else if (existingPackItems.length === 0) {
+      errors.existingPack = 'This blister pack has no medications. Add items to the pack first.'
     }
-    if (!isPrnMedication && buildSchedules().length === 0) {
-      return 'Add at least one administration time under "at times".'
-    }
-    if (!isPrnMedication && schedulePattern === 'WEEKLY' && selectedWeekdays.length === 0) {
-      return 'Select at least one weekday for a weekly pattern.'
-    }
-    if (
-      !isPrnMedication &&
-      schedulePattern === 'MONTHLY' &&
-      monthlyAnchorToStart &&
-      !startDate.trim()
-    ) {
-      return 'Start date is required when monthly doses use the same day as the start date.'
-    }
-    return null
+    return errors
   }
+
+  /** False (and every problem shown next to its field) when the form cannot be saved yet. */
+  function checkForm(): boolean {
+    const errors = collectErrors()
+    setTriedSave(true)
+    if (!hasMedicationFormErrors(errors)) return true
+    setFormError(null)
+    scrollToFirstMedicationError(errors)
+    return false
+  }
+
+  // Once a save was tried, each message goes away as soon as its field is filled in.
+  const errors: MedicationFormErrors = triedSave ? collectErrors() : {}
 
   function sharedMedicationPayload(schedules: CreateServiceUserMedicationPayload['schedules']) {
     const howAssistedLabel =
@@ -429,17 +452,8 @@ export function AddMedicationDialog({
   }
 
   async function saveMedication() {
+    if (!checkForm()) return
     const name = medicationName.trim()
-    if (!name) {
-      setFormError('Medication name is required.')
-      toastError('Cannot save', 'Enter a medication name.')
-      return
-    }
-    const marErr = validateMarFields()
-    if (marErr) {
-      setFormError(marErr)
-      return
-    }
 
     const schedules = isPrnMedication ? undefined : buildSchedules()
     setFormError(null)
@@ -479,42 +493,21 @@ export function AddMedicationDialog({
   }
 
   async function saveBlisterPack() {
-    const marErr = validateMarFields()
-    if (marErr) {
-      setFormError(marErr)
-      return
-    }
+    if (!checkForm()) return
 
     let packId = ''
     let items: { medicationName: string; strength?: string }[] = []
 
     if (packSource === 'NEW') {
-      const name = packName.trim()
-      if (!name) {
-        setFormError('Blister pack name is required.')
-        return
-      }
       items = packItems
         .map(p => ({ medicationName: p.medicationName.trim(), strength: p.strength.trim() || undefined }))
         .filter(p => p.medicationName)
-      if (items.length === 0) {
-        setFormError('Add at least one medication to the blister pack.')
-        return
-      }
     } else {
-      if (!optionalId(existingPackId)) {
-        setFormError('Select an existing blister pack.')
-        return
-      }
       packId = existingPackId
       items = existingPackItems.map(p => ({
         medicationName: p.medicationName,
         strength: p.strength ?? undefined,
       }))
-      if (items.length === 0) {
-        setFormError('The selected blister pack has no medications. Add items to the pack first.')
-        return
-      }
     }
 
     const schedules = buildSchedules()
@@ -688,6 +681,9 @@ export function AddMedicationDialog({
             </p>
           )}
           {formError && <p className="text-sm text-destructive">{formError}</p>}
+          {hasMedicationFormErrors(errors) && (
+            <p className="text-sm text-destructive" role="alert">{medicationFormErrorSummary(errors)}</p>
+          )}
 
           <div className="grid gap-4 sm:grid-cols-[1fr_auto] sm:items-end">
             <div className="space-y-1">
@@ -745,6 +741,7 @@ export function AddMedicationDialog({
                       placeholder="e.g. Morning blister pack"
                       disabled={disabled}
                     />
+                    <MedicationFieldError field="packName" errors={errors} />
                   </div>
                   <div className="space-y-2">
                     <p className="text-sm font-medium">
@@ -806,6 +803,7 @@ export function AddMedicationDialog({
                         </li>
                       ))}
                     </ul>
+                    <MedicationFieldError field="packItems" errors={errors} />
                   </div>
                 </>
               ) : (
@@ -830,6 +828,7 @@ export function AddMedicationDialog({
                       ))}
                     </SelectContent>
                   </Select>
+                  <MedicationFieldError field="existingPack" errors={errors} />
                   {selectedPack && (
                     <ul className="rounded-md border border-border bg-card px-3 py-2 text-sm">
                       {existingPackItems.map(item => (
@@ -864,6 +863,7 @@ export function AddMedicationDialog({
                 lookups={lookups}
                 disabled={disabled}
                 onAutofill={applyOpenFdaAutofill}
+                error={<MedicationFieldError field="medicationName" errors={errors} />}
               />
             )}
 
@@ -872,6 +872,7 @@ export function AddMedicationDialog({
                 Start date on system <span className="text-destructive">*</span>
               </label>
               <DateInput value={startDate} onChange={e => setStartDate(e.target.value)} disabled={disabled} />
+              <MedicationFieldError field="startDate" errors={errors} />
             </div>
             <div className="space-y-1">
               <label className="text-sm font-medium">End date</label>
@@ -895,6 +896,7 @@ export function AddMedicationDialog({
                   ))}
                 </SelectContent>
               </Select>
+              <MedicationFieldError field="route" errors={errors} />
             </div>
 
             <div className="space-y-1">
@@ -964,6 +966,7 @@ export function AddMedicationDialog({
                   ))}
                 </SelectContent>
               </Select>
+              <MedicationFieldError field="medicationType" errors={errors} />
             </div>
             <div className="space-y-1">
               <label className="text-sm font-medium">Expiry date</label>
@@ -1029,7 +1032,10 @@ export function AddMedicationDialog({
               </div>
             )}
             {isPrnMedication && (
-              <PrnLimitFields values={prnLimits} onChange={setPrnLimits} disabled={disabled} />
+              <>
+                <PrnLimitFields values={prnLimits} onChange={setPrnLimits} disabled={disabled} />
+                <MedicationFieldError field="prnLimits" errors={errors} />
+              </>
             )}
 
             {!isPrnMedication && (
@@ -1094,6 +1100,7 @@ export function AddMedicationDialog({
                       )
                     })}
                   </div>
+                  <MedicationFieldError field="weekdays" errors={errors} />
                 </div>
               )}
 
@@ -1184,6 +1191,7 @@ export function AddMedicationDialog({
                   />
                 ))}
               </ul>
+              <MedicationFieldError field="times" errors={errors} />
             </div>
 
             )}

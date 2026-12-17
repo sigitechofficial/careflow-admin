@@ -21,6 +21,7 @@ import { useCorrectIncident, useIncidentCategories } from '@/features/incidents/
 import { IncidentVisitPicker, NOT_DURING_VISIT } from '@/features/incidents/components/IncidentVisitPicker'
 import { IncidentStaffMultiSelect } from '@/features/incidents/components/IncidentStaffMultiSelect'
 import { PickedChips } from '@/features/incidents/components/PickedChips'
+import { IncidentPrivacyField } from '@/features/incidents/components/IncidentPrivacyField'
 import {
   IncidentCategoryDetailsFields,
   YesNoField,
@@ -51,6 +52,8 @@ import {
 } from '@/features/incidents/types'
 
 import { DateTimeInput } from '@/shared/ui/date-time-input'
+import { employeeOption, serviceUserOption } from '@/features/incidents/person-options'
+import { useLiveErrors, type FieldErrors } from '@/features/incidents/live-errors'
 type Person = { id: string; name: string }
 
 const selectClass =
@@ -91,6 +94,7 @@ function initialState(incident: IncidentDetail) {
     actionCodes: incident.immediateActionCodes,
     whoInformed: incident.whoInformedKeys,
     severity: incident.severity,
+    privacyLevel: incident.privacyLevel,
   }
 }
 
@@ -120,11 +124,9 @@ export function IncidentCorrectionDialog({
   const start = React.useMemo(() => initialState(incident), [incident])
   const [form, setForm] = React.useState(start)
   const [reason, setReason] = React.useState('')
-  const [errors, setErrors] = React.useState<Record<string, string>>({})
-  const [detailErrors, setDetailErrors] = React.useState<Record<string, string>>({})
   const [selectedVisit, setSelectedVisit] = React.useState<IncidentVisitOption | null>(null)
-  /** Shown next to Save so a problem is never off-screen (validation or API). */
-  const [problem, setProblem] = React.useState<string | null>(null)
+  /** Why the last save was refused, until something is changed. */
+  const [saveProblem, setSaveProblem] = React.useState<string | null>(null)
   const bodyRef = React.useRef<HTMLDivElement>(null)
 
   // Start again from the current incident each time the dialog opens.
@@ -132,11 +134,11 @@ export function IncidentCorrectionDialog({
     if (!open) return
     setForm(initialState(incident))
     setReason('')
-    setErrors({})
-    setDetailErrors({})
-    setProblem(null)
+    clearErrors()
+    clearDetailErrors()
     correct.reset()
   }, [open, incident])
+  React.useEffect(() => setSaveProblem(null), [form, reason])
 
   const set = <K extends keyof typeof form>(key: K, value: (typeof form)[K]) =>
     setForm((prev) => ({ ...prev, [key]: value }))
@@ -154,28 +156,20 @@ export function IncidentCorrectionDialog({
       ? [{ value: current.id, label: current.name }, ...options]
       : options
   const serviceUserOptions = withCurrent(
-    (serviceUsersQuery.data?.rows ?? []).map((r) => ({
-      value: r.id,
-      label: [r.firstName, r.lastName].filter(Boolean).join(' ') || 'Unnamed',
-      description: r.serviceUserNumber ?? undefined,
-    })),
+    (serviceUsersQuery.data?.rows ?? []).map(serviceUserOption),
     incident.primaryServiceUser && form.serviceUserId === incident.primaryServiceUser.id
       ? { id: incident.primaryServiceUser.id, name: incident.primaryServiceUser.name ?? 'Service user' }
       : null,
   )
   const employeeOptions = withCurrent(
-    (employeesQuery.data?.rows ?? []).map((r) => ({
-      value: r.id,
-      label: r.fullName || [r.firstName, r.lastName].filter(Boolean).join(' ') || 'Unnamed',
-      description: r.jobTitle?.name ?? undefined,
-    })),
+    (employeesQuery.data?.rows ?? []).map(employeeOption),
     incident.primaryEmployee && form.employeeId === incident.primaryEmployee.id
       ? { id: incident.primaryEmployee.id, name: incident.primaryEmployee.name ?? 'Staff member' }
       : null,
   )
   const otherSuOptions: ComboboxOption[] = (otherSuQuery.data?.rows ?? [])
     .filter((r) => r.id !== form.serviceUserId && !form.otherSus.some((p) => p.id === r.id))
-    .map((r) => ({ value: r.id, label: [r.firstName, r.lastName].filter(Boolean).join(' ') || 'Unnamed' }))
+    .map(serviceUserOption)
 
   const visitServiceUserId = form.kinds.includes('SERVICE_USER') ? form.serviceUserId : ''
   const visitEmployeeId =
@@ -219,11 +213,13 @@ export function IncidentCorrectionDialog({
     if (!sameSet(form.actionCodes, start.actionCodes)) out.immediateActionCodes = form.actionCodes
     if (!sameSet(form.whoInformed, start.whoInformed)) out.whoInformedKeys = form.whoInformed
     if (form.severity !== start.severity) out.severity = form.severity as IncidentSeverity
+    if (form.privacyLevel !== start.privacyLevel) out.privacyLevel = form.privacyLevel
     return out
   }
 
-  function submit() {
-    const next: Record<string, string> = {}
+  /** What is wrong with the correction as it stands now. */
+  function findErrors(): FieldErrors {
+    const next: FieldErrors = {}
     if (!reason.trim()) next.reason = 'Say why the details are being corrected'
     const iso = form.occurredLocal ? orgDatetimeLocalToIso(form.occurredLocal) : ''
     if (!iso) next.occurredAt = 'Enter the date and time'
@@ -236,20 +232,38 @@ export function IncidentCorrectionDialog({
       next.actionCodes = '"No action needed" cannot be combined with other actions'
     if (form.whoInformed.includes('no_one_yet') && form.whoInformed.length > 1)
       next.whoInformed = '"No one informed yet" cannot be combined with other people'
-    const changes = buildChanges()
-    const cdErrors =
-      changes.categoryDetails !== undefined
-        ? validateCategoryDetails(categoryKey, subtypeKey, form.details, {
-            hasLinkedVisit: Boolean(form.visitChoice && form.visitChoice !== NOT_DURING_VISIT),
-            today: operationalTodayIso(),
-          })
-        : {}
-    if (Object.keys(changes).length === 0) next.form = 'Nothing has been changed yet.'
-    setErrors(next)
-    setDetailErrors(cdErrors)
-    const messages = [...Object.values(next), ...Object.values(cdErrors)]
-    if (messages.length) {
-      setProblem(messages.length === 1 ? (messages[0] ?? null) : `Please fix ${messages.length} things: ${messages.join(' · ')}`)
+    if (Object.keys(buildChanges()).length === 0) next.form = 'Nothing has been changed yet.'
+    return next
+  }
+
+  function findDetailErrors(): FieldErrors {
+    return buildChanges().categoryDetails !== undefined
+      ? validateCategoryDetails(categoryKey, subtypeKey, form.details, {
+          hasLinkedVisit: Boolean(form.visitChoice && form.visitChoice !== NOT_DURING_VISIT),
+          today: operationalTodayIso(),
+        })
+      : {}
+  }
+
+  const { errors, show: showErrors, clear: clearErrors } = useLiveErrors(findErrors)
+  const {
+    errors: detailErrors,
+    show: showDetailErrors,
+    clear: clearDetailErrors,
+  } = useLiveErrors(findDetailErrors)
+  /** Shown next to Save so a problem is never off-screen; it goes as the fields are put right. */
+  const messages = [...Object.values(errors), ...Object.values(detailErrors)]
+  const problem =
+    saveProblem ??
+    (messages.length > 1 ? `Please fix ${messages.length} things: ${messages.join(' · ')}` : (messages[0] ?? null))
+
+  function submit() {
+    const next = findErrors()
+    const cdErrors = findDetailErrors()
+    showErrors(next)
+    showDetailErrors(cdErrors)
+    setSaveProblem(null)
+    if (Object.keys(next).length || Object.keys(cdErrors).length) {
       // Bring the first highlighted field into view (it may be above or below the fold).
       requestAnimationFrame(() => {
         const el = bodyRef.current?.querySelector('p.text-destructive')
@@ -257,12 +271,11 @@ export function IncidentCorrectionDialog({
       })
       return
     }
-    setProblem(null)
     correct.mutate(
-      { reason: reason.trim(), ...changes },
+      { reason: reason.trim(), ...buildChanges() },
       {
         onSuccess: () => onOpenChange(false),
-        onError: (e) => setProblem(extractApiErrorMessage(e, 'The correction could not be saved.')),
+        onError: (e) => setSaveProblem(extractApiErrorMessage(e, 'The correction could not be saved.')),
       },
     )
   }
@@ -348,9 +361,10 @@ export function IncidentCorrectionDialog({
                 id="corr-category"
                 className={selectClass}
                 value={form.categoryId}
-                onChange={(e) =>
+                onChange={(e) => {
                   setForm((prev) => ({ ...prev, categoryId: e.target.value, subtypeId: '', details: {} }))
-                }
+                  clearDetailErrors()
+                }}
               >
                 {!categories.some((c) => c.id === form.categoryId) && (
                   <option value={form.categoryId}>{incident.category.label}</option>
@@ -393,7 +407,12 @@ export function IncidentCorrectionDialog({
               />
             </FormField>
             {form.kinds.includes('SERVICE_USER') && (
-              <FormField label="Service user" required error={errors.serviceUserId}>
+              <FormField
+                label="Service user"
+                required
+                error={errors.serviceUserId}
+                hint={serviceUserOptions.find((o) => o.value === form.serviceUserId)?.description}
+              >
                 <Combobox
                   options={serviceUserOptions}
                   value={form.serviceUserId}
@@ -406,7 +425,12 @@ export function IncidentCorrectionDialog({
               </FormField>
             )}
             {form.kinds.includes('EMPLOYEE') && (
-              <FormField label="Staff member" required error={errors.employeeId}>
+              <FormField
+                label="Staff member"
+                required
+                error={errors.employeeId}
+                hint={employeeOptions.find((o) => o.value === form.employeeId)?.description}
+              >
                 <Combobox
                   options={employeeOptions}
                   value={form.employeeId}
@@ -564,6 +588,13 @@ export function IncidentCorrectionDialog({
               ))}
             </div>
           </fieldset>
+
+          <IncidentPrivacyField
+            name="corr-privacy"
+            value={form.privacyLevel}
+            current={incident.privacyLevel}
+            onChange={(v) => set('privacyLevel', v)}
+          />
 
           <FormField label="Reason for the correction" htmlFor="corr-reason" required error={errors.reason}>
             <Textarea

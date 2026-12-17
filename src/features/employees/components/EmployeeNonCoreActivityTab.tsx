@@ -1,5 +1,6 @@
 import * as React from 'react'
 import { Filter, PenLine, Trash2 } from 'lucide-react'
+import { takenOffVisits } from '@/features/employees/utils/taken-off-visits'
 import { ApiError } from '@/shared/api/api-client'
 import { getApiBaseUrl } from '@/shared/lib/api-base'
 import { useAuthStore } from '@/features/auth/store'
@@ -35,13 +36,12 @@ import { cn } from '@/shared/lib/utils'
 import { isoToOrgDatetimeLocal, orgDatetimeLocalToIso, orgDayStartIso } from '@/shared/lib/operational-day.util'
 
 import { DateInput, DateTimeInput } from '@/shared/ui/date-time-input'
+import { formatOrganisationDateTime } from '@/shared/lib/organisation-display-format.store'
 const REASON_NONE = '__none__'
 
-/** DD-MM-YYYY HH:mm in the organisation timezone (not the device's). */
+/** Date and time in the organisation's format and timezone (not the device's). */
 function formatActivityCell(iso: string): string {
-  const local = isoToOrgDatetimeLocal(iso)
-  if (!local) return '—'
-  return `${local.slice(8, 10)}-${local.slice(5, 7)}-${local.slice(0, 4)} ${local.slice(11, 16)}`
+  return formatOrganisationDateTime(iso)
 }
 
 function toDatetimeLocalValue(iso: string): string {
@@ -228,14 +228,13 @@ export function EmployeeNonCoreActivityTab() {
           employeeId: formEmployeeId.trim(),
           body: { ...body, payRemovedVisits },
         })
-        const unallocated = result.scheduleImpact?.jobsUnallocated ?? 0
         const paid = (result.removedVisitPay ?? []).filter(v => v.payItemId)
         const notPriced = (result.removedVisitPay ?? []).filter(v => !v.payItemId)
         setBanner({
           type: notPriced.length ? 'error' : 'success',
           text: [
             'Record added.',
-            unallocated > 0 ? `${unallocated} scheduled visit${unallocated === 1 ? '' : 's'} unallocated.` : null,
+            takenOffVisits(result.scheduleImpact),
             paid.length
               ? `${paid.length} visit pay item${paid.length === 1 ? '' : 's'} (£${paid
                   .reduce((sum, v) => sum + (v.amount ?? 0), 0)

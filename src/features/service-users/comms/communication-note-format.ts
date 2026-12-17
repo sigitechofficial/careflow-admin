@@ -1,20 +1,17 @@
 import {
-  dayKeyFromInstant,
-  formatOpsHm,
   isoToOrgDatetimeLocal,
   orgDatetimeLocalToIso,
 } from '@/shared/lib/operational-day.util'
+import { formatOrganisationDate, formatOrganisationTime } from '@/shared/lib/organisation-display-format.store'
 
 // Dates and times are shown and entered in the organisation timezone, not the device's.
 
 export function formatCommunicationNoteDate(iso: string): string {
-  const day = dayKeyFromInstant(iso)
-  if (!day) return '—'
-  return `${day.slice(8, 10)}-${day.slice(5, 7)}-${day.slice(0, 4)}`
+  return formatOrganisationDate(iso)
 }
 
 export function formatCommunicationNoteTime(iso: string): string {
-  return formatOpsHm(iso) || '—'
+  return formatOrganisationTime(iso)
 }
 
 export function toDatetimeLocalValue(d: Date): string {

@@ -22,6 +22,7 @@ function Item({ icon, label, children }: { icon: React.ReactNode; label: string;
 const SOURCE_LABEL: Record<MissedVisitForReview['source'], string> = {
   MARKED_MISSED: 'Marked missed',
   ECM_CONFIRMED: 'Confirmed missed (ECM)',
+  NOT_ALLOCATED: 'No carer allocated – visit not covered',
   NOT_CHECKED_IN: 'Time passed – no check-in',
 }
 
@@ -70,7 +71,11 @@ export function SourceVisitCard({ visit }: { visit: MissedVisitForReview }) {
           {SOURCE_LABEL[visit.source]}
         </p>
         <p className="mt-1 text-foreground">
-          {visit.reason ?? (visit.source === 'NOT_CHECKED_IN' ? 'Visit time passed with no check-in' : 'No reason recorded')}
+          {visit.reason ?? (visit.source === 'NOT_ALLOCATED'
+            ? 'No carer allocated – visit not covered'
+            : visit.source === 'NOT_CHECKED_IN'
+              ? 'Visit time passed with no check-in'
+              : 'No reason recorded')}
           {visit.reasonNotes ? <span className="text-muted-foreground"> — {visit.reasonNotes}</span> : null}
         </p>
       </div>

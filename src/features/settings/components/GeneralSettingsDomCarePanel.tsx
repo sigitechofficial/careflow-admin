@@ -43,6 +43,8 @@ import {
   ComingSoonSection,
 } from '@/features/settings/components/GeneralSettingsCard'
 import { useAuthStore } from '@/features/auth/store'
+import { RotaBoardRolesSetting } from '@/features/settings/components/RotaBoardRolesSetting'
+import type { CarerPickerOrder } from '@/features/settings/api/general-settings-api'
 
 const TOOLTIPS = {
   defaultVisitMinutes:
@@ -50,9 +52,15 @@ const TOOLTIPS = {
   globalTolerance:
     'Tolerance in minutes applied when determining if a visit is late or outside the allowed window.',
   showAllZones:
-    'When enabled, employees and visits from all zones are visible across the organisation.',
+    'On: lists of carers for a visit also show carers who work in other branches, marked “Works in another branch”, to everyone who can choose carers. Off: only carers from the person’s own branches.',
+  carerPickerOrder:
+    'Preferred carers always come first, then the best match for the visit. This sets the order of carers who match equally well. “Most visits to the person” counts the last 90 days; “Nearest home” is the straight-line distance, with carers whose address has no map location last.',
+  futureVisits:
+    'How many days after today carers can see their visits on the Care app schedule. Set it only if your later rota is often changed.',
+  zoneAlerts:
+    'The office team for the visit’s branch is always alerted. Turn this on to also alert the people you choose for each branch, by notification or by email (when Email is on above). They need an office login.',
   emailTomorrow:
-    'Automatically email tomorrow’s domiciliary schedule to configured recipients.',
+    'At 18:00 each day, emails every carer who has visits tomorrow the times and the person’s first name and initial. Addresses and notes stay in the Care app.',
   downloadAllSu: 'Allow the mobile app to download all service user records for offline use.',
   showBlockedCarersInSchedule:
     'When enabled, carers blocked by a service user still appear in schedule carer lists (marked as blocked and not assignable). When disabled, blocked carers are hidden from schedule pickers.',
@@ -89,7 +97,7 @@ const TOOLTIPS = {
   marAllergyConflictMode:
     'What happens when a medicine is added that matches a recorded allergy, by name or by drug class (for example Amoxicillin for a penicillin allergy). Block (recommended): it cannot be saved unless a manager with the allergy override permission gives a reason, which is audited. Warn: it is saved with a warning on the record and on the carer app.',
   marDoseWindowMinutes:
-    'How far either side of the due time a dose that is not time-critical may be given before it counts as early or late.',
+    'How far either side of the due time a dose that is not time-critical may be given before it counts as early or late. The medication dashboard and the Late doses page use it too, even when the check is off.',
   visitResetWindowHours:
     'A visit that was planned to start more than this many hours ago needs the manager override (with a reason) to be reset. An open SOS or welfare alert on the visit needs the override too.',
   multiCarerFunderCharge:
@@ -104,6 +112,8 @@ type DomCareDraft = {
   domGeofenceDistanceMeters: number
   domWorkPatternCycles: number
   domShowAllEmployeesAcrossZones: boolean
+  carerPickerOrder: CarerPickerOrder
+  domLateVisitZoneAlertsEnabled: boolean
   domEmailTomorrowsSchedule: boolean
   domAppShowHoursBefore: number
   domRestrictJobOutsideGeofence: boolean
@@ -139,8 +149,6 @@ type DomCareDraft = {
   domLateVisitAlertEmail: boolean
   domLateVisitAlertText: boolean
   domLateVisitAlertNotification: boolean
-  domTextAlertsSentThisMonth: number
-  domTextAlertsSentLastMonth: number
   domLateVisitZoneAlerts: DomLateVisitZoneAlert[]
 }
 
@@ -151,7 +159,9 @@ const DEFAULTS: DomCareDraft = {
   domDefaultVisitMinutes: 60,
   domGeofenceDistanceMeters: 100,
   domWorkPatternCycles: 2,
-  domShowAllEmployeesAcrossZones: true,
+  domShowAllEmployeesAcrossZones: false,
+  carerPickerOrder: 'NAME',
+  domLateVisitZoneAlertsEnabled: false,
   domEmailTomorrowsSchedule: false,
   domAppShowHoursBefore: 48,
   domRestrictJobOutsideGeofence: true,
@@ -161,7 +171,7 @@ const DEFAULTS: DomCareDraft = {
   domCheckInQrEnabled: false,
   domGeofenceToleranceMeters: 150,
   domDownloadAllServiceUsers: false,
-  domFutureVisitsDays: 14,
+  domFutureVisitsDays: 0,
   domAutoExtendRotaEnabled: true,
   domCancellationHospitalExemption: true,
   domRotaHorizonDays: 28,
@@ -187,8 +197,6 @@ const DEFAULTS: DomCareDraft = {
   domLateVisitAlertEmail: true,
   domLateVisitAlertText: false,
   domLateVisitAlertNotification: true,
-  domTextAlertsSentThisMonth: 0,
-  domTextAlertsSentLastMonth: 0,
   domLateVisitZoneAlerts: [],
 }
 
@@ -209,6 +217,8 @@ function toDraft(s: OrganisationGeneralSettings, scheduleAreas: ScheduleAreaRow[
     domGeofenceDistanceMeters: s.domGeofenceDistanceMeters,
     domWorkPatternCycles: s.domWorkPatternCycles,
     domShowAllEmployeesAcrossZones: s.domShowAllEmployeesAcrossZones,
+    carerPickerOrder: s.carerPickerOrder ?? 'NAME',
+    domLateVisitZoneAlertsEnabled: s.domLateVisitZoneAlertsEnabled ?? false,
     domEmailTomorrowsSchedule: s.domEmailTomorrowsSchedule,
     domAppShowHoursBefore: s.domAppShowHoursBefore,
     domRestrictJobOutsideGeofence: s.domRestrictJobOutsideGeofence,
@@ -244,8 +254,6 @@ function toDraft(s: OrganisationGeneralSettings, scheduleAreas: ScheduleAreaRow[
     domLateVisitAlertEmail: s.domLateVisitAlertEmail,
     domLateVisitAlertText: s.domLateVisitAlertText,
     domLateVisitAlertNotification: s.domLateVisitAlertNotification,
-    domTextAlertsSentThisMonth: s.domTextAlertsSentThisMonth,
-    domTextAlertsSentLastMonth: s.domTextAlertsSentLastMonth,
     domLateVisitZoneAlerts: mergeDomLateVisitZoneAlerts(s.domLateVisitZoneAlerts, scheduleAreas),
   }
 }
@@ -412,13 +420,8 @@ export function GeneralSettingsDomCarePanel() {
       return
     }
     try {
-      const {
-        domTextAlertsSentThisMonth: _thisMonth,
-        domTextAlertsSentLastMonth: _lastMonth,
-        ...editable
-      } = draft
       const updated = await updateMutation.mutateAsync({
-        ...editable,
+        ...draft,
         domShowBlockedCarersInSchedule: draft.domShowBlockedCarersInSchedule,
         domGlobalToleranceMinutes: clampInt(draft.domGlobalToleranceMinutes, 0, 1440),
         domDefaultVisitMinutes: clampInt(draft.domDefaultVisitMinutes, 5, 720),
@@ -795,7 +798,7 @@ export function GeneralSettingsDomCarePanel() {
               aria-label="Dose window minutes"
               className="h-9 w-16 text-center tabular-nums"
               value={draft.marDoseWindowMinutes}
-              disabled={!canUpdate || draft.marDoseWindowMode === 'OFF'}
+              disabled={!canUpdate}
               onChange={e =>
                 setDraft(d => ({ ...d, marDoseWindowMinutes: Number.parseInt(e.target.value, 10) || 0 }))
               }
@@ -921,7 +924,7 @@ export function GeneralSettingsDomCarePanel() {
             </Select>
           </SettingsRow>
           <SettingsRow field="domShowAllEmployeesAcrossZones"
-            label="Show all employee and visits from across all zones"
+            label="Show carers from all branches when choosing a carer"
             hint={TOOLTIPS.showAllZones}
           >
             <SettingsNoYesToggle
@@ -930,11 +933,28 @@ export function GeneralSettingsDomCarePanel() {
               disabled={!canUpdate}
             />
           </SettingsRow>
+          <SettingsRow field="carerPickerOrder" label="Order of the carer list" hint={TOOLTIPS.carerPickerOrder}>
+            <Select
+              value={draft.carerPickerOrder}
+              onValueChange={v => setDraft(d => ({ ...d, carerPickerOrder: v as CarerPickerOrder }))}
+              disabled={!canUpdate}
+            >
+              <SelectTrigger className="h-9 w-[15rem]" aria-label="Order of the carer list">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="NAME">Name</SelectItem>
+                <SelectItem value="FREE_HOURS">Most contracted hours free</SelectItem>
+                <SelectItem value="CONTINUITY">Most visits to the person</SelectItem>
+                <SelectItem value="DISTANCE">Nearest home</SelectItem>
+              </SelectContent>
+            </Select>
+          </SettingsRow>
         </GeneralSettingsCard>
 
         <div className="space-y-6">
-          <GeneralSettingsCard title="Email Dom Schedule">
-            <SettingsRow field="domEmailTomorrowsSchedule" label="Email tomorrows schedule?" hint={TOOLTIPS.emailTomorrow}>
+          <GeneralSettingsCard title="Tomorrow’s visits by email">
+            <SettingsRow field="domEmailTomorrowsSchedule" label="Email carers tomorrow’s visits" hint={TOOLTIPS.emailTomorrow}>
               <SettingsNoYesToggle
                 value={draft.domEmailTomorrowsSchedule}
                 onChange={v => setDraft(d => ({ ...d, domEmailTomorrowsSchedule: v }))}
@@ -1024,8 +1044,8 @@ export function GeneralSettingsDomCarePanel() {
                 disabled={!canUpdate}
               />
             </SettingsRow>
-            <ComingSoonSection fields="domFutureVisitsDays">
-              <p className="text-sm font-medium text-primary">Future visit on app setting</p>
+            <div className="space-y-2">
+              <p className="text-sm font-medium text-primary">Future visits in the Care app</p>
               <div className="flex flex-wrap items-center gap-2 text-sm text-foreground">
                 <span>Show</span>
                 <Input
@@ -1042,9 +1062,10 @@ export function GeneralSettingsDomCarePanel() {
                     }))
                   }
                 />
-                <span>days future visits</span>
+                <span>days ahead (0 = no limit)</span>
+                <SettingsHint text={TOOLTIPS.futureVisits} />
               </div>
-            </ComingSoonSection>
+            </div>
             <SettingsRow field="domShowWeeklyHours" label="Show weekly hours">
               <SettingsNoYesToggle
                 value={draft.domShowWeeklyHours}
@@ -1069,6 +1090,7 @@ export function GeneralSettingsDomCarePanel() {
                 disabled={!canUpdate}
               />
             </SettingsRow>
+            <RotaBoardRolesSetting />
           </GeneralSettingsCard>
         </div>
       </div>
@@ -1124,23 +1146,18 @@ export function GeneralSettingsDomCarePanel() {
             />
           </SettingsRow>
         </div>
-        <ComingSoonSection fields={['domTextAlertsSentThisMonth', 'domTextAlertsSentLastMonth']}>
-          <div className="grid gap-4 sm:grid-cols-2">
-            <p className="text-sm text-muted-foreground">
-              Text alert sent this month :{' '}
-              <span className="font-medium text-foreground tabular-nums">
-                {draft.domTextAlertsSentThisMonth}
-              </span>
-            </p>
-            <p className="text-sm text-muted-foreground">
-              Text alert sent last month :{' '}
-              <span className="font-medium text-foreground tabular-nums">
-                {draft.domTextAlertsSentLastMonth}
-              </span>
-            </p>
-          </div>
-        </ComingSoonSection>
-        <ComingSoonSection fields="domLateVisitZoneAlerts">
+        <SettingsRow
+          field="domLateVisitZoneAlertsEnabled"
+          label="Also alert the people chosen for each branch"
+          hint={TOOLTIPS.zoneAlerts}
+        >
+          <SettingsNoYesToggle
+            value={draft.domLateVisitZoneAlertsEnabled}
+            onChange={v => setDraft(d => ({ ...d, domLateVisitZoneAlertsEnabled: v }))}
+            disabled={!canUpdate}
+          />
+        </SettingsRow>
+        {draft.domLateVisitZoneAlertsEnabled ? (
           <div className="grid gap-4 md:grid-cols-2">
             {draft.domLateVisitZoneAlerts.map(zone => (
               <ZoneAlertBlock
@@ -1152,7 +1169,7 @@ export function GeneralSettingsDomCarePanel() {
               />
             ))}
           </div>
-        </ComingSoonSection>
+        ) : null}
       </GeneralSettingsCard>
 
       <div className="flex justify-end gap-2 border-t border-border pt-4">
