@@ -20,7 +20,7 @@ export function CarersSeeThisMarker({ iconOnly, className }: { iconOnly?: boolea
         className,
       )}
     >
-      <Eye className="h-3 w-3" aria-hidden />
+      <Eye className="h-3 w-3 shrink-0" aria-hidden />
       Carers see this
     </span>
   )

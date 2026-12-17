@@ -52,4 +52,18 @@ describe('CalendarWeekView', () => {
     expect(card).toHaveTextContent('SCHEDULED')
     expect(card).toHaveTextContent('At the hospital')
   })
+
+  it('keeps every day wide enough to read, scrolling sideways instead of squashing', () => {
+    render(
+      <CalendarWeekView
+        weekStart={new Date(2026, 11, 13)}
+        groupedByDate={{ '2026-12-18': [ev('d', 'Abeeha GP appointment', '2026-12-18T09:00:00.000Z')] }}
+      />,
+    )
+    const scroller = screen.getByTestId('calendar-week-scroll')
+    expect(scroller).toHaveClass('overflow-x-auto')
+    expect(scroller.firstElementChild?.className).toContain('minmax(9rem,1fr)')
+    // A long type name wraps inside the card; it must not run over the edge.
+    expect(screen.getByText('Hospital Appointment')).toHaveClass('max-w-full', 'whitespace-normal')
+  })
 })
