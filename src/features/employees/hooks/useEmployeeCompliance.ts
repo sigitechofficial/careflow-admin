@@ -1,4 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { roleTaskKeys } from '@/features/role-tasks/hooks'
 import {
   approveEmployeeCompliance,
   createEmployeeCompliance,
@@ -111,7 +112,11 @@ export function useDecideEmployeeCompliance() {
       rejectionReason === undefined
         ? approveEmployeeCompliance(employeeId, complianceId)
         : rejectEmployeeCompliance(employeeId, complianceId, rejectionReason),
-    onSuccess: (_data, { employeeId }) => invalidateCompliance(qc, employeeId),
+    onSuccess: (_data, { employeeId }) => {
+      invalidateCompliance(qc, employeeId)
+      // The decision closes the document's task for every approver.
+      void qc.invalidateQueries({ queryKey: roleTaskKeys.all() })
+    },
   })
 }
 

@@ -14,10 +14,12 @@ export type RoleTask = {
   about?: { kind: 'CARER'; name: string } | null
   /** Course title for training tasks. */
   course?: string | null
+  /** Staff document to approve: what kind it is (DBS, Right to work). */
+  document?: string | null
   /** Waiting delete request: future visits that would be unassigned if approved. */
   futureVisits?: number | null
-  /** Care app sign-up / delete request: the office's decision. */
-  decision?: 'APPROVED' | 'DECLINED' | 'PENDING' | null
+  /** Care app sign-up / delete request, or staff document (REJECTED): the office's decision. */
+  decision?: 'APPROVED' | 'DECLINED' | 'REJECTED' | 'PENDING' | null
   title: string
   description: string | null
   link: string | null
