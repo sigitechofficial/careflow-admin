@@ -21,6 +21,7 @@ vi.mock('@/features/employees/hooks/useTemporaryInspectors', () => ({
   useDeleteTemporaryInspector: () => ({ mutateAsync: vi.fn(), isPending: false }),
   useTemporaryInspectorOptions: () => ({ data: [], isLoading: false, error: null }),
   useTemporaryInspectors: () => ({ data: [], isLoading: false, error: null }),
+  useUnlockTemporaryInspector: () => ({ mutateAsync: vi.fn(), isPending: false }),
 }))
 vi.mock('@/shared/lib/toast', () => ({ toastError: vi.fn(), toastSuccess: vi.fn() }))
 

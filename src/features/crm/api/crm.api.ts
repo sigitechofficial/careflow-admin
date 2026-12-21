@@ -48,7 +48,8 @@ export type DuplicateQuery = {
 }
 
 export async function fetchEnquiryDuplicates(q: DuplicateQuery): Promise<EnquiryDuplicates> {
-  return data<EnquiryDuplicates>(`/crm/enquiries/duplicates${buildQuery(q)}`, { method: 'GET' })
+  // In the body, never the web address: names, dates of birth and NHS numbers end up in server logs (SET-1).
+  return data<EnquiryDuplicates>('/crm/enquiries/duplicates', { method: 'POST', body: JSON.stringify(q) })
 }
 
 export type ConvertEnquiryInput = {

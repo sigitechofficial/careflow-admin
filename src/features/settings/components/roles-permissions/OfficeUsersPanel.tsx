@@ -14,6 +14,7 @@ import {
 import { useAuthStore } from '@/features/auth/store'
 import {
   useCreateOfficeUser,
+  useOfficeUserSignInHelp,
   useSendOfficeUserLink,
   useOfficeUsers,
   useSetOfficeUserLocations,
@@ -22,18 +23,91 @@ import {
 } from '@/features/settings/hooks/useUsersAccess'
 import {
   assignableRolesForActor,
+  OFFICE_USER_ACCESS_GAP_LABEL,
+  officeUserNoAccessQuestion,
+  officeUserRoleFilterOptions,
   rolesNeedBranches,
   type OfficeUserRow,
 } from '@/features/settings/api/users-access.api'
+import { useGeneralSettings } from '@/features/settings/hooks/useGeneralSettings'
 import { useIdentityRoles } from '@/features/settings/hooks/useRolesPermissions'
 import { fetchLookupList } from '@/features/settings/api/lookups-admin-api'
 import { settingsKeys } from '@/features/settings/keys'
 import { accessibleBranchIds, isBranchScoped } from '@/features/auth/org-scope'
+import { formatOrganisationTime } from '@/shared/lib/organisation-display-format.store'
 import { PasswordChoiceForm, type PasswordChoice } from '@/features/employees/components/PasswordChoiceForm'
 
 function displayName(u: OfficeUserRow): string {
   const name = [u.firstName, u.lastName].filter(Boolean).join(' ').trim()
   return name || u.email
+}
+
+/** SEC-1: when a locked account unlocks by itself; null when it isn't locked (any more). */
+const lockedUntil = (u: OfficeUserRow): string | null =>
+  u.signInLock && new Date(u.signInLock.lockedUntil).getTime() > Date.now() ? u.signInLock.lockedUntil : null
+
+/** SEC-1: unlock, and reset two-step sign-in. Never offered for your own account (the server refuses it too). */
+function SignInHelp({ user }: { user: OfficeUserRow }) {
+  const help = useOfficeUserSignInHelp()
+  const [confirming, setConfirming] = React.useState(false)
+  const twoStepOn = (useGeneralSettings().data?.signInSecuritySettings?.twoStepMode ?? 'OFF') !== 'OFF'
+  const locked = lockedUntil(user)
+  if (!locked && !user.authenticatorSetUpAt && !twoStepOn) return null
+  return (
+    <div className="space-y-2 rounded-md border border-border p-3 text-sm" data-testid="office-user-sign-in-help">
+      {locked ? (
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <p>Locked after too many failed sign-ins. It unlocks by itself at {formatOrganisationTime(locked)}.</p>
+          <Button
+            type="button"
+            size="sm"
+            disabled={help.isPending}
+            onClick={() => help.mutate({ userId: user.id, action: 'unlock' })}
+          >
+            Unlock account
+          </Button>
+        </div>
+      ) : null}
+      {user.authenticatorSetUpAt || twoStepOn ? (
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <p className="text-muted-foreground">
+            {user.authenticatorSetUpAt ? 'Authenticator app set up.' : 'No authenticator app set up.'}
+          </p>
+          <Button type="button" size="sm" variant="outline" disabled={help.isPending} onClick={() => setConfirming(true)}>
+            Reset two-step sign-in
+          </Button>
+        </div>
+      ) : null}
+      <Dialog open={confirming} onOpenChange={setConfirming}>
+        <DialogContent size="sm">
+          <DialogHeader>
+            <DialogTitle>Reset two-step sign-in for {displayName(user)}?</DialogTitle>
+          </DialogHeader>
+          <DialogBody>
+            <p className="text-sm text-muted-foreground">
+              For someone who has lost their phone. First check it is really them, by phone or in person. Their authenticator app,
+              recovery codes and remembered devices stop working. Their password stays the same, and we email them to say it was
+              reset.
+            </p>
+          </DialogBody>
+          <DialogFooter>
+            <Button type="button" variant="outline" onClick={() => setConfirming(false)}>
+              Cancel
+            </Button>
+            <Button
+              type="button"
+              onClick={() => {
+                setConfirming(false)
+                help.mutate({ userId: user.id, action: 'reset-two-step' })
+              }}
+            >
+              Reset
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+    </div>
+  )
 }
 
 const BRANCH_CHIP_LIMIT = 4
@@ -85,6 +159,7 @@ const emptyCreateForm = {
 export function OfficeUsersPanel() {
   const canManage = useAuthStore(s => s.can('roles.manage'))
   const canCreate = useAuthStore(s => s.can('users.create'))
+  const myId = useAuthStore(s => s.user?.id)
   const [editOpen, setEditOpen] = React.useState(false)
   const actorRoleKeys = useAuthStore(s => s.user?.backendRoleKeys)
   const actorPermissions = useAuthStore(s => s.user?.permissions)
@@ -123,11 +198,12 @@ export function OfficeUsersPanel() {
   const [search, setSearch] = React.useState('')
   const [roleFilter, setRoleFilter] = React.useState('')
   const [branchFilter, setBranchFilter] = React.useState('')
+  const [noAccessAsk, setNoAccessAsk] = React.useState<{ question: string; saveAnyway: () => void } | null>(null)
 
   const allUsers = React.useMemo(() => usersQuery.data ?? [], [usersQuery.data])
   const roleFilterOptions = React.useMemo(
-    () => [...new Set(allUsers.flatMap(u => u.roles.map(r => r.name)))].sort((a, b) => a.localeCompare(b)),
-    [allUsers],
+    () => officeUserRoleFilterOptions(allUsers, rolesQuery.data ?? []),
+    [allUsers, rolesQuery.data],
   )
   const branchFilterOptions = React.useMemo(() => {
     const byId = new Map<string, string>()
@@ -140,6 +216,8 @@ export function OfficeUsersPanel() {
       if (q && ![displayName(u), u.email, u.username ?? ''].some(v => v.toLowerCase().includes(q))) return false
       if (roleFilter === '__none') {
         if (u.roles.length) return false
+      } else if (roleFilter === '__no_access') {
+        if (!u.accessGap) return false
       } else if (roleFilter && !u.roles.some(r => r.name === roleFilter)) return false
       if (branchFilter === '__all') {
         if (u.locations.length || u.scopeType === 'branch') return false
@@ -188,13 +266,33 @@ export function OfficeUsersPanel() {
   const allCreateBranchesSelected =
     locationOptions.length > 0 && createForm.locationIds.length === locationOptions.length
 
+  // SET-2: with one role per person, choosing another role replaces the first.
+  const oneRole = useGeneralSettings().data?.allowMultipleRoles === false
+  const withRole = (held: string[], name: string) =>
+    held.includes(name) ? held.filter(r => r !== name) : oneRole ? [name] : [...held, name]
   const toggleRole = (name: string) => {
-    setDraftRoles(prev => (prev.includes(name) ? prev.filter(r => r !== name) : [...prev, name]))
+    setDraftRoles(prev => withRole(prev, name))
   }
 
   const toggleLocation = (id: string) => {
     setDraftLocationIds(prev => (prev.includes(id) ? prev.filter(x => x !== id) : [...prev, id]))
   }
+
+  /** U-2: the save would leave the person with nothing to see: ask first, then repeat it if the office agrees. */
+  const askIfNoAccess = (e: unknown, saveAnyway: () => void) => {
+    const question = officeUserNoAccessQuestion(e)
+    if (question) setNoAccessAsk({ question, saveAnyway })
+  }
+  const saveRoles = (userId: string, roleNames: string[], confirmNoAccess = false) =>
+    setRoles.mutate(
+      { userId, roleNames, confirmNoAccess },
+      { onError: e => askIfNoAccess(e, () => saveRoles(userId, roleNames, true)) },
+    )
+  const saveBranches = (userId: string, locationIds: string[], confirmNoAccess = false) =>
+    setLocations.mutate(
+      { userId, locationIds, confirmNoAccess },
+      { onError: e => askIfNoAccess(e, () => saveBranches(userId, locationIds, true)) },
+    )
 
   const openCreate = () => {
     const defaultLocs =
@@ -216,25 +314,33 @@ export function OfficeUsersPanel() {
       setCreateError('Check the password: at least 8 characters, typed the same twice.')
       return
     }
-    if (createNeedsBranches && createForm.locationIds.length === 0) {
-      setCreateError('Select at least one branch for this role.')
+    // A branch-limited office user must give one of their own branches. Anyone else is asked by the server (U-2).
+    if (canManage && actorBranchScoped && createForm.locationIds.length === 0) {
+      setCreateError('Select at least one branch for this person.')
       return
     }
+    await createNow(email, createChoice, false)
+  }
+
+  const createNow = async (email: string, choice: PasswordChoice, confirmNoAccess: boolean) => {
     try {
       const created = await createUser.mutateAsync({
         email,
-        ...(createChoice.mode === 'password' ? { password: createChoice.password } : {}),
+        ...(choice.mode === 'password' ? { password: choice.password } : {}),
         username: createForm.username.trim() || undefined,
         firstName: createForm.firstName.trim() || undefined,
         lastName: createForm.lastName.trim() || undefined,
-        roleNames: createForm.roleNames,
-        locationIds: createForm.locationIds,
+        // Only someone who manages roles gives roles and branches; anyone else leaves them for later.
+        roleNames: canManage ? createForm.roleNames : [],
+        locationIds: canManage ? createForm.locationIds : [],
+        confirmNoAccess,
       })
       setCreateOpen(false)
       setCreateForm(emptyCreateForm)
       setSelectedId(created.id)
-    } catch {
-      // Toast handled in mutation
+    } catch (e) {
+      // Other errors are shown by the mutation's message.
+      askIfNoAccess(e, () => void createNow(email, choice, true))
     }
   }
 
@@ -276,11 +382,12 @@ export function OfficeUsersPanel() {
               >
                 <option value="">All roles</option>
                 {roleFilterOptions.map(r => (
-                  <option key={r} value={r}>
-                    {r}
+                  <option key={r.name} value={r.name}>
+                    {r.name} ({r.count})
                   </option>
                 ))}
                 <option value="__none">No roles</option>
+                <option value="__no_access">No access (no role, or no branch)</option>
               </select>
               <select
                 value={branchFilter}
@@ -342,9 +449,22 @@ export function OfficeUsersPanel() {
                     >
                       <span className="flex items-center gap-2 text-sm font-medium">
                         {displayName(u)}
+                        {lockedUntil(u) ? (
+                          <span className="rounded bg-destructive/15 px-1.5 py-0.5 text-[10px] font-medium text-destructive" data-testid="office-user-locked">
+                            Locked
+                          </span>
+                        ) : null}
                         {u.invitePending ? (
                           <span className="rounded bg-warning/15 px-1.5 py-0.5 text-[10px] font-medium text-foreground" data-testid="office-user-invite-pending">
                             Waiting for password
+                          </span>
+                        ) : null}
+                        {u.accessGap ? (
+                          <span
+                            className="rounded bg-destructive/10 px-1.5 py-0.5 text-[10px] font-medium text-destructive"
+                            data-testid="office-user-no-access"
+                          >
+                            {OFFICE_USER_ACCESS_GAP_LABEL[u.accessGap]}
                           </span>
                         ) : null}
                       </span>
@@ -381,6 +501,13 @@ export function OfficeUsersPanel() {
                       We’ve emailed them a link to choose a password. They haven’t used it yet.
                     </p>
                   ) : null}
+                  {selected.accessGap ? (
+                    <p className="mt-1 text-xs text-destructive" role="status">
+                      {selected.accessGap === 'NO_ROLE'
+                        ? 'They can sign in but not open anything. Choose at least one role below.'
+                        : 'They can sign in but not see any records. Choose at least one branch below.'}
+                    </p>
+                  ) : null}
                 </div>
                 {canCreate ? (
                   <div className="flex shrink-0 flex-wrap justify-end gap-2">
@@ -408,6 +535,7 @@ export function OfficeUsersPanel() {
                   </div>
                 ) : null}
               </div>
+              {canCreate && selected.id !== myId ? <SignInHelp key={selected.id + '-sign-in'} user={selected} /> : null}
               <EditOfficeUserDialog
                 key={selected.id}
                 user={selected}
@@ -422,6 +550,7 @@ export function OfficeUsersPanel() {
                 <p className="text-xs text-muted-foreground">
                   If this person also has a staff record with the same email, saving the CareFlow access level
                   on that record updates these roles. Admin roles are never given that way: give them here.
+                  {oneRole ? ' Your organisation allows one role per person, so choosing another replaces it.' : ''}
                 </p>
                 <div className="grid gap-2 sm:grid-cols-2">
                   {(canManage ? assignableRoles : draftRoles).map(role => (
@@ -442,7 +571,7 @@ export function OfficeUsersPanel() {
                     size="sm"
                     className="mt-2"
                     disabled={setRoles.isPending}
-                    onClick={() => setRoles.mutate({ userId: selected.id, roleNames: draftRoles })}
+                    onClick={() => saveRoles(selected.id, draftRoles)}
                   >
                     Save roles
                   </Button>
@@ -519,12 +648,7 @@ export function OfficeUsersPanel() {
                       size="sm"
                       className="mt-2"
                       disabled={setLocations.isPending}
-                      onClick={() =>
-                        setLocations.mutate({
-                          userId: selected.id,
-                          locationIds: draftLocationIds,
-                        })
-                      }
+                      onClick={() => saveBranches(selected.id, draftLocationIds)}
                     >
                       Save branches
                     </Button>
@@ -605,7 +729,7 @@ export function OfficeUsersPanel() {
                 </p>
                 <PasswordChoiceForm
                   key={createOpen ? 'open' : 'closed'}
-                  name={createForm.firstName.trim() || 'them'}
+                  name={createForm.firstName}
                   idPrefix="office-user"
                   onChange={setCreateChoice}
                 />
@@ -615,7 +739,7 @@ export function OfficeUsersPanel() {
                 <>
                   <fieldset className="space-y-2">
                     <legend className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-                      Roles (optional)
+                      Roles: what they can do
                     </legend>
                     <div className="grid gap-2 sm:grid-cols-2">
                       {assignableRoles.map(role => (
@@ -626,9 +750,7 @@ export function OfficeUsersPanel() {
                             onChange={() =>
                               setCreateForm(f => ({
                                 ...f,
-                                roleNames: f.roleNames.includes(role)
-                                  ? f.roleNames.filter(r => r !== role)
-                                  : [...f.roleNames, role],
+                                roleNames: withRole(f.roleNames, role),
                               }))
                             }
                             className="h-4 w-4 rounded border-input"
@@ -641,11 +763,11 @@ export function OfficeUsersPanel() {
 
                   <fieldset className="space-y-2">
                     <legend className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-                      Branches {createNeedsBranches ? '(required)' : '(optional)'}
+                      Branches: whose records they can see
                     </legend>
                     <p className="text-xs text-muted-foreground">
                       {createNeedsBranches
-                        ? 'Branch-scoped roles need at least one branch.'
+                        ? 'This role works by branch: choose at least one, or they won’t see any records.'
                         : 'Leave empty for company-wide access when using Admin / Master Allocator.'}
                     </p>
                     <div className="flex flex-wrap gap-2">
@@ -698,7 +820,7 @@ export function OfficeUsersPanel() {
                 </>
               ) : (
                 <p className="text-xs text-muted-foreground">
-                  User will be created without roles. Someone with roles.manage can assign them after.
+                  You can’t give roles, so they won’t be able to open anything until someone who manages roles gives them one.
                 </p>
               )}
 
@@ -722,6 +844,31 @@ export function OfficeUsersPanel() {
               </Button>
             </DialogFooter>
           </form>
+        </DialogContent>
+      </Dialog>
+
+      <Dialog open={Boolean(noAccessAsk)} onOpenChange={open => !open && setNoAccessAsk(null)}>
+        <DialogContent size="sm" data-testid="office-user-no-access-ask">
+          <DialogHeader>
+            <DialogTitle>This person would have no access</DialogTitle>
+          </DialogHeader>
+          <DialogBody>
+            <p className="text-sm">{noAccessAsk?.question}</p>
+          </DialogBody>
+          <DialogFooter>
+            <Button type="button" variant="ghost" onClick={() => setNoAccessAsk(null)}>
+              Go back
+            </Button>
+            <Button
+              type="button"
+              onClick={() => {
+                noAccessAsk?.saveAnyway()
+                setNoAccessAsk(null)
+              }}
+            >
+              Save anyway
+            </Button>
+          </DialogFooter>
         </DialogContent>
       </Dialog>
     </div>
@@ -797,7 +944,7 @@ function EditOfficeUserDialog({
               Set a new password now
             </label>
             {setPassword ? (
-              <PasswordChoiceForm name={user.firstName?.trim() || 'them'} idPrefix="office-user-edit" allowLink={false} onChange={setPasswordChoice} />
+              <PasswordChoiceForm name={user.firstName ?? undefined} idPrefix="office-user-edit" allowLink={false} onChange={setPasswordChoice} />
             ) : (
               <p className="text-xs text-muted-foreground">
                 Or close this and use “Email a password reset link”, so they choose a new one themselves.

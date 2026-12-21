@@ -226,3 +226,51 @@ export function mergeAboutMeReference(refs: ServiceUserDetailReference[], about:
   else base.push({ referenceType: ABOUT_ME_REF_TYPE, referenceValue: json })
   return base
 }
+
+/** SET-2: the About Me sections an organisation can switch off, with the tab and the fields each one holds. */
+const ABOUT_ME_SECTIONS: Record<string, { tab: string; fields: ReadonlyArray<(typeof STRING_KEYS)[number]> | 'routine' }> = {
+  interests: {
+    tab: 'interests',
+    fields: ['hobbiesAndInterests', 'religiousSpiritualPreferences', 'whereIAmFrom', 'whatILikeToTalkAbout'],
+  },
+  life_history: {
+    tab: 'history',
+    fields: ['familyAndFriends', 'myChildhood', 'myEducation', 'myOccupation', 'myAdulthood', 'lifeHistoryFavourites'],
+  },
+  daily_routine: { tab: 'routine', fields: 'routine' },
+  support_needed: {
+    tab: 'support',
+    fields: ['personalHygiene', 'domesticSupport', 'shoppingArrangements', 'nightSupport', 'supportOther'],
+  },
+  favourite_things: {
+    tab: 'favourites',
+    fields: [
+      'foodDrinksLike',
+      'foodDrinksDontLike',
+      'favouriteItems',
+      'tvProgrammes',
+      'favouriteActivities',
+      'favouriteRooms',
+      'favouriteOther',
+    ],
+  },
+  identification: { tab: 'id-chars', fields: ['identificationCharacteristics'] },
+}
+
+/** Tabs to hide: switched off in General settings, and nothing recorded in them (recorded information is never hidden). */
+export function hiddenAboutMeTabs(
+  sections: ReadonlyArray<{ key: string; enabled: boolean }> | undefined,
+  saved: AboutMeV1,
+): Set<string> {
+  const hidden = new Set<string>()
+  for (const s of sections ?? []) {
+    const section = ABOUT_ME_SECTIONS[s.key]
+    if (s.enabled || !section) continue
+    const texts =
+      section.fields === 'routine'
+        ? Object.values(saved.routine ?? {}).flatMap((day) => Object.values(day ?? {}))
+        : section.fields.map((f) => saved[f])
+    if (!texts.some((v) => v?.trim())) hidden.add(section.tab)
+  }
+  return hidden
+}

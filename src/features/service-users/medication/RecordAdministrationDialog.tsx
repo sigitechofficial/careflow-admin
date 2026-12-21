@@ -32,6 +32,7 @@ import {
   type MarAdministrationLinkChoice,
 } from '@/features/service-users/body-map/utils/mar-administration-event-label'
 import './mar-record.css'
+import { defaultTimeGiven, isGivenCode, TimeGivenField, timeGivenIso } from './given-time'
 
 export type RecordAdministrationTarget = {
   row: MarChartMedicationRow
@@ -45,13 +46,6 @@ const RECORDABLE_CODES = new Set([
 
 function needsReason(code: string, reasonRequirement: string): boolean {
   return reasonRequirement === 'REQUIRED'
-}
-
-function scheduledDateTimeIso(date: string, dueTime: string | null): string {
-  if (dueTime && /^\d{2}:\d{2}$/.test(dueTime)) {
-    return `${date}T${dueTime}:00.000Z`
-  }
-  return `${date}T12:00:00.000Z`
 }
 
 export function RecordAdministrationDialog({
@@ -77,6 +71,7 @@ export function RecordAdministrationDialog({
   const [statusCode, setStatusCode] = React.useState<string | null>(null)
   const [reason, setReason] = React.useState('')
   const [notes, setNotes] = React.useState('')
+  const [timeGiven, setTimeGiven] = React.useState('')
   const [recordingMode, setRecordingMode] = React.useState<'admin' | 'on-behalf'>('on-behalf')
   const [administeredById, setAdministeredById] = React.useState('')
 
@@ -90,6 +85,11 @@ export function RecordAdministrationDialog({
       setMarLinkChoice('')
     }
   }, [open])
+
+  const targetDate = target?.date
+  React.useEffect(() => {
+    if (open) setTimeGiven(defaultTimeGiven(targetDate))
+  }, [open, targetDate])
 
   const medIdForSite = target?.row.medicationId
   const siteQuery = useQuery({
@@ -142,8 +142,12 @@ export function RecordAdministrationDialog({
         serviceUserMedicationId: row.medicationId,
         medicationScheduleId: row.scheduleId ?? undefined,
         statusCode,
-        scheduledDateTime: scheduledDateTimeIso(target.date, row.dueTime),
-        actualDateTime: new Date().toISOString(),
+        dueDate: target.date,
+        dueTime: row.dueTime || undefined,
+        // The time the dose was given; for an outcome with nothing given, when it was recorded.
+        actualDateTime: isGivenCode(statusCode)
+          ? timeGivenIso(target.date, timeGiven)
+          : new Date().toISOString(),
         reason: reason.trim() || undefined,
         notes: notes.trim() || undefined,
         recordOnBehalfOfCarer: onBehalf || undefined,
@@ -306,6 +310,12 @@ export function RecordAdministrationDialog({
               )}
             </div>
 
+            {isGivenCode(statusCode) && (
+              <div className="mb-4">
+                <TimeGivenField value={timeGiven} onChange={setTimeGiven} />
+              </div>
+            )}
+
             {reasonRequired && (
               <div
                 style={{
@@ -381,6 +391,7 @@ export function RecordAdministrationDialog({
                 disabled={
                   !statusCode ||
                   createMutation.isPending ||
+                  (isGivenCode(statusCode) && !timeGiven) ||
                   (reasonRequired && !reason.trim()) ||
                   (notesRequired && !notes.trim()) ||
                   (recordingMode === 'on-behalf' && !administeredById)

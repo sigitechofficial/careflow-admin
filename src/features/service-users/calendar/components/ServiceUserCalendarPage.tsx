@@ -12,7 +12,7 @@ import {
   SelectValue,
 } from '@/shared/ui/select'
 import { cn } from '@/shared/lib/utils'
-import { formatOrganisationIsoDateLong } from '@/shared/lib/organisation-display-format.store'
+import { formatOrganisationIsoDate, formatOrganisationIsoDateLong } from '@/shared/lib/organisation-display-format.store'
 import type {
   CalendarEventStatus,
   CalendarViewMode,
@@ -237,7 +237,7 @@ export function ServiceUserCalendarPage({
     view === 'MONTH'
       ? `${MONTH_NAMES[month]} ${year}`
       : view === 'WEEK'
-        ? `Week of ${toDateStr(weekStartFrom(cursor))}`
+        ? `Week of ${formatOrganisationIsoDate(weekKeys[0]!)}`
         : formatOrganisationIsoDateLong(toDateStr(cursor))
 
   const dayViewDateStr = view === 'DAY' ? toDateStr(cursor) : dateStr
@@ -386,8 +386,9 @@ export function ServiceUserCalendarPage({
           <p className="text-sm text-destructive">Failed to load calendar events.</p>
         )
       ) : (
-        <div className="grid gap-4 lg:grid-cols-[1fr_280px]">
-          <div>
+        // The week needs the full width for its seven days, so its list goes underneath.
+        <div className={cn('grid gap-4', view !== 'WEEK' && 'lg:grid-cols-[1fr_280px]')}>
+          <div className="min-w-0">
             {view === 'MONTH' ? (
               <CalendarMonthView
                 year={year}
@@ -418,7 +419,7 @@ export function ServiceUserCalendarPage({
 
           <aside className="space-y-3">
             <h2 className="text-sm font-semibold">
-              {view === 'MONTH' ? `Events — ${dateStr}` : view === 'DAY' ? `Events — ${dayViewDateStr}` : `Events — week of ${weekKeys[0]}`}
+              {view === 'MONTH' ? `Events — ${dateStr}` : view === 'DAY' ? `Events — ${dayViewDateStr}` : `Events — week of ${formatOrganisationIsoDate(weekKeys[0]!)}`}
             </h2>
             {(view === 'MONTH' ? selectedEvents : view === 'DAY' ? dayViewEvents : weekEvents).length === 0 ? (
               <div className="space-y-2">
@@ -439,7 +440,7 @@ export function ServiceUserCalendarPage({
                 ) : null}
               </div>
             ) : (
-              <div className="space-y-2">
+              <div className={view === 'WEEK' ? 'grid items-start gap-2 md:grid-cols-2 xl:grid-cols-3' : 'space-y-2'}>
                 {(view === 'MONTH' ? selectedEvents : view === 'DAY' ? dayViewEvents : weekEvents).map(e => (
                   <CalendarEventCard
                     key={e.id}

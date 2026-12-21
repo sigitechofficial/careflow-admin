@@ -227,7 +227,15 @@ export function EmployeeZoneBranchAreaMultiSelect({
       </div>
 
       <div className="space-y-1.5">
-        <Label>Branches</Label>
+        <Label>
+          Branches{' '}
+          {disabled ? null : (
+            <span className="text-destructive" title="Required" aria-hidden>
+              *
+            </span>
+          )}
+          {disabled ? null : <span className="sr-only">(required)</span>}
+        </Label>
         <p className="text-xs text-muted-foreground">
           First selected branch is the primary employment location; others are additional sites.
         </p>

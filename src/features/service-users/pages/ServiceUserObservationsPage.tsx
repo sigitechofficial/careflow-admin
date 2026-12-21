@@ -1,5 +1,5 @@
 import * as React from 'react'
-import { dayKeyFromInstant, isoToOrgDatetimeLocal, orgDatetimeLocalToIso } from '@/shared/lib/operational-day.util'
+import { isoToOrgDatetimeLocal, orgDatetimeLocalToIso } from '@/shared/lib/operational-day.util'
 import { Link, useNavigate, useParams, useSearch } from '@tanstack/react-router'
 import { Calendar, Loader2, UserCircle, Users } from 'lucide-react'
 import {
@@ -69,6 +69,7 @@ import {
 import { serviceUserKeys } from '@/features/service-users/keys'
 
 import { DateTimeInput } from '@/shared/ui/date-time-input'
+import { formatOrganisationDate } from '@/shared/lib/organisation-display-format.store'
 // Observation times are entered and shown in the organisation timezone, not the device's.
 function toDatetimeLocalValue(d: Date): string {
   if (Number.isNaN(d.getTime())) return ''
@@ -82,9 +83,7 @@ function datetimeLocalToIso(value: string): string {
 }
 
 function formatDmy(iso: string): string {
-  const day = dayKeyFromInstant(iso)
-  if (!day) return '—'
-  return `${day.slice(8, 10)}/${day.slice(5, 7)}/${day.slice(0, 4)}`
+  return formatOrganisationDate(iso)
 }
 
 export default function ServiceUserObservationsPage() {

@@ -4,7 +4,6 @@ import { formatPhoneForApi } from '@/features/employees/dial-codes'
 const emptyToUndef = (v: unknown) => (v === '' || v === undefined || v === null ? undefined : v)
 
 const UK_POSTCODE_REGEX = /^[A-Z]{1,2}\d[A-Z\d]?\s*\d[A-Z]{2}$/i
-const MIN_EMPLOYEE_AGE = 16
 const MAX_WEEKLY_HOURS = 168
 
 const dialCodeSchema = z.preprocess(
@@ -93,17 +92,9 @@ function refineDateOfBirth(v: string | undefined, ctx: z.RefinementCtx) {
       message: 'Date of birth cannot be in the future',
       path: ['dateOfBirth'],
     })
-    return
   }
-  const minDob = new Date()
-  minDob.setFullYear(minDob.getFullYear() - MIN_EMPLOYEE_AGE)
-  if (dob > minDob) {
-    ctx.addIssue({
-      code: z.ZodIssueCode.custom,
-      message: `Employee must be at least ${MIN_EMPLOYEE_AGE} years old`,
-      path: ['dateOfBirth'],
-    })
-  }
+  // The minimum age is the office's setting (Care policies › "Minimum employee age"), checked by the API: it
+  // knows whether the date changed, so an older record under the limit can still be edited (W-2).
 }
 
 function refineEmploymentDates(

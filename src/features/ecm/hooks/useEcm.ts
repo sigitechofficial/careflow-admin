@@ -35,6 +35,7 @@ import { ecmKeys } from '@/features/ecm/keys'
 import type {
   EcmExceptionRow,
   EcmExceptionQueuePage,
+  EcmLiveListBucket,
   EcmLiveVisitRow,
   SuVisitBucketKey,
   SuVisitPeriod,
@@ -57,11 +58,21 @@ export function useEcmLiveDashboard(filters?: {
   scheduleAreaId?: string
   locationId?: string
   serviceUserId?: string
+  /** List only the visits counted in this tile. */
+  bucket?: EcmLiveListBucket
   enabled?: boolean
 }) {
   const { enabled = true, ...params } = filters ?? {}
+  const sameScope = JSON.stringify({ ...params, bucket: undefined })
   return useQuery({
     queryKey: ecmKeys.liveDashboard(params),
+    // Choosing another tile keeps the tiles on screen while its visits load; another period does not.
+    placeholderData: (previous, previousQuery) => {
+      const before = previousQuery?.queryKey[2] as object | undefined
+      return before && JSON.stringify({ ...before, bucket: undefined }) === sameScope
+        ? previous
+        : undefined
+    },
     // Let the API size the page from dateFrom–dateTo (period filters must cover the range).
     queryFn: () => fetchEcmLiveDashboard(params),
     enabled,

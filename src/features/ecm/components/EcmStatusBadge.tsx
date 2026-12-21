@@ -109,7 +109,7 @@ const EXCEPTION_LIFECYCLE_CLASS: Record<string, string> = {
 
 const GENERIC_CHIP_CLASS: Record<string, string> = {
   OVERDUE: 'bg-red-500/10 text-red-800 border-red-500/30 dark:text-red-200',
-  MISSING_CHECKOUT: 'bg-sky-500/10 text-sky-800 border-sky-500/30 dark:text-sky-200',
+  MISSING_CHECKOUT: 'bg-destructive/10 text-destructive border-destructive/30',
   OUTSIDE_GEOFENCE: 'bg-destructive/10 text-destructive border-destructive/30',
   MANUAL_ATTENDANCE: 'bg-sky-500/10 text-sky-800 border-sky-500/30 dark:text-sky-200',
   LOW_GPS_ACCURACY: 'bg-amber-500/10 text-amber-800 border-amber-500/30 dark:text-amber-200',
@@ -216,7 +216,7 @@ const ICON_COLOR_BY_CODE: Record<string, string> = {
   EXCESSIVE_OVERRUN: ICON_TONE.danger,
   POTENTIAL_MISSED: ICON_TONE.warning,
   CONFIRMED_MISSED: ICON_TONE.danger,
-  MISSING_CHECKOUT: ICON_TONE.info,
+  MISSING_CHECKOUT: ICON_TONE.danger,
   ON_TIME: ICON_TONE.success,
   DETECTED: ICON_TONE.warning,
   ALERT_GENERATED: ICON_TONE.caution,

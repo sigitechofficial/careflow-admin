@@ -639,6 +639,20 @@ export const CATALOG_PAGES: CatalogPage[] = [
     ]
   },
   {
+    "path": "/medication/controlled-drugs",
+    "title": "Controlled drugs",
+    "permissions": [
+      "service_users.read"
+    ]
+  },
+  {
+    "path": "/medication/covert",
+    "title": "Covert medicines",
+    "permissions": [
+      "service_users.read"
+    ]
+  },
+  {
     "path": "/medication/exceptions",
     "title": "Missed & refused doses",
     "permissions": [
@@ -648,6 +662,27 @@ export const CATALOG_PAGES: CatalogPage[] = [
   {
     "path": "/medication/late",
     "title": "Late doses",
+    "permissions": [
+      "service_users.read"
+    ]
+  },
+  {
+    "path": "/medication/mar-completion",
+    "title": "MAR completion",
+    "permissions": [
+      "service_users.read"
+    ]
+  },
+  {
+    "path": "/medication/orders",
+    "title": "Pharmacy orders",
+    "permissions": [
+      "service_users.read"
+    ]
+  },
+  {
+    "path": "/medication/people",
+    "title": "Support levels & reviews",
     "permissions": [
       "service_users.read"
     ]
@@ -1899,7 +1934,21 @@ export const CATALOG_SETTINGS: CatalogSetting[] = [
     ]
   },
   {
-    "label": "Archive service user after",
+    "label": "Archive people who have left care",
+    "group": "Care Information",
+    "pageTitle": "General Settings",
+    "tabLabel": "General",
+    "path": "/settings/general",
+    "search": {
+      "tab": "general"
+    },
+    "permissions": [
+      "lookups.read"
+    ],
+    "hint": "Every night, people who are Discharged, Deceased or Inactive for this many months move to the Archived list. Nothing is deleted, and a record can be restored. Someone who still has visits or a running visit plan is left until the rota is sorted out."
+  },
+  {
+    "label": "Archive after",
     "group": "Care Information",
     "pageTitle": "General Settings",
     "tabLabel": "General",
@@ -1937,7 +1986,7 @@ export const CATALOG_SETTINGS: CatalogSetting[] = [
     ]
   },
   {
-    "label": "Default Carer Status",
+    "label": "Status of a new employee",
     "group": "Employee Settings",
     "pageTitle": "General Settings",
     "tabLabel": "Employee Settings",
@@ -1948,12 +1997,13 @@ export const CATALOG_SETTINGS: CatalogSetting[] = [
     "permissions": [
       "lookups.read"
     ],
+    "hint": "The status a new employee starts with when nobody chooses one. It is filled in on the Add employee page and used when a candidate is hired. An inactive employee can’t be given visits.",
     "fields": [
       "defaultCarerStatus"
     ]
   },
   {
-    "label": "Send email when Employee is active",
+    "label": "Email an employee when they become active",
     "group": "Employee Settings",
     "pageTitle": "General Settings",
     "tabLabel": "Employee Settings",
@@ -1964,12 +2014,13 @@ export const CATALOG_SETTINGS: CatalogSetting[] = [
     "permissions": [
       "lookups.read"
     ],
+    "hint": "Sent when their status changes from Inactive to Active. Message delivery must also allow the “Staff record active” email.",
     "fields": [
       "sendEmailWhenEmployeeActive"
     ]
   },
   {
-    "label": "Allow multiple roles",
+    "label": "Allow more than one role",
     "group": "Employee Settings",
     "pageTitle": "General Settings",
     "tabLabel": "Employee Settings",
@@ -1980,6 +2031,7 @@ export const CATALOG_SETTINGS: CatalogSetting[] = [
     "permissions": [
       "lookups.read"
     ],
+    "hint": "Off: each person who signs in to CareFlow has one role. People who already have several keep them until someone changes their roles.",
     "fields": [
       "allowMultipleRoles"
     ]
@@ -1998,7 +2050,7 @@ export const CATALOG_SETTINGS: CatalogSetting[] = [
     ]
   },
   {
-    "label": "Mandate compliance for new employees",
+    "label": "New employees must complete their compliance first",
     "group": "Employee Settings",
     "pageTitle": "General Settings",
     "tabLabel": "Employee Settings",
@@ -2056,7 +2108,7 @@ export const CATALOG_SETTINGS: CatalogSetting[] = [
     ]
   },
   {
-    "label": "Calculate sickness using Bradford Scale",
+    "label": "Show the Bradford factor for sickness",
     "group": "Absence Management",
     "pageTitle": "General Settings",
     "tabLabel": "Employee Settings",
@@ -2640,7 +2692,7 @@ export const CATALOG_SETTINGS: CatalogSetting[] = [
     ]
   },
   {
-    "label": "Show all employee and visits from across all zones",
+    "label": "Show carers from all branches when choosing a carer",
     "group": "Global Settings",
     "pageTitle": "General Settings",
     "tabLabel": "Dom Care Settings",
@@ -2651,14 +2703,14 @@ export const CATALOG_SETTINGS: CatalogSetting[] = [
     "permissions": [
       "lookups.read"
     ],
-    "hint": "When enabled, employees and visits from all zones are visible across the organisation.",
+    "hint": "On: lists of carers for a visit also show carers who work in other branches, marked “Works in another branch”, to everyone who can choose carers. Off: only carers from the person’s own branches.",
     "fields": [
       "domShowAllEmployeesAcrossZones"
     ]
   },
   {
-    "label": "Email tomorrows schedule?",
-    "group": "Email Dom Schedule",
+    "label": "Order of the carer list",
+    "group": "Global Settings",
     "pageTitle": "General Settings",
     "tabLabel": "Dom Care Settings",
     "path": "/settings/general",
@@ -2668,7 +2720,24 @@ export const CATALOG_SETTINGS: CatalogSetting[] = [
     "permissions": [
       "lookups.read"
     ],
-    "hint": "Automatically email tomorrow’s domiciliary schedule to configured recipients.",
+    "hint": "Preferred carers always come first, then the best match for the visit. This sets the order of carers who match equally well. “Most visits to the person” counts the last 90 days; “Nearest home” is the straight-line distance, with carers whose address has no map location last.",
+    "fields": [
+      "carerPickerOrder"
+    ]
+  },
+  {
+    "label": "Email carers tomorrow’s visits",
+    "group": "Tomorrow’s visits by email",
+    "pageTitle": "General Settings",
+    "tabLabel": "Dom Care Settings",
+    "path": "/settings/general",
+    "search": {
+      "tab": "dom-care"
+    },
+    "permissions": [
+      "lookups.read"
+    ],
+    "hint": "At 18:00 each day, emails every carer who has visits tomorrow the times and the person’s first name and initial. Addresses and notes stay in the Care app.",
     "fields": [
       "domEmailTomorrowsSchedule"
     ]
@@ -2797,6 +2866,23 @@ export const CATALOG_SETTINGS: CatalogSetting[] = [
       "lookups.read"
     ],
     "hint": "Send late visit alerts as in-app notifications to selected staff per zone."
+  },
+  {
+    "label": "Also alert the people chosen for each branch",
+    "group": "Late Visit Alert Settings",
+    "pageTitle": "General Settings",
+    "tabLabel": "Dom Care Settings",
+    "path": "/settings/general",
+    "search": {
+      "tab": "dom-care"
+    },
+    "permissions": [
+      "lookups.read"
+    ],
+    "hint": "The office team for the visit’s branch is always alerted. Turn this on to also alert the people you choose for each branch, by notification or by email (when Email is on above). They need an office login.",
+    "fields": [
+      "domLateVisitZoneAlertsEnabled"
+    ]
   },
   {
     "label": "Visits over a carer's weekly hours need manager approval",
@@ -2949,34 +3035,8 @@ export const CATALOG_SETTINGS: CatalogSetting[] = [
     ]
   },
   {
-    "label": "Minutes incident details remain editable",
-    "group": "Incident Management",
-    "pageTitle": "General Settings",
-    "tabLabel": "Incident Management",
-    "path": "/settings/general",
-    "search": {
-      "tab": "incident-management"
-    },
-    "permissions": [
-      "lookups.read"
-    ]
-  },
-  {
-    "label": "Hours incidents remain displayed",
-    "group": "Incident Management",
-    "pageTitle": "General Settings",
-    "tabLabel": "Incident Management",
-    "path": "/settings/general",
-    "search": {
-      "tab": "incident-management"
-    },
-    "permissions": [
-      "lookups.read"
-    ]
-  },
-  {
-    "label": "New who-was-informed option",
-    "group": "Who was informed",
+    "label": "Limit how long carers can change their report",
+    "group": "Incidents in the Care app",
     "pageTitle": "General Settings",
     "tabLabel": "Incident Management",
     "path": "/settings/general",
@@ -2986,8 +3046,46 @@ export const CATALOG_SETTINGS: CatalogSetting[] = [
     "permissions": [
       "lookups.read"
     ],
-    "fields": [
-      "incidentWhoInformedSettings"
+    "hint": "Yes: after these minutes a carer can no longer change an incident they reported in the Care app, and is told to call the office.\\nNo: they can change it until the office starts the review. Once the review starts, it can never be changed from the app."
+  },
+  {
+    "label": "Minutes incident details remain editable",
+    "group": "Incidents in the Care app",
+    "pageTitle": "General Settings",
+    "tabLabel": "Incident Management",
+    "path": "/settings/general",
+    "search": {
+      "tab": "incident-management"
+    },
+    "permissions": [
+      "lookups.read"
+    ]
+  },
+  {
+    "label": "Limit how long closed incidents stay in the carer’s list",
+    "group": "Incidents in the Care app",
+    "pageTitle": "General Settings",
+    "tabLabel": "Incident Management",
+    "path": "/settings/general",
+    "search": {
+      "tab": "incident-management"
+    },
+    "permissions": [
+      "lookups.read"
+    ],
+    "hint": "Yes: a closed incident leaves the carer’s own list in the Care app this many hours after it is closed. Open incidents always stay.\\nNo: closed incidents stay in the list.\\nThe office always sees every incident."
+  },
+  {
+    "label": "Hours closed incidents remain displayed",
+    "group": "Incidents in the Care app",
+    "pageTitle": "General Settings",
+    "tabLabel": "Incident Management",
+    "path": "/settings/general",
+    "search": {
+      "tab": "incident-management"
+    },
+    "permissions": [
+      "lookups.read"
     ]
   },
   {
@@ -3578,7 +3676,7 @@ export const CATALOG_SETTINGS: CatalogSetting[] = [
     ]
   },
   {
-    "label": "Medication list Required",
+    "label": "Medicine list required before care starts",
     "group": "Medication Management",
     "pageTitle": "General Settings",
     "tabLabel": "Optional Settings",
@@ -3589,14 +3687,14 @@ export const CATALOG_SETTINGS: CatalogSetting[] = [
     "permissions": [
       "lookups.read"
     ],
-    "hint": "When enabled, a medication list must be maintained for each service user.",
+    "hint": "Yes: care cannot start until the person has a medicine on their list, or someone records that they take none. A person already receiving care only sees the gap; their visits are not stopped. A manager with the override permission can start care without it, with a reason.",
     "fields": [
       "optionalMedicationListRequired"
     ]
   },
   {
-    "label": "Detention Under Mental Health Act (MHA) Required",
-    "group": "Detention Under Mental Health Act (MHA) Required",
+    "label": "Mental Health Act status required before care starts",
+    "group": "Mental Health Act",
     "pageTitle": "General Settings",
     "tabLabel": "Optional Settings",
     "path": "/settings/general",
@@ -3606,12 +3704,13 @@ export const CATALOG_SETTINGS: CatalogSetting[] = [
     "permissions": [
       "lookups.read"
     ],
+    "hint": "Yes: care cannot start until someone records whether the person is subject to the Mental Health Act, and how. A person already receiving care only sees the gap; their visits are not stopped. A manager with the override permission can start care without it, with a reason.",
     "fields": [
       "optionalMhaDetentionRequired"
     ]
   },
   {
-    "label": "Is restraint intervention recording required?",
+    "label": "Restraint record required before care starts",
     "group": "Enhanced Interventions",
     "pageTitle": "General Settings",
     "tabLabel": "Optional Settings",
@@ -3622,7 +3721,7 @@ export const CATALOG_SETTINGS: CatalogSetting[] = [
     "permissions": [
       "lookups.read"
     ],
-    "hint": "Select Yes if the advanced physical interventions based on RRN standards recording is required. NOTE: this will require your carers to be fully trained on physical interventions and how to record them.",
+    "hint": "Yes: care cannot start until someone records whether restraint or restrictive practice is agreed for the person, and what. A person already receiving care only sees the gap; their visits are not stopped. A manager with the override permission can start care without it, with a reason.",
     "fields": [
       "optionalRestraintRecordingRequired"
     ]
@@ -3675,6 +3774,23 @@ export const CATALOG_SETTINGS: CatalogSetting[] = [
     ],
     "fields": [
       "optionalFormBuilderRequired"
+    ]
+  },
+  {
+    "label": "Hide care plans that were not recommended",
+    "group": "Form Builder",
+    "pageTitle": "General Settings",
+    "tabLabel": "Optional Settings",
+    "path": "/settings/general",
+    "search": {
+      "tab": "optional"
+    },
+    "permissions": [
+      "lookups.read"
+    ],
+    "hint": "Yes: the “Available care plans” list is hidden, so staff create only the plans recommended by the initial assessment or medical conditions. Plans already made are not affected.",
+    "fields": [
+      "optionalRemoveCreateNewCarePlan"
     ]
   },
   {
@@ -3772,7 +3888,7 @@ export const CATALOG_SETTINGS: CatalogSetting[] = [
     ]
   },
   {
-    "label": "Care assessment required",
+    "label": "Pre-assessment required before care starts",
     "group": "Care Assessment",
     "pageTitle": "General Settings",
     "tabLabel": "Pre Assessment",
@@ -3783,7 +3899,7 @@ export const CATALOG_SETTINGS: CatalogSetting[] = [
     "permissions": [
       "lookups.read"
     ],
-    "hint": "When enabled, care assessments are required as part of the pre-assessment process for service users.",
+    "hint": "Yes: care cannot start until everything chosen below is recorded for the person. A person already receiving care only sees the gap; their visits are not stopped. A manager with the override permission can start care without it, with a reason.",
     "fields": [
       "preAssessmentCareRequired"
     ]
@@ -3817,6 +3933,22 @@ export const CATALOG_SETTINGS: CatalogSetting[] = [
     "hint": "When enabled, an initial assessment can be submitted without recorded consent and assessor sign-off; the reviewer sees what is missing. When disabled, both are required before it can be submitted."
   },
   {
+    "label": "Memorable answer required",
+    "pageTitle": "General Settings",
+    "tabLabel": "Critical Information",
+    "path": "/settings/general",
+    "search": {
+      "tab": "critical-information"
+    },
+    "permissions": [
+      "lookups.read"
+    ],
+    "hint": "When enabled, users must set and verify a memorable answer for additional account security.",
+    "fields": [
+      "criticalMemorableAnswerRequired"
+    ]
+  },
+  {
     "label": "Generate actions",
     "group": "Core Operation",
     "pageTitle": "General Settings",
@@ -3831,23 +3963,6 @@ export const CATALOG_SETTINGS: CatalogSetting[] = [
     "hint": "When enabled, the system automatically generates scheduled actions from care plans and configured templates.",
     "fields": [
       "criticalGenerateActions"
-    ]
-  },
-  {
-    "label": "Memorable answer required",
-    "group": "Multifactor Authentication",
-    "pageTitle": "General Settings",
-    "tabLabel": "Critical Information",
-    "path": "/settings/general",
-    "search": {
-      "tab": "critical-information"
-    },
-    "permissions": [
-      "lookups.read"
-    ],
-    "hint": "When enabled, users must set and verify a memorable answer for additional account security.",
-    "fields": [
-      "criticalMemorableAnswerRequired"
     ]
   },
   {
@@ -3866,6 +3981,108 @@ export const CATALOG_SETTINGS: CatalogSetting[] = [
     "fields": [
       "criticalLockdownCareAppAccess"
     ]
+  },
+  {
+    "label": "Lock an account after too many failed sign-ins",
+    "group": "Sign-in security",
+    "pageTitle": "General Settings",
+    "tabLabel": "Critical Information",
+    "path": "/settings/general",
+    "search": {
+      "tab": "critical-information"
+    },
+    "permissions": [
+      "lookups.read"
+    ],
+    "fields": [
+      "signInLockEnabled"
+    ]
+  },
+  {
+    "label": "Failed sign-ins before it locks",
+    "group": "Sign-in security",
+    "pageTitle": "General Settings",
+    "tabLabel": "Critical Information",
+    "path": "/settings/general",
+    "search": {
+      "tab": "critical-information"
+    },
+    "permissions": [
+      "lookups.read"
+    ]
+  },
+  {
+    "label": "Locked for",
+    "group": "Sign-in security",
+    "pageTitle": "General Settings",
+    "tabLabel": "Critical Information",
+    "path": "/settings/general",
+    "search": {
+      "tab": "critical-information"
+    },
+    "permissions": [
+      "lookups.read"
+    ]
+  },
+  {
+    "label": "Email the person when their account is locked",
+    "group": "Sign-in security",
+    "pageTitle": "General Settings",
+    "tabLabel": "Critical Information",
+    "path": "/settings/general",
+    "search": {
+      "tab": "critical-information"
+    },
+    "permissions": [
+      "lookups.read"
+    ],
+    "hint": "So they know if someone else is trying to sign in as them. Temporary inspectors have no email, so they aren’t emailed.",
+    "fields": [
+      "signInLockEmailPerson"
+    ]
+  },
+  {
+    "label": "Two-step sign-in",
+    "group": "Sign-in security",
+    "pageTitle": "General Settings",
+    "tabLabel": "Critical Information",
+    "path": "/settings/general",
+    "search": {
+      "tab": "critical-information"
+    },
+    "permissions": [
+      "lookups.read"
+    ]
+  },
+  {
+    "label": "Allow codes by email",
+    "group": "Sign-in security",
+    "pageTitle": "General Settings",
+    "tabLabel": "Critical Information",
+    "path": "/settings/general",
+    "search": {
+      "tab": "critical-information"
+    },
+    "permissions": [
+      "lookups.read"
+    ],
+    "fields": [
+      "twoStepEmailCodes"
+    ]
+  },
+  {
+    "label": "Remember a device",
+    "group": "Sign-in security",
+    "pageTitle": "General Settings",
+    "tabLabel": "Critical Information",
+    "path": "/settings/general",
+    "search": {
+      "tab": "critical-information"
+    },
+    "permissions": [
+      "lookups.read"
+    ],
+    "hint": "How long someone can choose not to be asked for a code again on the same device. Their password is still needed. Changing a password forgets their devices."
   },
   {
     "label": "How many at once?",
@@ -3990,7 +4207,26 @@ export const CATALOG_SETTINGS: CatalogSetting[] = [
     "hint": "Yes lets the same carer be signed in on more than one phone. No allows one phone: signing in on another phone signs the first one out."
   },
   {
-    "label": "Days to access non-active service users",
+    "label": "Remind us to review the records of people who have left care",
+    "group": "Privacy Setting",
+    "pageTitle": "General Settings",
+    "tabLabel": "Privacy",
+    "path": "/settings/general",
+    "search": {
+      "tab": "privacy"
+    },
+    "permissions": [
+      "lookups.read"
+    ],
+    "hint": "When someone has been Discharged, Deceased or Inactive for this many days, their record is marked \"Record to review\" and the Privacy Officer is told once. Nothing is hidden or deleted.",
+    "fields": [
+      "privacyNonActiveServiceUserDays",
+      "privacyNotifyInternalMessage",
+      "privacyNotifyEmail"
+    ]
+  },
+  {
+    "label": "Days after leaving care before a review reminder",
     "group": "Privacy Setting",
     "pageTitle": "General Settings",
     "tabLabel": "Privacy",
@@ -4019,7 +4255,7 @@ export const CATALOG_SETTINGS: CatalogSetting[] = [
     "permissions": [
       "lookups.read"
     ],
-    "hint": "Send privacy officer notifications as internal system messages within Care Admin.",
+    "hint": "A message in the bell that names the people.",
     "fields": [
       "privacyNonActiveServiceUserDays",
       "privacyNotifyInternalMessage",

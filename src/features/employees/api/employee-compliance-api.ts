@@ -44,6 +44,10 @@ export type EmployeeComplianceRow = {
   complianceTypeId: string | null
   requirementId: string | null
   status: EmployeeComplianceStatus
+  /** Someone has to approve or reject it now (also a new file from the carer on an item decided before). */
+  awaitingApproval?: boolean
+  verifiedAt?: string | null
+  rejectionReason?: string | null
   issueDate: string | null
   expiryDate: string | null
   notes: string | null
@@ -150,6 +154,17 @@ export async function updateEmployeeCompliance(
 
 export async function deleteEmployeeCompliance(employeeId: string, complianceId: string): Promise<void> {
   await apiJson(`/employees/${employeeId}/compliance/${complianceId}`, { method: 'DELETE' })
+}
+
+export async function approveEmployeeCompliance(employeeId: string, complianceId: string): Promise<void> {
+  await apiJson(`/employees/${employeeId}/compliance/${complianceId}/verify`, { method: 'PATCH', body: JSON.stringify({}) })
+}
+
+export async function rejectEmployeeCompliance(employeeId: string, complianceId: string, rejectionReason: string): Promise<void> {
+  await apiJson(`/employees/${employeeId}/compliance/${complianceId}/reject`, {
+    method: 'PATCH',
+    body: JSON.stringify({ rejectionReason }),
+  })
 }
 
 export async function markComplianceNoLongerRequired(

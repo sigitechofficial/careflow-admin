@@ -24,6 +24,14 @@ describe('PasswordChoiceForm', () => {
     expect(screen.getByText(/The welcome email won’t include it/)).toBeInTheDocument()
   })
 
+  it('reads properly with and without a name (U-3)', () => {
+    const { rerender } = render(<PasswordChoiceForm name="Priya" idPrefix="t" onChange={() => undefined} />)
+    expect(screen.getByRole('group', { name: 'How Priya gets a password' })).toBeInTheDocument()
+    rerender(<PasswordChoiceForm name="" idPrefix="t" onChange={() => undefined} />)
+    expect(screen.getByRole('group', { name: 'How they get a password' })).toBeInTheDocument()
+    expect(screen.getByText(/Email them a link/)).toBeInTheDocument()
+  })
+
   it('password only (changing an existing password): no link option', () => {
     render(<PasswordChoiceForm name="Priya" idPrefix="t" allowLink={false} onChange={() => undefined} />)
     expect(screen.queryByTestId('t-mode-link')).toBeNull()

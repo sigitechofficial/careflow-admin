@@ -20,6 +20,7 @@ import { formatOrganisationTime } from '@/shared/lib/organisation-display-format
 
 import { DateInput, TimeInput } from '@/shared/ui/date-time-input'
 import { operationalTodayIso } from '@/shared/lib/operational-day.util'
+import { employeeOption } from '@/features/incidents/person-options'
 const selectClass =
   'h-9 w-full rounded-md border border-border bg-background px-3 text-sm focus:outline-none focus:ring-2 focus:ring-ring'
 
@@ -471,11 +472,7 @@ function SafeguardingFields({
   const staffQuery = useEmployees({ limit: 50, search: search || undefined }, ap.kind === 'STAFF')
   const [pickedName, setPickedName] = React.useState('')
   const staffOptions: ComboboxOption[] = React.useMemo(() => {
-    const options = (staffQuery.data?.rows ?? []).map((r) => ({
-      value: r.id,
-      label: r.fullName || [r.firstName, r.lastName].filter(Boolean).join(' ') || 'Unnamed',
-      description: r.jobTitle?.name ?? undefined,
-    }))
+    const options = (staffQuery.data?.rows ?? []).map(employeeOption)
     if (ap.employeeId && pickedName && !options.some((o) => o.value === ap.employeeId)) {
       options.unshift({ value: ap.employeeId, label: pickedName, description: undefined })
     }

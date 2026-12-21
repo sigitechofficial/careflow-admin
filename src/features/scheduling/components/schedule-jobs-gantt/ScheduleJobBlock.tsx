@@ -53,9 +53,8 @@ import {
 import {
   JOB_BLOCK_TONE_CLASSES,
   jobBlockCancelledSurfaceStyle,
-  jobBlockCompletedSurfaceStyle,
+  jobBlockSurfaceStyle,
   jobBlockTone,
-  jobBlockUnableToStartSurfaceStyle,
 } from '@/features/scheduling/utils/schedule-jobs-timeline.util'
 import { jobBlockLayoutPxInViewport } from '@/features/scheduling/utils/schedule-jobs-timeline-viewport.util'
 import type { ScheduleJobsTimelineViewport } from '@/features/scheduling/utils/schedule-jobs-timeline-viewport.util'
@@ -468,8 +467,12 @@ export const ScheduleJobBlock = React.memo(function ScheduleJobBlock({
   const blockLabel = scheduleJobBlockDisplayLabel(job, jobLabelMode)
   const readOnly = isScheduleJobReadOnly(job)
   const completed = isScheduleJobCompleted(job)
+  // RB-1: a visit that already happened (or was missed) shows no planning warnings.
+  const partlyCompleted = tone === 'partlyCompleted'
+  const missed = tone === 'missed'
+  const finished = completed || partlyCompleted || missed
   const cancelled = isScheduleJobCancelled(job)
-  const careNotDelivered = isScheduleJobCareNotDelivered(job)
+  const careNotDelivered = isScheduleJobCareNotDelivered(job) || tone === 'unableToStart'
   const unableToStartReason =
     job.careNotDelivered?.reasonLabel?.trim() ||
     job.careNotDelivered?.reasonCode?.replace(/_/g, ' ') ||
@@ -605,18 +608,18 @@ export const ScheduleJobBlock = React.memo(function ScheduleJobBlock({
         isMarqueeSelected && 'ring-2 ring-primary ring-offset-1',
         !liveAlertLayout &&
           excessContracted &&
-          !completed &&
+          !finished &&
           !cancelled &&
           'border-amber-600 bg-[repeating-linear-gradient(135deg,rgba(251,191,36,0.22),rgba(251,191,36,0.22)_6px,rgba(255,255,255,0.45)_6px,rgba(255,255,255,0.45)_12px)] ring-2 ring-amber-500/70',
-        !liveAlertLayout && overAllocated && !completed && !cancelled && 'ring-2 ring-rose-500/80 border-rose-600',
+        !liveAlertLayout && overAllocated && !finished && !cancelled && 'ring-2 ring-rose-500/80 border-rose-600',
         !liveAlertLayout &&
           outsidePattern &&
-          !completed &&
+          !finished &&
           !cancelled &&
           'ring-2 ring-orange-500/80 border-orange-600',
         !liveAlertLayout &&
           travelConflictFromPrevious &&
-          !completed &&
+          !finished &&
           !cancelled &&
           'ring-2 ring-orange-500/80 border-orange-600',
         livePulse?.pulseClass ?? (sensitiveUrgent ? timeSensitivePopupPulseClass(job) : undefined),
@@ -634,12 +637,7 @@ export const ScheduleJobBlock = React.memo(function ScheduleJobBlock({
           : liveAlertLayout
             ? { zIndex: 30 }
             : {}),
-        ...(!liveAlertLayout && careNotDelivered
-          ? jobBlockUnableToStartSurfaceStyle
-          : !liveAlertLayout && completed
-            ? jobBlockCompletedSurfaceStyle
-            : {}),
-        ...(cancelled ? jobBlockCancelledSurfaceStyle : {}),
+        ...(cancelled ? jobBlockCancelledSurfaceStyle : !liveAlertLayout ? jobBlockSurfaceStyle(tone) : {}),
         ...(runAccent && !cancelled ? { borderLeftColor: runAccent.border } : {}),
       }}
       title={
@@ -653,6 +651,10 @@ export const ScheduleJobBlock = React.memo(function ScheduleJobBlock({
           ? `${formatJobTimeRange(job)} · Unable to start · ${unableToStartReason}`
           : completed
           ? `${formatJobTimeRange(job)} · Visit completed — click to view details`
+          : partlyCompleted
+          ? `${formatJobTimeRange(job)} · Partly completed: some care was not done — click to view details`
+          : missed
+          ? `${formatJobTimeRange(job)} · Visit missed — click to view details`
           : cancelled
             ? `${formatJobTimeRange(job)} · Visit cancelled — right-click to reinstate or view details`
           : readOnly

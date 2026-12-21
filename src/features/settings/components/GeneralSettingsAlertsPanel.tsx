@@ -16,8 +16,8 @@ import {
   GeneralSettingsCard,
   SettingsHint,
   SettingsNoYesToggle,
+  SettingsMovedNote,
   SettingsRow,
-  ComingSoonSection,
 } from '@/features/settings/components/GeneralSettingsCard'
 import {
   ALERTS_TOOLTIPS,
@@ -95,7 +95,7 @@ export function GeneralSettingsAlertsPanel() {
       <div className="grid gap-6 lg:grid-cols-2">
         <GeneralSettingsCard title="Alerts">
           <SettingsRow field={['alertActionsOverdueEnabled', 'alertActionsOverdueMinutes']}
-            label="Alert when actions are overdue"
+            label="Alert when incident actions are overdue"
             hint={ALERTS_TOOLTIPS.actionsOverdue}
           >
             <SettingsNoYesToggle
@@ -149,47 +149,18 @@ export function GeneralSettingsAlertsPanel() {
             />
           </SettingsRow>
 
-          <ComingSoonSection fields="alertScheduleJobsBeforeHours">
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              <span className="flex min-w-0 flex-1 flex-wrap items-center gap-2 text-sm text-foreground">
-                <span>Get schedule jobs before</span>
-                <Input
-                  type="number"
-                  min={1}
-                  max={168}
-                  className="h-9 w-16 text-center tabular-nums"
-                  value={draft.scheduleJobsBeforeHours}
-                  disabled={!canUpdate}
-                  onChange={e =>
-                    patch({
-                      scheduleJobsBeforeHours: Number.parseInt(e.target.value, 10) || 1,
-                    })
-                  }
-                  aria-label="Get schedule jobs before hours"
-                />
-                <span>Hours</span>
-                <SettingsHint text={ALERTS_TOOLTIPS.scheduleJobsBeforeHours} />
-              </span>
-            </div>
-          </ComingSoonSection>
-
-          <SettingsRow field="alertBeepOnNewAlert" label="Beep on new alert?" hint={ALERTS_TOOLTIPS.beepOnNewAlert}>
-            <SettingsNoYesToggle
-              value={draft.beepOnNewAlert}
-              onChange={v => patch({ beepOnNewAlert: v })}
-              disabled={!canUpdate}
-            />
-          </SettingsRow>
         </GeneralSettingsCard>
 
-        <GeneralSettingsCard title="Fluid Alerts">
-          <SettingsRow field="alertFluidAlertsEnabled" label="Fluid Alerts" hint={ALERTS_TOOLTIPS.fluidAlerts}>
-            <SettingsNoYesToggle
-              value={draft.fluidAlertsEnabled}
-              onChange={v => patch({ fluidAlertsEnabled: v })}
-              disabled={!canUpdate}
-            />
-          </SettingsRow>
+        <GeneralSettingsCard title="Set elsewhere">
+          <SettingsMovedNote title="Visits with no carer">
+            Hours before the visit are under Office alerts › Visit has no carer, further down this page.
+          </SettingsMovedNote>
+          <SettingsMovedNote title="Sound on new alerts" tab="care-policies" linkLabel="Open Care policies">
+            Each kind of care alert has a level. Urgent alerts ring, pop up and play a sound.
+          </SettingsMovedNote>
+          <SettingsMovedNote title="Fluid alerts" tab="care-policies" linkLabel="Open Care policies">
+            Set the daily fluid target, the hour it is checked, and the alert level for fluids below target.
+          </SettingsMovedNote>
         </GeneralSettingsCard>
       </div>
 

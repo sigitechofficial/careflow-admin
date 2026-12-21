@@ -66,7 +66,7 @@ export type ServiceUsersListUrlState = {
   branchIds: string[]
 }
 
-const LIST_IDS = new Set<QuickSelectListId>(['all', 'active', 'discharged', 'deleted'])
+const LIST_IDS = new Set<QuickSelectListId>(['all', 'active', 'discharged', 'archived', 'review', 'deleted'])
 const RISK_IDS = new Set<QuickSelectRiskId>(['LOW', 'MEDIUM', 'HIGH', 'CRITICAL'])
 const CARE_PLAN_STATUSES = new Set<CarePlanListStatus>([
   'none',

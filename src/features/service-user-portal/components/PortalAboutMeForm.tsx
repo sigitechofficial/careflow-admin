@@ -41,6 +41,7 @@ import { LifeHistoryIcon, type LifeHistoryIconId } from '@/features/service-user
 import { DailyRoutineIcon } from '@/features/service-users/components/daily-routine-field-icons'
 import { SupportNeedIcon, type SupportNeedIconId } from '@/features/service-users/components/support-need-field-icons'
 import { FavouriteThingsIcon, type FavouriteThingsIconId } from '@/features/service-users/components/favourite-things-field-icons'
+import { hiddenAboutMeTabs } from '@/features/service-users/service-user-about-me'
 
 const ABOUT_SUBTABS: ReadonlyArray<{ id: string; label: string; Icon: LucideIcon }> = [
   { id: 'about-main', label: 'About Me', Icon: UserCircle },
@@ -153,14 +154,17 @@ function AboutUrlCard({
 
 export function PortalAboutMeForm({
   initialAboutMe,
+  sections,
   onSaved,
 }: {
   initialAboutMe: AboutMeV1
+  sections?: ReadonlyArray<{ key: string; enabled: boolean }>
   onSaved?: () => void
 }) {
   const patchMutation = usePatchPortalAboutMe()
   const [sub, setSub] = React.useState<string>('about-main')
   const [about, setAbout] = React.useState<AboutMeV1>(() => initialAboutMe)
+  const hiddenTabs = hiddenAboutMeTabs(sections, initialAboutMe)
   const [error, setError] = React.useState<string | null>(null)
   const [ok, setOk] = React.useState(false)
   const saving = patchMutation.isPending
@@ -199,7 +203,7 @@ export function PortalAboutMeForm({
       <Tabs value={sub} onValueChange={setSub} className="w-full">
         <div className="-mx-1 overflow-x-auto border-b border-border">
           <TabsList variant="underline" className="min-w-max bg-transparent px-1">
-            {ABOUT_SUBTABS.map((t) => {
+            {ABOUT_SUBTABS.filter((t) => !hiddenTabs.has(t.id)).map((t) => {
               const TabIcon = t.Icon
               return (
                 <TabsTrigger

@@ -14,8 +14,10 @@ import {
 import type {
   CalendarEventCarerVisibility,
   CalendarEventTypeRow,
+  CalendarNotifyOptions,
   ServiceUserCalendarEvent,
 } from '../types/service-user-calendar.types'
+import { CalendarNotifyFields } from './CalendarNotifyFields'
 import type { ServiceUserPickerOption } from '../hooks/useServiceUsersForCalendar'
 
 import { DateInput, TimeInput } from '@/shared/ui/date-time-input'
@@ -163,6 +165,22 @@ export function formValuesToPayload(values: CalendarEventFormValues) {
   }
 }
 
+/**
+ * Editing: a box that was emptied is sent as "none". Left out, the server keeps the old value, so a removed
+ * reminder would still be sent.
+ */
+export function formValuesToUpdatePayload(values: CalendarEventFormValues) {
+  const p = formValuesToPayload(values)
+  return {
+    ...p,
+    eventTypeId: p.eventTypeId ?? null,
+    endDateTime: p.endDateTime ?? null,
+    location: p.location ?? null,
+    description: p.description ?? null,
+    reminderBeforeMinutes: p.reminderBeforeMinutes ?? null,
+  }
+}
+
 export function CalendarEventForm({
   values,
   onChange,
@@ -174,6 +192,7 @@ export function CalendarEventForm({
   serviceUserOptions,
   loadingServiceUsers,
   onServiceUserChange,
+  notifyOptions,
 }: {
   values: CalendarEventFormValues
   onChange: (v: CalendarEventFormValues) => void
@@ -185,6 +204,8 @@ export function CalendarEventForm({
   serviceUserOptions?: ServiceUserPickerOption[]
   loadingServiceUsers?: boolean
   onServiceUserChange?: (id: string) => void
+  /** Who the Notify boxes reach for the person this event is for. */
+  notifyOptions?: CalendarNotifyOptions
 }) {
   const set = (patch: Partial<CalendarEventFormValues>) => onChange({ ...values, ...patch })
   const selectedType = eventTypes.find(t => t.id === values.eventTypeId)
@@ -390,33 +411,14 @@ export function CalendarEventForm({
         />
       </div>
 
-      <div className="flex flex-col gap-2 sm:col-span-2">
-        <Label>Notify</Label>
-        <label className="flex items-center gap-2 text-sm">
-          <Checkbox
-            checked={values.notifyKeyWorker}
-            disabled={readOnly}
-            onCheckedChange={(c: boolean | 'indeterminate') => set({ notifyKeyWorker: c === true })}
-          />
-          Key worker
-        </label>
-        <label className="flex items-center gap-2 text-sm">
-          <Checkbox
-            checked={values.notifyNamedNurse}
-            disabled={readOnly}
-            onCheckedChange={(c: boolean | 'indeterminate') => set({ notifyNamedNurse: c === true })}
-          />
-          Named nurse
-        </label>
-        <label className="flex items-center gap-2 text-sm">
-          <Checkbox
-            checked={values.notifyManager}
-            disabled={readOnly}
-            onCheckedChange={(c: boolean | 'indeterminate') => set({ notifyManager: c === true })}
-          />
-          Manager
-        </label>
-      </div>
+      <CalendarNotifyFields
+        values={values}
+        onChange={set}
+        options={notifyOptions}
+        readOnly={readOnly}
+        hasReminder={Number(values.reminderBeforeMinutes) > 0}
+        serviceUserId={serviceUserId}
+      />
     </div>
   )
 }

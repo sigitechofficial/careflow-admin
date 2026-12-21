@@ -10,7 +10,7 @@ import {
 } from '@/features/service-users/hooks/useServiceUserMedicationMutations'
 import { useMedicationSchedulePreview } from '@/features/service-users/hooks/useMedicationSchedulePreview'
 import type { MedicationSchedulePreviewPayload } from '@/features/service-users/api/medication-schedule-preview.api'
-import { toastApiError, toastError, toastSuccess } from '@/shared/lib/toast'
+import { toastApiError, toastSuccess } from '@/shared/lib/toast'
 import { Button } from '@/shared/ui/button'
 import { Input } from '@/shared/ui/input'
 import { MedicationFieldLabelWithTooltip } from '@/features/service-users/medication/MedicationFieldLabelWithTooltip'
@@ -58,6 +58,14 @@ import {
 } from '@/features/service-users/medication/medication-schedule-pattern'
 
 import { DateInput } from '@/shared/ui/date-time-input'
+import {
+  hasMedicationFormErrors,
+  MedicationFieldError,
+  medicationFormErrors,
+  medicationFormErrorSummary,
+  scrollToFirstMedicationError,
+  type MedicationFormErrors,
+} from './medication-form-errors'
 const SELECT_NONE = '__none__'
 
 const HOW_ASSISTED_OPTIONS = [
@@ -150,6 +158,7 @@ export function AddIndividualMedicationForm({
     timeSlotsFromRounds([]),
   )
   const [formError, setFormError] = React.useState<string | null>(null)
+  const [triedSave, setTriedSave] = React.useState(false)
 
   const formSaving = createMedication.isPending
   const disabled = formSaving || lookupsLoading || !canSave
@@ -295,30 +304,33 @@ export function AddIndividualMedicationForm({
     )
   }
 
-  function validateMarFields(): string | null {
-    if (!startDate.trim()) return 'Start date on system is required.'
-    if (!optionalId(routeId)) return 'Route administration is required.'
-    if (!optionalId(medicationTypeId)) return 'Medication type is required.'
-    if (isPrnMedication) {
-      const prnError = validatePrnLimits(prnLimits)
-      if (prnError) return prnError
-    }
-    if (!isPrnMedication && buildSchedules().length === 0) {
-      return 'Add at least one administration time under "at times".'
-    }
-    if (!isPrnMedication && schedulePattern === 'WEEKLY' && selectedWeekdays.length === 0) {
-      return 'Select at least one weekday for a weekly pattern.'
-    }
-    if (
-      !isPrnMedication &&
-      schedulePattern === 'MONTHLY' &&
-      monthlyAnchorToStart &&
-      !startDate.trim()
-    ) {
-      return 'Start date is required when monthly doses use the same day as the start date.'
-    }
-    return null
+  /** Every problem on the form at once (M-3). */
+  function collectErrors(): MedicationFormErrors {
+    return medicationFormErrors({
+      medicationName,
+      startDate,
+      routeChosen: Boolean(optionalId(routeId)),
+      typeChosen: Boolean(optionalId(medicationTypeId)),
+      isPrn: isPrnMedication,
+      prnLimitsError: validatePrnLimits(prnLimits),
+      weekly: schedulePattern === 'WEEKLY',
+      weekdayCount: selectedWeekdays.length,
+      scheduleCount: buildSchedules().length,
+    })
   }
+
+  /** False (and every problem shown next to its field) when the form cannot be saved yet. */
+  function checkForm(): boolean {
+    const errors = collectErrors()
+    setTriedSave(true)
+    if (!hasMedicationFormErrors(errors)) return true
+    setFormError(null)
+    scrollToFirstMedicationError(errors)
+    return false
+  }
+
+  // Once a save was tried, each message goes away as soon as its field is filled in.
+  const errors: MedicationFormErrors = triedSave ? collectErrors() : {}
 
   function sharedMedicationPayload(schedules: CreateServiceUserMedicationPayload['schedules']) {
     const howAssistedLabel =
@@ -394,22 +406,14 @@ export function AddIndividualMedicationForm({
     setMonthlyDayOfMonth('1')
     setTimeSlots(timeSlotsFromRounds(lookups?.rounds ?? []))
     setFormError(null)
+    setTriedSave(false)
     timeSlotsSeededRef.current = Boolean(lookups?.rounds?.length)
   }
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault()
+    if (!checkForm()) return
     const name = medicationName.trim()
-    if (!name) {
-      setFormError('Medication name is required.')
-      toastError('Cannot save', 'Enter a medication name.')
-      return
-    }
-    const marErr = validateMarFields()
-    if (marErr) {
-      setFormError(marErr)
-      return
-    }
 
     const schedules = isPrnMedication ? undefined : buildSchedules()
     setFormError(null)
@@ -456,6 +460,9 @@ export function AddIndividualMedicationForm({
         </p>
       )}
       {formError && <p className="text-sm text-destructive">{formError}</p>}
+      {hasMedicationFormErrors(errors) && (
+        <p className="text-sm text-destructive" role="alert">{medicationFormErrorSummary(errors)}</p>
+      )}
 
       <div className="grid gap-4 sm:grid-cols-2">
         <MedicationNameSearchField
@@ -466,6 +473,7 @@ export function AddIndividualMedicationForm({
           lookups={lookups}
           disabled={disabled}
           onAutofill={applyOpenFdaAutofill}
+          error={<MedicationFieldError field="medicationName" errors={errors} />}
         />
 
         <div className="space-y-1">
@@ -478,6 +486,7 @@ export function AddIndividualMedicationForm({
             onChange={e => setStartDate(e.target.value)}
             disabled={disabled}
           />
+          <MedicationFieldError field="startDate" errors={errors} />
         </div>
         <div className="space-y-1">
           <label className="text-sm font-medium">End date</label>
@@ -501,6 +510,7 @@ export function AddIndividualMedicationForm({
               ))}
             </SelectContent>
           </Select>
+          <MedicationFieldError field="route" errors={errors} />
         </div>
 
         <div className="space-y-1">
@@ -572,6 +582,7 @@ export function AddIndividualMedicationForm({
               ))}
             </SelectContent>
           </Select>
+          <MedicationFieldError field="medicationType" errors={errors} />
         </div>
         <div className="space-y-1">
           <label className="text-sm font-medium">Expiry date</label>
@@ -637,7 +648,10 @@ export function AddIndividualMedicationForm({
           </div>
         )}
         {isPrnMedication && (
-          <PrnLimitFields values={prnLimits} onChange={setPrnLimits} disabled={disabled} />
+          <>
+            <PrnLimitFields values={prnLimits} onChange={setPrnLimits} disabled={disabled} />
+            <MedicationFieldError field="prnLimits" errors={errors} />
+          </>
         )}
 
         {!isPrnMedication && (
@@ -702,6 +716,7 @@ export function AddIndividualMedicationForm({
                     )
                   })}
                 </div>
+                <MedicationFieldError field="weekdays" errors={errors} />
               </div>
             )}
 
@@ -799,6 +814,7 @@ export function AddIndividualMedicationForm({
                 />
               ))}
             </ul>
+            <MedicationFieldError field="times" errors={errors} />
           </div>
         )}
 

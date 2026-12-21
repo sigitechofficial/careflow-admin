@@ -215,6 +215,8 @@ export type InvoiceRunDetail = InvoiceRunRow & {
   auditTrail?: InvoiceRunAuditTrailItem[]
   /** RP-29: null for a custom-span run or a run not calculated since this was added. */
   cadenceExclusions?: InvoiceRunCadenceExclusions | null
+  /** BL-3: visits in the period that are not on the run, while it can still be calculated. */
+  visitsNotOnRun?: { waitingForApproval: number; waitingOtherCadence: number; onAnotherRun: number } | null
 }
 
 export async function fetchInvoiceRuns(params?: {
@@ -276,8 +278,9 @@ export async function deleteAllInvoiceRuns(): Promise<{ deleted: number }> {
   return res.data
 }
 
-export async function calculateInvoiceRun(id: string): Promise<void> {
-  await apiJson(`/billing/invoice-runs/${id}/calculate`, { method: 'POST' })
+export async function calculateInvoiceRun(id: string): Promise<InvoiceRunDetail> {
+  const res = await apiJson<ApiEnvelope<InvoiceRunDetail>>(`/billing/invoice-runs/${id}/calculate`, { method: 'POST' })
+  return res.data
 }
 
 /**

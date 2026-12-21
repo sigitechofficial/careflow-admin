@@ -55,7 +55,14 @@ vi.mock('@/features/service-users/onboarding/useOnboarding', () => ({
     }),
 }))
 vi.mock('@/features/ecm/hooks/useEcm', () => ({
-  useEcmLiveDashboard: () => ok(undefined),
+  useEcmLiveDashboard: () =>
+    ok({
+      summary: { total: 4, completed: 1, missingCheckIn: 0, missingCheckout: 0 },
+      openFromEarlierDays: {
+        total: 1,
+        visits: [{ scheduledJobId: 'open', serviceUserName: 'Samuel Abeeha', jobName: 'Morning', actualCheckInAt: '2026-12-14T07:41:00Z' }],
+      },
+    }),
   useEcmExceptions: () =>
     ok([
       { id: 'x1', kind: 'WELFARE_ON_ARRIVAL', serviceUserName: 'Dan Fox', jobName: 'Lunch call', createdAt: '2026-12-09T12:00:00Z', overdue: false },
@@ -68,6 +75,7 @@ import {
   ComplaintsOverdueRow,
   CqcNotificationDecisionRow,
   CqcNotificationDueRow,
+  OpenEarlierVisitsRow,
   MockActionRow,
   OnboardingStuckRow,
   SafeguardingDecisionRows,
@@ -95,6 +103,13 @@ describe('Home: things a manager would otherwise have to look for', () => {
     expect(rowValue('home-complaints-overdue')).toBe('2')
     expect(rowValue('home-cqc-notifications-overdue')).toBe('1')
     expect(rowValue('home-cqc-notifications-due')).toBe('3')
+  })
+
+  it('shows visits never clocked out of on an earlier day, and who they are for', () => {
+    render(<ul><OpenEarlierVisitsRow locationId={null} /></ul>)
+    expect(rowValue('home-open-earlier-visits')).toBe('1')
+    fireEvent.click(within(screen.getByTestId('home-open-earlier-visits')).getByText('Who'))
+    expect(screen.getByText('Samuel Abeeha')).toBeTruthy()
   })
 
   it('counts only welfare-on-arrival alerts, not SOS', () => {

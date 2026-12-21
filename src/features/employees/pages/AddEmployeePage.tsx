@@ -6,7 +6,7 @@ import { z } from 'zod'
 import { ChevronLeft, Calendar, Clock, HelpCircle, Filter, Check, Plus } from 'lucide-react'
 import { cn } from '@/shared/lib/utils'
 import { ApiError } from '@/shared/api/api-client'
-import { apiErrorMessage, applyApiConflictFieldErrors } from '@/shared/lib/api-error-message'
+import { apiErrorMessage, applyApiConflictFieldErrors, isDateOfBirthError } from '@/shared/lib/api-error-message'
 import { getApiBaseUrl } from '@/shared/lib/api-base'
 import { useAuthStore } from '@/features/auth/store'
 import {
@@ -806,6 +806,15 @@ export default function AddEmployeePage({ editEmployeeId }: { editEmployeeId?: s
     }
   }, [accessAllZones, baseLocationIds, serviceUserAreaIds, setValue])
 
+  // SET-2: a new employee starts with the status set in General settings › Employee, unless another is chosen.
+  const defaultStatusName = generalSettingsQuery.data?.defaultCarerStatus
+  const employeeStatuses = L?.employeeStatuses
+  React.useEffect(() => {
+    if (editEmployeeId || !defaultStatusName || !employeeStatuses || getValues('statusId')) return
+    const match = employeeStatuses.find(s => s.name.trim().toUpperCase() === defaultStatusName)
+    if (match) setValue('statusId', match.id)
+  }, [editEmployeeId, defaultStatusName, employeeStatuses, getValues, setValue])
+
   React.useEffect(() => {
     if (!visaTypeId) {
       prevVisaTypeIdRef.current = undefined
@@ -931,6 +940,8 @@ export default function AddEmployeePage({ editEmployeeId }: { editEmployeeId?: s
         nationalityId: p.nationalityId,
         ethnicityId: p.ethnicityId,
         statusId: p.statusId,
+        // Sent with the new record, so a refused age is said before anything is saved (W-2).
+        dateOfBirth: personalBody.dateOfBirth,
       })
       setCreatedEmployeeId(id)
       setEmploymentSaved(false)
@@ -954,6 +965,7 @@ export default function AddEmployeePage({ editEmployeeId }: { editEmployeeId?: s
       setTab('employment')
     } catch (e) {
       applyApiConflictFieldErrors(e, (name, err) => setError(name, err))
+      if (isDateOfBirthError(e)) setError('dateOfBirth', { type: 'server', message: apiErrorMessage(e) })
       setBanner({ type: 'error', text: apiErrorMessage(e, 'Save failed.') })
     }
   }
@@ -1366,6 +1378,11 @@ export default function AddEmployeePage({ editEmployeeId }: { editEmployeeId?: s
                       />
                       <FieldTip text="Used for age checks and right-to-work screening." />
                     </div>
+                    {L?.minimumEmployeeAge ? (
+                      <p className="text-xs text-muted-foreground">
+                        Staff must be at least {L.minimumEmployeeAge} (Settings › Care policies › Minimum employee age).
+                      </p>
+                    ) : null}
                   </FormField>
 
                   <div className="lg:col-span-2">

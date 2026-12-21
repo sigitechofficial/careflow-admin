@@ -378,6 +378,7 @@ function ExceptionActions({
 }) {
   const navigate = useNavigate()
   const outcomeKind = isVisitOutcomeKind(row.kind)
+  const missingCheckout = row.kind === 'MISSING_CHECKOUT'
   const completed = isJobCompleted(row.jobStatus)
 
   const openVisitOutcome = () => {
@@ -396,6 +397,8 @@ function ExceptionActions({
       <p className="text-sm text-muted-foreground">
         {completed
           ? 'Visit already has a scheduling outcome. Open monitoring detail if you need evidence; ECM should clear this alert after re-evaluation.'
+          : missingCheckout
+            ? 'The carer clocked in but has not clocked out. Record the finish time; this alert then closes by itself.'
           : outcomeKind
             ? 'Handle happened / missed / times in the visit workspace.'
             : 'Review monitoring detail, or open visit outcome if care delivery needs updating.'}
@@ -404,7 +407,7 @@ function ExceptionActions({
         {outcomeKind ? (
           <Button type="button" size="sm" onClick={openVisitOutcome}>
             <ExternalLink className="mr-1.5 h-3.5 w-3.5" />
-            {completed ? 'Change visit outcome' : 'Record visit outcome'}
+            {completed ? 'Change visit outcome' : missingCheckout ? 'Record clock-out' : 'Record visit outcome'}
           </Button>
         ) : null}
         <Button
@@ -893,8 +896,9 @@ export function VisitQueueCard({
       !isLeftVisitArea(r) &&
       !isOutsideAreaCheckInRequest(r),
   )
+  const missingCheckoutRow = rows.find(r => r.kind === 'MISSING_CHECKOUT')
   const actionsRow =
-    rows.find(r => isVisitOutcomeKind(r.kind)) ?? otherRows[0] ?? row
+    missingCheckoutRow ?? rows.find(r => isVisitOutcomeKind(r.kind)) ?? otherRows[0] ?? row
 
   const visitType = visitTypeFromJobName(row.jobName, row.serviceUserName)
   const when = formatVisitWhen(row.plannedStartDateTime, row.plannedEndDateTime)
@@ -944,7 +948,13 @@ export function VisitQueueCard({
             label: 'Action needed — outside area check-in',
             icon: 'dot' as const,
           })
-        : null
+        : missingCheckoutRow
+          ? ({
+              className: 'bg-destructive text-destructive-foreground',
+              label: 'No clock-out — visit still open',
+              icon: 'dot' as const,
+            })
+          : null
 
   return (
     <article
@@ -952,7 +962,7 @@ export function VisitQueueCard({
       className={cn(
         'overflow-hidden rounded-xl border bg-card shadow-sm',
         focused && 'ring-2 ring-destructive/70',
-        unackedSos || lockPending
+        unackedSos || lockPending || missingCheckoutRow
           ? 'border-destructive/50 dark:border-destructive/40'
           : unableToStart || checkInPending
             ? 'border-amber-500/50 dark:border-amber-500/40'

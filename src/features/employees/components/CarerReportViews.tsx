@@ -1,3 +1,5 @@
+import type { BradfordFactor } from '@/features/employees/api/employee-absences.api'
+import { bradfordTip } from '@/features/employees/utils/bradford-tip'
 import * as React from 'react'
 import { Badge } from '@/shared/ui/badge'
 import { cn } from '@/shared/lib/utils'
@@ -187,6 +189,7 @@ type HolidayRow = {
   to: string
   days: number
   sickness: boolean
+  bradford?: BradfordFactor | null
   status: string
   notes: string | null
 }
@@ -557,7 +560,14 @@ export const CARER_REPORTS: CarerReportDef[] = [
                 <td className={cn(td, 'whitespace-nowrap')}>{formatDate(r.from)}</td>
                 <td className={cn(td, 'whitespace-nowrap')}>{formatDate(r.to)}</td>
                 <td className={cn(td, 'tabular-nums')}>{r.days}</td>
-                <td className={td}>{r.sickness ? <Pill status="EXPIRED" label="Sickness" /> : '—'}</td>
+                <td className={td}>
+                  {r.sickness ? <Pill status="EXPIRED" label="Sickness" /> : '—'}
+                  {r.bradford ? (
+                    <span className="ml-1.5 text-xs text-muted-foreground" title={bradfordTip(r.bradford)}>
+                      Bradford {r.bradford.score}
+                    </span>
+                  ) : null}
+                </td>
                 <td className={td}>
                   <Pill status={r.status} label={r.status || undefined} />
                 </td>
@@ -569,8 +579,11 @@ export const CARER_REPORTS: CarerReportDef[] = [
       )
     },
     csv: (rows) => ({
-      header: ['Carer', 'Employee no.', 'Branch', 'Type', 'From', 'To', 'Days', 'Sickness', 'Status', 'Notes'],
-      lines: (rows as HolidayRow[]).map((r) => [
+      header: [
+        'Carer', 'Employee no.', 'Branch', 'Type', 'From', 'To', 'Days', 'Sickness', 'Status', 'Notes',
+        ...((rows as HolidayRow[]).some((r) => r.bradford) ? ['Bradford factor (last 52 weeks)'] : []),
+      ],
+      lines: (rows as HolidayRow[]).map((r, _i, all) => [
         ...empCols(r.employee),
         r.type,
         r.from,
@@ -579,6 +592,7 @@ export const CARER_REPORTS: CarerReportDef[] = [
         r.sickness ? 'Yes' : 'No',
         r.status,
         r.notes,
+        ...(all.some((x) => x.bradford) ? [r.bradford?.score ?? ''] : []),
       ]),
     }),
   },

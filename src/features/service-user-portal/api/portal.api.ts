@@ -401,9 +401,12 @@ export async function uploadPortalPhoto(file: File, setAsProfile = false): Promi
   return envelope.data
 }
 
-export async function fetchPortalAboutMe(): Promise<AboutMeV1> {
-  const res = await apiJson<ApiEnvelope<{ aboutMe: AboutMeV1 | null }>>('/portal/about-me')
-  return res.data.aboutMe ?? defaultAboutMe()
+/** The About Me profile and which sections the organisation shows (General settings › About Me Settings). */
+export type PortalAboutMe = { aboutMe: AboutMeV1; sections?: Array<{ key: string; enabled: boolean }> }
+
+export async function fetchPortalAboutMe(): Promise<PortalAboutMe> {
+  const res = await apiJson<ApiEnvelope<{ aboutMe: AboutMeV1 | null; sections?: PortalAboutMe['sections'] }>>('/portal/about-me')
+  return { aboutMe: res.data.aboutMe ?? defaultAboutMe(), sections: res.data.sections }
 }
 
 export async function patchPortalAboutMe(aboutMe: AboutMeV1): Promise<AboutMeV1> {

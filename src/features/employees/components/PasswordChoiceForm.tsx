@@ -24,12 +24,14 @@ export function PasswordChoiceForm({
   allowLink = true,
   onChange,
 }: {
-  name: string
+  /** Left out while no name is known yet: the text then says "they" or "them". */
+  name?: string
   idPrefix: string
   /** false: only "set a password now" (changing the password of access that's already on). */
   allowLink?: boolean
   onChange: (choice: PasswordChoice | null) => void
 }) {
+  const them = name?.trim() || 'them'
   const [mode, setMode] = React.useState<'link' | 'password'>(allowLink ? 'link' : 'password')
   const [password, setPassword] = React.useState('')
   const [confirm, setConfirm] = React.useState('')
@@ -43,7 +45,7 @@ export function PasswordChoiceForm({
     <div className="space-y-2 text-sm" data-testid={`${idPrefix}-password-choice`}>
       {allowLink ? (
         <fieldset className="space-y-1.5">
-          <legend className="sr-only">How {name} gets a password</legend>
+          <legend className="sr-only">{name?.trim() ? `How ${name.trim()} gets a password` : 'How they get a password'}</legend>
           <label className="flex items-start gap-2">
             <input
               type="radio"
@@ -54,7 +56,7 @@ export function PasswordChoiceForm({
               data-testid={`${idPrefix}-mode-link`}
             />
             <span>
-              Email {name} a link to choose their own password <span className="text-muted-foreground">(recommended)</span>
+              Email {them} a link to choose their own password <span className="text-muted-foreground">(recommended)</span>
             </span>
           </label>
           <label className="flex items-start gap-2">
@@ -66,7 +68,7 @@ export function PasswordChoiceForm({
               onChange={() => setMode('password')}
               data-testid={`${idPrefix}-mode-password`}
             />
-            <span>Set a password now and give it to {name} yourself</span>
+            <span>Set a password now and give it to {them} yourself</span>
           </label>
         </fieldset>
       ) : null}

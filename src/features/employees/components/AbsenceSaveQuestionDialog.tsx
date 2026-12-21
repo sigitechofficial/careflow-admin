@@ -28,12 +28,14 @@ export function AbsenceSaveQuestionDialog({
   onOverlap,
   onVisits,
   onCancel,
+  what = 'absence',
 }: {
   question: AbsenceSaveQuestion | null
   busy?: boolean
   onOverlap: (resolution: AbsenceOverlapResolution) => void
   onVisits: (choice: AbsenceBookedVisitChoice) => void
   onCancel: () => void
+  what?: 'absence' | 'holiday'
 }) {
   return (
     <Dialog open={Boolean(question)} onOpenChange={o => !o && onCancel()}>
@@ -82,7 +84,7 @@ export function AbsenceSaveQuestionDialog({
         ) : question?.code === 'ABSENCE_HAS_BOOKED_VISITS' ? (
           <>
             <DialogHeader>
-              <DialogTitle>Booked on visits during this absence</DialogTitle>
+              <DialogTitle>Booked on visits during this {what}</DialogTitle>
               <DialogDescription>{question.message}</DialogDescription>
             </DialogHeader>
             <DialogBody className="space-y-2">

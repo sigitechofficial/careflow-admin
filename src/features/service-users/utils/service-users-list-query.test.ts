@@ -299,3 +299,15 @@ describe('describeAdvancedFilterChips / clearAdvancedFilterChip', () => {
     expect(clearedConditions.medicalConditionLabels).toEqual({})
   })
 })
+
+describe('archived and review lists', () => {
+  const params = (listFilter: 'archived' | 'review' | 'all') =>
+    buildServiceUsersListParams(lookups, { page: 1, listFilter, statusFilter: 'all', onHoldOnly: false })
+
+  it('asks for archived people, or records to review, only in their own list', () => {
+    expect(params('archived')).toMatchObject({ showArchived: true, showInactive: true, statusId: undefined })
+    expect(params('review')).toMatchObject({ reviewDue: true, showInactive: true })
+    expect(params('all')).not.toHaveProperty('showArchived')
+    expect(params('all')).not.toHaveProperty('reviewDue')
+  })
+})

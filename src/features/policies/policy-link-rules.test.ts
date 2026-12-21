@@ -23,7 +23,7 @@ describe('policy-link-rules', () => {
 
   it('exposes allowed scopes per module and hides invalid combinations', () => {
     expect(POLICY_LINK_ALLOWED_SCOPES.CARE_PLAN).toEqual(['MODULE', 'FORM_TEMPLATE', 'RECORD'])
-    expect(POLICY_LINK_ALLOWED_SCOPES.INCIDENT).toEqual(['MODULE', 'RECORD'])
+    expect(POLICY_LINK_ALLOWED_SCOPES.INCIDENT).toEqual(['MODULE', 'SECTION', 'RECORD'])
     expect(scopesForModule('SAFEGUARDING')).toEqual([{ value: 'MODULE', label: 'Whole module' }])
     expect(scopesForModule('TRAINING').some(row => row.value === 'FORM_TEMPLATE')).toBe(true)
   })

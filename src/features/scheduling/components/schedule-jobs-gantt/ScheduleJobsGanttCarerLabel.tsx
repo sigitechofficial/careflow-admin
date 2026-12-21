@@ -1,5 +1,5 @@
 import * as React from 'react'
-import { Ban, CalendarOff, Car, Clock, UserX } from 'lucide-react'
+import { AlertTriangle, Ban, CalendarOff, Car, Check, Clock, UserX } from 'lucide-react'
 import { useScheduleJobsDisplayFormat } from '@/features/scheduling/context/schedule-jobs-display-format.context'
 import type { EmployeeDayPattern } from '@/features/scheduling/types/scheduling.types'
 import { handleScheduleJobHoverWheel } from '@/features/scheduling/utils/schedule-jobs-scroll.util'
@@ -11,6 +11,8 @@ import { carerAvatarTone, SCHEDULE_JOBS_CARER_COL_WIDTH } from '@/features/sched
 import { cn } from '@/shared/lib/utils'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/shared/ui/tooltip'
 import { CarerSuspendedTag, useCarerSuspension } from '@/features/employees/components/CarerSuspendedTag'
+import { useCarerRowFit } from '@/features/scheduling/hooks/useCarerVisitFit'
+import type { CarerVisitFit } from '@/features/scheduling/utils/carer-visit-fit.util'
 
 type CarerAvatarProps = {
   name: string
@@ -81,6 +83,34 @@ function CarerAvatar({ name, initials, variant = 'default' }: CarerAvatarProps) 
   )
 }
 
+const FIT_STYLE = {
+  ok: { icon: Check, className: 'border-emerald-300 bg-emerald-100 text-emerald-900 dark:border-emerald-800 dark:bg-emerald-950/70 dark:text-emerald-100' },
+  check: { icon: AlertTriangle, className: 'border-amber-300 bg-amber-100 text-amber-950 dark:border-amber-800 dark:bg-amber-950/70 dark:text-amber-100' },
+  no: { icon: Ban, className: 'border-red-300 bg-red-100 text-red-900 dark:border-red-900 dark:bg-red-950/70 dark:text-red-100' },
+} as const
+
+/** S-2: can this carer take the visit being pointed at or dragged? Words and icon, not colour alone. */
+function CarerFitTag({ fit }: { fit: CarerVisitFit }) {
+  const { icon: Icon, className } = FIT_STYLE[fit.level]
+  const prefix = fit.level === 'no' ? 'Can’t: ' : fit.level === 'check' ? 'Check: ' : ''
+  return (
+    <span
+      data-carer-visit-fit={fit.level}
+      title={fit.reasons.join('\n') || fit.label}
+      className={cn(
+        'mt-0.5 inline-flex max-w-full items-center gap-1 rounded-md border px-1.5 py-0.5 text-[10px] font-semibold leading-tight',
+        className,
+      )}
+    >
+      <Icon className="h-3 w-3 shrink-0" aria-hidden />
+      <span className="truncate">
+        {prefix}
+        {fit.label}
+      </span>
+    </span>
+  )
+}
+
 export type ScheduleJobsGanttCarerLabelProps = {
   name: string
   /** Carer row: shows the "Suspended" tag (2 Dec 2026). */
@@ -115,6 +145,7 @@ export function ScheduleJobsGanttCarerLabel({
 }: ScheduleJobsGanttCarerLabelProps) {
   const displayFormat = useScheduleJobsDisplayFormat()
   const suspension = useCarerSuspension(employeeId)
+  const fit = useCarerRowFit(employeeId)
   const leaveUntilLabel =
     leaveEndDate ? displayFormat.formatDate(leaveEndDate.slice(0, 10)) : null
   const availabilityBadge = resolveCarerDayAvailabilityBadge(dayPattern, onLeave)
@@ -166,7 +197,9 @@ export function ScheduleJobsGanttCarerLabel({
         >
           {name}
         </p>
-        {suspension ? (
+        {fit ? (
+          <CarerFitTag fit={fit} />
+        ) : suspension ? (
           <CarerSuspendedTag employeeId={employeeId} compact className="mt-0.5" />
         ) : onLeave ? (
           <span

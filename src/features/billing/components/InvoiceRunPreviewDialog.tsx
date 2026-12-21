@@ -23,7 +23,7 @@ import {
   useInvoiceOrganisation,
   type InvoiceOrganisation,
 } from '@/features/billing/hooks/useInvoiceOrganisation'
-import { invoiceRunRef } from '@/features/billing/utils/invoice-run-display.util'
+import { DRAFT_INVOICE_NUMBER } from '@/features/billing/utils/invoice-run-result.util'
 import { useOrganisationDisplayFormat } from '@/shared/context/organisation-display-format.context'
 
 import { formatOrganisationDay } from '@/shared/lib/organisation-display-format.store'
@@ -60,12 +60,7 @@ function LiveInvoiceDocument({
   org: InvoiceOrganisation
 }) {
   const { formatDate } = useOrganisationDisplayFormat()
-  const invoiceNumber =
-    group.invoiceNumber?.trim() ||
-    invoiceRunRef(
-      invoiceRun,
-      group.serviceUserNumber || group.serviceUserId.slice(0, 8).toUpperCase(),
-    )
+  const invoiceNumber = group.invoiceNumber?.trim() || DRAFT_INVOICE_NUMBER
   const issueDate = formatDate(invoiceRun.periodEnd)
 
   return (
@@ -232,9 +227,6 @@ export function InvoiceRunPreviewDialog({
             <span className="font-medium text-foreground">{invoiceRun.period}</span>
             <InvoiceRunStatusBadge status={invoiceRun.status} />
             <ExportStatusBadge status={invoiceRun.exportStatus} />
-            <span className="font-mono text-xs text-muted-foreground">
-              {invoiceRunRef(invoiceRun)}
-            </span>
             {invoices.length > 0 ? (
               <Badge variant="secondary" size="sm">
                 {invoices.length} service user invoice{invoices.length === 1 ? '' : 's'}

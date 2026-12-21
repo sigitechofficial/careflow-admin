@@ -1,4 +1,5 @@
 import { withRunFeedback } from '@/features/billing/utils/run-action-feedback'
+import { DRAFT_INVOICE_NUMBER, withCalculationFeedback } from '@/features/billing/utils/invoice-run-result.util'
 import { FINANCIAL_TEST_RESET_ENABLED } from '@/features/billing/utils/financial-test-reset'
 import * as React from 'react'
 import { Link } from '@tanstack/react-router'
@@ -48,7 +49,7 @@ function formatInvoiceNumbers(
   maxVisible = 2,
 ): string {
   const list = (numbers ?? []).map(n => n.trim()).filter(Boolean)
-  if (list.length === 0) return '—'
+  if (list.length === 0) return DRAFT_INVOICE_NUMBER
   if (list.length <= maxVisible) return list.join(', ')
   return `${list.slice(0, maxVisible).join(', ')} +${list.length - maxVisible}`
 }
@@ -143,10 +144,10 @@ export function BillingInvoiceRunsPanel() {
     deleteAllMutation.isPending
 
   const handleCreate = async (values: { periodStart: string; periodEnd: string }) => {
-    const created = await withRunFeedback(createMutation.mutateAsync(values), 'Invoice run created', 'Could not create the invoice run')
-    if (!created) return
+    const created = await createMutation.mutateAsync(values)
     setCreateOpen(false)
-    await withRunFeedback(calculateMutation.mutateAsync(created.id), 'Invoice run calculated', 'Could not calculate the run')
+    toastSuccess('Invoice run created')
+    await withCalculationFeedback(calculateMutation.mutateAsync(created.id))
     const tone = periodCadence(values.periodStart, values.periodEnd).tone
     if (tone === 'weekly' || tone === 'monthly') setCadenceTab(tone)
   }
@@ -392,7 +393,7 @@ export function BillingInvoiceRunsPanel() {
                           size="sm"
                           disabled={isMutating}
                           leftIcon={<Calculator className="h-3.5 w-3.5" />}
-                          onClick={() => void withRunFeedback(calculateMutation.mutateAsync(row.id), 'Invoice run calculated', 'Could not calculate the run')}
+                          onClick={() => void withCalculationFeedback(calculateMutation.mutateAsync(row.id))}
                         >
                           {row.status === 'DRAFT' ? 'Calculate' : 'Recalculate'}
                         </Button>

@@ -98,29 +98,42 @@ export function GeneralSettingsPrivacyPanel() {
 
       <div className="grid gap-6 lg:grid-cols-2">
         <GeneralSettingsCard title="Privacy Setting" field={['privacyNonActiveServiceUserDays', 'privacyNotifyInternalMessage', 'privacyNotifyEmail']}>
+          <SettingsRow
+            label="Remind us to review the records of people who have left care"
+            hint={PRIVACY_TOOLTIPS.nonActiveServiceUserDays}
+          >
+            <SettingsNoYesToggle
+              value={draft.nonActiveReviewEnabled}
+              onChange={v => patch({ nonActiveReviewEnabled: v })}
+              disabled={!canUpdate}
+            />
+          </SettingsRow>
           <div className="flex flex-wrap items-center gap-2 text-sm text-foreground">
-            <span>Access non active Service Users for</span>
+            <span>Remind after</span>
             <Input
               type="number"
               min={1}
               max={3650}
               className="h-9 w-16 text-center tabular-nums"
               value={draft.nonActiveServiceUserDays}
-              disabled={!canUpdate}
+              disabled={!canUpdate || !draft.nonActiveReviewEnabled}
               onChange={e =>
                 patch({
                   nonActiveServiceUserDays: Number.parseInt(e.target.value, 10) || 1,
                 })
               }
-              aria-label="Days to access non-active service users"
+              aria-label="Days after leaving care before a review reminder"
             />
             <span>Days</span>
-            <SettingsHint text={PRIVACY_TOOLTIPS.nonActiveServiceUserDays} />
           </div>
 
           <div className="space-y-3 border-t border-border pt-4">
             <p className="text-sm font-semibold text-foreground">
-              Send privacy officer notification by:
+              Tell the Privacy Officer by:
+            </p>
+            <p className="text-xs text-muted-foreground">
+              When a record is due a review, or was archived (General › Archive people who have left care). If a branch has
+              no Privacy Officer, its Registered Managers and Admins are told.
             </p>
             <SettingsRow
               label="Internal system message"

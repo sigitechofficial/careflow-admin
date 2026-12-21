@@ -8,7 +8,7 @@ export const POLICY_LINK_ALLOWED_SCOPES: Record<PolicyLinkModuleType, PolicyLink
   CARE_PLAN: ['MODULE', 'FORM_TEMPLATE', 'RECORD'],
   INITIAL_ASSESSMENT: ['MODULE', 'SECTION', 'RECORD'],
   MEDICATION: ['MODULE', 'RECORD'],
-  INCIDENT: ['MODULE', 'RECORD'],
+  INCIDENT: ['MODULE', 'SECTION', 'RECORD'],
   VISIT: ['MODULE', 'RECORD'],
   EMPLOYEE: ['MODULE', 'RECORD'],
   HR: ['MODULE', 'RECORD'],
@@ -44,7 +44,7 @@ export function scopeLabel(moduleType: PolicyLinkModuleType, scope: PolicyLinkSc
   if (scope === 'MODULE') return 'Whole module'
   if (scope === 'FORM_TEMPLATE') return moduleType === 'TRAINING' ? 'Specific course' : 'Specific form'
   if (scope === 'RECORD') return 'Specific record'
-  if (scope === 'SECTION') return 'Specific section'
+  if (scope === 'SECTION') return moduleType === 'INCIDENT' ? 'One type of incident' : 'Specific section'
   return scope
 }
 

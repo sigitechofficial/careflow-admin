@@ -23,12 +23,14 @@ import { useEcmLiveDashboard, useInvalidateEcmQueries } from '@/features/ecm/hoo
 import { useEcmOperationalPeriod } from '@/features/ecm/hooks/useEcmOperationalPeriod'
 import { useGlobalLocationScope } from '@/features/locations/hooks/useGlobalLocationScope'
 import { EcmVisitDetailDialog } from '@/features/ecm/components/EcmVisitDetailDialog'
+import { EcmOpenEarlierVisitsCard } from '@/features/ecm/components/EcmOpenEarlierVisitsCard'
 import { EcmVisitsTable } from '@/features/ecm/components/EcmVisitsTable'
 import { EcmHealthBanner } from '@/features/ecm/components/EcmHealthBanner'
 import { EcmOperationalPeriodCard } from '@/features/ecm/components/EcmOperationalPeriodCard'
 import type {
   EcmDashboardBucket,
   EcmLiveDashboardSummary,
+  EcmLiveListBucket,
   EcmLiveVisitRow,
 } from '@/features/ecm/types/ecm.types'
 import { formatPeriodDayShort } from '@/features/ecm/utils/ecm-operational-period.util'
@@ -48,8 +50,6 @@ const COMPLETED_LIFECYCLES = new Set([
   'CHECKED_OUT',
   'CLOSED',
 ])
-
-type VisitStatusScope = 'all' | 'active' | 'completed'
 
 const BUCKET_META: {
   id: EcmDashboardBucket
@@ -102,7 +102,7 @@ const BUCKET_META: {
   {
     id: 'missingCheckout',
     label: 'Missing checkout',
-    tone: 'warn',
+    tone: 'danger',
     icon: <LogOut className="h-4 w-4" aria-hidden />,
   },
   {
@@ -289,8 +289,7 @@ export function EcmLiveMonitoringPanel({
   } = period
   const [search, setSearch] = React.useState('')
   const [debouncedSearch, setDebouncedSearch] = React.useState('')
-  const [bucketFilter, setBucketFilter] = React.useState<EcmDashboardBucket | 'all'>('all')
-  const [statusScope, setStatusScope] = React.useState<VisitStatusScope>('all')
+  const [listFilter, setListFilter] = React.useState<EcmLiveListBucket | 'all'>('all')
   const [selectedJobId, setSelectedJobId] = React.useState<string | null>(null)
   const [detailOpen, setDetailOpen] = React.useState(false)
 
@@ -305,6 +304,7 @@ export function EcmLiveMonitoringPanel({
     search: scoped ? undefined : debouncedSearch || undefined,
     locationId: scoped ? undefined : (locationId ?? undefined),
     serviceUserId,
+    bucket: listFilter === 'all' ? undefined : listFilter,
   })
   const invalidateEcm = useInvalidateEcmQueries()
 
@@ -345,6 +345,7 @@ export function EcmLiveMonitoringPanel({
     debouncedSearch,
     locationId,
     serviceUserId,
+    listFilter,
     dashboard.data?.nextCursor,
   ])
 
@@ -367,6 +368,7 @@ export function EcmLiveMonitoringPanel({
         search: scoped ? undefined : debouncedSearch || undefined,
         locationId: scoped ? undefined : (locationId ?? undefined),
         serviceUserId,
+        bucket: listFilter === 'all' ? undefined : listFilter,
         cursor: nextCursor,
         limit: 150,
       })
@@ -376,17 +378,6 @@ export function EcmLiveMonitoringPanel({
       setLoadingMore(false)
     }
   }
-
-  const scopedByStatus = React.useMemo(() => {
-    if (statusScope === 'all') return visits
-    if (statusScope === 'completed') return visits.filter(isCompletedVisit)
-    return visits.filter((v) => !isCompletedVisit(v))
-  }, [visits, statusScope])
-
-  const filtered: EcmLiveVisitRow[] =
-    bucketFilter === 'all'
-      ? scopedByStatus
-      : scopedByStatus.filter((v) => v.buckets.includes(bucketFilter))
 
   const openVisit = (jobId: string) => {
     setSelectedJobId(jobId)
@@ -398,24 +389,25 @@ export function EcmLiveMonitoringPanel({
     void dashboard.refetch()
   }
 
-  const setBucketOrClear = (id: EcmDashboardBucket) => {
-    setBucketFilter((prev) => (prev === id ? 'all' : id))
+  const toggleFilter = (id: EcmLiveListBucket) => {
+    setListFilter((prev) => (prev === id ? 'all' : id))
   }
 
-  const activeBucketLabel =
-    bucketFilter === 'all'
-      ? null
-      : bucketLabel(
-          bucketFilter,
-          BUCKET_META.find((b) => b.id === bucketFilter)?.label ?? bucketFilter,
-          windows,
-        )
-
-  const statusScopeLabel =
-    statusScope === 'all' ? 'All visits' : statusScope === 'completed' ? 'Completed' : 'Active'
-
-  const filtersHideAll =
-    visits.length > 0 && filtered.length === 0 && (bucketFilter !== 'all' || statusScope !== 'all')
+  const listLabel =
+    listFilter === 'all'
+      ? 'All visits'
+      : listFilter === 'outstanding'
+        ? 'Outstanding'
+        : bucketLabel(
+            listFilter,
+            BUCKET_META.find((b) => b.id === listFilter)?.label ?? listFilter,
+            windows,
+          )
+  const listTotal =
+    listFilter === 'all' ? periodTotal : (dashboard.data?.bucketTotal ?? visits.length)
+  // The rows on screen are still the previous tile's until the new list arrives.
+  const listLoading = dashboard.isPlaceholderData
+  const filterHidesAll = listFilter !== 'all' && visits.length === 0 && periodTotal > 0
 
   return (
     <div className="space-y-4" data-testid="ecm-live-monitoring-panel">
@@ -512,6 +504,10 @@ export function EcmLiveMonitoringPanel({
         </div>
       ) : (
         <>
+          <EcmOpenEarlierVisitsCard
+            open={dashboard.data?.openFromEarlierDays}
+            onOpenVisit={openVisit}
+          />
           <ContentCard className="p-3" data-testid="ecm-live-summary-strip">
             <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
               <p className="text-xs font-medium text-muted-foreground">
@@ -530,61 +526,43 @@ export function EcmLiveMonitoringPanel({
                     key: 'total',
                     label: 'Total',
                     value: summary.total,
-                    onClick: () => {
-                      setStatusScope('all')
-                      setBucketFilter('all')
-                    },
-                    active: statusScope === 'all' && bucketFilter === 'all',
+                    onClick: () => setListFilter('all'),
+                    active: listFilter === 'all',
                   },
                   {
                     key: 'completed',
                     label: 'Completed',
                     value: summary.completed,
-                    onClick: () => {
-                      setStatusScope('completed')
-                      setBucketFilter('all')
-                    },
-                    active: statusScope === 'completed' && bucketFilter === 'all',
+                    onClick: () => setListFilter('completed'),
+                    active: listFilter === 'completed',
                   },
                   {
                     key: 'onTime',
                     label: 'On time',
                     value: summary.completedOnTime,
-                    onClick: () => {
-                      setStatusScope('all')
-                      setBucketFilter('completedOnTime')
-                    },
-                    active: bucketFilter === 'completedOnTime',
+                    onClick: () => setListFilter('completedOnTime'),
+                    active: listFilter === 'completedOnTime',
                   },
                   {
                     key: 'late',
                     label: 'Completed late',
                     value: summary.completedLate,
-                    onClick: () => {
-                      setStatusScope('all')
-                      setBucketFilter('completedLate')
-                    },
-                    active: bucketFilter === 'completedLate',
+                    onClick: () => setListFilter('completedLate'),
+                    active: listFilter === 'completedLate',
                   },
                   {
                     key: 'outstanding',
                     label: 'Outstanding',
                     value: summary.outstanding,
-                    onClick: () => {
-                      setStatusScope('active')
-                      setBucketFilter('all')
-                    },
-                    active: statusScope === 'active' && bucketFilter === 'all',
+                    onClick: () => setListFilter('outstanding'),
+                    active: listFilter === 'outstanding',
                   },
                   {
                     key: 'inProgress',
                     label: 'In progress',
                     value: summary.inProgress,
-                    onClick: () => {
-                      setStatusScope('all')
-                      setBucketFilter('inProgress')
-                    },
-                    active: bucketFilter === 'inProgress',
+                    onClick: () => setListFilter('inProgress'),
+                    active: listFilter === 'inProgress',
                   },
                 ] as const
               ).map((m) => (
@@ -627,7 +605,7 @@ export function EcmLiveMonitoringPanel({
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
             {BUCKET_META.map((b) => {
               const value = counts?.[b.id] ?? 0
-              const active = bucketFilter === b.id
+              const active = listFilter === b.id
               const label = bucketLabel(b.id, b.label, windows)
               return (
                 <button
@@ -635,7 +613,7 @@ export function EcmLiveMonitoringPanel({
                   type="button"
                   className={tileClass(b.tone, active)}
                   title={label}
-                  onClick={() => setBucketOrClear(b.id)}
+                  onClick={() => toggleFilter(b.id)}
                 >
                   <div className="flex items-start justify-between gap-2">
                     <p className="text-[11px] font-medium leading-snug text-muted-foreground">
@@ -659,10 +637,7 @@ export function EcmLiveMonitoringPanel({
           <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
             <p className="inline-flex flex-wrap items-center gap-1.5">
               <ListFilter className="h-3.5 w-3.5 shrink-0" aria-hidden />
-              Showing {filtered.length} loaded
-              {periodTotal > 0 ? ` · ${visits.length} of ${periodTotal} in period` : ''}
-              {' · '}scope: {statusScopeLabel}
-              {activeBucketLabel ? ` · tile: ${activeBucketLabel}` : ''}
+              {listLoading ? 'Loading' : `Showing ${visits.length} of ${listTotal}`} · {listLabel}
               {' · '}
               refreshed{' '}
               {dashboard.data?.refreshedAt
@@ -671,13 +646,13 @@ export function EcmLiveMonitoringPanel({
               {' · '}
               Auto-refresh every 60s
             </p>
-            {bucketFilter !== 'all' ? (
+            {listFilter !== 'all' ? (
               <Button
                 type="button"
                 variant="ghost"
                 size="sm"
                 className="h-7 text-xs"
-                onClick={() => setBucketFilter('all')}
+                onClick={() => setListFilter('all')}
               >
                 Clear tile filter
               </Button>
@@ -685,7 +660,7 @@ export function EcmLiveMonitoringPanel({
           </div>
 
           <EcmVisitsTable
-            rows={filtered}
+            rows={listLoading ? [] : visits}
             onOpen={(row) => openVisit(row.scheduledJobId)}
             emptyState={
                 <div className="flex flex-col items-center justify-center gap-3">
@@ -694,25 +669,28 @@ export function EcmLiveMonitoringPanel({
                   </span>
                   <div className="space-y-1">
                     <p className="text-sm font-medium text-foreground">
-                      {filtersHideAll ? 'No visits match these filters' : 'No visits in this view'}
+                      {listLoading
+                        ? 'Loading visits…'
+                        : filterHidesAll
+                          ? 'No visits in this tile'
+                          : 'No visits in this view'}
                     </p>
                     <p className="text-xs text-muted-foreground">
-                      {filtersHideAll
+                      {listLoading
+                        ? null
+                        : filterHidesAll
                         ? 'Click Total on the summary strip, or clear the tile filter, to see visits again.'
                         : scoped
                           ? `No ECM visits for this service user in ${periodLabel}. Pick a period that includes scheduled visits, clear filters, or refresh.`
                           : 'Try another period, clear filters, or refresh.'}
                     </p>
-                    {filtersHideAll ? (
+                    {filterHidesAll && !listLoading ? (
                       <div className="pt-2">
                         <Button
                           type="button"
                           variant="outline"
                           size="sm"
-                          onClick={() => {
-                            setStatusScope('all')
-                            setBucketFilter('all')
-                          }}
+                          onClick={() => setListFilter('all')}
                         >
                           Reset filters
                         </Button>
@@ -723,7 +701,7 @@ export function EcmLiveMonitoringPanel({
             }
           />
 
-          {nextCursor ? (
+          {nextCursor && !listLoading ? (
             <div className="flex justify-center pt-2">
               <Button
                 type="button"
