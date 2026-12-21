@@ -109,6 +109,10 @@ function isCarerSos(row: EcmExceptionRow): boolean {
   return row.kind === 'CARER_SOS'
 }
 
+function isMissingCheckout(row: EcmExceptionRow): boolean {
+  return row.kind === 'MISSING_CHECKOUT'
+}
+
 function isSosAcknowledged(row: EcmExceptionRow): boolean {
   return Boolean(
     row.sos?.acknowledgedAt ||
@@ -132,8 +136,9 @@ function visitRowRank(row: EcmExceptionRow): number {
   if (isLeftVisitArea(row)) return 4
   if (isOutsideAreaCheckInRequest(row)) return 5
   if (isCarerSos(row)) return 6
-  if (row.overdue) return 7
-  return 8
+  if (isMissingCheckout(row)) return 7
+  if (row.overdue) return 8
+  return 9
 }
 
 
@@ -262,7 +267,9 @@ export function EcmExceptionQueuePanel({
       : null
 
   const showingLabel = [
-    periodLabel ? `Showing exceptions for ${periodLabel}.` : 'Showing all open exceptions.',
+    periodLabel
+      ? `Showing exceptions for ${periodLabel}, and every visit still waiting for a clock-out.`
+      : 'Showing all open exceptions.',
     locationId ? 'Showing exceptions for the selected header location.' : null,
   ]
     .filter(Boolean)
