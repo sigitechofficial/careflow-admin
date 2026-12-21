@@ -14,6 +14,7 @@ import {
   JOB_BLOCK_TONE_CLASSES,
   jobBlockCancelledSurfaceStyle,
   jobBlockCompletedSurfaceStyle,
+  jobBlockMissedSurfaceStyle,
   jobBlockUnableToStartSurfaceStyle,
 } from '@/features/scheduling/utils/schedule-jobs-timeline.util'
 import { cn } from '@/shared/lib/utils'
@@ -83,6 +84,16 @@ const LEGEND_SECTIONS: Array<{ title: string; hint: string; rows: LegendRow[] }>
         detail: 'The visit has been delivered.',
       },
       {
+        swatch: <CardSwatch className={JOB_BLOCK_TONE_CLASSES.partlyCompleted} style={jobBlockCompletedSurfaceStyle} />,
+        label: 'Partly completed',
+        detail: 'The visit happened but some care was not done. Open it to see what.',
+      },
+      {
+        swatch: <CardSwatch className={JOB_BLOCK_TONE_CLASSES.missed} style={jobBlockMissedSurfaceStyle} />,
+        label: 'Missed',
+        detail: 'The visit was marked as missed.',
+      },
+      {
         swatch: (
           <CardSwatch className={JOB_BLOCK_TONE_CLASSES.unableToStart} style={jobBlockUnableToStartSurfaceStyle} />
         ),
@@ -93,6 +104,11 @@ const LEGEND_SECTIONS: Array<{ title: string; hint: string; rows: LegendRow[] }>
         swatch: <CardSwatch className={JOB_BLOCK_TONE_CLASSES.cancelled} style={jobBlockCancelledSurfaceStyle} />,
         label: 'Cancelled',
         detail: 'The visit was cancelled. Right-click to reinstate.',
+      },
+      {
+        swatch: <CardSwatch className={JOB_BLOCK_TONE_CLASSES.draft} />,
+        label: 'Draft',
+        detail: 'Not yet published to the rota.',
       },
     ],
   },

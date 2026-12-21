@@ -291,16 +291,23 @@ export type JobBlockTone =
   | 'red'
   | 'neutral'
   | 'completed'
+  | 'partlyCompleted'
   | 'unableToStart'
   | 'cancelled'
+  | 'missed'
+  | 'draft'
 
 export function jobBlockTone(
   job: TimelineJob,
   options?: { outsideWorkingPattern?: boolean },
 ): JobBlockTone {
-  if (isScheduleJobCareNotDelivered(job)) return 'unableToStart'
+  if (isScheduleJobCareNotDelivered(job) || job.status === 'NOT_DELIVERED') return 'unableToStart'
   if (job.status === 'COMPLETED') return 'completed'
+  // RB-1: these three had no colour and showed as plain grey.
+  if (job.status === 'PARTIALLY_COMPLETED') return 'partlyCompleted'
   if (isScheduleJobCancelled(job)) return 'cancelled'
+  if (job.status === 'MISSED') return 'missed'
+  if (job.status === 'DRAFT') return 'draft'
   if (options?.outsideWorkingPattern) return 'orange'
   if (job.status === 'NEEDS_ATTENTION' || job.underAllocated) return 'red'
   if ((job.carersOnLeave?.length ?? 0) > 0 || job.needsCover) return 'orange'
@@ -312,6 +319,12 @@ export function jobBlockTone(
 export const JOB_BLOCK_TONE_CLASSES: Record<JobBlockTone, string> = {
   completed:
     'border-[#6ee7b7] text-[#047857] shadow-sm ring-1 ring-emerald-600/20 hover:ring-emerald-600/35',
+  partlyCompleted:
+    'border-amber-500 text-[#047857] shadow-sm ring-2 ring-amber-500/60 hover:ring-amber-500/80',
+  missed:
+    'border-rose-600 text-rose-950 shadow-sm ring-1 ring-rose-600/30 hover:ring-rose-600/50 dark:text-rose-100',
+  draft:
+    'border-dashed border-slate-400/80 bg-slate-50 text-slate-600 shadow-sm ring-1 ring-slate-400/10 hover:ring-slate-400/30 dark:bg-zinc-900 dark:text-zinc-300',
   unableToStart:
     'border-amber-400 text-amber-900 shadow-sm ring-1 ring-amber-600/20 hover:ring-amber-600/35 dark:text-amber-100',
   cancelled:
@@ -342,6 +355,24 @@ export const jobBlockCompletedSurfaceStyle = {
     'repeating-linear-gradient(-45deg, rgba(4, 120, 87, 0.22) 0, rgba(4, 120, 87, 0.22) 1px, transparent 1px, transparent 7px)',
   ].join(', '),
 } as const
+
+/** RB-1: a visit marked missed — rose hatch, so it reads as "did not happen", not "needs carers". */
+export const jobBlockMissedSurfaceStyle = {
+  backgroundColor: '#ffe4e6',
+  backgroundImage: [
+    'repeating-linear-gradient(45deg, rgba(190, 18, 60, 0.25) 0, rgba(190, 18, 60, 0.25) 1px, transparent 1px, transparent 7px)',
+    'repeating-linear-gradient(-45deg, rgba(190, 18, 60, 0.25) 0, rgba(190, 18, 60, 0.25) 1px, transparent 1px, transparent 7px)',
+  ].join(', '),
+} as const
+
+/** The card's patterned fill for a tone (none for the plain gradients). */
+export function jobBlockSurfaceStyle(tone: JobBlockTone): Record<string, string> {
+  if (tone === 'unableToStart') return jobBlockUnableToStartSurfaceStyle
+  if (tone === 'completed' || tone === 'partlyCompleted') return jobBlockCompletedSurfaceStyle
+  if (tone === 'cancelled') return jobBlockCancelledSurfaceStyle
+  if (tone === 'missed') return jobBlockMissedSurfaceStyle
+  return {}
+}
 
 /** Unable-to-start (care not delivered) — amber hatch so it is distinct from completed green. */
 export const jobBlockUnableToStartSurfaceStyle = {
