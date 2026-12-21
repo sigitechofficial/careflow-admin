@@ -308,6 +308,9 @@ export type VisitObservationRecordedRow = {
   valueLabel: string | null
   notes?: string | null
   recordedAt: string
+  /** OB-C1: the last time the carer changed this reading, and why (null when never changed). */
+  correctedAt?: string | null
+  correctionReason?: string | null
   statusLabel?: string | null
   bodyMapPins?: VisitObservationBodyMapPin[]
   photos?: Array<{
