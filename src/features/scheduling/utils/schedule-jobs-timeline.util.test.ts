@@ -101,6 +101,27 @@ describe('buildScheduleJobsBoard', () => {
   it('uses completed tone for completed visits without care-not-delivered', () => {
     expect(jobBlockTone(makeJob('done', 'COMPLETED'))).toBe('completed')
   })
+
+  // RB-1: these statuses used to fall through to plain grey.
+  it('gives partly completed, missed, draft and not-delivered visits their own tone', () => {
+    expect(jobBlockTone(makeJob('p', 'PARTIALLY_COMPLETED'))).toBe('partlyCompleted')
+    expect(jobBlockTone(makeJob('m', 'MISSED'))).toBe('missed')
+    expect(jobBlockTone(makeJob('d', 'DRAFT'))).toBe('draft')
+    expect(jobBlockTone(makeJob('n', 'NOT_DELIVERED'))).toBe('unableToStart')
+  })
+
+  it('keeps finished visits in their tone even if they were under-allocated', () => {
+    expect(jobBlockTone({ ...makeJob('p2', 'PARTIALLY_COMPLETED'), underAllocated: true })).toBe('partlyCompleted')
+    expect(jobBlockTone({ ...makeJob('m2', 'MISSED'), underAllocated: true }, { outsideWorkingPattern: true })).toBe('missed')
+  })
+
+  it('leaves no visit status on the plain grey fallback', () => {
+    const statuses: TimelineJob['status'][] = [
+      'DRAFT', 'UNALLOCATED', 'ALLOCATED', 'IN_PROGRESS', 'COMPLETED', 'PARTIALLY_COMPLETED',
+      'MISSED', 'CANCELLED', 'CALLED_OFF', 'NEEDS_ATTENTION', 'NOT_DELIVERED',
+    ]
+    for (const status of statuses) expect(jobBlockTone(makeJob(status, status))).not.toBe('neutral')
+  })
 })
 
 describe('jobBlockLayoutPx', () => {
