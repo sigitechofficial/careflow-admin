@@ -10,8 +10,8 @@ vi.mock('@/features/employees/hooks/useEmployeeCompliance', () => ({
 
 import { ComplianceDecisionButtons } from './ComplianceDecisionButtons'
 
-const item = (status: string) =>
-  ({ complianceTypeId: 't', name: 'DBS', code: 'DBS', isMandatory: true, requirementId: null, record: { id: 'r', status, isNoLongerRequired: false, documents: [] } }) as never
+const item = (status: string, awaitingApproval?: boolean) =>
+  ({ complianceTypeId: 't', name: 'DBS', code: 'DBS', isMandatory: true, requirementId: null, record: { id: 'r', status, awaitingApproval, isNoLongerRequired: false, documents: [] } }) as never
 const show = (status = 'PENDING_REVIEW') => {
   const onBanner = vi.fn()
   return { onBanner, ...render(<ComplianceDecisionButtons employeeId="e" item={item(status)} onBanner={onBanner} />) }
@@ -28,6 +28,18 @@ describe('ComplianceDecisionButtons', () => {
     expect(show('MISSING').container).toBeEmptyDOMElement()
     auth.can = () => false
     expect(show().container).toBeEmptyDOMElement()
+  })
+
+  it('also shows for a new file from the carer on an approved item, and says what rejecting does', () => {
+    render(<ComplianceDecisionButtons employeeId="e" item={item('VALID', true)} onBanner={vi.fn()} />)
+    expect(screen.getByText('New file from the carer to check.')).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Reject DBS' }))
+    expect(screen.getByText(/also ends the approval it has now/)).toBeInTheDocument()
+  })
+
+  it('asks for a new expiry date when the item has expired', () => {
+    render(<ComplianceDecisionButtons employeeId="e" item={item('EXPIRED', true)} onBanner={vi.fn()} />)
+    expect(screen.getByText(/Change the expiry date, then approve it/)).toBeInTheDocument()
   })
 
   it('approves', () => {
