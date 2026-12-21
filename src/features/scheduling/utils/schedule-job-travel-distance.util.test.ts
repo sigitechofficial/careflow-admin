@@ -188,6 +188,12 @@ describe('schedule-job-travel-distance', () => {
     })
     const detail = buildNextVisitTravelDetail(first, rowJobs)
     expect(detail).toMatchObject({ distanceKm: 4.2, travelMinutes: 17, travelSource: 'GOOGLE' })
+    // SET-2: the API's estimate uses the organisation's own speed and road factor, so it is shown as it is.
+    useDrivingTravelStore.setState({
+      legs: { [drivingLegKey(from, to)]: { km: 6, minutes: 40, source: 'ESTIMATE' } },
+      version: 2,
+    })
+    expect(buildNextVisitTravelDetail(first, rowJobs)).toMatchObject({ travelMinutes: 40, travelSource: 'ESTIMATE' })
     useDrivingTravelStore.setState({ legs: {}, version: 0 })
   })
 })

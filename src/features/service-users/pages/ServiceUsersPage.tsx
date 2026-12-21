@@ -148,6 +148,10 @@ function SuUserDetailsBlock({
           <span className="text-destructive font-normal"> · {user.riskLevel?.name ?? 'Risk'}</span>
         )}
         {archived && <span className="font-normal text-destructive"> · Deleted</span>}
+        {!archived && user.archivedAt && <span className="font-normal text-muted-foreground"> · Archived</span>}
+        {!archived && user.recordReviewDueAt && (
+          <span className="font-normal text-amber-700 dark:text-amber-400"> · Record to review</span>
+        )}
       </div>
       <div className="space-y-0.5 text-sm text-muted-foreground leading-relaxed">
         <div>
@@ -795,6 +799,16 @@ export default function ServiceUsersPage() {
         }}
       />
 
+      {(listFilter === 'archived' || listFilter === 'review') && (
+        <div className="px-3 pb-2 sm:px-4">
+          <div className="rounded-lg border border-border bg-muted/40 px-4 py-2 text-sm text-foreground">
+            {listFilter === 'archived'
+              ? 'People archived after leaving care. Nothing was deleted: open a person to restore their record.'
+              : 'People who have left care and whose records are due a review. Open a person to keep their record.'}
+          </div>
+        </div>
+      )}
+
       {viewingDeleted && (
         <div className="px-3 pb-2 sm:px-4">
           <div className="rounded-lg border border-destructive/30 bg-destructive/5 px-4 py-2 text-sm text-destructive">
@@ -826,6 +840,10 @@ export default function ServiceUsersPage() {
               {rows.length === 0
                 ? viewingDeleted
                   ? 'No deleted service users match your search.'
+                  : listFilter === 'archived'
+                  ? 'No archived service users.'
+                  : listFilter === 'review'
+                  ? 'No records to review.'
                   : 'No service users match your filters.'
                 : 'No rows match key worker filter on this page.'}
             </div>

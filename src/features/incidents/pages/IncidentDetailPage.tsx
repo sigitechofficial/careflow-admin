@@ -63,6 +63,7 @@ import {
 import {
   IMMEDIATE_ACTION_OPTIONS,
   INCIDENT_SEVERITY_BADGE,
+  INCIDENT_PRIVACY_LABEL,
   INCIDENT_STATUS_BADGE,
   INCIDENT_PERSON_KIND_OPTIONS,
   WHO_INFORMED_LABELS,
@@ -281,7 +282,7 @@ export default function IncidentDetailPage() {
         ]}
       />
 
-      <PolicyContextPanel moduleType="INCIDENT" recordId={incident.id} />
+      <PolicyContextPanel moduleType="INCIDENT" recordId={incident.id} incidentType={incident.category ?? undefined} />
 
       <div className="flex flex-wrap items-center gap-2">
         <Link to="/incidents/view">
@@ -300,9 +301,10 @@ export default function IncidentDetailPage() {
         {incident.privacyLevel !== 'NORMAL' && (
           <Badge variant="destructive">
             <Lock className="mr-1 h-3 w-3" />{' '}
-            {incident.privacyLevel === 'RESTRICTED' ? 'Restricted' : 'Highly confidential'}
+            {INCIDENT_PRIVACY_LABEL[incident.privacyLevel]}
           </Badge>
         )}
+        <CorrectedBadge corrections={incident.corrections} fieldKeys={['privacyLevel']} />
         {incident.injuryOccurred && <Badge variant="warning">Injury recorded</Badge>}
         {incident.carerSafeguardingConcern && (
           <Badge variant="destructive">

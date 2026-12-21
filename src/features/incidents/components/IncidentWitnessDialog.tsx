@@ -16,6 +16,7 @@ import type { PendingWitness } from '@/features/incidents/utils/incident-raise-p
 import { useServiceUsers } from '@/features/service-users/hooks/useServiceUsers'
 import { useEmployees } from '@/features/employees/hooks/useEmployees'
 import { createClientUuid } from '@/shared/lib/create-client-uuid'
+import { employeeOption, serviceUserOption } from '@/features/incidents/person-options'
 
 const selectClass =
   'h-9 w-full rounded-md border border-border bg-background px-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-ring'
@@ -72,11 +73,7 @@ export function IncidentWitnessDialog({
   const employeesQuery = useEmployees({ limit: 50, search: empSearch || undefined }, open && kind === 'EMPLOYEE')
 
   const serviceUserOptions: ComboboxOption[] = React.useMemo(() => {
-    const options = (serviceUsersQuery.data?.rows ?? []).map((r) => ({
-      value: r.id,
-      label: [r.firstName, r.lastName].filter(Boolean).join(' ') || 'Unnamed',
-      description: r.serviceUserNumber ?? undefined,
-    }))
+    const options = (serviceUsersQuery.data?.rows ?? []).map(serviceUserOption)
     if (serviceUserId && pickedName && !options.some((o) => o.value === serviceUserId)) {
       options.unshift({ value: serviceUserId, label: pickedName, description: undefined })
     }
@@ -84,11 +81,7 @@ export function IncidentWitnessDialog({
   }, [serviceUsersQuery.data, serviceUserId, pickedName])
 
   const employeeOptions: ComboboxOption[] = React.useMemo(() => {
-    const options = (employeesQuery.data?.rows ?? []).map((r) => ({
-      value: r.id,
-      label: r.fullName || [r.firstName, r.lastName].filter(Boolean).join(' ') || 'Unnamed',
-      description: r.jobTitle?.name ?? undefined,
-    }))
+    const options = (employeesQuery.data?.rows ?? []).map(employeeOption)
     if (employeeId && pickedName && !options.some((o) => o.value === employeeId)) {
       options.unshift({ value: employeeId, label: pickedName, description: undefined })
     }

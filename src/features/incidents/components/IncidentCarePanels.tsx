@@ -36,6 +36,7 @@ import {
   type IncidentRelatedCareRecord,
   type IncidentRelatedRecordType,
 } from '@/features/incidents/types'
+import { serviceUserOption } from '@/features/incidents/person-options'
 import { toastApiError } from '@/shared/lib/toast'
 import { createPortal } from 'react-dom'
 
@@ -198,10 +199,7 @@ export function IncidentCareRecordsPanel({
 
   const serviceUserOptions: ComboboxOption[] = React.useMemo(
     () =>
-      (serviceUsersQuery.data?.rows ?? []).map((row) => ({
-        value: row.id,
-        label: [row.preferredName || row.firstName, row.lastName].filter(Boolean).join(' ') || 'Service user',
-      })),
+      (serviceUsersQuery.data?.rows ?? []).map(serviceUserOption),
     [serviceUsersQuery.data],
   )
 

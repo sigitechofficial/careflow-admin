@@ -1,11 +1,14 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { roleTaskKeys } from '@/features/role-tasks/hooks'
 import {
+  approveEmployeeCompliance,
   createEmployeeCompliance,
   deleteComplianceDocument,
   downloadComplianceDocument,
   ensureEmployeeComplianceChecklist,
   fetchComplianceBoard,
   fetchComplianceChecklist,
+  rejectEmployeeCompliance,
   updateEmployeeCompliance,
   uploadComplianceDocument,
 } from '@/features/employees/api/employee-compliance-api'
@@ -98,6 +101,22 @@ export function useCreateEmployeeCompliance() {
       body: Parameters<typeof createEmployeeCompliance>[1]
     }) => createEmployeeCompliance(employeeId, body),
     onSuccess: (_data, { employeeId }) => invalidateCompliance(qc, employeeId),
+  })
+}
+
+/** Approve an item that is waiting to be checked, or reject it with a reason. */
+export function useDecideEmployeeCompliance() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: ({ employeeId, complianceId, rejectionReason }: { employeeId: string; complianceId: string; rejectionReason?: string }) =>
+      rejectionReason === undefined
+        ? approveEmployeeCompliance(employeeId, complianceId)
+        : rejectEmployeeCompliance(employeeId, complianceId, rejectionReason),
+    onSuccess: (_data, { employeeId }) => {
+      invalidateCompliance(qc, employeeId)
+      // The decision closes the document's task for every approver.
+      void qc.invalidateQueries({ queryKey: roleTaskKeys.all() })
+    },
   })
 }
 

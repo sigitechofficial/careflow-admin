@@ -7,6 +7,7 @@ export const PRIVACY_SENSITIVE_VIEWER_ROLE_OPTIONS = [
 ] as const
 
 export const DEFAULT_PRIVACY_SETTINGS: OrganisationPrivacySettings = {
+  nonActiveReviewEnabled: false,
   nonActiveServiceUserDays: 60,
   notifyInternalMessage: true,
   notifyEmail: false,
@@ -15,16 +16,16 @@ export const DEFAULT_PRIVACY_SETTINGS: OrganisationPrivacySettings = {
 
 export const PRIVACY_TOOLTIPS = {
   nonActiveServiceUserDays:
-    'Number of days after which inactive service users remain accessible before access is restricted.',
-  notifyInternalMessage:
-    'Send privacy officer notifications as internal system messages within Care Admin.',
-  notifyEmail: 'Send privacy officer notifications by email.',
+    'When someone has been Discharged, Deceased or Inactive for this many days, their record is marked "Record to review" and the Privacy Officer is told once. Nothing is hidden or deleted.',
+  notifyInternalMessage: 'A message in the bell that names the people.',
+  notifyEmail: 'An email with how many records and a link. It never names anyone.',
   sensitiveViewerRoles:
     'Select which roles can view information flagged as sensitive on service user records.',
 } as const
 
 export function privacySettingsToPayload(s: OrganisationPrivacySettings) {
   return {
+    privacyNonActiveReviewEnabled: s.nonActiveReviewEnabled,
     privacyNonActiveServiceUserDays: clampDays(s.nonActiveServiceUserDays),
     privacyNotifyInternalMessage: s.notifyInternalMessage,
     privacyNotifyEmail: s.notifyEmail,

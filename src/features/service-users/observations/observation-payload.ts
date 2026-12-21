@@ -19,6 +19,7 @@ import {
   yesNoLabel,
 } from '@/features/service-users/observations/observation-infection-catalog'
 import { calculateNews2Score, type News2Payload } from '@/features/service-users/observations/news2-score'
+import { formatOrganisationDate } from '@/shared/lib/organisation-display-format.store'
 
 export type { News2Payload }
 import {
@@ -698,12 +699,7 @@ function historyValueForRow(row: ServiceUserObservationRow): string {
 }
 
 function formatDmyLocal(iso: string): string {
-  const d = new Date(iso)
-  if (Number.isNaN(d.getTime())) return '—'
-  const dd = String(d.getDate()).padStart(2, '0')
-  const mm = String(d.getMonth() + 1).padStart(2, '0')
-  const yyyy = d.getFullYear()
-  return `${dd}/${mm}/${yyyy}`
+  return formatOrganisationDate(iso)
 }
 
 function formatTimeLocal(iso: string): string {

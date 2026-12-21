@@ -71,6 +71,7 @@ import { buildScheduleJobsServiceUserRows } from '@/features/scheduling/utils/sc
 import { schedulingKeys } from '@/features/scheduling/keys'
 import type { ScheduleJobsLayout } from '@/features/scheduling/utils/schedule-jobs-layout.util'
 import type { ScheduleJobsBoardRowAxis } from '@/features/scheduling/utils/schedule-jobs-board-axis.util'
+import { splitRotaBoardRows } from '@/features/scheduling/utils/rota-board-roles.util'
 
 export type ScheduleJobsUrlUpdatePartial = {
   date?: string
@@ -183,7 +184,7 @@ export function useScheduleJobsBoardData({
     [locationFilterIds, runlessJobs],
   )
 
-  const employees = React.useMemo(
+  const allEmployeeRows = React.useMemo(
     () =>
       filterEmployeeDayRowsByLocation(
         mergeScheduleJobsEmployeeRoster(
@@ -202,6 +203,12 @@ export function useScheduleJobsBoardData({
       locationFilterIds,
       employeeLocationCatalog,
     ],
+  )
+
+  // S-3: office roles are not rows to drop visits on, unless the person has a visit that day.
+  const { rows: employees, hidden: hiddenOfficeStaff } = React.useMemo(
+    () => splitRotaBoardRows(allEmployeeRows, lookupsQuery.data?.roles ?? []),
+    [allEmployeeRows, lookupsQuery.data?.roles],
   )
 
   const board = React.useMemo(
@@ -476,6 +483,7 @@ export function useScheduleJobsBoardData({
     generalSettingsQuery,
     isLoading,
     boardStatus,
+    hiddenOfficeStaffCount: hiddenOfficeStaff.length,
     employeesError,
     dayRunsError,
     branchFilterOptions,

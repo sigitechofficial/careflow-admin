@@ -82,7 +82,7 @@ export const DEFAULT_PRE_ASSESSMENT_FORMS: PreAssessmentChecklistItem[] = [
 ]
 
 export const DEFAULT_PRE_ASSESSMENT_SETTINGS: OrganisationPreAssessmentSettings = {
-  careAssessmentRequired: true,
+  careAssessmentRequired: false,
   reviewerMustDifferFromAssessor: true,
   allowSubmitWithoutConsentAndSignOff: false,
   assessmentComponents: DEFAULT_PRE_ASSESSMENT_COMPONENTS,
@@ -91,15 +91,15 @@ export const DEFAULT_PRE_ASSESSMENT_SETTINGS: OrganisationPreAssessmentSettings 
 
 export const PRE_ASSESSMENT_TOOLTIPS = {
   careAssessmentRequired:
-    'When enabled, care assessments are required as part of the pre-assessment process for service users.',
+    'Yes: care cannot start until everything chosen below is recorded for the person. A person already receiving care only sees the gap; their visits are not stopped. A manager with the override permission can start care without it, with a reason.',
   reviewerMustDifferFromAssessor:
     'When enabled, the person who reviews and approves an initial assessment must be a different person from the assessor who submitted it.',
   allowSubmitWithoutConsentAndSignOff:
     'When enabled, an initial assessment can be submitted without recorded consent and assessor sign-off; the reviewer sees what is missing. When disabled, both are required before it can be submitted.',
   assessmentComponents:
-    'Select which sections appear on the pre-assessment checklist for staff to complete.',
+    'What must be recorded before care starts, when the switch above is on. Lasting power of attorney is met by recording that there is none.',
   assessmentForms:
-    'Select which assessment form templates are available during pre-assessment.',
+    'Which assessments must be completed before care starts, when the switch above is on. A form that is not set up in Care pathways cannot be completed, so it is never required.',
 } as const
 
 export function preAssessmentSettingsToPayload(s: OrganisationPreAssessmentSettings) {

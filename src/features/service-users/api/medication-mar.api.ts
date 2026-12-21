@@ -156,7 +156,9 @@ export type CreateMedicationEventPayload = {
   serviceUserMedicationId: string
   medicationScheduleId?: string
   statusCode: string
-  scheduledDateTime?: string
+  /** M-7: the day (YYYY-MM-DD) and clock time (HH:mm) the dose was due; the API works out the instant. */
+  dueDate?: string
+  dueTime?: string
   actualDateTime?: string
   reason?: string
   notes?: string

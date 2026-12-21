@@ -7,6 +7,7 @@ import type {
   EcmExceptionQueuePage,
   EcmExceptionQueueVisit,
   EcmLiveDashboardData,
+  EcmLiveListBucket,
   EcmLiveVisitRow,
   EcmReasonCode,
   EcmVisitDetail,
@@ -185,6 +186,8 @@ export async function fetchEcmLiveDashboard(params?: {
   scheduleAreaId?: string
   locationId?: string
   serviceUserId?: string
+  /** List only the visits counted in this tile. */
+  bucket?: EcmLiveListBucket
   limit?: number
   cursor?: string
 }): Promise<EcmLiveDashboardData> {
@@ -199,6 +202,7 @@ export async function fetchEcmLiveDashboard(params?: {
   if (params?.serviceUserId) qs.set('serviceUserId', params.serviceUserId)
   if (params?.limit != null) qs.set('limit', String(params.limit))
   if (params?.cursor) qs.set('cursor', params.cursor)
+  if (params?.bucket) qs.set('bucket', params.bucket)
   const suffix = qs.toString() ? `?${qs.toString()}` : ''
   const res = await apiJson<ApiEnvelope<EcmLiveDashboardData>>(
     `/ecm/visits/live-dashboard${suffix}`,

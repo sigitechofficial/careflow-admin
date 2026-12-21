@@ -41,6 +41,11 @@ export function apiErrorMessage(error: unknown, fallback = 'Request failed'): st
   return fallback
 }
 
+/** W-2: the API refused the date of birth (under the minimum employee age, or in the future). */
+export function isDateOfBirthError(error: unknown): boolean {
+  return error instanceof ApiError && (error.body as { field?: string } | undefined)?.field === 'dateOfBirth'
+}
+
 export function applyApiConflictFieldErrors(
   error: unknown,
   setError: (name: 'username' | 'email', error: { type: string; message: string }) => void,

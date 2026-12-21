@@ -28,6 +28,7 @@ import {
 
 import { DateInput, MonthInput } from '@/shared/ui/date-time-input'
 import { CarerSuspendedTag } from '@/features/employees/components/CarerSuspendedTag'
+import { employeeOption } from '@/features/incidents/person-options'
 const inputClass =
   'mt-1 h-9 w-full rounded-md border border-border bg-background px-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-ring'
 
@@ -152,11 +153,7 @@ function StaffActionForm({
     for (const r of employeesQuery.data?.rows ?? []) {
       if (takenIds.has(r.id) || seen.has(r.id)) continue
       seen.add(r.id)
-      rows.push({
-        value: r.id,
-        label: r.fullName || [r.firstName, r.lastName].filter(Boolean).join(' ') || 'Unnamed',
-        description: r.jobTitle?.name ?? undefined,
-      })
+      rows.push(employeeOption(r))
     }
     return rows
   }, [suggestions, takenIds, nameMap, employeesQuery.data])

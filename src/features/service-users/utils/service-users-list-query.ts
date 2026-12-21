@@ -412,6 +412,8 @@ export function statusFilterForQuickSelect(id: QuickSelectListId): StatusFilterV
       return DEFAULT_SERVICE_USER_STATUS_CODE
     case 'discharged':
       return 'DISCHARGED'
+    case 'archived':
+    case 'review':
     case 'deleted':
       return 'all'
   }
@@ -422,9 +424,15 @@ export function listQueryForFilters(
   listFilter: QuickSelectListId | null,
   statusFilter: StatusFilterValue,
   onHoldOnly: boolean,
-) {
+): Pick<ListServiceUsersParams, 'showDeleted' | 'showInactive' | 'showArchived' | 'reviewDue' | 'statusId'> {
   if (listFilter === 'deleted') {
     return { showDeleted: true, showInactive: true, statusId: undefined }
+  }
+  if (listFilter === 'archived') {
+    return { showDeleted: false, showInactive: true, showArchived: true, statusId: undefined }
+  }
+  if (listFilter === 'review') {
+    return { showDeleted: false, showInactive: true, reviewDue: true, statusId: undefined }
   }
   if (listFilter === 'all') {
     return { showDeleted: false, showInactive: true, statusId: undefined }
@@ -517,6 +525,8 @@ export function buildServiceUsersListParams(
     statusId: query.statusId,
     showInactive: query.showInactive,
     showDeleted: query.showDeleted,
+    ...(query.showArchived ? { showArchived: true } : {}),
+    ...(query.reviewDue ? { reviewDue: true } : {}),
     sortBy: 'createdAt',
     sortOrder: 'desc',
     locationId: options.locationIds?.length ? undefined : options.locationId || undefined,

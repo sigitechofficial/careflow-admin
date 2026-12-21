@@ -62,7 +62,8 @@ const VariantContext = React.createContext<Variant>('card')
 
 type MetricProps = {
   label: string
-  value: number
+  /** A dash when there is nothing to measure (never 0, which reads as a result). */
+  value: number | string
   hint?: string
   icon: React.ReactNode
   tone: StatCardTone
@@ -419,8 +420,8 @@ function MedicationStats() {
       />
       <Metric
         label="Given on time (30 days, %)"
-        value={onTime ?? 0}
-        hint={`${n(d?.doses.late)} given late`}
+        value={onTime ?? '—'}
+        hint={onTime == null ? 'No doses with a due time in this period' : `${n(d?.doses.onTime)} of ${n(d?.doses.timed)} doses with a due time · ${n(d?.doses.late)} late, ${n(d?.doses.early)} early`}
         icon={ill('stopwatch')}
         tone={onTime === null || onTime === undefined ? 'muted' : onTime >= 90 ? 'emerald' : 'amber'}
         loading={q.isLoading}
@@ -433,7 +434,7 @@ function MedicationStats() {
         icon={ill('page-facing-up')}
         tone={noSupportLevel > 0 ? 'rose' : 'muted'}
         loading={q.isLoading}
-        to="/apps/medication"
+        to="/medication/people"
       />
     </>
   )

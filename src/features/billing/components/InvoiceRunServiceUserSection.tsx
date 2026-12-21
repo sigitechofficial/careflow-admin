@@ -1,3 +1,4 @@
+import { DRAFT_INVOICE_NUMBER } from '@/features/billing/utils/invoice-run-result.util'
 import * as React from 'react'
 import { Banknote, CheckCircle2, ChevronDown, ChevronRight, Download, History, Send } from 'lucide-react'
 import { Link } from '@tanstack/react-router'
@@ -107,7 +108,7 @@ export function InvoiceRunServiceUserSection({
   const [expanded, setExpanded] = React.useState(false)
 
   const exceptionCount = group.exceptionCount ?? 0
-  const invoiceNumber = group.invoiceNumber?.trim() || '—'
+  const invoiceNumber = group.invoiceNumber?.trim() || DRAFT_INVOICE_NUMBER
   const paid = group.paid ?? '£0.00'
   const paidValue = group.paidValue ?? 0
   const outstanding = group.outstanding ?? group.subtotal

@@ -1,7 +1,35 @@
-import { apiJson, type ApiEnvelope } from '@/shared/api/api-client'
+import { ApiError, apiJson, type ApiEnvelope } from '@/shared/api/api-client'
 
 export type OfficeUserRole = { id: string; name: string }
 export type OfficeUserLocation = { id: string; name: string }
+
+/**
+ * U-4: every role to filter by, with how many users hold it, so "who is Registered Manager?" can be answered
+ * even when nobody is. Roles still held but since switched off stay in the list.
+ */
+export function officeUserRoleFilterOptions(
+  users: Array<Pick<OfficeUserRow, 'roles'>>,
+  roles: Array<{ name: string; isActive: boolean }>,
+): Array<{ name: string; count: number }> {
+  const counts = new Map<string, number>(roles.filter(r => r.isActive).map(r => [r.name, 0]))
+  for (const u of users) for (const r of u.roles) counts.set(r.name, (counts.get(r.name) ?? 0) + 1)
+  return [...counts].map(([name, count]) => ({ name, count })).sort((a, b) => a.name.localeCompare(b.name))
+}
+
+export type OfficeUserAccessGap = 'NO_ROLE' | 'NO_BRANCH'
+
+/** What the list says about someone who can sign in but sees nothing. */
+export const OFFICE_USER_ACCESS_GAP_LABEL: Record<OfficeUserAccessGap, string> = {
+  NO_ROLE: 'No access: no role',
+  NO_BRANCH: 'No access: no branch',
+}
+
+/** The question to ask when the server wants the save confirmed (care policy "Office users with no access"). */
+export function officeUserNoAccessQuestion(e: unknown): string | null {
+  if (!(e instanceof ApiError) || e.status !== 409) return null
+  const body = e.body as { code?: string; canConfirm?: boolean; message?: string } | undefined
+  return body?.code === 'OFFICE_USER_NO_ACCESS' && body.canConfirm ? (body.message ?? e.message) : null
+}
 
 export type OfficeUserRow = {
   id: string
@@ -13,6 +41,12 @@ export type OfficeUserRow = {
   createdAt: string
   /** Invited, and has not chosen a password yet. */
   invitePending?: boolean
+  /** U-2: can sign in but sees nothing (no role, or no branch for a role that works by branch). */
+  accessGap?: OfficeUserAccessGap | null
+  /** SEC-1: locked after too many failed sign-ins: when it unlocks by itself. */
+  signInLock?: { lockedUntil: string; failedCount: number } | null
+  /** SEC-1: when they set up an authenticator app for two-step sign-in. */
+  authenticatorSetUpAt?: string | null
   roles: OfficeUserRole[]
   locations: OfficeUserLocation[]
   scopeType: 'platform' | 'company' | 'branch'
@@ -31,6 +65,11 @@ export type CreateOfficeUserInput = {
   username?: string
   firstName?: string
   lastName?: string
+  /** Given in the same request, so nobody is left with an account and no access. */
+  roleNames?: string[]
+  locationIds?: string[]
+  /** The office was told the person would have no access, and wants to add them anyway. */
+  confirmNoAccess?: boolean
 }
 
 export async function createOfficeUser(
@@ -44,6 +83,9 @@ export async function createOfficeUser(
       username: input.username?.trim() || undefined,
       firstName: input.firstName?.trim() || undefined,
       lastName: input.lastName?.trim() || undefined,
+      roleNames: input.roleNames ?? [],
+      ...(input.locationIds?.length ? { locationIds: input.locationIds } : {}),
+      ...(input.confirmNoAccess ? { confirmNoAccess: true } : {}),
     }),
   })
   if (!res.data?.id) throw new Error('User created but no id returned')
@@ -59,13 +101,24 @@ export async function sendOfficeUserInvite(userId: string, opts: { passwordGiven
   return res.message
 }
 
+/** SEC-1: takes the lock off someone else's account. Returns the message to show. */
+export async function unlockOfficeUser(userId: string): Promise<string> {
+  return (await apiJson<ApiEnvelope<unknown>>(`/users/${userId}/unlock`, { method: 'POST' })).message
+}
+
+/** SEC-1: someone else lost their phone: removes their authenticator app, recovery codes and trusted devices. */
+export async function resetOfficeUserTwoStep(userId: string): Promise<string> {
+  return (await apiJson<ApiEnvelope<unknown>>(`/users/${userId}/two-step/reset`, { method: 'POST' })).message
+}
+
 export async function setOfficeUserRoles(
   userId: string,
   roleNames: string[],
+  confirmNoAccess = false,
 ): Promise<{ requiresBranchAssignment?: boolean }> {
   const res = await apiJson<ApiEnvelope<{ requiresBranchAssignment?: boolean }>>(
     `/users/${userId}/roles`,
-    { method: 'PUT', body: JSON.stringify({ roleNames }) },
+    { method: 'PUT', body: JSON.stringify({ roleNames, ...(confirmNoAccess ? { confirmNoAccess } : {}) }) },
   )
   return res.data ?? {}
 }
@@ -85,10 +138,14 @@ export async function updateOfficeUser(userId: string, input: UpdateOfficeUserIn
   })
 }
 
-export async function setOfficeUserLocations(userId: string, locationIds: string[]): Promise<void> {
+export async function setOfficeUserLocations(
+  userId: string,
+  locationIds: string[],
+  confirmNoAccess = false,
+): Promise<void> {
   await apiJson(`/users/${userId}/locations`, {
     method: 'PUT',
-    body: JSON.stringify({ locationIds }),
+    body: JSON.stringify({ locationIds, ...(confirmNoAccess ? { confirmNoAccess } : {}) }),
   })
 }
 

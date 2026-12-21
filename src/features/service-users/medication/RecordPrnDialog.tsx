@@ -67,7 +67,7 @@ export function RecordPrnDialog({
       await createMutation.mutateAsync({
         serviceUserMedicationId: target.row.medicationId,
         statusCode: 'G',
-        scheduledDateTime: `${target.date}T12:00:00.000Z`,
+        dueDate: target.date,
         actualDateTime,
         ...(refusal?.needsReason && overrideReason.trim()
           ? { prnOverrideReason: overrideReason.trim() }

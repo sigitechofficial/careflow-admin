@@ -38,6 +38,8 @@ export type EmployeeAbsenceRow = {
   monthYear: string
   monthKey: string
   sicknessFlag: boolean
+  /** The employee's Bradford factor today; on sickness records, when General settings shows it. */
+  bradford?: BradfordFactor | null
   lastMinuteFlag: boolean
   notes: string | null
   countryVisited: string | null
@@ -69,8 +71,13 @@ export type EmployeeAbsenceRow = {
   updatedAt: string
 }
 
+export type BradfordFactor = { score: number; spells: number; days: number }
+
 export type EmployeeAbsencesList = {
   recordCount: number
+  bradfordShown?: boolean
+  /** Only when the list is for one employee. */
+  employeeBradford?: BradfordFactor | null
   totals: {
     durationDays: number
     durationHours: number

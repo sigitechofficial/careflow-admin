@@ -77,6 +77,9 @@ export type EcmDashboardBucket =
   | 'completedLate'
   | 'notDelivered'
 
+/** What the live list can be narrowed to: a tile, or the visits still to happen or close. */
+export type EcmLiveListBucket = EcmDashboardBucket | 'outstanding'
+
 /** Per-carer timing — set on double-up visits only. */
 export type EcmCarerTiming = {
   /** This carer's own planned start (assignment time, else the visit time). */
@@ -202,7 +205,12 @@ export type EcmLiveDashboardData = {
   /** Total evaluations in the period (independent of page). */
   total?: number
   nextCursor?: string | null
+  /** The tile `visits` is narrowed to, and how many visits it has in the whole period. */
+  bucket?: EcmLiveListBucket
+  bucketTotal?: number
   visits: EcmLiveVisitRow[]
+  /** Clocked in on an earlier day and never clocked out; sent whatever period is chosen. */
+  openFromEarlierDays?: { total: number; visits: EcmLiveVisitRow[] }
 }
 
 export type EcmAttendanceEvent = {

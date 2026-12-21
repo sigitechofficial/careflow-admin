@@ -82,3 +82,13 @@ describe('personalStepSchema location scope', () => {
     expect(parsed.success).toBe(true)
   })
 })
+
+describe('date of birth (W-2)', () => {
+  it('leaves the minimum age to the API setting, so an older record under it can still be edited', () => {
+    const issues = (dateOfBirth: string) => {
+      const r = personalStepSchema.safeParse({ dateOfBirth })
+      return r.success ? [] : r.error.issues.filter(i => i.path[0] === 'dateOfBirth')
+    }
+    expect(issues(new Date(Date.now() - 15 * 365 * 86_400_000).toISOString().slice(0, 10))).toEqual([])
+  })
+})

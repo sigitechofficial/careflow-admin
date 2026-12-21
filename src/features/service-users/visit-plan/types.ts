@@ -192,6 +192,8 @@ export type VisitPlanCarerCandidate = {
   isBlocked: boolean
   hasRotaConflict?: boolean
   rotaConflictJobs?: string[]
+  /** Works in other branches than the service user's (only for carers asked for by id). */
+  otherBranch?: boolean
   availability: {
     availableDays: number[]
     unavailableDays: number[]

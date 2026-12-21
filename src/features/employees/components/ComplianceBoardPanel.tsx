@@ -48,6 +48,7 @@ import {
   presentBoardCell,
 } from '@/features/employees/compliance/compliance-board-presentation'
 import { CarerSuspendedTag } from '@/features/employees/components/CarerSuspendedTag'
+import { ComplianceAlertsDialog } from '@/features/employees/components/ComplianceAlertsDialog'
 
 function editSearch(complianceTypeCode?: string | null) {
   return {
@@ -258,7 +259,7 @@ export function ComplianceBoardPanel() {
   const [boardSort, setBoardSort] = React.useState<'urgent' | 'nearest_expiry' | 'name'>('urgent')
   const [visaTypeId, setVisaTypeId] = React.useState('all')
   const [locationId, setLocationId] = React.useState('all')
-  const [showAllAlerts, setShowAllAlerts] = React.useState(false)
+  const [alertsDialogOpen, setAlertsDialogOpen] = React.useState(false)
 
   React.useEffect(() => {
     const t = window.setTimeout(() => setSearch(searchInput.trim()), 300)
@@ -416,7 +417,7 @@ export function ComplianceBoardPanel() {
                 Critical alerts ({criticalAlerts.length})
               </div>
               <ul className="max-h-16 space-y-0.5 overflow-y-auto text-xs text-foreground">
-                {(showAllAlerts ? criticalAlerts : criticalAlerts.slice(0, 3)).map((a) => (
+                {criticalAlerts.slice(0, 3).map((a) => (
                   <li key={`c-${a.employeeId}-${a.message}`}>
                     {canOpenEdit ? (
                       <Link
@@ -441,7 +442,7 @@ export function ComplianceBoardPanel() {
                 Warnings ({warningAlerts.length})
               </div>
               <ul className="max-h-14 space-y-0.5 overflow-y-auto text-xs text-muted-foreground">
-                {(showAllAlerts ? warningAlerts : warningAlerts.slice(0, 2)).map((a) => (
+                {warningAlerts.slice(0, 2).map((a) => (
                   <li key={`w-${a.employeeId}-${a.message}`}>
                     {canOpenEdit ? (
                       <Link
@@ -460,15 +461,23 @@ export function ComplianceBoardPanel() {
               </ul>
             </div>
           ) : null}
-          {alerts.length > 10 ? (
+          {criticalAlerts.length > 3 || warningAlerts.length > 2 ? (
             <button
               type="button"
               className="text-xs font-medium text-primary underline-offset-2 hover:underline"
-              onClick={() => setShowAllAlerts((v) => !v)}
+              onClick={() => setAlertsDialogOpen(true)}
+              data-testid="compliance-board-show-all-alerts"
             >
-              {showAllAlerts ? 'Show fewer alerts' : `Show all ${summary?.alertTotal ?? alerts.length} alerts`}
+              {`Show all ${alerts.length} alerts`}
             </button>
           ) : null}
+          <ComplianceAlertsDialog
+            open={alertsDialogOpen}
+            onOpenChange={setAlertsDialogOpen}
+            alerts={alerts}
+            canOpenEdit={canOpenEdit}
+            linkSearch={editSearch}
+          />
         </div>
       ) : null}
 

@@ -1,5 +1,5 @@
 ﻿import * as React from 'react'
-import { Trash2 } from 'lucide-react'
+import { Archive, ClipboardCheck, Trash2 } from 'lucide-react'
 import { cn } from '@/shared/lib/utils'
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/shared/ui/tooltip'
 import { FigmaActionIcon } from '@/features/service-users/components/FigmaActionIcon'
@@ -16,7 +16,7 @@ import {
   ServiceUserRiskIcon,
 } from '@/features/service-users/components/ServiceUserRiskIcon'
 
-export type QuickSelectListId = 'all' | 'active' | 'discharged' | 'deleted'
+export type QuickSelectListId = 'all' | 'active' | 'discharged' | 'archived' | 'review' | 'deleted'
 
 export type QuickSelectRiskId = 'LOW' | 'MEDIUM' | 'HIGH' | 'CRITICAL'
 
@@ -260,6 +260,28 @@ export function ServiceUserQuickSelectBar({
         />
 
         <QuickDivider />
+
+        <LegacySolidBtn
+          tooltip="Records to review (left care)"
+          tone="amber"
+          active={listFilter === 'review'}
+          disabled={disabled}
+          testId="service-users-quick-review"
+          onClick={() => onListFilterChange(listFilter === 'review' ? 'active' : 'review')}
+        >
+          <ClipboardCheck strokeWidth={2.25} />
+        </LegacySolidBtn>
+
+        <LegacySolidBtn
+          tooltip="Archived service users"
+          tone="blue"
+          active={listFilter === 'archived'}
+          disabled={disabled}
+          testId="service-users-quick-archived"
+          onClick={() => onListFilterChange(listFilter === 'archived' ? 'active' : 'archived')}
+        >
+          <Archive strokeWidth={2.25} />
+        </LegacySolidBtn>
 
         <LegacySolidBtn
           tooltip="Soft-deleted service users"

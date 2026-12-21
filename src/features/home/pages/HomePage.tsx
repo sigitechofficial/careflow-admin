@@ -22,6 +22,7 @@ import { getJobsDayTimeline } from '@/features/scheduling/api/scheduling.api'
 import { schedulingKeys } from '@/features/scheduling/keys'
 
 import { DateInput } from '@/shared/ui/date-time-input'
+import { formatOrganisationIsoDate } from '@/shared/lib/organisation-display-format.store'
 type SortBy = HandoverReportSortBy
 
 function countActiveServiceUsersByZone(
@@ -51,9 +52,7 @@ function toIsoDateInput(value: string): string {
 }
 
 function formatDisplayDate(iso: string): string {
-  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso)
-  if (!m) return iso
-  return `${m[3]}/${m[2]}/${m[1]}`
+  return /^\d{4}-\d{2}-\d{2}$/.test(iso) ? formatOrganisationIsoDate(iso) : iso
 }
 
 /* ─── Home Page ───────────────────────────────────────────────────────────── */

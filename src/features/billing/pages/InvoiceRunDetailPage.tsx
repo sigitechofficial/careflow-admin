@@ -1,3 +1,4 @@
+import { describeInvoiceRunCalculation, withCalculationFeedback } from '@/features/billing/utils/invoice-run-result.util'
 import { withRunFeedback } from '@/features/billing/utils/run-action-feedback'
 import * as React from 'react'
 import { Link, useParams } from '@tanstack/react-router'
@@ -429,7 +430,7 @@ export default function InvoiceRunDetailPage() {
                       }
                       disabled={isMutating}
                       leftIcon={<Calculator className="h-3.5 w-3.5" />}
-                      onClick={() => void withRunFeedback(calculateMutation.mutateAsync(run.id), 'Invoice run calculated', 'Could not calculate the run')}
+                      onClick={() => void withCalculationFeedback(calculateMutation.mutateAsync(run.id))}
                       data-testid="invoice-run-calculate"
                     >
                       {isMutating && calculateMutation.isPending
@@ -571,6 +572,19 @@ export default function InvoiceRunDetailPage() {
       ) : null}
 
       <InvoiceRunCadenceNotice exclusions={run.cadenceExclusions} />
+      {run.visitsNotOnRun && run.visitsNotOnRun.waitingForApproval > 0 ? (
+        <p
+          className="rounded-xl border border-amber-300/70 bg-amber-50/50 px-4 py-3 text-sm text-amber-950 dark:border-amber-700/50 dark:bg-amber-950/25 dark:text-amber-100"
+          data-testid="invoice-run-waiting-visits"
+        >
+          {run.visitsNotOnRun.waitingForApproval} visit{run.visitsNotOnRun.waitingForApproval === 1 ? '' : 's'} in this
+          period still {run.visitsNotOnRun.waitingForApproval === 1 ? 'needs' : 'need'} approving for invoice.{' '}
+          <Link to="/billing/visit-reconciliation" className="font-medium underline">
+            Open Visit reconciliation
+          </Link>
+          , then calculate this run again.
+        </p>
+      ) : null}
       <InvoiceCorrectionsSection runId={run.id} />
       {approval && (approval.pending || approval.history.length > 0) ? (
         <ApprovalStatusPanel pending={approval.pending} history={approval.history} />
@@ -719,10 +733,21 @@ export default function InvoiceRunDetailPage() {
       {serviceUserSummaries.length === 0 ? (
         <ContentCard className="border-dashed p-10 text-center">
           <FileText className="mx-auto h-8 w-8 text-muted-foreground" />
-          <p className="mt-3 text-sm font-medium text-foreground">No invoices calculated yet</p>
-          <p className="mx-auto mt-1 max-w-md text-sm text-muted-foreground">
-            Run calculate to pull approved billable visits for this period into service user invoices.
-          </p>
+          {run.auditTrail?.some((e) => e.action === 'CALCULATED') ? (
+            <div data-testid="invoice-run-empty-result">
+              <p className="mt-3 text-sm font-medium text-foreground">{describeInvoiceRunCalculation(run).title}</p>
+              <p className="mx-auto mt-1 max-w-md text-sm text-muted-foreground">
+                {describeInvoiceRunCalculation(run).description}
+              </p>
+            </div>
+          ) : (
+            <>
+              <p className="mt-3 text-sm font-medium text-foreground">No invoices calculated yet</p>
+              <p className="mx-auto mt-1 max-w-md text-sm text-muted-foreground">
+                Run calculate to pull approved billable visits for this period into service user invoices.
+              </p>
+            </>
+          )}
           {canManage &&
           (run.status === 'DRAFT' ||
             run.status === 'EXCEPTION_FOUND' ||
@@ -732,7 +757,7 @@ export default function InvoiceRunDetailPage() {
               size="sm"
               disabled={isMutating}
               leftIcon={<Calculator className="h-3.5 w-3.5" />}
-              onClick={() => void withRunFeedback(calculateMutation.mutateAsync(run.id), 'Invoice run calculated', 'Could not calculate the run')}
+              onClick={() => void withCalculationFeedback(calculateMutation.mutateAsync(run.id))}
             >
               {run.status === 'DRAFT' ? 'Calculate now' : 'Recalculate'}
             </Button>

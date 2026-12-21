@@ -66,9 +66,10 @@ async function findPeople(tab: DeleteRecordTab, q: string, signal?: AbortSignal)
   }))
 }
 
-async function deletePerson(tab: DeleteRecordTab, id: string, reason: string) {
+/** The reason goes in the body: web addresses are kept in server and hosting logs (SET-1). */
+export async function deletePerson(tab: DeleteRecordTab, id: string, reason: string) {
   const path = tab === 'service-user' ? 'service-users' : 'employees'
-  return apiJson(`/${path}/${id}?reason=${encodeURIComponent(reason)}`, { method: 'DELETE' })
+  return apiJson(`/${path}/${id}`, { method: 'DELETE', body: JSON.stringify({ reason }) })
 }
 
 /**

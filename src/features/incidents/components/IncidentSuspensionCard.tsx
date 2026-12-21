@@ -18,6 +18,7 @@ import {
 import type { IncidentCarerSuspension } from '@/features/incidents/types'
 
 import { DateInput } from '@/shared/ui/date-time-input'
+import { employeeOption } from '@/features/incidents/person-options'
 const inputClass =
   'mt-1 h-9 w-full rounded-md border border-border bg-background px-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-ring'
 
@@ -359,11 +360,7 @@ export function IncidentSuspensionCard({
   const options: ComboboxOption[] = React.useMemo(() => {
     const rows = (employeesQuery.data?.rows ?? [])
       .filter((r) => !openIds.has(r.id))
-      .map((r) => ({
-        value: r.id,
-        label: r.fullName || [r.firstName, r.lastName].filter(Boolean).join(' ') || 'Unnamed',
-        description: r.jobTitle?.name ?? undefined,
-      }))
+      .map(employeeOption)
     if (employeeId && !rows.some((r) => r.value === employeeId) && !openIds.has(employeeId)) {
       const name = nameMap.get(employeeId)
       if (name) rows.unshift({ value: employeeId, label: name, description: undefined })

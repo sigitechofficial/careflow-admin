@@ -370,7 +370,7 @@ export async function fetchLoanNotices(employeeId: string) {
 }
 
 export async function recordLoanNotice(employeeId: string, body: RecordLoanNoticeInput) {
-  return apiJson<ApiEnvelope<EmployeeLoanNotice> & { duplicate?: boolean }>(
+  return apiJson<ApiEnvelope<EmployeeLoanNotice> & { meta?: { duplicate?: boolean } }>(
     `/payroll/employees/${employeeId}/loan-notices`,
     { method: 'POST', body: JSON.stringify(body) },
   )
@@ -378,7 +378,7 @@ export async function recordLoanNotice(employeeId: string, body: RecordLoanNotic
 
 /** Gate C15: correct a notice recorded in error in Careflow (voids it; optional replacement). */
 export async function correctLoanNotice(employeeId: string, noticeId: string, body: CorrectLoanNoticeInput) {
-  return apiJson<{ message: string; duplicate?: boolean }>(
+  return apiJson<{ message: string; meta?: { duplicate?: boolean } }>(
     `/payroll/employees/${employeeId}/loan-notices/${noticeId}/correction`,
     { method: 'POST', body: JSON.stringify(body) },
   )
@@ -391,7 +391,7 @@ export async function fetchDeductionAdjustments(employeeId: string) {
 }
 
 export async function proposeDeductionAdjustment(body: ProposeDeductionAdjustmentInput) {
-  return apiJson<{ message: string; duplicate?: boolean }>('/payroll/adjustments', { method: 'POST', body: JSON.stringify(body) })
+  return apiJson<{ message: string; meta?: { duplicate?: boolean } }>('/payroll/adjustments', { method: 'POST', body: JSON.stringify(body) })
 }
 
 export async function reviewDeductionAdjustment(id: string, body: { decision: 'APPROVE' | 'REJECT'; note?: string }) {

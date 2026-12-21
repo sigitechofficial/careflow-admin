@@ -222,9 +222,10 @@ export type MissedVisitForReview = {
   carers: Array<{ name: string; isLead: boolean }>
   /**
    * MARKED_MISSED = office/carer marked it missed; ECM_CONFIRMED = confirmed missed in ECM triage;
+   * NOT_ALLOCATED = the time passed with no carer on the visit, so it was not covered;
    * NOT_CHECKED_IN = the visit time passed with no check-in and nobody has closed it (not confirmed).
    */
-  source: 'MARKED_MISSED' | 'ECM_CONFIRMED' | 'NOT_CHECKED_IN'
+  source: 'MARKED_MISSED' | 'ECM_CONFIRMED' | 'NOT_ALLOCATED' | 'NOT_CHECKED_IN'
   reason: string | null
   reasonNotes: string | null
 }

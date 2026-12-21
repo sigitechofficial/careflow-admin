@@ -99,6 +99,7 @@ export type PreAssessmentChecklistItem = {
 }
 
 export type OrganisationPrivacySettings = {
+  nonActiveReviewEnabled: boolean
   nonActiveServiceUserDays: number
   notifyInternalMessage: boolean
   notifyEmail: boolean
@@ -129,14 +130,22 @@ export type OrganisationCriticalInformationSettings = {
   lockdownWebRoles?: string[]
 }
 
+/** SEC-1: failed sign-ins and two-step sign-in (office users). Older APIs leave it out. */
+export type OrganisationSignInSecuritySettings = {
+  lockEnabled: boolean
+  lockAfterAttempts: number
+  lockMinutes: number
+  lockEmailPerson: boolean
+  twoStepMode: 'OFF' | 'ADMINS_AND_MANAGERS' | 'EVERYONE'
+  twoStepEmailCodes: boolean
+  twoStepTrustedDeviceDays: number
+}
+
 export type OrganisationAlertsSettings = {
   actionsOverdueEnabled: boolean
   actionsOverdueMinutes: number
   requiredCheckNotTicked: boolean
   requiredMedicationNotGiven: boolean
-  scheduleJobsBeforeHours: number
-  beepOnNewAlert: boolean
-  fluidAlertsEnabled: boolean
 }
 
 export type OrganisationPreAssessmentSettings = {
@@ -169,8 +178,6 @@ export type OrganisationOptionalSettings = {
   familyShareVisitInfo: OptionalFamilyShareVisitInfo
   allowInspectorLogin: boolean
 }
-
-export type IncidentDefaultStatus = 'REPORTED' | 'DRAFT' | 'UNDER_REVIEW' | 'CLOSED'
 
 export type IncidentTypeSetting = {
   key: string
@@ -253,6 +260,7 @@ export type OrganisationGeneralSettings = {
   handoverReportLastHours: number
   /** Incidents: Duty of Candour flagged overdue after this many days; null = off. */
   incidentCandourOverdueDays: number | null
+  archiveServiceUsersEnabled: boolean
   archiveServiceUserAfterMonths: number
   timeDisplayFormat: TimeDisplayFormat
   dateDisplayFormat: DateDisplayFormat
@@ -265,6 +273,8 @@ export type OrganisationGeneralSettings = {
   allowMultipleRoles: boolean
   allowWeekendDaysInHoliday: boolean
   mandateComplianceForNewEmployees: boolean
+  /** When it was switched on; employees added from then on are held to it. Set by the API. */
+  mandateComplianceForNewEmployeesFrom?: string | null
   defaultHolidaysUnit: HolidayUnit
   salaryCalculationBasis: SalaryCalculationBasis
   multiCarerFunderChargeMode: MultiCarerFunderChargeMode
@@ -304,6 +314,8 @@ export type OrganisationGeneralSettings = {
   domGeofenceDistanceMeters: number
   domWorkPatternCycles: number
   domShowAllEmployeesAcrossZones: boolean
+  carerPickerOrder?: CarerPickerOrder
+  domLateVisitZoneAlertsEnabled?: boolean
   domEmailTomorrowsSchedule: boolean
   domAppShowHoursBefore: number
   domRestrictJobOutsideGeofence: boolean
@@ -351,8 +363,6 @@ export type OrganisationGeneralSettings = {
   domLateVisitAlertEmail: boolean
   domLateVisitAlertText: boolean
   domLateVisitAlertNotification: boolean
-  domTextAlertsSentThisMonth: number
-  domTextAlertsSentLastMonth: number
   domLateVisitZoneAlerts: DomLateVisitZoneAlert[]
   domCareShiftDefinitions: DomCareShiftDefinition[]
   domCareAllocationRules: DomCareAllocationRule[]
@@ -363,14 +373,15 @@ export type OrganisationGeneralSettings = {
   reviewSettings?: ReviewSettings
   incidentDetailsEditableMinutes: number
   incidentDisplayHours: number
-  incidentDefaultStatus: IncidentDefaultStatus
-  incidentTypeSettings: IncidentTypeSetting[]
+  /** SET-2: off = no limit. Older APIs don't send them. */
+  incidentEditLimitEnabled?: boolean
+  incidentDisplayLimitEnabled?: boolean
   incidentSeveritySettings?: IncidentTypeSetting[]
-  incidentWhoInformedSettings?: IncidentTypeSetting[]
   optionalSettings: OrganisationOptionalSettings
   preAssessmentSettings: OrganisationPreAssessmentSettings
   alertsSettings: OrganisationAlertsSettings
   criticalInformationSettings: OrganisationCriticalInformationSettings
+  signInSecuritySettings?: OrganisationSignInSecuritySettings
   appSettings: OrganisationAppSettings
   privacySettings: OrganisationPrivacySettings
   /**
@@ -381,15 +392,12 @@ export type OrganisationGeneralSettings = {
   updatedAt: string
 }
 
-export type GeneralSettingStatus = 'LIVE' | 'COMING_SOON'
-
-/** Read-only counters returned by GET; not accepted on PATCH. */
-export type DomCareReadOnlySettings = Pick<
-  OrganisationGeneralSettings,
-  'domTextAlertsSentThisMonth' | 'domTextAlertsSentLastMonth'
->
+/** How carers who match a visit equally well are ordered. */
+export type CarerPickerOrder = 'NAME' | 'FREE_HOURS' | 'CONTINUITY' | 'DISTANCE'
+export type GeneralSettingStatus = 'LIVE' | 'COMING_SOON' | 'REPLACED'
 
 export type PrivacySettingsUpdatePayload = {
+  privacyNonActiveReviewEnabled?: boolean
   privacyNonActiveServiceUserDays?: number
   privacyNotifyInternalMessage?: boolean
   privacyNotifyEmail?: boolean
@@ -413,6 +421,13 @@ export type CriticalInformationSettingsUpdatePayload = {
   criticalMemorableAnswerRequired?: boolean
   criticalLockdownWebAccess?: boolean
   criticalLockdownCareAppAccess?: boolean
+  signInLockEnabled?: boolean
+  signInLockAfterAttempts?: number
+  signInLockMinutes?: number
+  signInLockEmailPerson?: boolean
+  twoStepMode?: OrganisationSignInSecuritySettings['twoStepMode']
+  twoStepEmailCodes?: boolean
+  twoStepTrustedDeviceDays?: number
 }
 
 export type AlertsSettingsUpdatePayload = {
@@ -465,9 +480,9 @@ export type UpdateOrganisationGeneralSettingsPayload = Partial<
     | 'preAssessmentSettings'
     | 'alertsSettings'
     | 'criticalInformationSettings'
+    | 'signInSecuritySettings'
     | 'appSettings'
     | 'privacySettings'
-    | keyof DomCareReadOnlySettings
   > & {
     wellbeingLabels?: string[]
     wellbeingLabel1?: string
@@ -487,12 +502,9 @@ export type UpdateOrganisationGeneralSettingsPayload = Partial<
 function toUpdatePayload(payload: UpdateOrganisationGeneralSettingsPayload) {
   const {
     wellbeingLabels,
-    domTextAlertsSentThisMonth: _thisMonth,
-    domTextAlertsSentLastMonth: _lastMonth,
     fieldStatus: _fieldStatus,
     ...rest
   } = payload as UpdateOrganisationGeneralSettingsPayload &
-    Partial<DomCareReadOnlySettings> &
     Pick<Partial<OrganisationGeneralSettings>, 'fieldStatus'>
   const base = { ...rest }
   if (!wellbeingLabels) return base

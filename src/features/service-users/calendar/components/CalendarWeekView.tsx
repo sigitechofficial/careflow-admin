@@ -34,37 +34,40 @@ export function CalendarWeekView({
   const days = weekDays(weekStart)
 
   return (
-    <div className="grid gap-3 md:grid-cols-7">
-      {days.map(d => {
-        const key = weekDayKey(d)
-        const evts = groupedByDate[key] ?? []
-        return (
-          <div key={key} className="min-w-0 rounded-lg border border-border bg-card p-2" data-testid={`calendar-week-day-${key}`}>
-            <button
-              type="button"
-              className="mb-2 w-full rounded px-1 py-0.5 text-center text-xs font-semibold text-muted-foreground hover:bg-muted hover:text-foreground"
-              onClick={() => onSelectDate?.(key)}
-            >
-              {DAYS[d.getDay()]} {d.getDate()}
-            </button>
-            <div className="space-y-2">
-              {evts.length === 0 ? (
-                <p className="py-4 text-center text-xs text-muted-foreground">No events</p>
-              ) : (
-                evts.map(e => (
-                  <CalendarEventCard
-                    key={e.id}
-                    event={e}
-                    showServiceUser={showServiceUser}
-                    compact
-                    onClick={onEventClick ? () => onEventClick(e) : undefined}
-                  />
-                ))
-              )}
+    // Each day keeps a readable width: on a narrow screen the week scrolls sideways (and stacks on a phone).
+    <div className="overflow-x-auto pb-1" data-testid="calendar-week-scroll">
+      <div className="grid gap-2 md:grid-cols-[repeat(7,minmax(9rem,1fr))]">
+        {days.map(d => {
+          const key = weekDayKey(d)
+          const evts = groupedByDate[key] ?? []
+          return (
+            <div key={key} className="min-w-0 rounded-lg border border-border bg-card p-1.5" data-testid={`calendar-week-day-${key}`}>
+              <button
+                type="button"
+                className="mb-2 w-full rounded px-1 py-0.5 text-center text-xs font-semibold text-muted-foreground hover:bg-muted hover:text-foreground"
+                onClick={() => onSelectDate?.(key)}
+              >
+                {DAYS[d.getDay()]} {d.getDate()}
+              </button>
+              <div className="space-y-2">
+                {evts.length === 0 ? (
+                  <p className="py-4 text-center text-xs text-muted-foreground">No events</p>
+                ) : (
+                  evts.map(e => (
+                    <CalendarEventCard
+                      key={e.id}
+                      event={e}
+                      showServiceUser={showServiceUser}
+                      compact
+                      onClick={onEventClick ? () => onEventClick(e) : undefined}
+                    />
+                  ))
+                )}
+              </div>
             </div>
-          </div>
-        )
-      })}
+          )
+        })}
+      </div>
     </div>
   )
 }

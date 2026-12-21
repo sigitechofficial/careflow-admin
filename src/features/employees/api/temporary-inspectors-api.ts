@@ -15,6 +15,8 @@ export type TemporaryInspectorRow = {
   validTo: string
   status: 'Active' | 'Expired'
   expireOnLabel: string
+  /** SEC-1: locked after too many failed sign-ins: when it unlocks by itself. */
+  signInLock?: { lockedUntil: string; failedCount: number } | null
 }
 
 export async function fetchTemporaryInspectorServiceUserOptions(): Promise<ServiceUserOption[]> {
@@ -44,6 +46,11 @@ export async function createTemporaryInspector(body: {
     body: JSON.stringify(body),
   })
   return res.data
+}
+
+/** SEC-1: takes the lock off after too many failed sign-ins. */
+export async function unlockTemporaryInspector(id: string): Promise<void> {
+  await apiJson(`/temporary-inspectors/${id}/unlock`, { method: 'POST' })
 }
 
 export async function deleteTemporaryInspector(id: string): Promise<void> {

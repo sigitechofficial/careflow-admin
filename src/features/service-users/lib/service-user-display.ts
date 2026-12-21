@@ -1,13 +1,10 @@
 import type { ServiceUserDetail } from '@/features/service-users/types'
+import { formatOrganisationDate } from '@/shared/lib/organisation-display-format.store'
 
+/** Date of birth (a calendar day stored at UTC midnight) in the organisation's date format. */
 export function formatServiceUserDob(iso: string | null | undefined): string {
   if (!iso) return '—'
-  const d = new Date(iso)
-  if (Number.isNaN(d.getTime())) return '—'
-  const dd = String(d.getUTCDate()).padStart(2, '0')
-  const mm = String(d.getUTCMonth() + 1).padStart(2, '0')
-  const yyyy = d.getUTCFullYear()
-  return `${dd}-${mm}-${yyyy}`
+  return formatOrganisationDate(iso, { utc: true })
 }
 
 export function serviceUserDisplayName(d: ServiceUserDetail | null | undefined): string {

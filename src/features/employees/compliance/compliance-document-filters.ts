@@ -81,7 +81,8 @@ export function matchesComplianceStatusFilter(
     case 'missing_pending': {
       if (!item.record) return true
       if (item.record.isNoLongerRequired) return false
-      return status != null && MISSING_PENDING.includes(status)
+      // A new file from the carer waits to be checked even where the item was approved before.
+      return Boolean(item.record.awaitingApproval) || (status != null && MISSING_PENDING.includes(status))
     }
     case 'not_required':
       return Boolean(item.record?.isNoLongerRequired) || status === 'NO_LONGER_REQUIRED' || status === 'NOT_REQUIRED'

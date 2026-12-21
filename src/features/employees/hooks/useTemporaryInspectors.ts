@@ -4,6 +4,7 @@ import {
   deleteTemporaryInspector,
   fetchTemporaryInspectors,
   fetchTemporaryInspectorServiceUserOptions,
+  unlockTemporaryInspector,
 } from '@/features/employees/api/temporary-inspectors-api'
 import { employeeKeys } from '@/features/employees/keys'
 
@@ -31,6 +32,16 @@ export function useCreateTemporaryInspector() {
   const qc = useQueryClient()
   return useMutation({
     mutationFn: createTemporaryInspector,
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: [...employeeKeys.all(), 'temporary-inspectors'] })
+    },
+  })
+}
+
+export function useUnlockTemporaryInspector() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: unlockTemporaryInspector,
     onSuccess: () => {
       void qc.invalidateQueries({ queryKey: [...employeeKeys.all(), 'temporary-inspectors'] })
     },

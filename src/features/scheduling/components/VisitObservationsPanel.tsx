@@ -388,6 +388,12 @@ export function VisitObservationsPanel({
                         </p>
                       </div>
                     ) : null}
+                    {row.correctedAt ? (
+                      <p className="mt-1.5 text-xs text-amber-800 dark:text-amber-300" data-testid={`observation-changed-${row.id}`}>
+                        <span className="font-semibold">Changed by the carer {formatOrganisationDateTime(row.correctedAt)}</span>
+                        {row.correctionReason ? <>: {row.correctionReason}</> : <> (no reason given)</>}
+                      </p>
+                    ) : null}
                     <VoiceNoteList
                       voiceNotes={voiceNoteLookup.forSource('observation', row.id)}
                       label="Carer voice notes"

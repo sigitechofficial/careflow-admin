@@ -3,6 +3,7 @@ import { Link } from '@tanstack/react-router'
 import { BookOpen, ChevronDown } from 'lucide-react'
 import { useAuthStore } from '@/features/auth/store'
 import { useApplicablePolicies } from '@/features/policies/hooks/usePolicies'
+import { useIncidentTypeSuggestions, type IncidentTypeSuggestion } from '@/features/policies/api/policy-library.api'
 import { POLICY_PATHS } from '@/features/policies/policy-routes'
 import type { ApplicablePoliciesParams } from '@/features/policies/types/policy.types'
 import { cn } from '@/shared/lib/utils'
@@ -12,6 +13,47 @@ type Props = ApplicablePoliciesParams & {
   enabled?: boolean
   /** One-line bar that opens to the list, so the page content starts higher (1 Dec 2026). Off by default. */
   collapsible?: boolean
+  /** On an incident: its type, so people who manage policies see what is missing for that type (I-3). */
+  incidentType?: { key: string; label: string }
+}
+
+const SUGGESTION_NOTE: Record<IncidentTypeSuggestion['state'], string> = {
+  NOT_ADOPTED: 'ready-made, not adopted yet',
+  NOT_PUBLISHED: 'in your library, not published yet',
+  NOT_LINKED: 'published, not linked to this type of incident',
+}
+
+/** "Nothing is linked to Death incidents yet", with the ready-made policies that would fill the gap. */
+function IncidentTypeGap({ label, suggestions }: { label: string; suggestions: IncidentTypeSuggestion[] }) {
+  return (
+    <div className="space-y-1 text-xs text-muted-foreground" data-testid="policy-incident-type-gap">
+      <p>No published policy is linked to “{label}” incidents yet. Policies written for them:</p>
+      <ul className="space-y-0.5">
+        {suggestions.map(s => (
+          <li key={s.libraryId}>
+            {s.policyId ? (
+              <Link
+                to={POLICY_PATHS.detail}
+                params={{ policyId: s.policyId }}
+                className="font-medium text-primary underline-offset-2 hover:underline"
+              >
+                {s.title}
+              </Link>
+            ) : (
+              <Link
+                to={POLICY_PATHS.readyMade}
+                search={{ open: s.libraryId } as never}
+                className="font-medium text-primary underline-offset-2 hover:underline"
+              >
+                {s.title}
+              </Link>
+            )}{' '}
+            ({SUGGESTION_NOTE[s.state]})
+          </li>
+        ))}
+      </ul>
+    </div>
+  )
 }
 
 /**
@@ -23,6 +65,7 @@ export function PolicyContextPanel({
   className,
   enabled = true,
   collapsible = false,
+  incidentType,
   page: _page,
   limit: _limit,
   ...params
@@ -31,6 +74,8 @@ export function PolicyContextPanel({
   const canRead = can('policies.read')
   const canManage = can('policies.create') || can('policies.update')
   const query = useApplicablePolicies(params, enabled && canRead && Boolean(params.moduleType))
+  const suggestionsQuery = useIncidentTypeSuggestions(incidentType?.key, enabled && canRead && canManage)
+  const suggestions = suggestionsQuery.data ?? []
   const [open, setOpen] = React.useState(false)
 
   if (!canRead || !enabled || query.isLoading) return null
@@ -38,6 +83,13 @@ export function PolicyContextPanel({
   const rows = query.data?.rows ?? []
   if (rows.length === 0 || query.isError) {
     if (!canManage) return null
+    if (!query.isError && incidentType && suggestions.length > 0) {
+      return (
+        <div className={className}>
+          <IncidentTypeGap label={incidentType.label} suggestions={suggestions} />
+        </div>
+      )
+    }
     return (
       <p
         className={cn('flex flex-wrap items-center gap-2 text-xs text-muted-foreground', className)}
@@ -111,6 +163,11 @@ export function PolicyContextPanel({
         <h2 className="text-sm font-semibold">Policies & Guidance</h2>
       </div>
       {list}
+      {incidentType && suggestions.length > 0 ? (
+        <div className="mt-3">
+          <IncidentTypeGap label={incidentType.label} suggestions={suggestions} />
+        </div>
+      ) : null}
     </section>
   )
 }

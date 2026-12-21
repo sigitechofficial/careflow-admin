@@ -13,6 +13,7 @@ import { type LoginHistoryRow } from '@/features/auth/types'
 import { useLoginHistory, useMe } from '@/features/auth/hooks/useAccount'
 import { toastApiError, toastSuccess } from '@/shared/lib/toast'
 import { cn } from '@/shared/lib/utils'
+import { TwoStepPanel } from '@/features/account/components/TwoStepPanel'
 import { onFormSubmit, PasswordFormUsername } from '@/shared/ui/password-form-username'
 
 const hasApi = !!getApiBaseUrl()
@@ -169,6 +170,11 @@ export default function AccountPage() {
             <TabsTrigger variant="underline" value="password" disabled={isTemporaryInspector}>
               Password
             </TabsTrigger>
+            {hasApi && !isTemporaryInspector ? (
+              <TabsTrigger variant="underline" value="two-step">
+                Two-step sign-in
+              </TabsTrigger>
+            ) : null}
             {!hasApi ? (
               <>
                 <TabsTrigger variant="underline" value="2fa">
@@ -355,6 +361,12 @@ export default function AccountPage() {
             </Button>
             </form>
           </TabsContent>
+
+          {hasApi && !isTemporaryInspector ? (
+            <TabsContent value="two-step" className="mt-6 max-w-xl outline-none">
+              <TwoStepPanel email={user.email} />
+            </TabsContent>
+          ) : null}
 
           {!hasApi ? (
             <>

@@ -12,6 +12,7 @@ import { useAuthStore } from '@/features/auth/store'
 import type { ServiceUserCalendarEvent } from '../types/service-user-calendar.types'
 import { useCalendarEventTypes } from '../hooks/useCalendarEventTypes'
 import { useCalendarEventMutations } from '../hooks/useServiceUserCalendarEvents'
+import { useCalendarNotifyOptions } from '../hooks/useCalendarNotifyOptions'
 import { useServiceUsersForCalendar } from '../hooks/useServiceUsersForCalendar'
 import {
   CalendarEventForm,
@@ -19,6 +20,7 @@ import {
   calendarSaveErrorMessage,
   eventToFormValues,
   formValuesToPayload,
+  formValuesToUpdatePayload,
   validateCalendarEventTimes,
   type CalendarEventFormValues,
 } from './CalendarEventForm'
@@ -53,6 +55,8 @@ export function CalendarEventDialog({
 
   const [pickedServiceUserId, setPickedServiceUserId] = React.useState('')
   const activeServiceUserId = fixedServiceUserId ?? event?.serviceUserId ?? pickedServiceUserId
+
+  const notifyOptions = useCalendarNotifyOptions(activeServiceUserId || undefined, open)
 
   const { create, update, remove } = useCalendarEventMutations(activeServiceUserId || '__pending__')
 
@@ -94,13 +98,12 @@ export function CalendarEventDialog({
 
   const handleSave = async () => {
     if (!validate() || !activeServiceUserId) return
-    const payload = formValuesToPayload(values)
     setSaveError(null)
     try {
       if (event) {
-        await update.mutateAsync({ eventId: event.id, payload })
+        await update.mutateAsync({ eventId: event.id, payload: formValuesToUpdatePayload(values) })
       } else {
-        await create.mutateAsync(payload)
+        await create.mutateAsync(formValuesToPayload(values))
       }
     } catch (err) {
       setSaveError(calendarSaveErrorMessage(extractApiErrorMessage(err)))
@@ -153,10 +156,11 @@ export function CalendarEventDialog({
             errors={errors}
             readOnly={readOnly}
             showServiceUserPicker={showServiceUserPicker}
-            serviceUserId={pickedServiceUserId}
+            serviceUserId={activeServiceUserId}
             serviceUserOptions={serviceUserOptions}
             loadingServiceUsers={loadingServiceUsers}
             onServiceUserChange={setPickedServiceUserId}
+            notifyOptions={activeServiceUserId && !notifyOptions.isError ? notifyOptions.data : undefined}
           />
           {saveError ? (
             <p

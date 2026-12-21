@@ -71,6 +71,14 @@ export async function updateLookupIntervalItem(
   return res.data
 }
 
+/** S-3: the roles not listed on the rota board (anyone with a visit that day always is). */
+export async function setRotaBoardHiddenRoles(hiddenRoleIds: string[]): Promise<void> {
+  await apiJson<ApiEnvelope<unknown>>('/lookups/employee-roles/rota-board', {
+    method: 'PUT',
+    body: JSON.stringify({ hiddenRoleIds }),
+  })
+}
+
 export async function createLookupItem(resource: LookupResource, name: string): Promise<LookupRow> {
   const res = await apiJson<ApiEnvelope<LookupRow>>(`/lookups/${resource}`, {
     method: 'POST',

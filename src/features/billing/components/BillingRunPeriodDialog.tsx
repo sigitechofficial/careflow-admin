@@ -16,6 +16,7 @@ import {
 } from '@/features/billing/utils/billing-run.util'
 
 import { DateInput } from '@/shared/ui/date-time-input'
+import { extractApiErrorMessage } from '@/shared/lib/toast'
 import { utcCalendarDayIso } from '@/shared/lib/operational-day.util'
 type BillingRunPeriodMode = 'monthly' | 'weekly'
 
@@ -32,12 +33,19 @@ function periodEndForStart(start: string, mode: BillingRunPeriodMode): string {
   return utcCalendarDayIso(end)
 }
 
+/** What is wrong with the dates, or null. */
+export function billingPeriodError(periodStart: string, periodEnd: string): string | null {
+  if (!periodStart || !periodEnd) return 'Choose a start date and an end date.'
+  return periodEnd < periodStart ? 'The end date must be on or after the start date.' : null
+}
+
 type BillingRunPeriodDialogProps = {
   open: boolean
   onOpenChange: (open: boolean) => void
   title: string
   description: string
   isPending?: boolean
+  /** Creates the run. If it throws, the reason is shown in the dialog, which stays open. */
   onSubmit: (values: { periodStart: string; periodEnd: string }) => void | Promise<void>
 }
 
@@ -53,6 +61,12 @@ export function BillingRunPeriodDialog({
   const [mode, setMode] = React.useState<BillingRunPeriodMode>('monthly')
   const [periodStart, setPeriodStart] = React.useState(defaults.periodStart)
   const [periodEnd, setPeriodEnd] = React.useState(defaults.periodEnd)
+  const [serverError, setServerError] = React.useState<string | null>(null)
+  const dateError = billingPeriodError(periodStart, periodEnd)
+  const error = dateError ?? serverError
+
+  // A refusal is about the dates that were sent: it goes once they change.
+  React.useEffect(() => setServerError(null), [open, periodStart, periodEnd])
 
   React.useEffect(() => {
     if (open) {
@@ -75,9 +89,15 @@ export function BillingRunPeriodDialog({
     if (value) setPeriodEnd(periodEndForStart(value, mode))
   }
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
-    void onSubmit({ periodStart, periodEnd })
+    if (dateError) return
+    setServerError(null)
+    try {
+      await onSubmit({ periodStart, periodEnd })
+    } catch (err) {
+      setServerError(extractApiErrorMessage(err))
+    }
   }
 
   return (
@@ -157,16 +177,22 @@ export function BillingRunPeriodDialog({
                  
                   value={periodEnd}
                   onChange={e => setPeriodEnd(e.target.value)}
+                  aria-invalid={Boolean(dateError)}
                   required
                 />
               </div>
             </div>
+            {error ? (
+              <p role="alert" className="text-sm text-destructive" data-testid="billing-run-period-error">
+                {error}
+              </p>
+            ) : null}
           </div>
           <DialogFooter>
             <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
               Cancel
             </Button>
-            <Button type="submit" disabled={isPending}>
+            <Button type="submit" disabled={isPending || Boolean(dateError)}>
               {isPending ? 'Creating…' : 'Create run'}
             </Button>
           </DialogFooter>

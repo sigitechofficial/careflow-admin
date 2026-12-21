@@ -7,10 +7,13 @@ import {
   fetchLeftCareVisits,
   fetchCareStartPolicy,
   fetchCareStartReadiness,
+  keepServiceUserRecord,
   readmitServiceUser,
   recordCareAgreement,
+  recordCareStartAnswer,
   revokeCareStartOverride,
   updateCareStartPolicy,
+  type CareStartAnswerTopic,
   type CareStartPolicy,
 } from './care-start.api'
 
@@ -58,7 +61,7 @@ export function useCareStartPolicy() {
 export function useUpdateCareStartPolicy() {
   const qc = useQueryClient()
   return useMutation({
-    mutationFn: (body: Partial<Omit<CareStartPolicy, 'labels'>>) => updateCareStartPolicy(body),
+    mutationFn: (body: Partial<Omit<CareStartPolicy, 'labels' | 'unavailableForms'>>) => updateCareStartPolicy(body),
     onSuccess: (data) => {
       qc.setQueryData(careStartKeys.policy(), data)
       return qc.invalidateQueries({ queryKey: ['service-users', 'care-start-readiness'] })
@@ -101,12 +104,27 @@ export function useRecordCareAgreement(serviceUserId: string) {
   })
 }
 
+/** SET-2: "takes no medicines", Mental Health Act status or restraint. */
+export function useRecordCareStartAnswer(serviceUserId: string) {
+  const invalidate = useInvalidatePerson(serviceUserId)
+  return useMutation({
+    mutationFn: (body: { topic: CareStartAnswerTopic; answer: boolean; details?: string }) =>
+      recordCareStartAnswer(serviceUserId, body),
+    onSuccess: invalidate,
+  })
+}
+
 export function useRevokeCareStartOverride(serviceUserId: string) {
   const invalidate = useInvalidatePerson(serviceUserId)
   return useMutation({
     mutationFn: ({ overrideId, reason }: { overrideId: string; reason: string }) => revokeCareStartOverride(serviceUserId, overrideId, reason),
     onSuccess: invalidate,
   })
+}
+
+export function useKeepServiceUserRecord(serviceUserId: string) {
+  const invalidate = useInvalidatePerson(serviceUserId)
+  return useMutation({ mutationFn: () => keepServiceUserRecord(serviceUserId), onSuccess: invalidate })
 }
 
 export function useReadmitServiceUser(serviceUserId: string) {

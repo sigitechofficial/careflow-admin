@@ -310,6 +310,7 @@ export type Permission =
   | 'incidents.delete'
   | 'incidents.view_confidential'
   | 'incidents.view_highly_confidential'
+  | 'incidents.set_privacy'
   | 'incidents.view_analytics'
   | 'incidents.manage_settings'
   | 'security.admin'

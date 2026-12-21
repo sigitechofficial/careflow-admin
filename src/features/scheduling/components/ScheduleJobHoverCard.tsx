@@ -105,6 +105,9 @@ type CardStatus =
   | 'unassigned'
   | 'cancelled'
   | 'completed'
+  | 'partlyCompleted'
+  | 'missed'
+  | 'draft'
   | 'unableToStart'
 
 type StatusBadgeStyle = {
@@ -141,6 +144,18 @@ const STATUS_BADGE: Record<CardStatus, StatusBadgeStyle> = {
     className:
       'bg-emerald-50 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300',
   },
+  partlyCompleted: {
+    label: 'Partly completed',
+    className: 'bg-amber-50 text-amber-800 dark:bg-amber-950 dark:text-amber-300',
+  },
+  missed: {
+    label: 'Missed',
+    className: 'bg-rose-50 text-rose-700 dark:bg-rose-950 dark:text-rose-300',
+  },
+  draft: {
+    label: 'Draft',
+    className: 'bg-slate-100 text-slate-600 dark:bg-zinc-800 dark:text-zinc-300',
+  },
   unableToStart: {
     label: 'Unable to start',
     className: 'bg-amber-50 text-amber-800 dark:bg-amber-950 dark:text-amber-300',
@@ -163,9 +178,12 @@ function resolveCardStatus(
   variant: Props['variant'],
   isUnassignedRow?: boolean,
 ): CardStatus {
-  if (isScheduleJobCareNotDelivered(job)) return 'unableToStart'
+  if (isScheduleJobCareNotDelivered(job) || tone === 'unableToStart') return 'unableToStart'
   if (isScheduleJobCompleted(job)) return 'completed'
+  if (tone === 'partlyCompleted') return 'partlyCompleted'
   if (isScheduleJobCancelled(job)) return 'cancelled'
+  if (tone === 'missed') return 'missed'
+  if (tone === 'draft') return 'draft'
   if (isUnassignedRow) return 'unassigned'
   if (variant === 'availability') {
     if (tone === 'green') return 'booked'
@@ -182,8 +200,9 @@ function resolveTimeBandTone(
   timingChanged: boolean,
   underStaffed: boolean,
 ): TimeBandTone {
-  if (status === 'unableToStart') return 'amber'
-  if (status === 'cancelled' || status === 'completed') return 'slate'
+  if (status === 'unableToStart' || status === 'partlyCompleted') return 'amber'
+  if (status === 'missed') return 'rose'
+  if (status === 'cancelled' || status === 'completed' || status === 'draft') return 'slate'
   if (status === 'not-available' || status === 'unassigned') return 'rose'
   if (status === 'possibly-available' || timingChanged || underStaffed) return 'amber'
   return 'emerald'
